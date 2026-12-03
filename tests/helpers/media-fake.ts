@@ -10,6 +10,9 @@ type VideoSlot = {
   state: "reserved" | "writing" | "verified" | "removed";
   signingIntent: string | null;
   tokenExpiresAt: string | null;
+  attemptId: string | null;
+  expectedSha256: string | null;
+  expectedBytes: number | null;
 };
 export function fakeSupabase() {
   const tables: Record<string, Row[]> = { businesses: [], media_assets: [], media_consents: [], creatives: [], campaigns: [] };
@@ -43,7 +46,10 @@ export function fakeSupabase() {
         }
         if (table === "media_assets" && row.kind === "video") {
           row.upload_path = row.path;
-          const base = { assetId: String(row.id), reservedBytes: 50 * 1024 * 1024, state: "reserved" as const, signingIntent: null, tokenExpiresAt: null };
+          const base = {
+            assetId: String(row.id), reservedBytes: 50 * 1024 * 1024, state: "reserved" as const,
+            signingIntent: null, tokenExpiresAt: null, attemptId: null, expectedSha256: null, expectedBytes: null,
+          };
           videoSlots.push({ ...base, slot: "upload", path: String(row.path) }, { ...base, slot: "final", path: null });
         }
         rows.push(row);
@@ -109,12 +115,91 @@ export function fakeSupabase() {
         if (row) row.upload_expires_at = expiry;
         return { data: Boolean(row && row.status === "pending" && !row.deleted_at && final?.state === "reserved"), error: null };
       }
+      if (name === "media_video_finalize_state") {
+        if (!row || row.deleted_at || row.upload_path !== args.p_upload_path || !final) return { data: null, error: null };
+        if (row.status === "ready" && final.state === "verified" && final.path === row.path) {
+          return { data: { status: "ready", final_path: final.path }, error: null };
+        }
+        if (row.status !== "pending") return { data: null, error: null };
+        if (final.state === "reserved" && final.path === null) return { data: { status: "reserved" }, error: null };
+        if (final.state === "writing" && final.path && final.attemptId && final.expectedSha256 && final.expectedBytes) {
+          return {
+            data: {
+              status: "writing", final_path: final.path, attempt_id: final.attemptId,
+              expected_sha256: final.expectedSha256, expected_bytes: final.expectedBytes,
+            },
+            error: null,
+          };
+        }
+        return { data: null, error: null };
+      }
       if (name === "media_video_finalize_claim") {
-        if (!row || row.status !== "pending" || row.deleted_at || row.upload_path !== args.p_upload_path || upload?.signingIntent || final?.state !== "reserved") {
+        if (!row || row.status !== "pending" || row.deleted_at || row.upload_path !== args.p_upload_path || !upload || !final || upload.signingIntent) {
           return { data: false, error: null };
         }
-        final.path = args.p_final_path;
+        if (final.state === "writing" || final.state === "verified") {
+          const matchesRequest = final.expectedSha256 === args.p_expected_sha256 && final.expectedBytes === Number(args.p_expected_bytes);
+          if (!final.attemptId || !final.path || !final.expectedSha256 || !final.expectedBytes) return { data: null, error: null };
+          return {
+            data: [{
+              attempt_id: final.attemptId, final_path: final.path, expected_sha256: final.expectedSha256,
+              expected_bytes: final.expectedBytes, state: final.state, newly_claimed: false, matches_request: matchesRequest,
+            }],
+            error: null,
+          };
+        }
+        if (args.p_expected_sha256 === undefined) {
+          if (final.state !== "reserved") return { data: false, error: null };
+          final.path = args.p_final_path;
+          final.state = "writing";
+          return { data: true, error: null };
+        }
+        if (final.state !== "reserved" || final.path !== null || final.attemptId !== null
+          || final.expectedSha256 !== null || final.expectedBytes !== null) return { data: [], error: null };
+        const attemptId = crypto.randomUUID();
+        final.path = args.p_candidate_final_path;
         final.state = "writing";
+        final.attemptId = attemptId;
+        final.expectedSha256 = args.p_expected_sha256;
+        final.expectedBytes = Number(args.p_expected_bytes);
+        return {
+          data: [{
+            attempt_id: attemptId, final_path: final.path, expected_sha256: final.expectedSha256,
+            expected_bytes: final.expectedBytes, state: final.state, newly_claimed: true, matches_request: true,
+          }],
+          error: null,
+        };
+      }
+      if (name === "media_video_finalize_complete") {
+        if (!row || row.upload_path !== args.p_upload_path || !final
+          || final.path !== args.p_final_path || final.attemptId !== args.p_attempt_id
+          || final.expectedSha256 !== args.p_expected_sha256 || final.expectedBytes !== Number(args.p_expected_bytes)) {
+          return { data: false, error: null };
+        }
+        if (row.status === "ready") return { data: final.state === "verified" && row.path === final.path, error: null };
+        if (row.status !== "pending" || final.state !== "writing" || !objects.has(final.path)) return { data: false, error: null };
+        row.path = final.path;
+        row.status = "ready";
+        row.bytes = Number(args.p_expected_bytes);
+        row.mime = args.p_mime;
+        row.width = Number(args.p_width);
+        row.height = Number(args.p_height);
+        row.duration_ms = args.p_duration_ms === null ? null : Number(args.p_duration_ms);
+        row.checks = args.p_checks;
+        final.state = "verified";
+        final.reservedBytes = Number(args.p_expected_bytes);
+        return { data: true, error: null };
+      }
+      if (name === "media_video_finalize_terminal") {
+        if (!row || row.status !== "pending" || row.deleted_at || !final
+          || final.state !== "writing" || final.attemptId !== args.p_attempt_id || !final.path || objects.has(final.path)) {
+          return { data: false, error: null };
+        }
+        final.path = null;
+        final.state = "reserved";
+        final.attemptId = null;
+        final.expectedSha256 = null;
+        final.expectedBytes = null;
         return { data: true, error: null };
       }
       if (name === "media_video_final_removed") {
