@@ -68,7 +68,7 @@ export async function vetBrandPhotos(
 }
 
 export async function prepareBrandPhotos(
-  ownerPhotos: readonly { url: string; notes?: PhotoNotes }[],
+  ownerPhotos: readonly { url: string; notes?: PhotoNotes | null }[],
   brandPhotos: readonly string[],
   context: Context,
   onEvents: (events: LLMUsageEvent[]) => Promise<void>,
