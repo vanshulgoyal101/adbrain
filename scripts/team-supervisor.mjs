@@ -222,8 +222,8 @@ export function restartPrompt(role) {
   ].join("\n");
 }
 
-/** GitHub runs scheduled-jobs.yml every 2–5 h instead of every 15 min (#692): dispatch when its latest run started over `staleMin` minutes ago (9: every 10-minute tick) and none is waiting or running. */
-export function scheduledJobsDue(latest, now = Date.now(), staleMin = 9) {
+/** GitHub runs scheduled-jobs.yml every 2–5 h instead of hourly (#692): dispatch when its latest run started over `staleMin` minutes ago (59, matching the hourly cron; #2884) and none is waiting or running. */
+export function scheduledJobsDue(latest, now = Date.now(), staleMin = 59) {
   if (!latest) return true;
   if (latest.status && latest.status !== "completed") return false;
   const started = Date.parse(latest.createdAt);

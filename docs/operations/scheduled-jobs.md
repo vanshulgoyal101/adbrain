@@ -25,8 +25,8 @@ memory and never printed: `vault.create_secret(<value>, 'adbrain_cron_secret')` 
 repository secret and Vault together.
 
 [`scheduled-jobs.yml`](../../.github/workflows/scheduled-jobs.yml) is the backup and the
-only thing that opens issues. GitHub's 15-minute schedule actually runs every few hours, so the
-team supervisor's 10-minute tick dispatches it when its latest run started over 9 minutes ago (so every tick) and
+only thing that opens issues. GitHub's hourly schedule actually runs every few hours, so the
+team supervisor's 10-minute tick dispatches it when its latest run started over 59 minutes ago (#2884) and
 none is queued or running (#692; the OFF switch stops only role runs, not this, #1525).
 `--install` also loads `in.adbrain.keep-awake` (`caffeinate -s`): with `pmset sleep 1` the Mac slept
 between ticks and this dispatch lapsed for ~2 h at a time (#766). It holds off sleep on the charger only.
