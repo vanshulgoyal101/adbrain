@@ -22,6 +22,7 @@ import { CREATE_HEARTBEAT_MS, CREATE_TOP_UP_BUDGET_MS, CREATE_TOP_UP_START_MS, P
 import { isProspectAccount } from "@/lib/internal-accounts";
 import { AD_ANGLES, type AdAngle } from "@/lib/templates/ads";
 import { freeImagesOnly } from "@/lib/llm/spend-policy";
+import { prepareBrandPhotos } from "@/lib/creative/brand-photo-vetting";
 import { cloudflareConfigured } from "@/lib/imageGen/providers/cloudflare";
 import { applyMonthlyCostCap } from "@/lib/llm/cost-cap";
 import { preferenceContext } from "@/lib/preferences/store";
@@ -286,8 +287,7 @@ async function generate(req: Request, live?: LiveCreate) {
       if (!recorded) usageUnknown = true;
       await progress(recorded ? visionEvents.reduce((total, event) => total + event.usage.totalTokens, 0) : 0, false, !recorded);
     }
-    const ownerPhotos = photos.length ? photos.map((photo) => photo.url) : brandPhotos;
-    const ownerPhotoNotes = Object.fromEntries(photos.flatMap((photo) => photo.notes ? [[photo.url, photo.notes] as const] : []));
+    const { photos: ownerPhotos, notes: ownerPhotoNotes } = await prepareBrandPhotos(photos, brandPhotos, usageContext, async (events) => { addCost(events); const recorded = await persistLLMUsage(events); if (!recorded) usageUnknown = true; await progress(recorded ? events.reduce((total, event) => total + event.usage.totalTokens, 0) : 0, false, !recorded); });
     const mediaIdFor = new Map(photos.map((photo) => [photo.url, photo.mediaId]));
     const advisoryPreferences = await preferenceContext(businessId, "creative", [brief, instructions].filter(Boolean).join("\n")).catch(() => "");
     const run = {
