@@ -1,6 +1,7 @@
 import type { LLMUsageEvent } from "@/lib/llm/persist";
 import { describeUsageEvent } from "@/lib/media/ad-photos";
 import { describePhoto, type PhotoNotes } from "@/lib/media/describe";
+import { preferCleanPhotos } from "@/lib/creative/owner-photos";
 
 /** Newest brand photos looked at per Create; the ads use at most three. */
 const VET_LIMIT = 6;
@@ -64,4 +65,19 @@ export async function vetBrandPhotos(
     return found ? [[url, found] as const] : [];
   }));
   return { photos, notes, events };
+}
+
+export async function prepareBrandPhotos(
+  ownerPhotos: readonly { url: string; notes?: PhotoNotes }[],
+  brandPhotos: readonly string[],
+  context: Context,
+  onEvents: (events: LLMUsageEvent[]) => Promise<void>,
+): Promise<{ photos: string[]; notes: Record<string, PhotoNotes> }> {
+  if (ownerPhotos.length) {
+    const notes = Object.fromEntries(ownerPhotos.flatMap((photo) => photo.notes ? [[photo.url, photo.notes] as const] : []));
+    return { photos: preferCleanPhotos(ownerPhotos.map((photo) => photo.url), notes), notes };
+  }
+  const vetted = await vetBrandPhotos(brandPhotos, context);
+  if (vetted.events.length) await onEvents(vetted.events);
+  return { photos: vetted.photos, notes: vetted.notes };
 }
