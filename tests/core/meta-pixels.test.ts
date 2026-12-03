@@ -79,7 +79,9 @@ describe("core: the website tracking check reads Meta's real pixel answers (#271
 
   it("an expired connection says reconnect, not 'none'", async () => {
     graph({ [listPath]: revoked });
-    await expect(new MetaClient(creds).trackingStatus({ now })).rejects.toMatchObject({ code: 190 });
+    await expect(new MetaClient(creds).trackingStatus({ now })).resolves.toMatchObject({ state: "unreadable", unreadable: "reconnect" });
+    graph({ [listPath]: revoked });
+    await expect(new MetaClient(creds).trackingStatus({ now, propagateReauth: true })).rejects.toMatchObject({ code: 190 });
   });
 
   it("a pixel Meta marks unavailable is 'unreadable', without reading its stats", async () => {
@@ -205,8 +207,8 @@ describe("tracking status cache (#2712)", () => {
     const calls = graph({ [listPath]: revoked });
     const meta = new MetaClient(creds);
     const business = connection("00000000-0000-4000-8000-000000000003");
-    await expect(cachedTrackingStatus(meta, business)).rejects.toMatchObject({ code: 190 });
-    await expect(cachedTrackingStatus(meta, business)).rejects.toMatchObject({ code: 190 });
+    await expect(cachedTrackingStatus(meta, business)).resolves.toMatchObject({ state: "unreadable", unreadable: "reconnect" });
+    await expect(cachedTrackingStatus(meta, business)).resolves.toMatchObject({ state: "unreadable", unreadable: "reconnect" });
     expect(calls).toHaveLength(2);
   });
 

@@ -96,7 +96,7 @@ function later(a: string | null, b: string | null): string | null {
 export async function readTrackingStatus(
   graph: MetaGraph,
   adAccountId: string,
-  options: { pixelId?: string; need?: TrackingEvent; now?: Date } = {},
+  options: { pixelId?: string; need?: TrackingEvent; now?: Date; propagateReauth?: boolean } = {},
 ): Promise<TrackingStatus> {
   const empty = { pixelId: null, pixels: [], window: null, lastSeenAt: null, counts: null, totalEvents: null };
   let pixels: TrackingPixel[];
@@ -106,7 +106,7 @@ export async function readTrackingStatus(
     if (!listed.complete || !parsed.success) return { ...empty, state: "unreadable", unreadable: "list_failed" };
     pixels = parsed.data.map(pixelFrom);
   } catch (error) {
-    if (isMetaReauthError(error)) throw error;
+    if (isMetaReauthError(error) && options.propagateReauth) throw error;
     return { ...empty, state: "unreadable", unreadable: unreadableReason(error, "list_failed") };
   }
   if (!pixels.length) return { ...empty, state: "none", unreadable: null };
@@ -125,7 +125,7 @@ export async function readTrackingStatus(
     stats = await readAll<unknown>(graph,
       `${pixel.id}/stats?aggregation=event&start_time=${encodeURIComponent(window.since)}&end_time=${encodeURIComponent(window.until)}`);
   } catch (error) {
-    if (isMetaReauthError(error)) throw error;
+    if (isMetaReauthError(error) && options.propagateReauth) throw error;
     return { ...base, window: null, counts: null, totalEvents: null, state: "unreadable", unreadable: unreadableReason(error, "stats_failed") };
   }
 
@@ -169,7 +169,7 @@ const inFlight = new Map<string, { promise: Promise<TrackingStatus> }>();
 export async function cachedTrackingStatus(
   meta: MetaClient,
   connection: ConnectionDTO,
-  options: { pixelId?: string; need?: TrackingEvent; fresh?: boolean } = {},
+  options: { pixelId?: string; need?: TrackingEvent; fresh?: boolean; propagateReauth?: boolean } = {},
 ): Promise<TrackingStatus> {
   const key = [connection.businessId, connection.generation, connection.selected?.adAccountId, options.pixelId ?? "", options.need ?? ""].join(":");
   if (!options.fresh) {
@@ -179,10 +179,10 @@ export async function cachedTrackingStatus(
     if (hit && hit.expiresAt > Date.now()) return hit.status;
   }
   cache.delete(key);
-  const { pixelId, need } = options;
+  const { pixelId, need, propagateReauth } = options;
   const entry: { promise: Promise<TrackingStatus> } = { promise: Promise.resolve().then(async () => {
     try {
-      const status = await meta.trackingStatus({ pixelId, need });
+      const status = await meta.trackingStatus({ pixelId, need, propagateReauth });
       if (inFlight.get(key) !== entry) throw new Error("Tracking read was superseded.");
       if (status.state !== "unreadable") cache.set(key, { status, expiresAt: Date.now() + TTL_MS });
       if (cache.size > MAX_ENTRIES) cache.delete(cache.keys().next().value!);
