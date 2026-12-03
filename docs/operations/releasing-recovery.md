@@ -71,7 +71,7 @@ anyone watching (owner-approved automatic rollback, #111):
   `core` `bug` issue with the failing step.
 - **Daily at 03:30 UTC** it runs the same smoke and opens an issue on failure
   (no rollback).
-- **WS1 first-timer walk (#1439), gating:** after a green smoke it runs
+- **WS1 first-timer walk (#1439), gating:** after a green smoke on the daily and manual runs only, not after each deployment (#2899: it renders pictures in production), it runs
   `scripts/ws1-walk.mts` as `WS1_EMAIL` (a minted session, no password; a confirmed internal account whose
   business has never gone live) on a 360 px phone over slow 4G: step 1's five fields (filled
   from a pasted bio where empty), step 2's two picked ads, and step 3's cap, Connect/payment
