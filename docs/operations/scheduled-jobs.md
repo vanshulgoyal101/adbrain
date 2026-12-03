@@ -8,8 +8,8 @@ Part of [Operations](README.md).
 [migration](../../db/migrations/20261024_scheduler_pg_cron.sql), with the
 [30-minute CPU-saving update](../../db/migrations/20261203_scheduler_pg_cron_30m.sql)):
 `adbrain-enforce-spend` every 30 minutes, `adbrain-sync-leads` at :05/:35 and
-`adbrain-refresh-results` at :10/:40 (UTC; the route refreshes each active campaign
-on every run, so results are ≤ 30 minutes old; #992). `adbrain-dispatch-workflows`
+`adbrain-refresh-results` hourly at :10 (UTC; the route refreshes each active campaign
+on every run, so results are ≤ 60 minutes old; #992). `adbrain-dispatch-workflows`
 runs at :12/:42 and calls `/api/cron/dispatch-workflows`, which dispatches an
 allowlisted workflow on `main` only when GitHub missed its slot (#2593). Each job runs `private.call_cron_route(path)`, which sends the
 GET through `pg_net` with the secret from Supabase Vault (`adbrain_cron_secret`, equal
@@ -42,7 +42,7 @@ the `CRON_SECRET` secret of the **`production-secrets`** environment (deployment
 red on any non-200 and opens one `Scheduled jobs failed twice in a row` `core` bug on
 two consecutive failures. The read-only parent-token check retries once after a curl timeout
 (10-second retry); HTTP errors and a second timeout remain failures, and the retry is logged.
-The workflow launches hourly (#2899); pg_cron stays the 15-minute primary for the core jobs.
+The workflow launches hourly (#2899); pg_cron stays the 30-minute primary for the core jobs.
 Pilot readiness, LLM credit/key health, managed accounts and the 2-Tier parent token are advisory
 checks, sampled once per six workflow launches (about every 6 hours). Owner daily results
 are only called in their 09:00–12:00 IST window (03:00–06:59Z launches). Spend enforcement,
@@ -66,11 +66,11 @@ non-core crons return `204` right after the bearer check, with no database, Meta
 | --- | --- | --- |
 | `scheduled-jobs.yml` launches | 96 | 24 |
 | Vercel calls from those launches (12 per launch, plus the daily scoreboard) | 1,153 | 189 |
-| pg_cron: enforce-spend, sync-leads, refresh-results, dispatch-workflows | 384 | 192 |
+| pg_cron: enforce-spend, sync-leads, refresh-results, dispatch-workflows | 384 | 168 |
 | `create-smoke.yml` scheduled runs | 8 | 4 |
-| **Cron-origin Vercel calls** | **1,537** | **381** (-75%) |
+| **Cron-origin Vercel calls** | **1,537** | **357** (-77%) |
 
-Moving the three pg_cron jobs to 30 minutes would take another 144 calls a day but needs a migration (DevOps).
+enforce-spend, sync-leads and dispatch-workflows run every 30 minutes (48 calls a day each) and refresh-results hourly (24).
 Pause it with `gh workflow disable scheduled-jobs.yml`; resume
 with `gh workflow enable scheduled-jobs.yml`; run once with `gh workflow run scheduled-jobs.yml`.
 Each run also scans issue/PR bodies and comments since the previous run for customer data
@@ -131,7 +131,7 @@ dispatched (team supervisor, pushes) or run by pg_cron.
 | --- | --- | --- |
 | pg_cron `adbrain-enforce-spend` | `*/30 * * * *` | `/api/cron/enforce-spend` |
 | pg_cron `adbrain-sync-leads` | `5,35 * * * *` | `/api/cron/sync-leads` |
-| pg_cron `adbrain-refresh-results` | `10,40 * * * *` | `/api/cron/refresh-results` |
+| pg_cron `adbrain-refresh-results` | `10 * * * *` | `/api/cron/refresh-results` |
 | pg_cron `adbrain-cron-history-cleanup` | `40 3 * * *` | Deletes `cron.job_run_details` older than 7 days |
 | pg_cron `adbrain-dispatch-workflows` | `12,42 * * * *` | `/api/cron/dispatch-workflows`: dispatches overdue allowlisted workflows (#2593) |
 | Workflow `scheduled-jobs.yml` | `7 * * * *` (hourly, #2899) | The backup scheduler and alerts above |

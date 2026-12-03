@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 const JOBS = [
   { job: "enforce-spend", everyMinutes: 30 },
   { job: "sync-leads", everyMinutes: 30 },
-  // Called every 30 min, but a single failing campaign makes a call 503; an hour keeps that from paging.
+  // Called hourly; a single failing campaign makes a call 503, so one missed hour is allowed before it pages.
   { job: "refresh-results", everyMinutes: 60 },
   { job: "dispatch-workflows", everyMinutes: 30 },
 ] as const;
