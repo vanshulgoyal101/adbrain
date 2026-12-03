@@ -97,14 +97,14 @@ describe("team-supervisor (#573 A1)", () => {
     const statuses = {
       devops: { state: "has-work", items: ["#884 backup"] },
       qa: { state: "has-work", items: ["#952 verdict"] },
-      analyst: { state: "has-work", items: ["#750 research"] },
+      cpo: { state: "has-work", items: ["#750 research"] },
     };
     const now = Date.parse("2026-10-27T10:00:00Z");
-    const last = { devops: "2026-10-27T09:40:00Z", qa: "2026-10-27T08:30:00Z", analyst: "2026-10-27T07:00:00Z" };
-    expect(pickRole(statuses, new Set(), undefined, { last, now })?.role).toBe("analyst");
+    const last = { devops: "2026-10-27T09:40:00Z", qa: "2026-10-27T08:30:00Z", cpo: "2026-10-27T07:00:00Z" };
+    expect(pickRole(statuses, new Set(), undefined, { last, now })?.role).toBe("cpo");
     expect(pickRole(statuses, new Set(), undefined, { last: { devops: "2026-10-27T09:40:00Z" }, now })?.role).toBe("qa");
-    expect(pickRole(statuses, new Set(), undefined, { last, now, capped: true })?.role).toBe("analyst");
-    const fresh = { devops: "2026-10-27T09:40:00Z", qa: "2026-10-27T09:30:00Z", analyst: "2026-10-27T09:20:00Z" };
+    expect(pickRole(statuses, new Set(), undefined, { last, now, capped: true })?.role).toBe("cpo");
+    const fresh = { devops: "2026-10-27T09:40:00Z", qa: "2026-10-27T09:30:00Z", cpo: "2026-10-27T09:20:00Z" };
     expect(pickRole(statuses, new Set(), undefined, { last: fresh, now })).toEqual({ role: "devops", items: ["#884 backup"], overdue: false });
     expect(pickRole(statuses, new Set(), undefined, { last: fresh, now, capped: true })).toBeNull();
     expect(lastWakes({ runs: [{ role: "qa", start: "2026-10-27T08:00:00Z" }, { role: "qa", start: "2026-10-27T09:00:00Z" }] })).toEqual({ qa: "2026-10-27T09:00:00Z" });
@@ -154,6 +154,7 @@ describe("team-supervisor (#573 A1)", () => {
   });
 
   it("routes routine role questions through the CEO without interrupting other work", () => {
+    expect(WORKER_ROLES).toEqual(["devops", "qa", "reviewer", "dev3", "dev2", "dev4", "dev5", "speed", "cpo"]);
     expect(WORKER_ROLES.length).toBeGreaterThan(0);
     for (const role of WORKER_ROLES) {
       const text = restartPrompt(role);
@@ -182,7 +183,7 @@ describe("team-supervisor (#573 A1)", () => {
     expect(text).toContain("never delete another session");
     expect(text).toContain("--restart-prompt <role>");
     expect(text).toContain("wait-for-work.mjs --me ceo");
-    for (const r of ["dev", "dev4", "qa2", "reviewer", "devops", "cto", "docs"]) expect(text).toContain(`(${r})`);
+    for (const r of ["dev2", "dev4", "qa", "reviewer", "devops", "cpo"]) expect(text).toContain(`(${r})`);
     expect(text).toContain("ask the owner to close that session first");
     expect(text).toMatch(/re-list before every create_session/i);
     expect(text).toMatch(/re-list after each create/i);

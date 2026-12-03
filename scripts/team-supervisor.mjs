@@ -25,8 +25,8 @@ import { probe } from "./team-status.mjs";
 const CALL_TIMEOUT_MS = 120_000;
 const execFileSync = (cmd, args, opts = {}) => rawExecFileSync(cmd, args, { timeout: CALL_TIMEOUT_MS, killSignal: "SIGKILL", ...opts });
 
-/** Handoff bottlenecks first (reviews, releases), then builders. CTO/CEO coordinate through chat tools, so they're excluded. */
-export const ORDER = ["devops", "devops2", "devops3", "qa", "reviewer", "qa2", "dev3", "dev", "dev2", "dev4", "dev5", "dev6", "dev7", "dev8", "speed", "janitor", "scout", "cpo", "analyst", "designer", "docs"];
+/** Active worker roster: handoff bottlenecks first, then builders. CTO/CEO coordinate separately. */
+export const ORDER = ["devops", "qa", "reviewer", "dev3", "dev2", "dev4", "dev5", "speed", "cpo"];
 export const LABEL = "in.adbrain.team-supervisor";
 // #766: with `pmset sleep 1` the Mac slept between ticks and the alert dispatch lapsed for ~2 h at a time.
 // `caffeinate -s` holds off system sleep on the charger only (no sudo; on battery the Mac still sleeps).
@@ -185,7 +185,7 @@ export function prompt(role, items, runMin) {
 }
 
 /** Worker roles a CEO keeps one live chat for (everyone but the CEO). */
-export const WORKER_ROLES = Object.keys(NAMES).filter((r) => r !== "ceo");
+export const WORKER_ROLES = [...ORDER];
 
 /**
  * #2476: the owner rotates CEO chats often and closes the old one. The new CEO inherits everything from GitHub and
