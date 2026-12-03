@@ -22,7 +22,6 @@ describe("card states gallery (#1255)", () => {
       "Interiors: read as a property ad": "early",
       "Interiors: lowest price, fixed handover": "early",
       "Deleted in Meta": "ended_measured",
-      "New audience waiting": "measured",
       "People waiting": "measured",
     });
     const rejected = cards.find((card) => card.reviews)!;
