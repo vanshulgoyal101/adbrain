@@ -231,9 +231,9 @@ describe("create smoke mode", () => {
     expect(run(smoke, { REQUESTED_MODE: "picture" }).calls).toBe("node scripts/smoke-core.mjs --picture\n");
   });
 
-  it("schedules the picture check every 4 hours, keeping Cloudflare's free pictures for customers (#2405)", () => {
+  it("schedules the picture check every 12 hours, saving Vercel CPU and Cloudflare's free pictures (#2405, #2899)", () => {
     const crons = [...workflow("create-smoke.yml").join("\n").matchAll(/- cron: "([^"]+)"/g)].map((match) => match[1]);
-    expect(crons).toEqual(["17 */4 * * *", "47 8 * * *", "37 3 * * *"]);
+    expect(crons).toEqual(["17 */12 * * *", "47 8 * * *", "37 3 * * *"]);
   });
 
   it("runs --prepare when the daily schedule or a dispatch asks for it (#2230)", () => {

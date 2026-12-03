@@ -30,7 +30,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-          STALE_MINUTES: "14"
+          STALE_MINUTES: "55"
         run: |
           set -euo pipefail
           runs=$(gh run list --workflow scheduled-jobs.yml --limit 5 --json status,createdAt)

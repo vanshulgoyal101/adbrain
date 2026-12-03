@@ -28,6 +28,7 @@ describe("scheduled advisory monitoring cadence", () => {
   it.each([
     "Pilot settings (#1875)",
     "OpenRouter credit (#449) and AI key health (#1569)",
+    "Managed accounts (2-Tier provisioning, #527)",
   ])("samples %s every sixth scheduler launch", (stepName) => {
     const skipped = runStep(stepName, 5);
     expect(skipped.status).toBe(0);
@@ -37,6 +38,14 @@ describe("scheduled advisory monitoring cadence", () => {
     const due = runStep(stepName, 6);
     expect(due.status).toBe(1);
     expect(due.stdout).toContain("CRON_SECRET is not set");
+    expect(due.stdout).not.toContain("Advisory monitoring runs once per 6 scheduler launches.");
+  });
+
+  it("samples the 2-Tier parent token check the same way", () => {
+    const stepName = "2-Tier parent token (#520)";
+    expect(runStep(stepName, 5).stdout).toContain("Advisory monitoring runs once per 6 scheduler launches.");
+    const due = runStep(stepName, 6);
+    expect(due.stdout).toContain("CRON_SECRET not set; parent token check skipped");
     expect(due.stdout).not.toContain("Advisory monitoring runs once per 6 scheduler launches.");
   });
 });
