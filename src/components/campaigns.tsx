@@ -62,7 +62,6 @@ import { AdResults, PauseOffer, useWeakAd } from "@/components/ad-results";
 import { RejectedAds, rejectedMetaMessage } from "@/components/rejected-ads";
 import { BEST_AD_MIN_RESULTS } from "@/lib/meta/insights";
 import { EditAudienceDialog } from "@/components/edit-audience-dialog";
-import { AudienceSwitchStrip } from "@/components/audience-switch-strip";
 import { createClient as createBrowserClient } from "@/lib/supabase/client";
 import { EditBudgetDialog } from "@/components/edit-budget-dialog";
 import { applyBudget, budgetFormStart } from "@/lib/campaign/budget-edit-form";
@@ -1377,32 +1376,6 @@ function BusinessCampaigns({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   // #773: the paused campaign whose audience is being edited.
   const [audienceEdit, setAudienceEdit] = useState<Campaign | null>(null);
-  // #765 (b): campaign id → the edit whose paused copy waits for the owner to turn it on or cancel it.
-  // TODO(#2665): only copies made before #773 can still wait here.
-  const [waitingSwitch, setWaitingSwitch] = useState<Record<string, string>>({});
-  const pendingDecision = campaigns.some(c => Boolean(waitingSwitch[c.id]) && (c.status === "active" || c.status === "paused"));
-  const [waitingError, setWaitingError] = useState<Record<string, string>>({});
-  // Only a launched, running or paused AdBrain campaign can have a waiting copy; skip the read otherwise.
-  const switchable = campaigns.some(c => !!c.meta_campaign_id && (c.status === "active" || c.status === "paused") && !!reviewableCampaign(c));
-  // Owners read their own edit rows (RLS). If this read fails, the strip just doesn't show; the server still refuses
-  // other edits while a copy waits. #1576: read again when the server says a copy waits (made in another tab or device).
-  const loadWaiting = useCallback((isLive: () => boolean = () => true) => {
-    try {
-      void createBrowserClient().from("campaign_edit_operations").select("id,campaign_id,sanitized_error").eq("state", "awaiting_switch")
-        .then(({ data }) => {
-          if (!isLive() || !Array.isArray(data)) return;
-          const rows = data as Array<{ id: string; campaign_id: string; sanitized_error: string | null }>;
-          setWaitingSwitch(Object.fromEntries(rows.map(row => [row.campaign_id, row.id])));
-          setWaitingError(Object.fromEntries(rows.filter(row => row.sanitized_error).map(row => [row.campaign_id, row.sanitized_error!])));
-        }, () => undefined);
-    } catch { /* no browser Supabase config (tests) */ }
-  }, [setWaitingSwitch, setWaitingError]);
-  useEffect(() => {
-    if (!switchable) return;
-    let live = true;
-    loadWaiting(() => live);
-    return () => { live = false; };
-  }, [switchable, loadWaiting]);
   // #1274: enquiries waiting for a reply by the inbox's rule (#1260), per running campaign (owners read their own leads).
   const [waitingReplies, setWaitingReplies] = useState<Record<string, number>>({});
   // #1274 slice 2c: cards whose sentence already offers the pause; their "Which ad worked" doesn't repeat it.
@@ -1529,7 +1502,6 @@ function BusinessCampaigns({
       } else {
         const data = (await res.json()) as { error?: string; code?: string };
         fail(data.error ?? tc("notices.updateFailed"), data.code === "META_REAUTH" && Boolean(c.meta_campaign_id));
-        if (data.code === "switch_pending") loadWaiting();
       }
     } catch {
       fail(tc("notices.updateOffline"));
@@ -1587,7 +1559,7 @@ function BusinessCampaigns({
         <div className="flex flex-wrap items-center gap-2">
           {/* #1588: the zero state carries its own New campaign; a pending audience decision owns the one solid button.
               #1934 (CPO): New campaign is the guided 3 steps everywhere; this composer stays as a quiet More options. */}
-          {hasHistory && !showComposer && <Link href="/brand?again=1" className={`inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${pendingDecision ? "border border-slate-300 bg-white text-slate-900 hover:bg-slate-50" : "bg-primary text-primary-foreground hover:bg-primary-hover"}`}><Plus className="h-4 w-4" aria-hidden="true" />{tc("header.newCampaign")}</Link>}
+          {hasHistory && !showComposer && <Link href="/brand?again=1" className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"><Plus className="h-4 w-4" aria-hidden="true" />{tc("header.newCampaign")}</Link>}
           {(showComposer || hasHistory) && <Button variant={showComposer ? "outline" : "quiet"} onClick={toggleComposer} aria-expanded={showComposer} aria-controls="campaign-composer">{showComposer && <X className="h-4 w-4" aria-hidden="true" />}{tc(showComposer ? "header.closeSetup" : "header.moreOptions")}</Button>}
         </div>
       </div>
@@ -2360,7 +2332,7 @@ function BusinessCampaigns({
                 campaignId={audienceEdit.id}
                 campaignName={audienceEdit.name ?? `${business.name} — ${audienceEdit.objective}`}
                 running={audienceEdit.status === "active"} prepared={preparedAudienceForm(audienceEdit.raw)}
-                onClose={() => { setAudienceEdit(null); loadWaiting(); }}
+                onClose={() => { setAudienceEdit(null); }}
                 onSaved={(message, form) => { const id = audienceEdit.id; setCampaigns(list => list.map(item => item.id === id ? withPreparedAudienceForm(item, form ?? null) : item)); setCardNotice({ id, message }); setAudienceEdit(null); }} words={campaignWords}
               />
             )}
@@ -2369,7 +2341,7 @@ function BusinessCampaigns({
                 campaignId={budgetEdit.campaign.id}
                 campaignName={budgetEdit.campaign.name ?? `${business.name} — ${budgetEdit.campaign.objective}`}
                 start={budgetEdit.start}
-                onClose={() => { setBudgetEdit(null); loadWaiting(); }}
+                onClose={() => { setBudgetEdit(null); }}
                 onSaved={(message, after) => {
                   const id = budgetEdit.campaign.id;
                   setCampaigns((list) => list.map((item) => (item.id === id ? applyBudget(item, after) : item)));
@@ -2384,7 +2356,7 @@ function BusinessCampaigns({
                 campaignName={adEdit.name ?? `${business.name} — ${adEdit.objective}`}
                 creatives={approved}
                 hint={adEditHint} words={campaignWords}
-                onClose={() => { setAdEdit(null); setAdEditHint(undefined); loadWaiting(); }}
+                onClose={() => { setAdEdit(null); setAdEditHint(undefined); }}
                 onSaved={(message, { adId, change }) => {
                   // Mirror the server's raw.adWords, so reopening the editor shows the new words.
                   setCampaigns((list) => list.map((item) => {
@@ -2409,7 +2381,7 @@ function BusinessCampaigns({
               // #1903: paused in Meta Ads Manager is resumed there too.
               const resumeElsewhere = (c.status === "paused" && !!c.meta_campaign_id && !reviewableCampaign(c)) || pausedInMeta(c);
               const budgetChange = budgetChangedInMeta(c);
-              const budgetEditable = !!c.meta_campaign_id && (c.status === "paused" || (c.status === "active" && budgetFormStart(c)?.capped)) && !!reviewableCampaign(c) && !!budgetFormStart(c) && !waitingSwitch[c.id];
+              const budgetEditable = !!c.meta_campaign_id && (c.status === "paused" || (c.status === "active" && budgetFormStart(c)?.capped)) && !!reviewableCampaign(c) && !!budgetFormStart(c);
               return (
                 <article key={c.id} aria-labelledby={`campaign-${c.id}-name`} className="flex flex-col gap-3 border-b border-slate-200 py-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2438,7 +2410,7 @@ function BusinessCampaigns({
                           </a>
                         ) : c.meta_campaign_id &&
                           // #1560: while a new audience waits, the strip's Use/Cancel are the way on; Pause always stays.
-                          (c.status === "active" || (c.status === "paused" && !waitingSwitch[c.id])) && (
+                          (c.status === "active" || c.status === "paused") && (
                             <Button
                               variant="outline"
                               data-product-event={c.status === "active" ? "campaign.pause" : "campaign.review"}
@@ -2498,7 +2470,7 @@ function BusinessCampaigns({
                                 </a>
                               </DropdownMenuItem>
                             )}
-                            {c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && !waitingSwitch[c.id] && (
+                            {c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (
                               <DropdownMenuItem data-product-event="campaign.edit_audience" onSelect={() => setAudienceEdit(c)}>
                                 <Users className="h-4 w-4" aria-hidden="true" /> {tc("card.editAudience")}
                               </DropdownMenuItem>
@@ -2508,7 +2480,7 @@ function BusinessCampaigns({
                                 <IndianRupee className="h-4 w-4" aria-hidden="true" /> {tc("card.editBudget")}
                               </DropdownMenuItem>
                             )}
-                            {c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (c.meta_ad_ids?.length ?? 0) > 0 && !waitingSwitch[c.id] && (
+                            {c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (c.meta_ad_ids?.length ?? 0) > 0 && (
                               <DropdownMenuItem data-product-event="campaign.edit_ad" onSelect={() => setAdEdit(c)}>
                                 <Pencil className="h-4 w-4" aria-hidden="true" /> {tc("card.editAdWords")}
                               </DropdownMenuItem>
@@ -2535,20 +2507,12 @@ function BusinessCampaigns({
                     ) : null}
                     {endTimeChangedInMeta(c) ? <p className="border-l-2 border-slate-300 pl-3 text-sm text-slate-700">{OUTSIDE_LINES.endTime(formatDay(endTimeChangedInMeta(c)!.now))}</p> : null}
                     <CampaignEnquiryFeedback error={cardError?.id === c.id ? cardError : undefined} adsManagerUrl={cardError?.id === c.id && cardError.adsManager ? adsLink(c) : undefined} adsManagerLabel={tc("card.openAdsManager")} />
-                    {waitingSwitch[c.id] && (c.status === "active" || c.status === "paused") ? (
-                      <AudienceSwitchStrip campaignId={c.id} operationId={waitingSwitch[c.id]} running={c.status === "active"} lastError={waitingError[c.id] ?? null} words={campaignWords}
-                        onDone={(message) => {
-                          setWaitingSwitch(current => Object.fromEntries(Object.entries(current).filter(([id]) => id !== c.id)));
-                          setCardNotice({ id: c.id, message });
-                          void refresh(c.id);
-                        }} />
-                    ) : null}
                     <CampaignEnquiryFeedback notice={cardNotice?.id === c.id && cardError?.id !== c.id ? cardNotice : undefined} />
 
                     {/* CPO (#1255): a weak ad outranks 1-of-N rejected (it costs money; a rejected ad doesn't). */}
                     {reviews[c.id]?.length && !(weakAdCards.includes(c.id) && reviews[c.id].some((review) => review.state !== "rejected")) ? (
                       <RejectedAds reviews={reviews[c.id]} spend={r?.spend ?? 0} running={c.status === "active"} vertical={business.vertical} adsManagerUrl={c.meta_campaign_id ? adsLink(c) : undefined} ownDetails={!r} words={verdictWords}
-                        onEditAd={c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (c.meta_ad_ids?.length ?? 0) > 0 && !waitingSwitch[c.id]
+                        onEditAd={c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (c.meta_ad_ids?.length ?? 0) > 0
                           ? (hint) => { setAdEditHint(hint); setAdEdit(c); } : undefined} />
                     ) : null}
                     {r && (
@@ -2556,7 +2520,7 @@ function BusinessCampaigns({
                       <CardResults campaign={c} result={r} outcome={outcome} comparison={lastCampaignComparison(c, campaigns, results)}
                         waiting={waitingReplies[c.id] ?? 0} onRunAgain={() => void runAgain(c)} runAgainBusy={rerunBusy === c.id}
                         metaMessage={reviews[c.id] ? rejectedMetaMessage(reviews[c.id], business.vertical) : null}
-                        onEditAd={c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (c.meta_ad_ids?.length ?? 0) > 0 && !waitingSwitch[c.id]
+                        onEditAd={c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (c.meta_ad_ids?.length ?? 0) > 0
                           ? () => { setAdEditHint(tc("card.editAdHint")); setAdEdit(c); } : undefined}
                         adsManagerUrl={c.meta_campaign_id ? adsLink(c) : undefined} perAd={adResults} onWeakAd={weakAdShown} words={verdictWords} />
                     )}
@@ -2586,7 +2550,7 @@ function BusinessCampaigns({
                     )}
                     {r && outcome === "instant_form" && !(r.spend > 0) && !pausedInMeta(c) && (
                       <p className="text-sm text-slate-600">
-                        {tc(c.status === "paused" ? (resumeElsewhere || waitingSwitch[c.id] ? "card.paused" : "card.pausedResume")
+                        {tc(c.status === "paused" ? (resumeElsewhere ? "card.paused" : "card.pausedResume")
                           : c.status === "active" ? "card.waitingDelivery" : "card.nothingSpent")}
                       </p>
                     )}

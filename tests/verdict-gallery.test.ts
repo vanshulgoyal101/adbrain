@@ -35,6 +35,6 @@ describe("card states gallery (#1255)", () => {
       ["Interiors: lowest price, fixed handover", "misleading"],
     ]);
     // #1841 (Designer): the newer card states are on the page too, so walks cover them.
-    expect(cards.filter((card) => card.extra).map((card) => [card.name, card.extra])).toEqual([["Deleted in Meta", "deleted_in_meta"], ["New audience waiting", "audience_waiting"]]);
+    expect(cards.filter((card) => card.extra).map((card) => [card.name, card.extra])).toEqual([["Deleted in Meta", "deleted_in_meta"]]);
   });
 });

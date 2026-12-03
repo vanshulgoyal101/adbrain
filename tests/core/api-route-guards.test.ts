@@ -30,7 +30,6 @@ const ROUTES: Record<string, Entry> = {
   "campaigns/[id]/ads/[adId]": { kind: "owner", methods: ["PATCH"] },
   "campaigns/[id]/ads/[adId]/status": { kind: "owner", methods: ["POST"] },
   "campaigns/[id]/audience": { kind: "owner", methods: ["POST"] },
-  "campaigns/[id]/audience/switch": { kind: "owner", methods: ["POST"] },
   "campaigns/[id]/budget": { kind: "owner", methods: ["POST"] },
   "campaigns/[id]/enquiries": { kind: "session", methods: ["DELETE", "POST"], why: "session: RLS client (the owner's own campaign rows)" },
   "campaigns/[id]/refresh": { kind: "owner", methods: ["POST"] },

@@ -305,38 +305,3 @@ describe("core: edit a launched ad set's audience (#773)", () => {
     });
   });
 });
-
-describe("core: Meta's recorded answers for a running ad set's copy, switch and cancel (#765 b)", () => {
-  it("copies an ACTIVE WhatsApp ad set into a PAUSED one with PAUSED ads and leaves the running one unwritten", async () => {
-    const tape = replay(copyTape);
-    const meta = new MetaClient(creds);
-    const input = { adSetId: RECORDED.a, adIds: [RECORDED.aAd], changes };
-    expect(await meta.editAdSetTargeting(RECORDED.campaign, input, { validateOnly: true, copyOnly: true })).toMatchObject({ mode: "rebuild", validated: true });
-    expect(await meta.editAdSetTargeting(RECORDED.campaign, input, { copyOnly: true })).toEqual({ mode: "rebuild", validated: false, adSetId: RECORDED.b, adIds: [RECORDED.bAd], retiredAdSetId: null });
-    expect(tape.sent.filter(call => call.method !== "GET" && call.path.startsWith(RECORDED.a))).toEqual([]);
-    expect(tape.pending).toEqual([]);
-    await expect(meta.editAdSetTargeting(RECORDED.campaign, input)).rejects.toThrow();
-  });
-
-  it("switches A to B in Meta's real order: validate B, pause A, B's ads and B ACTIVE, read back, archive A", async () => {
-    const tape = replay(switchTape);
-    expect(await new MetaClient(creds).switchAdSet(RECORDED.campaign, { fromAdSetId: RECORDED.a, toAdSetId: RECORDED.b, toAdIds: [RECORDED.bAd], running: true }))
-      .toEqual({ fromAdSetId: RECORDED.a, adSetId: RECORDED.b, adIds: [RECORDED.bAd] });
-    expect(tape.sent.filter(call => call.method === "POST").map(call => `${call.path}:${call.form.status}${call.form.execution_options ? ":validate" : ""}`)).toEqual([
-      `${RECORDED.b}:ACTIVE:validate`, `${RECORDED.a}:PAUSED`, `${RECORDED.bAd}:ACTIVE`, `${RECORDED.b}:ACTIVE`, `${RECORDED.a}:ARCHIVED`,
-    ]);
-    expect(tape.pending).toEqual([]);
-  });
-
-  it("cancels a waiting copy C of the running B: only C is deleted", async () => {
-    const tape = replay(cancelTape);
-    const meta = new MetaClient(creds);
-    const copy = await meta.editAdSetTargeting(RECORDED.campaign, { adSetId: RECORDED.b, adIds: [RECORDED.bAd], changes: { age: { min: 35, max: 60 } } }, { copyOnly: true });
-    expect(copy).toMatchObject({ adSetId: RECORDED.c, retiredAdSetId: null });
-    await meta.deleteAdSetCopy(RECORDED.campaign, RECORDED.c);
-    expect(tape.sent.filter(call => call.method !== "GET").map(call => `${call.method} ${call.path}`)).toEqual([
-      `POST act_${creds.adAccountId.slice(4)}/adsets`, `POST ${RECORDED.bAd}/copies`, `DELETE ${RECORDED.c}`,
-    ]);
-    expect(tape.pending).toEqual([]);
-  });
-});
