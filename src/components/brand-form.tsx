@@ -567,7 +567,7 @@ export function BrandForm({ business, photoCount = 0 }: { business: Business | n
         </div>
       </section>
 
-      <BrandSaveBar state={state} revision={revision} pending={pending} autofilling={autofilling} />
+      <BrandSaveBar state={state} revision={revision} pending={pending} autofilling={autofilling} data-product-event="brand.save" />
     </form>
   );
 }

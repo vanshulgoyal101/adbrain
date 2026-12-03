@@ -18,6 +18,7 @@ export function BrandSaveBar({
   revision: number;
   pending: boolean;
   autofilling: boolean;
+  "data-product-event"?: "brand.save";
 }) {
   return (
     <div id="brand-save" role="group" aria-labelledby="brand-save-button" tabIndex={-1} className="scroll-mt-20 flex min-h-32 flex-wrap content-start items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:min-h-0">
