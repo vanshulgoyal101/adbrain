@@ -26,10 +26,10 @@ describe("Meta recorder write gate (#1324)", () => {
   it("refuses a Graph write without the shell flag and passes reads and other hosts", async () => {
     vi.stubEnv("ADBRAIN_ALLOW_META_WRITES", "");
     const { underlying, fetch } = await gatedFetch();
-    await expect(fetch("https://graph.facebook.com/v26.0/act_1/campaigns", { method: "POST" })).rejects.toThrow("ADBRAIN_ALLOW_META_WRITES");
-    await expect(fetch("https://graph.facebook.com/v26.0/1", { method: "DELETE" })).rejects.toThrow("ADBRAIN_ALLOW_META_WRITES");
+    await expect(fetch("https://graph.facebook.com/v27.0/act_1/campaigns", { method: "POST" })).rejects.toThrow("ADBRAIN_ALLOW_META_WRITES");
+    await expect(fetch("https://graph.facebook.com/v27.0/1", { method: "DELETE" })).rejects.toThrow("ADBRAIN_ALLOW_META_WRITES");
     expect(underlying).not.toHaveBeenCalled();
-    await fetch("https://graph.facebook.com/v26.0/act_1?fields=id");
+    await fetch("https://graph.facebook.com/v27.0/act_1?fields=id");
     await fetch("https://example.com/x", { method: "POST" });
     expect(underlying).toHaveBeenCalledTimes(2);
   });
@@ -37,7 +37,7 @@ describe("Meta recorder write gate (#1324)", () => {
   it("lets a person's run write when the flag is set", async () => {
     vi.stubEnv("ADBRAIN_ALLOW_META_WRITES", "1");
     const { underlying, fetch } = await gatedFetch();
-    await fetch("https://graph.facebook.com/v26.0/act_1/ads", { method: "POST" });
+    await fetch("https://graph.facebook.com/v27.0/act_1/ads", { method: "POST" });
     expect(underlying).toHaveBeenCalledTimes(1);
   });
 
@@ -45,9 +45,9 @@ describe("Meta recorder write gate (#1324)", () => {
     vi.stubEnv("ADBRAIN_ALLOW_META_WRITES", "1");
     vi.stubEnv("ADBRAIN_HEADLESS", "1");
     const { underlying, fetch } = await gatedFetch();
-    await expect(fetch("https://graph.facebook.com/v26.0/act_1/ads", { method: "POST" })).rejects.toThrow("headless");
+    await expect(fetch("https://graph.facebook.com/v27.0/act_1/ads", { method: "POST" })).rejects.toThrow("headless");
     expect(underlying).not.toHaveBeenCalled();
-    await fetch("https://graph.facebook.com/v26.0/act_1?fields=id");
+    await fetch("https://graph.facebook.com/v27.0/act_1?fields=id");
     expect(underlying).toHaveBeenCalledTimes(1);
   });
   it("keeps appsecret_proof out of tapes but still sends it to Meta (#1649)", async () => {
@@ -58,11 +58,11 @@ describe("Meta recorder write gate (#1324)", () => {
     expect(process.env.META_APP_SECRET).toBeUndefined();
     const proof = (token: string) => createHmac("sha256", "s3cret").update(token).digest("hex");
     const sent = () => new URL((underlying.mock.calls.at(-1) as unknown as [string])[0]).searchParams.get("appsecret_proof");
-    await fetch("https://graph.facebook.com/v26.0/act_1/ads", { method: "POST", headers: { Authorization: "Bearer client-token" }, body: new URLSearchParams({ name: "x" }) });
+    await fetch("https://graph.facebook.com/v27.0/act_1/ads", { method: "POST", headers: { Authorization: "Bearer client-token" }, body: new URLSearchParams({ name: "x" }) });
     expect(sent()).toBe(proof("client-token"));
-    await fetch("https://graph.facebook.com/v26.0/act_1/ads", { method: "POST", body: new URLSearchParams({ access_token: "form-token" }) });
+    await fetch("https://graph.facebook.com/v27.0/act_1/ads", { method: "POST", body: new URLSearchParams({ access_token: "form-token" }) });
     expect(sent()).toBe(proof("form-token"));
-    await fetch("https://graph.facebook.com/v26.0/1?access_token=query-token", { method: "DELETE" });
+    await fetch("https://graph.facebook.com/v27.0/1?access_token=query-token", { method: "DELETE" });
     expect(sent()).toBe(proof("query-token"));
     await fetch("https://example.com/x?access_token=t");
     expect(sent()).toBeNull();

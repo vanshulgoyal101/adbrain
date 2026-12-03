@@ -111,7 +111,7 @@ describe("core: Lead and Purchase counts decide ready or event missing (#2712, P
   });
 
   it("a page that can't be followed can't prove an event is missing: 'unreadable', not 'event_missing'", async () => {
-    const noCursor = { ...provisional.pageViewsOnly, paging: { next: "https://graph.facebook.com/v26.0/next" } };
+    const noCursor = { ...provisional.pageViewsOnly, paging: { next: "https://graph.facebook.com/v27.0/next" } };
     graph({ [listPath]: fired, [statsPath]: ok(noCursor) });
     const status = await new MetaClient(creds).trackingStatus({ now, need: "Lead" });
     expect(status).toMatchObject({ state: "unreadable", unreadable: "stats_incomplete", counts: { Lead: 0, Purchase: 0 } });
