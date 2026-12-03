@@ -7,9 +7,6 @@ import legacyWhatsAppTape from "./fixtures/meta/edit-audience-whatsapp-legacy.js
 import languageTape from "./fixtures/meta/edit-audience-language.json";
 import whatsappLanguageTape from "./fixtures/meta/edit-audience-whatsapp-language.json";
 import scrubbedRunningTape from "./fixtures/meta/edit-audience-running.json";
-import scrubbedCopyTape from "./fixtures/meta/edit-audience-copy.json";
-import scrubbedSwitchTape from "./fixtures/meta/edit-audience-switch.json";
-import scrubbedCancelTape from "./fixtures/meta/edit-audience-cancel.json";
 import { CampaignDeliveryError, MetaClient, MetaError } from "@/lib/meta/client";
 import { TargetingExclusionsMissingError } from "@/lib/meta/service-area";
 
@@ -29,12 +26,6 @@ const creds = { adAccountId: "act_9000000000000001", pageId: "900000000000002", 
 // metaScrubber() fakes (#1040) for the account and Page, rebound to these creds.
 const rebind = (tape: unknown) => JSON.parse(JSON.stringify(tape).replaceAll("9000000000000001", creds.adAccountId.slice(4)).replaceAll("900000000000002", creds.pageId)) as unknown[];
 const runningTape = rebind(scrubbedRunningTape);
-// #765 (b): one recording (CEO-approved on #765, campaign PAUSED throughout, tree deleted after): an ACTIVE WhatsApp
-// ad set A gets a PAUSED copy B; A switches to B; B gets a copy C, which is cancelled. Ids join up across the tapes.
-// The switch tape's ad set reads were extended with daily_budget,end_time after recording (#1146); both ad sets
-// carry the recorded run's ₹100/day and no ad set end time, so the copy's budget already matches and isn't written.
-const copyTape = rebind(scrubbedCopyTape), switchTape = rebind(scrubbedSwitchTape), cancelTape = rebind(scrubbedCancelTape);
-const RECORDED = { campaign: "900000000000000003", a: "900000000000000005", aAd: "900000000000000008", b: "900000000000000007", bAd: "900000000000000009", c: "900000000000000010" };
 const mohali = { cities: [{ key: "1029599", name: "Mohali", radius: 25, distance_unit: "kilometer" }] };
 // A new area always arrives with its #741 out-of-area exclusions (the edit service computes them).
 const changes = { location: mohali as never, excludedLocation: { regions: [{ key: "1723" }] } as never, age: { min: 30, max: 60 } };

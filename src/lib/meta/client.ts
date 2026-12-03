@@ -2056,69 +2056,6 @@ export class MetaClient {
     }
   }
 
-  /**
-   * #765 (b): turns a running ad set's PAUSED copy on in its place. Never two ACTIVE: Meta first checks the
-   * copy's activation (validate_only), then the old ad set is paused, the copy takes the old one's budget as it is
-   * now (a capped copy only what is left; its end date too), the copy's ads (except ones the owner paused, #1146)
-   * and then the copy go ACTIVE, and both are read back. If anything fails
-   * after the pause, the copy is paused again and the old ad set resumed. The old ad set is archived last.
-   * `running` is the campaign's intended state: on a paused campaign nothing is turned on, the copy just takes
-   * the old ad set's place. Safe to retry: a switch Meta already finished is completed, and one cut off after
-   * the pause carries on from where it stopped.
-   */
-  private async writeStatus(id: string, status: "ACTIVE" | "PAUSED" | "ARCHIVED") {
-    for (let attempt = 0; ; attempt++) {
-      try {
-        await this.graph(encodeURIComponent(id), { method: "POST", form: { status } });
-        return;
-      } catch (error) {
-        if (!(error instanceof MetaError) || error.code !== 613 || attempt >= 1) throw error;
-        await new Promise(resolve => setTimeout(resolve, STATUS_RATE_LIMIT_WAIT_MS));
-      }
-    }
-  }
-
-  /**
-   * Turns on only the capped ad set from createCappedAdSet, its ad copies and the
-   * campaign, after re-reading that Meta still holds the approved lifetime cap.
-   */
-  async activateCappedTree(campaignId: string, capped: CappedAdSet): Promise<CappedActivation> {
-    await this.verifyCampaignBinding(campaignId);
-    type Node = { id: string; status?: string; effective_status?: string };
-    const read = async () => {
-      const [campaign, adSet, ads] = await Promise.all([
-        this.graph<Node>(`${encodeURIComponent(campaignId)}?fields=id,status,effective_status`),
-        this.graph<Node & { campaign_id?: string; daily_budget?: string; lifetime_budget?: string; budget_remaining?: string; end_time?: string }>(
-          `${encodeURIComponent(capped.adSetId)}?fields=id,campaign_id,status,effective_status,daily_budget,lifetime_budget,budget_remaining,end_time`,
-        ),
-        this.graph<{ data?: Array<Node & { adset_id?: string }>; paging?: { next?: string } }>(
-          `${encodeURIComponent(capped.adSetId)}/ads?fields=id,status,effective_status,adset_id&limit=100`,
-        ),
-      ]);
-      const capHolds = campaign.id === campaignId && adSet.id === capped.adSetId && adSet.campaign_id === campaignId
-        && Number(adSet.daily_budget ?? 0) === 0 && adSet.lifetime_budget === String(capped.lifetimeBudgetPaise)
-        && Math.floor(Date.parse(adSet.end_time ?? "") / 1000) === Math.floor(Date.parse(capped.endTime) / 1000)
-        && Array.isArray(ads.data) && !ads.paging?.next && ads.data.length === capped.adIds.length
-        && ads.data.every(ad => capped.adIds.includes(ad.id) && ad.adset_id === capped.adSetId);
-      return { campaign, adSet, ads: ads.data ?? [], capHolds };
-    };
-    const before = await read();
-    if (!before.capHolds) throw new CampaignDeliveryError("The approved spending limit changed in Meta. Nothing was activated.");
-    for (const id of [...capped.adIds, capped.adSetId, campaignId]) await this.writeStatus(id, "ACTIVE");
-    const after = await read();
-    if (!after.capHolds || after.campaign.status !== "ACTIVE" || after.adSet.status !== "ACTIVE" || after.ads.some(ad => ad.status !== "ACTIVE")) {
-      throw new CampaignDeliveryError("Meta did not confirm the capped activation.");
-    }
-    return {
-      campaign: { id: campaignId, status: "ACTIVE", effectiveStatus: after.campaign.effective_status ?? null },
-      adSet: {
-        id: capped.adSetId, status: "ACTIVE", effectiveStatus: after.adSet.effective_status ?? null,
-        lifetimeBudgetPaise: capped.lifetimeBudgetPaise, budgetRemainingPaise: Number(after.adSet.budget_remaining ?? Number.NaN), endTime: capped.endTime,
-      },
-      ads: after.ads.map(ad => ({ id: ad.id, status: "ACTIVE", effectiveStatus: ad.effective_status ?? null })),
-    };
-  }
-
   async readAdSetBudget(campaignId: string, adSetId: string): Promise<AdSetBudget> {
     const adSet = await this.graph<{
       id?: string; campaign_id?: string; status?: string; promoted_object?: { page_id?: string };

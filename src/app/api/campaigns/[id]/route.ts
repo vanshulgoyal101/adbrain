@@ -330,7 +330,7 @@ async function handlePATCH(
   } catch (err) {
     if (err instanceof CustomerBalanceError) return apiError(err.message, 409);
     if (err instanceof CampaignDeliveryError) return apiError(err.message, 409);
-    if (err instanceof CampaignEditError) return NextResponse.json({ error: err.message, code: err.code, retryable: err.retryable }, { status: err.status });
+    if (err instanceof CampaignEditError) return NextResponse.json({ error: err.message, retryable: err.retryable }, { status: err.status });
     if (err instanceof ConnectionAccessError) {
       return apiError(
         err.message,
