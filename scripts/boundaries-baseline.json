@@ -750,12 +750,6 @@
     },
     {
       "rule": "C4-file-size",
-      "from": "src/lib/campaign/edit-service.ts",
-      "to": "> 400 lines",
-      "lines": 475
-    },
-    {
-      "rule": "C4-file-size",
       "from": "src/lib/creative/concept.ts",
       "to": "> 400 lines",
       "lines": 653

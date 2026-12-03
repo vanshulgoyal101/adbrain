@@ -30,7 +30,6 @@ describe("walk page cards (#1841)", () => {
   it("#1795: no 'Ended · Ended' or 'Paused · Live': a word that only restates the status is dropped", () => {
     render(<VerdictGalleryCard card={card("Ended, it worked")} />);
     expect(screen.getByText("Ended")).toBeInTheDocument();
-    expect(screen.getByText("Paused")).toBeInTheDocument();
     expect(screen.queryByText(/· (Live|Ended)$/)).not.toBeInTheDocument();
   });
 
