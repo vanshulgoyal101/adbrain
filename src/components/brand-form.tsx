@@ -3,9 +3,8 @@
 import { OWNER_WORDS } from "@/lib/copy/owner-words";
 import { useActionState, useRef, useState } from "react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import Link from "next/link";
-import { CheckCircle2, Circle, Save, Wand2 } from "lucide-react";
-import { saveBusiness, type SaveState } from "@/app/(app)/brand/actions";
+import { Circle, Wand2 } from "lucide-react";
+import { saveBusiness } from "@/app/(app)/brand/actions";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -19,6 +18,8 @@ import { BRAND_FONTS, brandFontId } from "@/lib/brand/fonts";
 import { normalizeWebsite, validateBrandFields } from "@/lib/brand/validation";
 import type { Business } from "@/lib/types";
 import type { BrandExtraction } from "@/lib/templates/ads";
+import { BrandSaveBar, type BrandSaveState } from "@/components/brand-save-bar";
+import { keepFocusedFieldVisible } from "@/components/brand-form-mobile";
 
 /** Common ad languages — a shortcut, not a limit; any value is allowed. */
 const LANGUAGE_SUGGESTIONS = [
@@ -115,21 +116,6 @@ function firstLine(value: string): string {
     .split("\n")
     .map((part) => part.trim())
     .find(Boolean) ?? "";
-}
-
-type BrandSaveState = SaveState & { submittedRevision?: number };
-
-function keepFocusedFieldVisible(event: React.FocusEvent<HTMLFormElement>) {
-  const field = event.target;
-  if (!(field instanceof HTMLElement) || !field.matches("input:not([type=hidden]), select, textarea")) return;
-  const viewport = window.visualViewport;
-  const top = viewport?.offsetTop ?? 0;
-  const bottom = top + (viewport?.height ?? window.innerHeight);
-  const bounds = field.getBoundingClientRect();
-  const hit = document.elementFromPoint?.((bounds.left + bounds.right) / 2, bounds.top + 1);
-  if (bounds.top < top || bounds.bottom > bottom || (hit && !field.contains(hit))) {
-    field.scrollIntoView({ block: "center", inline: "nearest" });
-  }
 }
 
 export function BrandForm({ business, photoCount = 0 }: { business: Business | null; photoCount?: number }) {
@@ -581,25 +567,7 @@ export function BrandForm({ business, photoCount = 0 }: { business: Business | n
         </div>
       </section>
 
-      {/* Leave room for the result and next step on phones without covering the fields. */}
-      <div id="brand-save" role="group" aria-labelledby="brand-save-button" tabIndex={-1} className="scroll-mt-20 flex min-h-32 flex-wrap content-start items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:min-h-0">
-        <Button id="brand-save-button" type="submit" data-product-event="brand.save" disabled={pending || autofilling}>
-          {pending ? <Spinner /> : <Save className="h-4 w-4" />}
-          Save your business
-        </Button>
-        {/* #1262: always in the page, so screen readers announce "Saved" or the error when it appears. */}
-        <span role="status" className="inline-flex items-center gap-1.5 text-sm empty:hidden">
-          {state.ok && state.submittedRevision === revision && !pending
-            ? <span className="inline-flex items-center gap-1.5 text-blue-700"><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Saved</span>
-            : state.error ? <span className="text-red-600">{state.error}</span> : null}
-        </span>
-        {state.ok && state.submittedRevision === revision && !pending && (
-          // #681: the next step sits beside Saved, so a phone isn't left at the bottom of the page.
-          <Link href="/create" className="ml-auto inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-blue-700 hover:bg-slate-100">
-            Next: Create ads
-          </Link>
-        )}
-      </div>
+      <BrandSaveBar state={state} revision={revision} pending={pending} autofilling={autofilling} />
     </form>
   );
 }
