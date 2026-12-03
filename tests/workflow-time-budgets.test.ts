@@ -254,7 +254,7 @@ describe("create smoke mode", () => {
 
   // #2545: the chooser's answer reaches later steps only as one of the three modes.
   it("Choose mode passes the chooser's mode on, falls back to picture (prepare stays), and refuses anything else", () => {
-    const chosen = (node: string, scheduled = "picture") => {
+    const chosen = (node: string, scheduled = "create") => {
       const work = mkdtempSync(join(process.cwd(), ".create-smoke-test-"));
       made.push(work);
       const bin = join(work, "bin");
