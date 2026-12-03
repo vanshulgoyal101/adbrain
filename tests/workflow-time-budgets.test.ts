@@ -335,7 +335,8 @@ printf 200
       cwd: dir,
       encoding: "utf8",
       timeout: 5000,
-      env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, CRON_SECRET: "test-cron-secret", SCENARIO: scenario },
+      // #2899: the step is sampled by run number; pin a due launch so CI's own GITHUB_RUN_NUMBER can't skip it.
+      env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, CRON_SECRET: "test-cron-secret", SCENARIO: scenario, GITHUB_RUN_NUMBER: "6" },
     });
     const calls = readFileSync(join(dir, "calls"), "utf8").trim().split("\n");
     return { ...result, calls };
