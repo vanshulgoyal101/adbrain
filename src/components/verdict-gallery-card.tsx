@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { AudienceSwitchStrip } from "@/components/audience-switch-strip";
 import { CampaignVerdict } from "@/components/campaign-verdict";
 import { RejectedAds } from "@/components/rejected-ads";
 import { Button } from "@/components/ui/button";
@@ -28,10 +27,6 @@ export function VerdictGalleryCard({ card, words }: { card: GalleryCard; words?:
         <span className="text-sm text-slate-600">{card.extra === "deleted_in_meta" ? "Deleted in Meta" : restatesStatus(judged.state) ? card.status : `${card.status} · ${judged.label}`}</span>
       </div>
       {card.extra === "deleted_in_meta" && <p className="text-sm text-slate-700">{GONE_LINES.deleted}</p>}
-      {card.extra === "audience_waiting" && (
-        <AudienceSwitchStrip campaignId="00000000-0000-4000-8000-000000001841" operationId="00000000-0000-4000-8000-000000001842"
-          running={card.input.status === "active"} onDone={nothing} />
-      )}
       {card.reviews && <RejectedAds reviews={card.reviews} spend={card.input.spend} running={card.input.status === "active"} vertical={card.vertical ?? null} words={words}
         onEditAd={(editHint) => setHint(editHint ?? "")} />}
       {hint !== null && <p role="status" className="text-sm text-slate-700">Opens the words editor{hint ? ` with: ${hint}` : "."}</p>}

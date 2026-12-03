@@ -28,7 +28,7 @@ import { recordLaunchCap } from "@/lib/campaign/learnings";
 import { lacksAreaExclusions } from "@/lib/meta/service-area";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { campaignOwnedElsewhere, ownerRefusal } from "@/lib/campaign/campaign-owner";
-import { CampaignEditError, refuseWhileSwitchPending } from "@/lib/campaign/edit-service";
+import { CampaignEditError } from "@/lib/campaign/edit-service";
 import { ownerWords } from "@/i18n/request-locale";
 
 export const runtime = "nodejs";
@@ -183,8 +183,6 @@ async function handlePATCH(
   try {
     if (action === "active") {
       await recheckMetaConnection(context, storedBinding.metaConnectionGeneration);
-      // #1518: a waiting new-audience copy would run beside a capped copy of the old ad set; switch or cancel it first.
-      await refuseWhileSwitchPending(createAdminClient(), id);
     }
     await withMetaConnection(
       context,
