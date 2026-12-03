@@ -2254,11 +2254,8 @@ function BusinessCampaigns({
                           const title = ad.headline?.trim() || tc("picker.thisAd");
                           const isVideo = ad.media_asset_id !== null && ad.media_asset_id !== undefined
                             && videoAssetIds.includes(ad.media_asset_id);
-                          return isVideo
-                            ? <section key={ad.id} aria-label={`Video preview of ${title}`} className="flex aspect-[4/5] max-w-xs flex-col items-center justify-center rounded-lg border border-slate-200 bg-slate-50 p-4 text-center text-sm text-slate-600">
-                              <p>{tc("review.videoPreviewUnavailable")}</p>
-                            </section>
-                            : <PlacementPreview key={ad.id} imageUrl={ad.image_url} title={title} verdicts={null} />;
+                          return <div key={ad.id} className="flex min-w-0 flex-col gap-2"><PlacementPreview imageUrl={ad.image_url} title={title} verdicts={null} />
+                            {isVideo && <p className="text-xs text-slate-500">{tc("review.videoPreviewUnavailable")}</p>}</div>;
                         })}
                       </div>
                     </section>

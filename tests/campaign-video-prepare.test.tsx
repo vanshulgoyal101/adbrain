@@ -70,13 +70,13 @@ describe("campaign composer video preparation (#781)", () => {
 
       const photoPreview = screen.getByRole("region", { name: "Preview of Photo ad" });
       expect(within(photoPreview).getByRole("img", { name: "Photo ad" })).toHaveAttribute("src", "/photo.png");
-      const videoPreview = screen.getByRole("region", { name: "Video preview of Video ad" });
-      expect(videoPreview).toHaveTextContent(/poster images can't confirm full video playback/i);
-      expect(within(videoPreview).queryByRole("img")).toBeNull();
+      const videoPreview = screen.getByRole("region", { name: "Preview of Video ad" });
+      expect(screen.getByText(/poster images can't confirm full video playback/i)).toBeInTheDocument();
+      expect(within(videoPreview).getByRole("img", { name: "Video ad" })).toHaveAttribute("src", "/poster.png");
 
       await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Photo ad, Your photo" })); });
       expect(screen.queryByRole("region", { name: "Preview of Photo ad" })).toBeNull();
-      expect(screen.getByRole("region", { name: "Video preview of Video ad" })).toBeInTheDocument();
+      expect(screen.getByRole("region", { name: "Preview of Video ad" })).toBeInTheDocument();
 
       fireEvent.click(screen.getByRole("button", { name: /Save draft/ }));
       await waitFor(() => expect(client.saveDraft).toHaveBeenCalled());
