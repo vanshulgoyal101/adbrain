@@ -116,7 +116,7 @@ describe("<MediaLibrary> Make ads from these (#780 slice 2a)", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Pick Tour reel" }));
 
     expect(screen.getByRole("checkbox", { name: "Pick Bedroom" })).toBeDisabled();
-    expect(screen.queryByText("Pick up to 3 photos at a time.")).not.toBeInTheDocument();
+    expect(screen.getByText("Choose up to 3 photos and videos combined at a time.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Make ads from these (3)" }))
       .toHaveAttribute("href", `/create?all=1&media=${clip.id},${still.id},${secondClip.id}`);
   });

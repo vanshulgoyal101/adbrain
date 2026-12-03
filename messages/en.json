@@ -1644,7 +1644,8 @@
       },
       "select": "Pick {name}",
       "makeAds": "Make ads from these ({n})",
-      "maxPhotos": "Pick up to {n} photos at a time."
+      "maxPhotos": "Pick up to {n} photos at a time.",
+      "maxMedia": "Choose up to {n} photos and videos combined at a time."
     },
     "tile": {
       "more": "More for {name}",

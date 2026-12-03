@@ -325,7 +325,11 @@ export function MediaLibrary({ words, business, media: initialMedia, creatives, 
                   className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover">
                   {t("library.makeAds", { n: chosen.length })}
                 </Link>
-                {chosen.length >= MAX_AD_PHOTOS && !hasVideo && <p className="text-sm text-slate-600">{t("library.maxPhotos", { n: MAX_AD_PHOTOS })}</p>}
+                {chosen.length >= MAX_AD_PHOTOS && (
+                  <p className="text-sm text-slate-600">
+                    {t(hasVideo ? "library.maxMedia" : "library.maxPhotos", { n: MAX_AD_PHOTOS })}
+                  </p>
+                )}
               </div>
             )}
           </section>
