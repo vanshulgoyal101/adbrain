@@ -1,5 +1,5 @@
 name: Create smoke
-# #2145: every 4 hours the smoke account changes one ad's background in production (`--picture`), so dead free
+# #2899: every 12 hours (was 4; Vercel Active CPU) the smoke account changes one ad's background in production (`--picture`), so dead free
 # pictures fail a check instead of waiting for someone to walk into them. That run spends $0: a template prompt,
 # no text model, and smoke-core.mjs refuses before the request unless the account makes free pictures. Every 4 h,
 # not 2 h (#2405): Cloudflare's free tier is ~57 pictures a day for customers and smokes together.
@@ -13,7 +13,7 @@ name: Create smoke
 # #2593: when GitHub drops every slot, /api/cron/dispatch-workflows dispatches mode `auto`, chosen like a schedule.
 on:
   schedule:
-    - cron: "17 */4 * * *"
+    - cron: "17 */12 * * *"
     - cron: "47 8 * * *"
     - cron: "37 3 * * *"
   workflow_dispatch:

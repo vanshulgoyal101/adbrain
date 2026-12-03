@@ -30,6 +30,7 @@ team supervisor's 10-minute tick dispatches it when its latest run started over 
 none is queued or running (#692; the OFF switch stops only role runs, not this, #1525).
 `--install` also loads `in.adbrain.keep-awake` (`caffeinate -s`): with `pmset sleep 1` the Mac slept
 between ticks and this dispatch lapsed for ~2 h at a time (#766). It holds off sleep on the charger only.
+When the Mac is off, [`scheduled-jobs-kick.yml`](../../.github/workflows/scheduled-jobs-kick.yml) is a second, secret-free trigger (#766): a successful `CI` or `Deploy train` push, schedule or manual run from this repository's `main` or `next` branch dispatches this workflow with the short-lived `GITHUB_TOKEN` (`actions: write`) if its newest run is over 14 minutes old and none is queued or running. Fork and pull-request runs are rejected before the privileged job starts. It checks out nothing and reads no PR content. It is opportunistic: with no CI activity it cannot fire, so the 20-minute target still needs the pg_cron path (#2593).
 It first calls `scheduler-health` and opens one `Scheduled job overdue: <job>` `core`
 bug for DevOps per job with no successful run in twice its interval. It then calls
 enforce-spend, `sync-leads`, `payment-health` and `refresh-results` itself. It needs
@@ -37,6 +38,35 @@ the `CRON_SECRET` secret of the **`production-secrets`** environment (deployment
 red on any non-200 and opens one `Scheduled jobs failed twice in a row` `core` bug on
 two consecutive failures. The read-only parent-token check retries once after a curl timeout
 (10-second retry); HTTP errors and a second timeout remain failures, and the retry is logged.
+The workflow launches hourly (#2899); pg_cron stays the 15-minute primary for the core jobs.
+Pilot readiness, LLM credit/key health, managed accounts and the 2-Tier parent token are advisory
+checks, sampled once per six workflow launches (about every 6 hours). Owner daily results
+are only called in their 09:00–12:00 IST window (03:00–06:59Z launches). Spend enforcement,
+lead sync, payment health, campaign results, reconciliation, access requests and the overdue-job
+check run on every launch. The kick workflow only dispatches a launch when the last one is over
+55 minutes old.
+
+#### CPU saver (`CPU_SAVER=1`, #2899)
+
+Vercel Hobby pauses the project when Fluid Active CPU passes its monthly allowance (4 h). Setting the
+production env var `CPU_SAVER=1` (a deliberate owner/DevOps change, then redeploy) makes the
+non-core crons return `204` right after the bearer check, with no database, Meta or AI work:
+`pilot-readiness`, `llm-credit`, `managed-health`, `meta-parent-health`, `core-scoreboard`,
+`owner-daily-results`. The workflow treats 204 as a skip. Core jobs (`enforce-spend`, `sync-leads`,
+`refresh-results`, `campaign-reconciliation`, `payment-health`, `access-requests`,
+`scheduler-health`, `keepalive`, `dispatch-workflows`) are never affected. Unset it to resume.
+
+#### Call volume per day (nominal, from the cron expressions; not measured CPU)
+
+| Source | Before | After |
+| --- | --- | --- |
+| `scheduled-jobs.yml` launches | 96 | 24 |
+| Vercel calls from those launches (12 per launch, plus the daily scoreboard) | 1,153 | 189 |
+| pg_cron: enforce-spend, sync-leads, refresh-results, dispatch-workflows | 384 | 384 |
+| `create-smoke.yml` scheduled runs | 8 | 4 |
+| **Cron-origin Vercel calls** | **1,537** | **573** (-63%) |
+
+Moving the three pg_cron jobs to 30 minutes would take another 144 calls a day but needs a migration (DevOps).
 Pause it with `gh workflow disable scheduled-jobs.yml`; resume
 with `gh workflow enable scheduled-jobs.yml`; run once with `gh workflow run scheduled-jobs.yml`.
 Each run also scans issue/PR bodies and comments since the previous run for customer data
@@ -99,8 +129,8 @@ dispatched (team supervisor, pushes) or run by pg_cron.
 | pg_cron `adbrain-sync-leads` | `5,20,35,50 * * * *` | `/api/cron/sync-leads` |
 | pg_cron `adbrain-refresh-results` | `10,25,40,55 * * * *` | `/api/cron/refresh-results` |
 | pg_cron `adbrain-cron-history-cleanup` | `40 3 * * *` | Deletes `cron.job_run_details` older than 7 days |
-| Workflow `scheduled-jobs.yml` | `7,22,37,52 * * * *` | The backup scheduler and alerts above |
-| Workflow `create-smoke.yml` | `17 */4 * * *`, `47 8 * * *`, `37 3 * * *` | Picture smoke every 4 hours (#2405: saves Cloudflare's ~57 free pictures a day for customers), a daily `--prepare` smoke and a daily 3-ad `--create` smoke, all $0 (#2145, #2230). A dropped 03:37Z cron is made up by that day's next picture run (#2545) |
+| Workflow `scheduled-jobs.yml` | `7 * * * *` (hourly, #2899) | The backup scheduler and alerts above |
+| Workflow `create-smoke.yml` | `17 */12 * * *`, `47 8 * * *`, `37 3 * * *` | Picture smoke every 12 hours (#2899: Vercel CPU; #2405: saves Cloudflare's ~57 free pictures a day for customers), a daily `--prepare` smoke and a daily 3-ad `--create` smoke, all $0 (#2145, #2230). A dropped 03:37Z cron is made up by that day's next picture run (#2545) |
 | Workflow `production-guard.yml` | `30 3 * * *` | Daily read-only core smoke ([Production guard](releasing-recovery.md#production-guard)) |
 | Workflow `production-drift.yml` | `*/15 * * * *` | Fails when main HEAD isn't live 15 minutes after it landed (also on every main push) |
 | Workflow `deploy-train.yml` | `11,41 * * * *` | Promotes a green `next` to `main` (#461; also on every `next` push) |
