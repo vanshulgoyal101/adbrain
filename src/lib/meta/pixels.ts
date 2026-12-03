@@ -106,6 +106,7 @@ export async function readTrackingStatus(
     if (!listed.complete || !parsed.success) return { ...empty, state: "unreadable", unreadable: "list_failed" };
     pixels = parsed.data.map(pixelFrom);
   } catch (error) {
+    if (isMetaReauthError(error)) throw error;
     return { ...empty, state: "unreadable", unreadable: unreadableReason(error, "list_failed") };
   }
   if (!pixels.length) return { ...empty, state: "none", unreadable: null };
@@ -124,6 +125,7 @@ export async function readTrackingStatus(
     stats = await readAll<unknown>(graph,
       `${pixel.id}/stats?aggregation=event&start_time=${encodeURIComponent(window.since)}&end_time=${encodeURIComponent(window.until)}`);
   } catch (error) {
+    if (isMetaReauthError(error)) throw error;
     return { ...base, window: null, counts: null, totalEvents: null, state: "unreadable", unreadable: unreadableReason(error, "stats_failed") };
   }
 

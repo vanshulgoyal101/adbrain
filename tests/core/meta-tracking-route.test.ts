@@ -150,18 +150,26 @@ describe("core: the owned account's website tracking read (#2714)", () => {
     expect((await response.json()).data.status).toMatchObject({ state: "unreadable", unreadable: "stats_incomplete" });
   });
 
-  it.each([
-    ["a refused statistics read", { [list.path]: list, [stats.path]: refused }, "stats_failed"],
-    ["an expired connection", { [list.path]: revoked }, "reconnect"],
-  ])("reports %s as unreadable, not none or zero", async (_name, answers, reason) => {
+  it("reports a refused statistics read as unreadable, not none or zero", async () => {
+    const answers = { [list.path]: list, [stats.path]: refused };
     replay(answers);
     const response = await get();
     const body = await response.json();
     expect(response.status).toBe(200);
-    expect(body.data.status).toMatchObject({ state: "unreadable", unreadable: reason, counts: null, totalEvents: null });
+    expect(body.data.status).toMatchObject({ state: "unreadable", unreadable: "stats_failed", counts: null, totalEvents: null });
     expect(mocks.recordProductEvent).toHaveBeenCalledWith(expect.objectContaining({ name: "meta.tracking", outcome: "partial" }));
     expect(JSON.stringify(body)).not.toContain("OAuthException");
     expect(JSON.stringify(body)).not.toContain("Malformed access token");
+  });
+
+  it("returns a reconnect decision when Meta rejects the tracking token with Graph 190", async () => {
+    replay({ [list.path]: revoked });
+    const response = await get();
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ ok: false, error: { code: "REAUTH_REQUIRED", retryable: false } });
+    expect(mocks.recordProductEvent).toHaveBeenCalledWith(expect.objectContaining({
+      name: "meta.tracking", outcome: "rejected", attributes: { errorCode: "TRACKING_REAUTH_REQUIRED" },
+    }));
   });
 
   it.each([

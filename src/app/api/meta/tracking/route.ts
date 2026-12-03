@@ -9,6 +9,7 @@ import { currentRequestId, observeRoute, recordProductEvent } from "@/lib/observ
 import { rateLimitResponse } from "@/lib/security/rate-limit";
 import { isSignedOutAuthError } from "@/lib/supabase/auth-error";
 import { createClient } from "@/lib/supabase/server";
+import { isMetaReauthError } from "@/lib/meta/client";
 
 export const runtime = "nodejs";
 
@@ -89,6 +90,11 @@ export const GET = observeRoute("/api/meta/tracking", "GET", async (request: Req
       attributes: unreadable ? { errorCode: `TRACKING_${read.data.status.unreadable?.toUpperCase() ?? "UNREADABLE"}` } : {} });
     return NextResponse.json({ ok: true, data: read.data, requestId }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
+    if (isMetaReauthError(error)) {
+      recordProductEvent({ kind: "workflow", name: "meta.tracking", outcome: "rejected", businessId: actor.businessId,
+        attributes: { errorCode: "TRACKING_REAUTH_REQUIRED" } });
+      return failure(requestId, 409, "REAUTH_REQUIRED", say("metaAccessStopped"));
+    }
     const code = error instanceof ConnectionAccessError ? error.code : "UNAVAILABLE";
     const status = accessStatus[code];
     recordProductEvent({ kind: "workflow", name: "meta.tracking", outcome: status < 500 ? "rejected" : "failed", businessId: actor.businessId,
