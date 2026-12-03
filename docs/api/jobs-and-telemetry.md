@@ -4,8 +4,9 @@ Scheduled jobs (`/api/cron/*`), internal diagnostics, product analytics and feed
 
 ## Routes
 
-The scheduler-health watchdog uses 30-minute cadence thresholds for enforce-spend,
-sync-leads, and dispatch-workflows; refresh-results remains hourly.
+The scheduler-health watchdog uses a 15-minute cadence threshold for enforce-spend,
+30-minute thresholds for sync-leads and dispatch-workflows, and an hourly threshold
+for refresh-results.
 
 `Envelope` means the typed family in [Response Families](README.md#response-families); `plain` means route-specific JSON.
 

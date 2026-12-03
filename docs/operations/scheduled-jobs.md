@@ -7,7 +7,7 @@ Part of [Operations](README.md).
 **Supabase `pg_cron` runs the jobs on time** (#274,
 [migration](../../db/migrations/20261024_scheduler_pg_cron.sql), with the
 [30-minute CPU-saving update](../../db/migrations/20261203_scheduler_pg_cron_30m.sql)):
-`adbrain-enforce-spend` every 30 minutes, `adbrain-sync-leads` at :05/:35 and
+`adbrain-enforce-spend` every 15 minutes, `adbrain-sync-leads` at :05/:35 and
 `adbrain-refresh-results` hourly at :10 (UTC; the route refreshes each active campaign
 on every run, so results are ≤ 60 minutes old; #992). `adbrain-dispatch-workflows`
 runs at :12/:42 and calls `/api/cron/dispatch-workflows`, which dispatches an
@@ -34,7 +34,7 @@ team supervisor's 10-minute tick dispatches it when its latest run started over 
 none is queued or running (#692; the OFF switch stops only role runs, not this, #1525).
 `--install` also loads `in.adbrain.keep-awake` (`caffeinate -s`): with `pmset sleep 1` the Mac slept
 between ticks and this dispatch lapsed for ~2 h at a time (#766). It holds off sleep on the charger only.
-When the Mac is off, [`scheduled-jobs-kick.yml`](../../.github/workflows/scheduled-jobs-kick.yml) is a second, secret-free trigger (#766): a successful `CI` or `Deploy train` push, schedule or manual run from this repository's `main` or `next` branch dispatches this workflow with the short-lived `GITHUB_TOKEN` (`actions: write`) if its newest run is over 14 minutes old and none is queued or running. Fork and pull-request runs are rejected before the privileged job starts. It checks out nothing and reads no PR content. It is opportunistic: with no CI activity it cannot fire, so the 20-minute target still needs the pg_cron path (#2593).
+When the Mac is off, [`scheduled-jobs-kick.yml`](../../.github/workflows/scheduled-jobs-kick.yml) is a second, secret-free trigger (#766): a successful `CI` or `Deploy train` push, schedule or manual run from this repository's `main` or `next` branch dispatches this workflow with the short-lived `GITHUB_TOKEN` (`actions: write`) if its newest run is over 14 minutes old and none is queued or running. Fork and pull-request runs are rejected before the privileged job starts. It checks out nothing and reads no PR content. It is opportunistic: with no CI activity it cannot fire, so the 30-minute target still needs the pg_cron path (#2593).
 It first calls `scheduler-health` and opens one `Scheduled job overdue: <job>` `core`
 bug for DevOps per job with no successful run in twice its interval. It then calls
 enforce-spend, `sync-leads`, `payment-health` and `refresh-results` itself. It needs
@@ -42,7 +42,8 @@ the `CRON_SECRET` secret of the **`production-secrets`** environment (deployment
 red on any non-200 and opens one `Scheduled jobs failed twice in a row` `core` bug on
 two consecutive failures. The read-only parent-token check retries once after a curl timeout
 (10-second retry); HTTP errors and a second timeout remain failures, and the retry is logged.
-The workflow launches hourly (#2899); pg_cron stays the 30-minute primary for the core jobs.
+The workflow launches hourly (#2899); pg_cron stays the primary for the core jobs:
+enforce-spend runs every 15 minutes and the other jobs every 30 minutes.
 Pilot readiness, LLM credit/key health, managed accounts and the 2-Tier parent token are advisory
 checks, sampled once per six workflow launches (about every 6 hours). Owner daily results
 are only called in their 09:00–12:00 IST window (03:00–06:59Z launches). Spend enforcement,
@@ -70,7 +71,8 @@ non-core crons return `204` right after the bearer check, with no database, Meta
 | `create-smoke.yml` scheduled runs | 8 | 4 |
 | **Cron-origin Vercel calls** | **1,537** | **357** (-77%) |
 
-enforce-spend, sync-leads and dispatch-workflows run every 30 minutes (48 calls a day each) and refresh-results hourly (24).
+enforce-spend runs every 15 minutes (96 calls a day); sync-leads and dispatch-workflows
+run every 30 minutes (48 calls a day each), and refresh-results hourly (24).
 Pause it with `gh workflow disable scheduled-jobs.yml`; resume
 with `gh workflow enable scheduled-jobs.yml`; run once with `gh workflow run scheduled-jobs.yml`.
 Each run also scans issue/PR bodies and comments since the previous run for customer data
@@ -129,7 +131,7 @@ dispatched (team supervisor, pushes) or run by pg_cron.
 
 | Source | Schedule | What runs |
 | --- | --- | --- |
-| pg_cron `adbrain-enforce-spend` | `*/30 * * * *` | `/api/cron/enforce-spend` |
+| pg_cron `adbrain-enforce-spend` | `*/15 * * * *` | `/api/cron/enforce-spend` |
 | pg_cron `adbrain-sync-leads` | `5,35 * * * *` | `/api/cron/sync-leads` |
 | pg_cron `adbrain-refresh-results` | `10 * * * *` | `/api/cron/refresh-results` |
 | pg_cron `adbrain-cron-history-cleanup` | `40 3 * * *` | Deletes `cron.job_run_details` older than 7 days |
