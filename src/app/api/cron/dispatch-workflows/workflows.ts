@@ -6,7 +6,7 @@
  */
 export const WORKFLOWS = [
   // `auto` runs what the schedule would: the day's one create when it's due and hasn't run, otherwise a picture (#2545).
-  { workflow: "create-smoke.yml", everyMinutes: 4 * 60, inputs: { mode: "auto" } },
+  { workflow: "create-smoke.yml", everyMinutes: 12 * 60, inputs: { mode: "auto" } },
   { workflow: "db-backup.yml", everyMinutes: 24 * 60 },
   { workflow: "production-guard.yml", everyMinutes: 24 * 60 },
 ] as const satisfies readonly { workflow: string; everyMinutes: number; inputs?: Record<string, string> }[];

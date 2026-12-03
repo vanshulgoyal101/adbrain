@@ -69,7 +69,7 @@ describe("GET /api/cron/dispatch-workflows (#2593)", () => {
   });
 
   it("dispatches only an overdue allowlisted workflow, on main, create-smoke as `auto`", async () => {
-    mocks.lastRun["create-smoke.yml"] = hoursAgo(7);
+    mocks.lastRun["create-smoke.yml"] = hoursAgo(15);
     mocks.lastRun["db-backup.yml"] = null;
     const { status, body } = await call();
     expect(status).toBe(200);
