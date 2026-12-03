@@ -23,7 +23,8 @@ const request = (path: string, cookies: Record<string, string> = {}) => {
 };
 
 const anon = () => getClaims.mockResolvedValue({ data: null, error: null });
-const signedIn = () => getClaims.mockResolvedValue({ data: { claims: { sub: "u1" } }, error: null });
+const signedIn = () =>
+  getClaims.mockResolvedValue({ data: { claims: { sub: "u1" } }, error: null });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -75,7 +76,10 @@ describe("route guard: protected routes", () => {
   });
 
   it("passes an auth service failure to the protected layout for recovery", async () => {
-    getClaims.mockResolvedValue({ data: null, error: new AuthApiError("unavailable", 503, undefined) });
+    getClaims.mockResolvedValue({
+      data: null,
+      error: new AuthApiError("unavailable", 503, undefined),
+    });
     const { updateSession } = await import("@/lib/supabase/middleware");
     const res = await updateSession(request("/dashboard"));
     expect(res.status).toBe(200);
@@ -83,9 +87,14 @@ describe("route guard: protected routes", () => {
   });
 
   it("still redirects an expired session to sign in", async () => {
-    getClaims.mockResolvedValue({ data: null, error: new AuthApiError("expired", 401, undefined) });
+    getClaims.mockResolvedValue({
+      data: null,
+      error: new AuthApiError("expired", 401, undefined),
+    });
     const { updateSession } = await import("@/lib/supabase/middleware");
-    expect((await updateSession(request("/dashboard"))).headers.get("location")).toContain("/login");
+    expect(
+      (await updateSession(request("/dashboard"))).headers.get("location"),
+    ).toContain("/login");
   });
 
   it("guards EVERY route under src/app/(app) — no page may be forgotten", async () => {
@@ -128,7 +137,9 @@ describe("route guard: developer bypass", () => {
     anon();
     const { updateSession } = await import("@/lib/supabase/middleware");
     const { DEV_AUTH_COOKIE } = await import("@/lib/dev-auth");
-    const res = await updateSession(request("/dashboard", { [DEV_AUTH_COOKIE]: "1" }));
+    const res = await updateSession(
+      request("/dashboard", { [DEV_AUTH_COOKIE]: "1" }),
+    );
     expect(res.headers.get("location")).toContain("/login");
   });
 
@@ -137,7 +148,9 @@ describe("route guard: developer bypass", () => {
     process.env.NEXT_PUBLIC_DEV_AUTH_BYPASS = "true";
     const { updateSession } = await import("@/lib/supabase/middleware");
     const { DEV_AUTH_COOKIE } = await import("@/lib/dev-auth");
-    const res = await updateSession(request("/dashboard", { [DEV_AUTH_COOKIE]: "1" }));
+    const res = await updateSession(
+      request("/dashboard", { [DEV_AUTH_COOKIE]: "1" }),
+    );
     expect(res.status).toBe(200);
   });
 
@@ -146,7 +159,9 @@ describe("route guard: developer bypass", () => {
     process.env.NEXT_PUBLIC_DEV_AUTH_BYPASS = "true";
     const { updateSession } = await import("@/lib/supabase/middleware");
     const { DEV_AUTH_COOKIE } = await import("@/lib/dev-auth");
-    const res = await updateSession(request("/dashboard", { [DEV_AUTH_COOKIE]: "yes" }));
+    const res = await updateSession(
+      request("/dashboard", { [DEV_AUTH_COOKIE]: "yes" }),
+    );
     expect(res.headers.get("location")).toContain("/login");
   });
 });
@@ -189,7 +204,10 @@ describe("proxy config", () => {
       "/for/solar-installers",
       "/connect/meta/waiting",
     ]) {
-      expect(matcherRegex.test(path), `${path} should not invoke the proxy`).toBe(false);
+      expect(
+        matcherRegex.test(path),
+        `${path} should not invoke the proxy`,
+      ).toBe(false);
     }
     expect(matcherRegex.test("/")).toBe(true);
     expect(matcherRegex.test("/dashboard")).toBe(true);
