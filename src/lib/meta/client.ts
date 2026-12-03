@@ -2119,6 +2119,198 @@ export class MetaClient {
     };
   }
 
+  async readAdSetBudget(campaignId: string, adSetId: string): Promise<AdSetBudget> {
+    const adSet = await this.graph<{
+      id?: string; campaign_id?: string; status?: string; promoted_object?: { page_id?: string };
+      daily_budget?: string; lifetime_budget?: string; budget_remaining?: string; end_time?: string;
+    }>(`${encodeURIComponent(adSetId)}?fields=id,campaign_id,status,promoted_object,daily_budget,lifetime_budget,budget_remaining,end_time`);
+    const paise = (value: string | undefined) => value === undefined ? 0 : /^\d+$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : Number.NaN;
+    const budget = {
+      adSetId, status: adSet.status ?? "", dailyBudgetPaise: paise(adSet.daily_budget), lifetimeBudgetPaise: paise(adSet.lifetime_budget),
+      remainingPaise: paise(adSet.budget_remaining), endTime: adSet.end_time && Number.isFinite(Date.parse(adSet.end_time)) ? new Date(Date.parse(adSet.end_time)).toISOString() : null,
+    };
+    // Exactly one of a daily or a lifetime budget; a lifetime budget always has an end time.
+    if (adSet.id !== adSetId || adSet.campaign_id !== campaignId || adSet.promoted_object?.page_id !== this.creds.pageId
+      || !["ACTIVE", "PAUSED"].includes(budget.status) || ![budget.dailyBudgetPaise, budget.lifetimeBudgetPaise, budget.remainingPaise].every(Number.isSafeInteger)
+      || (budget.dailyBudgetPaise > 0) === (budget.lifetimeBudgetPaise > 0) || (budget.lifetimeBudgetPaise > 0 && !budget.endTime)) {
+      throw new CampaignDeliveryError("The ad set's budget could not be verified. Refresh the campaign and try again.");
+    }
+    return budget;
+  }
+
+  /**
+   * #774: change a launched ad set's daily budget, lifetime budget (a capped run's total) or end time in
+   * place. Meta doesn't send budget or schedule edits back to review, so this never rebuilds and never
+   * changes status. `validateOnly` changes nothing; otherwise the ad set is read back and must match.
+   */
+  async editAdSetBudget(campaignId: string, adSetId: string, change: AdSetBudgetChange, options: { validateOnly?: boolean } = {}): Promise<AdSetBudget> {
+    const positive = (value: number | undefined) => value === undefined || (Number.isSafeInteger(value) && value > 0);
+    const endSeconds = change.endTime === undefined ? undefined : Math.floor(Date.parse(change.endTime) / 1000);
+    if ((change.dailyBudgetPaise === undefined && change.lifetimeBudgetPaise === undefined && change.endTime === undefined)
+      || !positive(change.dailyBudgetPaise) || !positive(change.lifetimeBudgetPaise)
+      || (change.dailyBudgetPaise !== undefined && change.lifetimeBudgetPaise !== undefined)
+      || (endSeconds !== undefined && !(endSeconds * 1000 > Date.now()))) {
+      throw new MetaError("Invalid budget change.");
+    }
+    await this.verifyCampaignBinding(campaignId);
+    const before = await this.readAdSetBudget(campaignId, adSetId);
+    if ((change.dailyBudgetPaise !== undefined && !before.dailyBudgetPaise) || (change.lifetimeBudgetPaise !== undefined && !before.lifetimeBudgetPaise)) {
+      throw new CampaignDeliveryError("This ad set's budget type changed in Meta. Refresh the campaign and try again.");
+    }
+    const form: Record<string, string> = {
+      ...(change.dailyBudgetPaise !== undefined ? { daily_budget: String(change.dailyBudgetPaise) } : {}),
+      ...(change.lifetimeBudgetPaise !== undefined ? { lifetime_budget: String(change.lifetimeBudgetPaise) } : {}),
+      ...(endSeconds !== undefined ? { end_time: new Date(endSeconds * 1000).toISOString() } : {}),
+      ...(options.validateOnly ? { execution_options: JSON.stringify(["validate_only"]) } : {}),
+    };
+    const written = await this.graph<{ success?: boolean }>(encodeURIComponent(adSetId), { method: "POST", form });
+    if (written.success !== true) throw new CampaignDeliveryError("Meta did not accept the new budget. Nothing changed.");
+    if (options.validateOnly) return before;
+    // Meta accepted the write: a failed read-back must never look like "nothing was sent".
+    const after = await this.readAdSetBudget(campaignId, adSetId).catch((error: unknown) => {
+      throw error instanceof CampaignDeliveryError ? error : new CampaignDeliveryError("Meta did not confirm the new budget. Check the campaign in Meta before changing it again.");
+    });
+    if (after.status !== before.status
+      || after.dailyBudgetPaise !== (change.dailyBudgetPaise ?? before.dailyBudgetPaise)
+      || after.lifetimeBudgetPaise !== (change.lifetimeBudgetPaise ?? before.lifetimeBudgetPaise)
+      || (endSeconds !== undefined && Math.floor(Date.parse(after.endTime ?? "") / 1000) !== endSeconds)) {
+      throw new CampaignDeliveryError("Meta did not confirm the new budget. Check the campaign in Meta before changing it again.");
+    }
+    return after;
+  }
+
+  /** Pause or resume a campaign after verifying its account and Page. */
+  async updateCampaignStatus(
+    campaignId: string,
+    status: "ACTIVE" | "PAUSED",
+  ): Promise<void> {
+    await this.verifyCampaignBinding(campaignId);
+    await this.graph(encodeURIComponent(campaignId), {
+      method: "POST",
+      form: { status },
+    });
+  }
+
+  /**
+   * Emergency stop: pauses the campaign, then its intended ad sets and ads, and
+   * reads all three levels back. Never writes anything but PAUSED.
+   */
+  async pauseCampaignTree(campaignId: string, children: { adSetIds: string[]; adIds: string[] }): Promise<PausedCampaignTree> {
+    await this.verifyCampaignBinding(campaignId);
+    for (const id of [campaignId, ...children.adSetIds, ...children.adIds]) await this.writeStatus(id, "PAUSED");
+
+    type Node = { id: string; status: string; effective_status?: string };
+    const node = encodeURIComponent(campaignId);
+    const [campaign, adSets, ads] = await Promise.all([
+      this.graph<Node>(`${node}?fields=id,status,effective_status`),
+      this.graph<{ data?: Node[]; paging?: { next?: string } }>(`${node}/adsets?fields=id,status,effective_status&limit=100`),
+      this.graph<{ data?: Node[]; paging?: { next?: string } }>(`${node}/ads?fields=id,status,effective_status&limit=100`),
+    ]);
+    const objects: PausedCampaignTree["objects"] = [
+      { id: campaign.id, level: "campaign", status: campaign.status, effectiveStatus: campaign.effective_status ?? null },
+      ...(adSets.data ?? []).map(item => ({ id: item.id, level: "adset" as const, status: item.status, effectiveStatus: item.effective_status ?? null })),
+      ...(ads.data ?? []).map(item => ({ id: item.id, level: "ad" as const, status: item.status, effectiveStatus: item.effective_status ?? null })),
+    ];
+    const paused = (id: string) => objects.some(object => object.id === id && object.status === "PAUSED");
+    const confirmed = campaign.id === campaignId && [campaignId, ...children.adSetIds, ...children.adIds].every(paused);
+    return { confirmed, objects };
+  }
+
+  /**
+   * #1045: turns one ad of a verified campaign off (or back on, to undo AdBrain's own pause) and reads
+   * it back. Nothing else changes: no ad set, budget or campaign write. `validateOnly` asks Meta to
+   * check the write without making it.
+   */
+  async setAdStatus(campaignId: string, adId: string, status: "PAUSED" | "ACTIVE", options: { validateOnly?: boolean } = {}): Promise<AdStatus> {
+    await this.verifyCampaignBinding(campaignId);
+    type AdNode = { id?: string; campaign_id?: string; status?: string; effective_status?: string };
+    const read = () => this.graph<AdNode>(`${encodeURIComponent(adId)}?fields=id,campaign_id,status,effective_status`);
+    const before = await read();
+    if (before.id !== adId || before.campaign_id !== campaignId) throw new MetaError("That ad isn't part of this campaign.");
+    // Already so (e.g. the owner paused it in Meta after the last refresh): write nothing, so AdBrain
+    // never records a pause it didn't make and can't later "undo" the owner's own decision.
+    if (before.status === status) return { id: adId, status, effectiveStatus: before.effective_status ?? null, changed: false };
+    if (options.validateOnly) {
+      await this.graph(encodeURIComponent(adId), { method: "POST", form: { status, execution_options: JSON.stringify(["validate_only"]) } });
+      return { id: adId, status: before.status ?? null, effectiveStatus: before.effective_status ?? null, changed: false };
+    }
+    try {
+      await this.writeStatus(adId, status);
+    } catch (error) {
+      throw writeDefinitelyRefused(error) ? error : new MetaWriteUncertainError(error);
+    }
+    const after = await read().catch((error: unknown) => { throw new MetaWriteUncertainError(error); });
+    return { id: adId, status: after.status ?? null, effectiveStatus: after.effective_status ?? null, changed: true };
+  }
+
+  /**
+   * #1055: the original ad each given ad was copied from (a capped run's copy → its reviewed source ad);
+   * an original maps to itself. Read-only.
+   */
+  async adSources(adIds: string[]): Promise<Record<string, string>> {
+    const sources: Record<string, string> = {};
+    for (const adId of adIds) {
+      const ad = await this.graph<{ id?: string; source_ad_id?: string }>(`${encodeURIComponent(adId)}?fields=id,source_ad_id`);
+      if (ad.id !== adId) throw new MetaError("An ad could not be read back from Meta.");
+      sources[adId] = ad.source_ad_id && /^[1-9]\d*$/.test(ad.source_ad_id) ? ad.source_ad_id : adId;
+    }
+    return sources;
+  }
+
+  /** Status write with one retry after Meta's 613 (one status change per object per 30 s). */
+  private async writeStatus(id: string, status: "ACTIVE" | "PAUSED" | "ARCHIVED") {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await this.graph(encodeURIComponent(id), { method: "POST", form: { status } });
+        return;
+      } catch (error) {
+        if (!(error instanceof MetaError) || error.code !== 613 || attempt >= 1) throw error;
+        await new Promise(resolve => setTimeout(resolve, STATUS_RATE_LIMIT_WAIT_MS));
+      }
+    }
+  }
+
+  /**
+   * Turns on only the capped ad set from createCappedAdSet, its ad copies and the
+   * campaign, after re-reading that Meta still holds the approved lifetime cap.
+   */
+  async activateCappedTree(campaignId: string, capped: CappedAdSet): Promise<CappedActivation> {
+    await this.verifyCampaignBinding(campaignId);
+    type Node = { id: string; status?: string; effective_status?: string };
+    const read = async () => {
+      const [campaign, adSet, ads] = await Promise.all([
+        this.graph<Node>(`${encodeURIComponent(campaignId)}?fields=id,status,effective_status`),
+        this.graph<Node & { campaign_id?: string; daily_budget?: string; lifetime_budget?: string; budget_remaining?: string; end_time?: string }>(
+          `${encodeURIComponent(capped.adSetId)}?fields=id,campaign_id,status,effective_status,daily_budget,lifetime_budget,budget_remaining,end_time`,
+        ),
+        this.graph<{ data?: Array<Node & { adset_id?: string }>; paging?: { next?: string } }>(
+          `${encodeURIComponent(capped.adSetId)}/ads?fields=id,status,effective_status,adset_id&limit=100`,
+        ),
+      ]);
+      const capHolds = campaign.id === campaignId && adSet.id === capped.adSetId && adSet.campaign_id === campaignId
+        && Number(adSet.daily_budget ?? 0) === 0 && adSet.lifetime_budget === String(capped.lifetimeBudgetPaise)
+        && Math.floor(Date.parse(adSet.end_time ?? "") / 1000) === Math.floor(Date.parse(capped.endTime) / 1000)
+        && Array.isArray(ads.data) && !ads.paging?.next && ads.data.length === capped.adIds.length
+        && ads.data.every(ad => capped.adIds.includes(ad.id) && ad.adset_id === capped.adSetId);
+      return { campaign, adSet, ads: ads.data ?? [], capHolds };
+    };
+    const before = await read();
+    if (!before.capHolds) throw new CampaignDeliveryError("The approved spending limit changed in Meta. Nothing was activated.");
+    for (const id of [...capped.adIds, capped.adSetId, campaignId]) await this.writeStatus(id, "ACTIVE");
+    const after = await read();
+    if (!after.capHolds || after.campaign.status !== "ACTIVE" || after.adSet.status !== "ACTIVE" || after.ads.some(ad => ad.status !== "ACTIVE")) {
+      throw new CampaignDeliveryError("Meta did not confirm the capped activation.");
+    }
+    return {
+      campaign: { id: campaignId, status: "ACTIVE", effectiveStatus: after.campaign.effective_status ?? null },
+      adSet: {
+        id: capped.adSetId, status: "ACTIVE", effectiveStatus: after.adSet.effective_status ?? null,
+        lifetimeBudgetPaise: capped.lifetimeBudgetPaise, budgetRemainingPaise: Number(after.adSet.budget_remaining ?? Number.NaN), endTime: capped.endTime,
+      },
+      ads: after.ads.map(ad => ({ id: ad.id, status: "ACTIVE", effectiveStatus: ad.effective_status ?? null })),
+    };
+  }
+
   /** Meta's review state for every ad in the campaign, with its reasons in English. */
   async readAdReview(campaignId: string): Promise<AdReview[]> {
     await this.verifyCampaignBinding(campaignId);
