@@ -1,6 +1,6 @@
 /**
  * #2593: GitHub drops scheduled runs (none fired from 03:45 to 11:00Z on Nov 2), so pg_cron calls
- * `/api/cron/dispatch-workflows` every 15 minutes and it dispatches these, and only these, on `main` once their
+ * `/api/cron/dispatch-workflows` every 30 minutes and it dispatches these, and only these, on `main` once their
  * newest run (any event) is older than the interval plus the grace. GitHub has fired a slot up to ~2 h late, so a
  * late slot that does fire is not doubled.
  */

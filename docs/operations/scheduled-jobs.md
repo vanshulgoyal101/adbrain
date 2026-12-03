@@ -5,9 +5,13 @@ Part of [Operations](README.md).
 ### Scheduled Jobs
 
 **Supabase `pg_cron` runs the jobs on time** (#274,
-[migration](../../db/migrations/20261024_scheduler_pg_cron.sql)): `adbrain-enforce-spend`
-every 15 minutes, `adbrain-sync-leads` at :05/:20/:35/:50 and `adbrain-refresh-results`
-at :10/:25/:40/:55 (UTC; the route refreshes each active campaign on every run, at most every 14 minutes, so results are ≤ 15 minutes old; #992). Each job runs `private.call_cron_route(path)`, which sends the
+[migration](../../db/migrations/20261024_scheduler_pg_cron.sql), with the
+[30-minute CPU-saving update](../../db/migrations/20261203_scheduler_pg_cron_30m.sql)):
+`adbrain-enforce-spend` every 30 minutes, `adbrain-sync-leads` at :05/:35 and
+`adbrain-refresh-results` at :10/:40 (UTC; the route refreshes each active campaign
+on every run, so results are ≤ 30 minutes old; #992). `adbrain-dispatch-workflows`
+runs at :12/:42 and calls `/api/cron/dispatch-workflows`, which dispatches an
+allowlisted workflow on `main` only when GitHub missed its slot (#2593). Each job runs `private.call_cron_route(path)`, which sends the
 GET through `pg_net` with the secret from Supabase Vault (`adbrain_cron_secret`, equal
 to the production `CRON_SECRET`); without that Vault secret every job is a no-op.
 `adbrain-cron-history-cleanup` keeps 7 days of `cron.job_run_details`. Inspect with
@@ -62,9 +66,9 @@ non-core crons return `204` right after the bearer check, with no database, Meta
 | --- | --- | --- |
 | `scheduled-jobs.yml` launches | 96 | 24 |
 | Vercel calls from those launches (12 per launch, plus the daily scoreboard) | 1,153 | 189 |
-| pg_cron: enforce-spend, sync-leads, refresh-results, dispatch-workflows | 384 | 384 |
+| pg_cron: enforce-spend, sync-leads, refresh-results, dispatch-workflows | 384 | 192 |
 | `create-smoke.yml` scheduled runs | 8 | 4 |
-| **Cron-origin Vercel calls** | **1,537** | **573** (-63%) |
+| **Cron-origin Vercel calls** | **1,537** | **381** (-75%) |
 
 Moving the three pg_cron jobs to 30 minutes would take another 144 calls a day but needs a migration (DevOps).
 Pause it with `gh workflow disable scheduled-jobs.yml`; resume
@@ -125,10 +129,11 @@ dispatched (team supervisor, pushes) or run by pg_cron.
 
 | Source | Schedule | What runs |
 | --- | --- | --- |
-| pg_cron `adbrain-enforce-spend` | `*/15 * * * *` | `/api/cron/enforce-spend` |
-| pg_cron `adbrain-sync-leads` | `5,20,35,50 * * * *` | `/api/cron/sync-leads` |
-| pg_cron `adbrain-refresh-results` | `10,25,40,55 * * * *` | `/api/cron/refresh-results` |
+| pg_cron `adbrain-enforce-spend` | `*/30 * * * *` | `/api/cron/enforce-spend` |
+| pg_cron `adbrain-sync-leads` | `5,35 * * * *` | `/api/cron/sync-leads` |
+| pg_cron `adbrain-refresh-results` | `10,40 * * * *` | `/api/cron/refresh-results` |
 | pg_cron `adbrain-cron-history-cleanup` | `40 3 * * *` | Deletes `cron.job_run_details` older than 7 days |
+| pg_cron `adbrain-dispatch-workflows` | `12,42 * * * *` | `/api/cron/dispatch-workflows`: dispatches overdue allowlisted workflows (#2593) |
 | Workflow `scheduled-jobs.yml` | `7 * * * *` (hourly, #2899) | The backup scheduler and alerts above |
 | Workflow `create-smoke.yml` | `17 */12 * * *`, `47 8 * * *`, `37 3 * * *` | Picture smoke every 12 hours (#2899: Vercel CPU; #2405: saves Cloudflare's ~57 free pictures a day for customers), a daily `--prepare` smoke and a daily 3-ad `--create` smoke, all $0 (#2145, #2230). A dropped 03:37Z cron is made up by that day's next picture run (#2545) |
 | Workflow `production-guard.yml` | `30 3 * * *` | Daily read-only core smoke ([Production guard](releasing-recovery.md#production-guard)) |
