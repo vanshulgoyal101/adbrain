@@ -119,6 +119,16 @@ describe("owner replies to a lead alert (#2908)", () => {
     expect(resultsText(null)).toBeNull();
   });
 
+  it("adds spend, chats, real enquiries and cost per real once the ads have spent (#2967)", () => {
+    const week = { language: "en", total: 3, real: 1, booked: 0 } as const;
+    expect(resultsText({ ...week, spend: 1200, chats: 9, real_all: 2 })).toBe("Last 7 days: 3 enquiries, 1 real, 0 booked or customer. Ads so far: ₹1,200 spent, 9 chats, 2 real enquiries (₹600 each). Full details are in AdBrain.");
+    expect(resultsText({ ...week, spend: 80, chats: 1, real_all: 0 })).toContain("Ads so far: ₹80 spent, 1 chat, 0 real enquiries.");
+    expect(resultsText({ language: "hi", total: 0, real: 0, booked: 0, spend: 500, chats: 2, real_all: 1 })).toContain("अब तक विज्ञापन: ₹500 खर्च, 2 चैट, 1 असली पूछताछ (₹500 प्रति असली)।");
+    expect(resultsText({ ...week, spend: 0, chats: 0, real_all: 0 })).not.toContain("Ads so far");
+    expect(resultsText({ ...week, spend: -5, chats: 1, real_all: 1 })).not.toContain("Ads so far");
+    expect(resultsText(week)).toBe("Last 7 days: 3 enquiries, 1 real, 0 booked or customer. Full details are in AdBrain.");
+  });
+
   it("owner_alert_results never picks a tenant when one phone is verified for several businesses", () => {
     const sql = readFileSync("db/migrations/20261205_owner_alert_reply.sql", "utf8");
     const fn = sql.slice(sql.indexOf("function public.owner_alert_results"));
