@@ -2341,7 +2341,7 @@ function BusinessCampaigns({
                 campaignId={budgetEdit.campaign.id}
                 campaignName={budgetEdit.campaign.name ?? `${business.name} — ${budgetEdit.campaign.objective}`}
                 start={budgetEdit.start} words={campaignWords}
-                onClose={() => { setBudgetEdit(null); loadWaiting(); }}
+                onClose={() => { setBudgetEdit(null); }}
                 onSaved={(message, after) => {
                   const id = budgetEdit.campaign.id;
                   setCampaigns((list) => list.map((item) => (item.id === id ? applyBudget(item, after) : item)));
