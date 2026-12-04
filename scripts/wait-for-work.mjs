@@ -409,6 +409,20 @@ export function failedOnMine(runs, heads, since) {
     .map((run) => `CI failed on your PR branch ${run.head_branch}: ${run.name} ${run.html_url}`);
 }
 
+/**
+ * Your open PR conflicts with its base: once per head commit, even when the PR is `blocked`,
+ * since a rebase never needs production (Dec 4: #2844 sat conflicting 8 h after "→ Dev 3: rebase").
+ * @param {{ number: number, title?: string, mergeable?: boolean | null, head?: { sha?: string }, html_url?: string }} pr
+ * @param {Set<string>} seen keys already reported
+ */
+export function conflictLine(pr, seen) {
+  if (pr.mergeable !== false || !pr.head?.sha) return null;
+  const key = `${pr.number}@${pr.head.sha}`;
+  if (seen.has(key)) return null;
+  seen.add(key);
+  return `Your PR #${pr.number} conflicts with its base: rebase it now (a rebase needs no production): ${pr.title ?? ""} ${pr.html_url ?? ""}`.trim();
+}
+
 /** `GET compare/<merge sha>...main` status: main contains the merge commit. */
 /** How far back a waiter starting up looks for a red `next`/`main` nobody is fixing. */
 export const RED_LOOKBACK_MS = 6 * 3_600_000;
@@ -788,16 +802,16 @@ async function findWork() {
 const stateFile = () => join(tmpdir(), `adbrain-wait-for-work-${role}.seen.json`);
 function loadSeen() {
   try {
-    const { red = [], reached = [], cursor = null, handoffs = [] } = JSON.parse(readFileSync(stateFile(), "utf8"));
-    return { red: new Set(red), reached: new Set(reached), cursor, handoffs: new Set(handoffs), fresh: false };
-  } catch { return { red: new Set(), reached: new Set(), cursor: null, handoffs: new Set(), fresh: true }; }
+    const { red = [], reached = [], cursor = null, handoffs = [], conflicts = [] } = JSON.parse(readFileSync(stateFile(), "utf8"));
+    return { red: new Set(red), reached: new Set(reached), cursor, handoffs: new Set(handoffs), conflicts: new Set(conflicts), fresh: false };
+  } catch { return { red: new Set(), reached: new Set(), cursor: null, handoffs: new Set(), conflicts: new Set(), fresh: true }; }
 }
 const saveSeen = (seen) => {
   // Write then rename, so a crash mid-write never leaves a torn file that resets every cursor.
   try {
     const tmp = `${stateFile()}.${process.pid}`;
     writeFileSync(tmp, JSON.stringify({ red: [...seen.red].slice(-200), reached: [...seen.reached].slice(-200),
-      cursor: seen.cursor, handoffs: [...seen.handoffs].slice(-200) }));
+      cursor: seen.cursor, handoffs: [...seen.handoffs].slice(-200), conflicts: [...seen.conflicts].slice(-200) }));
     renameSync(tmp, stateFile());
   } catch { /* best effort */ }
 };
@@ -826,12 +840,15 @@ let lastMainSha = null;
 let seenWorld = null;
 async function worldChanges(mineNumbers, openPulls, seen) {
   const found = [];
-  const before = JSON.stringify([seen.red.size, seen.reached.size]);
+  const before = JSON.stringify([seen.red.size, seen.reached.size, seen.conflicts.size]);
   const red = redRuns(await sharedPushRuns(), { since, openPulls, seen: seen.red });
   for (const run of red) { seen.red.add(run.id); found.push(redLine(run)); }
   for (const pr of myPulls(openPulls, role, mineNumbers).filter((pr) => pr.head?.ref)) {
     const runs = (await api(`repos/${repo}/actions/runs?branch=${encodeURIComponent(pr.head.ref)}&event=pull_request&per_page=20`)).workflow_runs ?? [];
     found.push(...failedOnMine(runs, new Set([pr.head.ref]), since));
+    // The list endpoint has no mergeable state; the single read does (null while GitHub computes it).
+    const line = conflictLine(await api(`repos/${repo}/pulls/${pr.number}`), seen.conflicts);
+    if (line) found.push(line);
   }
   // Your merged PRs can only reach main when main moves.
   const mainSha = (await api(`repos/${repo}/branches/main`)).commit?.sha ?? null;
@@ -847,7 +864,7 @@ async function worldChanges(mineNumbers, openPulls, seen) {
     }
     seen.fresh = false;
   }
-  if (JSON.stringify([seen.red.size, seen.reached.size]) !== before) saveSeen(seen);
+  if (JSON.stringify([seen.red.size, seen.reached.size, seen.conflicts.size]) !== before) saveSeen(seen);
   return found;
 }
 
