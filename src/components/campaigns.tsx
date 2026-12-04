@@ -96,6 +96,7 @@ import { campaignDestination } from "@/lib/campaign/outcomes";
 import { handoffRate } from "@/lib/campaign/whatsapp-handoff";
 import { reviewBlockerAlternative, reviewBlockerFix } from "@/lib/campaign/review-fix";
 import { creativeThumbnailUrl } from "@/lib/creative/thumbnail";
+import { websiteTrackingCopy } from "@/i18n/website-tracking";
 import { useCampaignPreparation } from "@/lib/meta-connect-ui/use-campaign-preparation";
 import { preparedAudienceForm, targetingFromEditor, withPreparedAudienceForm, targetingToEditor } from "@/lib/campaign/editor-targeting";
 import { buildManualDraftInput, pickWhatsAppNumber } from "@/lib/campaign/manual-draft-input";
@@ -187,6 +188,7 @@ type ComposerSetup = {
   selected: Set<string>;
   budget: number;
   destination: ComposerDestination;
+  websiteGoal: import("@/lib/types/campaign").WebsiteGoal;
   whatsappNumber: string;
   whatsappLanguage?: WhatsAppLanguage;
   /** #840: this campaign's own WhatsApp message ("Edit for this campaign"). */
@@ -312,6 +314,7 @@ function BusinessCampaigns({
   onSetupChange,
 }: CampaignsProps & { scope: string; initialSetup?: ComposerSetup; onSetupChange: (value: [string, ComposerSetup]) => void }) {
   const tc = campaignsTranslator(campaignWords);
+  const websiteCopy = websiteTrackingCopy();
   const tn = useNotices(), formsLoadFailed = tn("goLive.formsLoadFailed"), formsUnavailable = tn("goLive.formsUnavailable");
   const [hadInitialSetup] = useState(Boolean(initialSetup));
   const [fromReview] = useState(Boolean(newCampaign) && !initialSetup);
@@ -320,7 +323,7 @@ function BusinessCampaigns({
   ));
   // #761: ₹300 a day is the core run (#334); less rarely gets Meta out of learning.
   const [budget, setBudget] = useState(initialSetup?.budget ?? newCampaign?.budget ?? 300);
-  const [destination, setDestination] = useState<ComposerDestination>(initialSetup?.destination ?? brandDestination(business));
+  const [destination, setDestination] = useState<ComposerDestination>(initialSetup?.destination ?? brandDestination(business)), [websiteGoal, setWebsiteGoal] = useState<import("@/lib/types/campaign").WebsiteGoal>(initialSetup?.websiteGoal ?? "visits");
   const [whatsappNumber, setWhatsAppNumber] = useState(initialSetup?.whatsappNumber ?? "");
   const [whatsappLanguage, setWhatsAppLanguage] = useState<WhatsAppLanguage>(initialSetup?.whatsappLanguage ?? "ad");
   const [whatsappMessage, setWhatsAppMessage] = useState<WhatsAppTemplate | null>(initialSetup?.whatsappMessage ?? null);
@@ -493,9 +496,7 @@ function BusinessCampaigns({
   const [savedDrafts, setSavedDrafts] = useState<DraftDTO[]>(initialDrafts ?? []);
   const [draftBusy, setDraftBusy] = useState<string | null>(null);
   const [retryAllowed, setRetryAllowed] = useState(false);
-  useEffect(() => {
-    onSetupChange([scope, { selected, budget, destination, whatsappNumber, whatsappLanguage, whatsappMessage, leadFormId, name: customName, targeting, draftGoal, includedNames, excludedNames, abTest, creationMode, showComposer }]);
-  }, [selected, budget, destination, whatsappNumber, whatsappLanguage, whatsappMessage, leadFormId, customName, targeting, draftGoal, includedNames, excludedNames, abTest, creationMode, showComposer, scope, onSetupChange]);
+  useEffect(() => { onSetupChange([scope, { selected, budget, destination, websiteGoal, whatsappNumber, whatsappLanguage, whatsappMessage, leadFormId, name: customName, targeting, draftGoal, includedNames, excludedNames, abTest, creationMode, showComposer }]); }, [selected, budget, destination, websiteGoal, whatsappNumber, whatsappLanguage, whatsappMessage, leadFormId, customName, targeting, draftGoal, includedNames, excludedNames, abTest, creationMode, showComposer, scope, onSetupChange]);
   const visibleCampaigns = campaigns.filter(campaign =>
     (statusFilter === "all" || campaign.status === statusFilter) &&
     (campaign.name ?? business.name).toLocaleLowerCase().includes(campaignQuery.trim().toLocaleLowerCase()),
@@ -570,7 +571,7 @@ function BusinessCampaigns({
     setSelected(new Set(input.creativeIds));
     setBudget(input.dailyBudgetRupees);
     setLeadFormId(input.leadFormId ?? "");
-    setDestination(input.destination ?? "instant_form");
+    setDestination(input.destination ?? "instant_form"); setWebsiteGoal(input.websiteGoal ?? "visits");
     // The form names numbers by their mask; a full number from an older draft shows as its mask.
     setWhatsAppNumber(!input.whatsappNumber || maskedWhatsAppNumberPattern.test(input.whatsappNumber) ? input.whatsappNumber ?? "" : maskWhatsAppNumber(input.whatsappNumber));
     setWhatsAppLanguage(input.whatsappLanguage ?? "ad");
@@ -980,6 +981,7 @@ function BusinessCampaigns({
       dailyBudgetRupees: budget,
       leadFormId,
       destination,
+      websiteGoal,
       whatsappNumber: chosenWhatsAppNumber,
       whatsappLanguage,
       whatsappMessage,
@@ -1893,12 +1895,10 @@ function BusinessCampaigns({
             {/* #1171 (QA): WhatsApp stays the default; an owner without a linked number can still run ads today. */}
             {whatsappStatus?.state !== "ready" && <Button type="button" variant="ghost" className="mt-1 h-11 px-0 text-blue-700" disabled={preparing || creating || destinationRecoveryLocked} onClick={() => switchDestination("instant_form")}>No WhatsApp number yet? Use an Instant form for now</Button>}
           </div>}
-          {/* Designer (#2660): Website's link and button open right under the switch, where WhatsApp's number and tips go. */}
-          {showComposer && creationMode === "manual" && destination === "website" && <div className="mb-4"><WebsiteDestinationFields website={business.website} words={campaignWords} /></div>}
+          {showComposer && creationMode === "manual" && destination === "website" && <div className="mb-4"><WebsiteDestinationFields website={business.website} words={campaignWords} goalChoice={{ value: websiteGoal, tracking: undefined, onChange: (value) => { setWebsiteGoal(value); if (!unresolvedRecovery()) setPrepareReview(null); }, copy: websiteCopy.goals, disabled: preparing || creating || destinationRecoveryLocked }} /></div>}
           {showComposer && creationMode === "guided" && <CampaignChat
             businessId={business.id}
-            destination={destination === "website" ? undefined : destination /* TODO(#2595): the planner learns website in slice C. */}
-            whatsappNumber={destination === "whatsapp" && chosenWhatsAppNumber ? chosenWhatsAppNumber : undefined}
+            {...(destination === "website" ? { destination: "website" as const, websiteGoal, websiteDraftMismatch: websiteCopy.chat.draftMismatch } : { destination, whatsappNumber: destination === "whatsapp" && chosenWhatsAppNumber ? chosenWhatsAppNumber : undefined })}
             onStarted={() => { destinationChosenRef.current = true; }}
             onDraftReady={(draft) => void handleGuidedDraft(draft)}
             onEditManually={(goal) => {
@@ -2226,6 +2226,7 @@ function BusinessCampaigns({
                     budget={totalDailyBudget}
                     leadFormName={selectedLeadForm?.name}
                     destination={destination}
+                    websiteReview={destination === "website" ? { goal: websiteGoal, attribution: null, copy: websiteCopy.review } : undefined}
                     whatsappNumber={destination === "whatsapp" && chosenWhatsAppNumber ? chosenWhatsAppNumber : undefined}
                     website={business.website} websiteAds={destination === "website" ? adsFor(selected) : undefined} words={campaignWords}
                     weeklyCap={composerCap}
