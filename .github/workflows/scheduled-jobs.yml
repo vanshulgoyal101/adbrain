@@ -2,8 +2,9 @@ name: Scheduled jobs
 on:
   # Backup scheduler and the only place that opens alert issues. Supabase pg_cron runs the jobs on
   # time (#274); GitHub delays or drops these schedules (often hours apart), so never rely on them.
+  # Hourly, not every 15 minutes (#2899): each launch makes about a dozen Vercel function calls.
   schedule:
-    - cron: "7,22,37,52 * * * *"
+    - cron: "7 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -84,8 +85,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
+          if (( GITHUB_RUN_NUMBER % 6 != 0 )); then echo "Advisory monitoring runs once per 6 scheduler launches."; exit 0; fi
           [ -n "$CRON_SECRET" ] || { echo "::error::CRON_SECRET is not set"; exit 1; }
           code=$(curl -sS --max-time 30 -o pilot.json -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" "$BASE/api/cron/pilot-readiness") || code=000
+          [ "$code" = 204 ] && { echo "CPU saver: pilot-readiness skipped"; exit 0; }
           # Names and states only; the route never returns values.
           echo "HTTP $code $(jq -c '{ok, missing: [.missing[]? | "\(.name) (\(.state))"], error}' pilot.json 2>/dev/null || echo '{"ok":false,"error":"no JSON body"}')"
           [ "$code" = 200 ]
@@ -141,9 +144,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if (( GITHUB_RUN_NUMBER % 6 != 0 )); then echo "Advisory monitoring runs once per 6 scheduler launches."; exit 0; fi
           [ -n "$CRON_SECRET" ] || { echo "::error::CRON_SECRET is not set"; exit 1; }
           code=$(curl -sS --max-time 30 -o managed.json -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" "$BASE/api/cron/managed-health") || code=000
           [ "$code" = 404 ] && { echo "managed-health not deployed yet"; exit 0; }
+          [ "$code" = 204 ] && { echo "CPU saver: managed-health skipped"; exit 0; }
           # Public repo: states, minutes and opaque keys only.
           echo "HTTP $code $(jq -c '{ok, accounts, byState, stuck: (.stuck // [] | length), error}' managed.json 2>/dev/null || echo '{"ok":false,"error":"no JSON body"}')"
           for row in $(jq -r '.stuck[]? | "\(.state):\(.key):\(.minutes)"' managed.json 2>/dev/null); do
@@ -155,6 +160,17 @@ jobs:
               -b "$(printf 'A 2-Tier managed account has been in `%s` for %s min (over 30). Resume or fail it, then check its step log.\n\nFind it (key %s): docs/operations/scheduled-jobs.md#scheduled-jobs\nRun: %s/%s/actions/runs/%s\n' "$state" "$minutes" "$key" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")"
           done
           [ "$code" = 200 ]
+      # Checked out before the access-request step (#2806) and kept for the public-data scan (#1627).
+      - name: Check out the scheduled-job scripts
+        if: always()
+        timeout-minutes: 1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            scripts/access-request-action.mjs
+            scripts/scan-public-data.mjs
+            src/lib/internal-accounts.json
+          sparse-checkout-cone-mode: false
       - name: Facebook access requests (#692)
         if: always()
         env:
@@ -166,21 +182,31 @@ jobs:
           # Public repo: an opaque key and hours only; the owner's name and number stay in the database.
           echo "HTTP $code $(jq -c '{ok, requests: (.requests // [] | length), more, error}' access.json 2>/dev/null || echo '{"ok":false,"error":"no JSON body"}')"
           # #725: at most 5 public issues a run; the rest wait for the next run, noted on the newest issue.
-          opened=0; waiting=$(jq -r '.more // 0' access.json 2>/dev/null); [[ "$waiting" =~ ^[0-9]+$ ]] || waiting=0; last=""
-          for row in $(jq -r '.requests[]? | "\(.key):\(.hours)"' access.json 2>/dev/null); do
-            IFS=: read -r key hours <<<"$row"
+          opened=0; waiting=$(jq -r '.more // 0' access.json 2>/dev/null); [[ "$waiting" =~ ^[0-9]+$ ]] || waiting=0; last=""; failed=0
+          for row in $(jq -r '.requests[]? | "\(.key):\(.hours):\(.at // "")"' access.json 2>/dev/null); do
+            IFS=: read -r key hours at <<<"$row"
             [[ "$key" =~ ^[a-f0-9]{12}$ && "$hours" =~ ^[0-9]+$ ]] || continue
-            seen=$(gh issue list -R "$GITHUB_REPOSITORY" --state all --search "in:title $key" --json number --jq length)
-            [ "$seen" = 0 ] || continue
+            # #2806: a repeat request after the CEO closed the issue reopens it; an open issue or an older request does nothing.
+            matches=$(gh issue list -R "$GITHUB_REPOSITORY" --state all --search "in:title $key" --json number,state,closedAt)
+            action=$(node scripts/access-request-action.mjs "$at" "$matches" || echo skip)
+            [ "$action" != skip ] || continue
             if [ "$opened" -ge 5 ]; then waiting=$((waiting + 1)); continue; fi
             opened=$((opened + 1))
+            if [ "${action%%:*}" = reopen ]; then
+              # Reopen last: while the issue stays closed a failed label or comment is retried next run; a failure fails the step.
+              n="${action#reopen:}"
+              if gh issue edit "$n" -R "$GITHUB_REPOSITORY" --add-label waiting-owner \
+                && gh issue comment "$n" -R "$GITHUB_REPOSITORY" --body "$(printf 'Asked again %s h ago → CEO\nRun: %s/%s/actions/runs/%s\n' "$hours" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")" \
+                && gh issue reopen "$n" -R "$GITHUB_REPOSITORY"; then last="$n"; else failed=1; fi
+              continue
+            fi
             last=$(gh issue create -R "$GITHUB_REPOSITORY" -l core -l waiting-owner -t "Facebook access request ($key)" \
               -b "$(printf 'An outside owner tapped **Ask for Facebook access** %s h ago. The app told them: we will WhatsApp you within a working day.\n\n→ CEO: WhatsApp them privately about this request and where Meta App Review stands (#156); do not promise Facebook connect works yet.\nFind their name, business and WhatsApp number (key %s): docs/operations/scheduled-jobs.md#scheduled-jobs\nRun: %s/%s/actions/runs/%s\n' "$hours" "$key" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")")
           done
           if [ -n "$last" ] && [ "$waiting" -gt 0 ]; then
             gh issue comment "$last" -R "$GITHUB_REPOSITORY" --body "$waiting more access requests are waiting; the next runs open them."
           fi
-          [ "$code" = 200 ]
+          [ "$code" = 200 ] && [ "$failed" = 0 ]
       - name: Launch reconciliation (#734)
         if: always()
         env:
@@ -214,6 +240,7 @@ jobs:
           [ "$posted" = 0 ] || { echo "Already posted today."; exit 0; }
           code=$(curl -sS --max-time 60 -o board.json -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" "$BASE/api/cron/core-scoreboard") || code=000
           [ "$code" = 404 ] && { echo "core-scoreboard not deployed yet"; exit 0; }
+          [ "$code" = 204 ] && { echo "CPU saver: core-scoreboard skipped"; exit 0; }
           # Advisory: a missing scoreboard must not fail the scheduler.
           [ "$code" = 200 ] || { echo "::warning::core-scoreboard HTTP $code"; exit 0; }
           { printf '<!-- core-scoreboard -->\nDevOps (scheduled): '; jq -r '.markdown' board.json; } > board.md
@@ -221,6 +248,8 @@ jobs:
       - name: Owner daily results on WhatsApp (#1022)
         if: always()
         run: |
+          # The route only sends 09:00-12:00 IST (03:30-06:30Z); outside it the call does nothing, so skip it.
+          [ "$(date -u +%H)" -ge 3 ] && [ "$(date -u +%H)" -le 6 ] || { echo "Outside the owner-results window."; exit 0; }
           [ -n "$CRON_SECRET" ] || { echo "::error::CRON_SECRET is not set"; exit 1; }
           code=$(curl -sS --max-time 60 -o daily.json -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" "$BASE/api/cron/owner-daily-results") || code=000
           [ "$code" = 404 ] && { echo "owner-daily-results not deployed yet"; exit 0; }
@@ -232,9 +261,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if (( GITHUB_RUN_NUMBER % 6 != 0 )); then echo "Advisory monitoring runs once per 6 scheduler launches."; exit 0; fi
           [ -n "$CRON_SECRET" ] || { echo "::error::CRON_SECRET is not set"; exit 1; }
           code=$(curl -sS --max-time 30 -o credit.json -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" "$BASE/api/cron/llm-credit") || code=000
           [ "$code" = 404 ] && { echo "llm-credit not deployed yet"; exit 0; }
+          [ "$code" = 204 ] && { echo "CPU saver: llm-credit skipped"; exit 0; }
           echo "HTTP $code $(jq -c '{ok, minRemainingUsd, thresholdUsd, low, failed: ([.keys[]? | select(.error)] | length), probed: ([.health[]?] | length), dead: (.dead // []), unknown: [.health[]? | select(.status == "unknown") | .name], models: ([.models[]?] | length), retired: (.retired // []), cloudflare: .cloudflare}' credit.json 2>/dev/null || echo '{"ok":false,"error":"no JSON body"}')"
           # #1569: one issue per AI key the provider refuses (401/402/403); env names only, never a key.
           dead=$(jq -r '.dead[]? // empty' credit.json 2>/dev/null | grep -E '^[A-Z_]+(\[[0-9]+\])?$' || true)
@@ -283,16 +314,6 @@ jobs:
           [ "$open" = 0 ] || exit 0
           gh issue create -R "$GITHUB_REPOSITORY" -l decision -t "$title" \
             -b "$(printf 'An OpenRouter key has $%s left (alert under $%s, #449). Paid Create models (images, Haiku concepts) stop when it runs out.\n\n→ CEO: ask the owner whether to raise the key limit (OpenRouter settings → Keys).\nRun: %s/%s/actions/runs/%s\n' "$(jq -r '.minRemainingUsd' credit.json)" "$(jq -r '.thresholdUsd' credit.json)" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")"
-      # #1627: the repo is public. Flags customer data pasted into issues/PRs since the last run (URL + pattern type only).
-      - name: Check out the public-data scanner
-        if: always()
-        timeout-minutes: 1
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: |
-            scripts/scan-public-data.mjs
-            src/lib/internal-accounts.json
-          sparse-checkout-cone-mode: false
       - name: Public-data scan (#1627)
         if: always()
         # A scan problem is a warning, never a failed run; the bound keeps the 5-minute job's alert alive.
@@ -307,6 +328,7 @@ jobs:
       - name: 2-Tier parent token (#520)
         if: always()
         run: |
+          if (( GITHUB_RUN_NUMBER % 6 != 0 )); then echo "Advisory monitoring runs once per 6 scheduler launches."; exit 0; fi
           [ -n "$CRON_SECRET" ] || { echo "CRON_SECRET not set; parent token check skipped"; exit 0; }
           parent_health() {
             rm -f parent.json &&
@@ -331,7 +353,7 @@ jobs:
           fi
           echo "HTTP $code $summary"
           [ "$code" = 404 ] && { echo "Route not deployed yet; skipped"; exit 0; }
-          [ "$code" = 200 ] && exit 0
+          [ "$code" = 200 ] || [ "$code" = 204 ] && exit 0
           echo "FAIL 2-Tier parent token: HTTP $code $summary"
           exit 1
       # #1439: the WS1 first-timer path at 360 px over slow 4G, read-only on Meta. Gating since 5 green guard runs

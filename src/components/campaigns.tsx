@@ -62,7 +62,6 @@ import { AdResults, PauseOffer, useWeakAd } from "@/components/ad-results";
 import { RejectedAds, rejectedMetaMessage } from "@/components/rejected-ads";
 import { BEST_AD_MIN_RESULTS } from "@/lib/meta/insights";
 import { EditAudienceDialog } from "@/components/edit-audience-dialog";
-import { AudienceSwitchStrip } from "@/components/audience-switch-strip";
 import { createClient as createBrowserClient } from "@/lib/supabase/client";
 import { EditBudgetDialog } from "@/components/edit-budget-dialog";
 import { applyBudget, budgetFormStart } from "@/lib/campaign/budget-edit-form";
@@ -97,6 +96,7 @@ import { campaignDestination } from "@/lib/campaign/outcomes";
 import { handoffRate } from "@/lib/campaign/whatsapp-handoff";
 import { reviewBlockerAlternative, reviewBlockerFix } from "@/lib/campaign/review-fix";
 import { creativeThumbnailUrl } from "@/lib/creative/thumbnail";
+import { websiteTrackingCopy } from "@/i18n/website-tracking";
 import { useCampaignPreparation } from "@/lib/meta-connect-ui/use-campaign-preparation";
 import { preparedAudienceForm, targetingFromEditor, withPreparedAudienceForm, targetingToEditor } from "@/lib/campaign/editor-targeting";
 import { buildManualDraftInput, pickWhatsAppNumber } from "@/lib/campaign/manual-draft-input";
@@ -111,7 +111,7 @@ import {
 } from "@/lib/campaign/budget";
 import { effectiveDailyBudget, weeklyCapNotice, type CampaignSpend } from "@/lib/campaign/spend";
 import { accountFundingSchema, activationConfirmationPayload, campaignDeliverySnapshotSchema, reviewableCampaign, runningNow } from "@/lib/campaign/activation";
-import { WHATSAPP_LINK_URL, WHATSAPP_UNVERIFIED_STEP } from "@/lib/meta/setup-checklist";
+import { WHATSAPP_LINK_URL } from "@/lib/meta/setup-checklist";
 import { activationWarnings, QUOTED_ASK_WITH_QUESTIONS, WHATSAPP_PICTURE_ON_FORM } from "@/lib/campaign/plan-check";
 import { cardVerdictInput, lastCampaignComparison } from "@/lib/campaign/card-verdict";
 import { verdict, type Comparison } from "@/lib/campaign/verdict";
@@ -142,12 +142,11 @@ import { formatDate, formatDay, formatMoney, formatMoneyExact, formatNumber, for
 const subscribeNever = () => () => {};
 
 /** #741: where the ads won't show, in the owner's words (launch applies the same exclusions). */
-function serviceAreaLine(area: NonNullable<ReviewDTO["serviceArea"]>): string {
-  const states = `the other ${area.excludedStateCount} states and UTs`;
-  const cities = area.excludedCities.length
-    ? `${area.excludedCities.join(", ")} (outside your area in ${area.keptStates.join(", ")}) or `
-    : "";
-  return `Not shown in: ${cities}${states}.`;
+function serviceAreaLine(area: NonNullable<ReviewDTO["serviceArea"]>, tc: ReturnType<typeof campaignsTranslator>): string {
+  const count = area.excludedStateCount;
+  return area.excludedCities.length
+    ? tc("review.facts.notShownIn", { cities: area.excludedCities.join(", "), kept: area.keptStates.join(", "), count })
+    : tc("review.facts.notShownInStates", { count });
 }
 
 const LEAD_FORMS_FRESH_MS = 60_000;
@@ -189,6 +188,7 @@ type ComposerSetup = {
   selected: Set<string>;
   budget: number;
   destination: ComposerDestination;
+  websiteGoal: import("@/lib/types/campaign").WebsiteGoal;
   whatsappNumber: string;
   whatsappLanguage?: WhatsAppLanguage;
   /** #840: this campaign's own WhatsApp message ("Edit for this campaign"). */
@@ -230,7 +230,7 @@ type CampaignsProps = {
   /** #1438: the results card's words in the owner's language; English without. */
   verdictWords?: Words<"verdict">;
   /** #1438: the list header, filters and sync lines in the owner's language. */
-  campaignWords?: Words<"campaigns">;
+  campaignWords?: Words<"campaigns">; whatsappWords?: Words<"whatsappMessage">;
   /** #1838: until when Meta asked us to wait before checking again; launched cards say their numbers may be old. */
   metaWaitUntil?: string | null;
   /** #2273: the team's own accounts see the no-Facebook-Reels test control (internal-accounts.ts). */
@@ -306,7 +306,7 @@ function BusinessCampaigns({
   whatsappLedger = null,
   weeklyCap = null,
   verdictWords,
-  campaignWords,
+  campaignWords, whatsappWords,
   metaWaitUntil = null,
   internal = false,
   scope,
@@ -314,6 +314,7 @@ function BusinessCampaigns({
   onSetupChange,
 }: CampaignsProps & { scope: string; initialSetup?: ComposerSetup; onSetupChange: (value: [string, ComposerSetup]) => void }) {
   const tc = campaignsTranslator(campaignWords);
+  const websiteCopy = websiteTrackingCopy();
   const tn = useNotices(), formsLoadFailed = tn("goLive.formsLoadFailed"), formsUnavailable = tn("goLive.formsUnavailable");
   const [hadInitialSetup] = useState(Boolean(initialSetup));
   const [fromReview] = useState(Boolean(newCampaign) && !initialSetup);
@@ -322,7 +323,7 @@ function BusinessCampaigns({
   ));
   // #761: ₹300 a day is the core run (#334); less rarely gets Meta out of learning.
   const [budget, setBudget] = useState(initialSetup?.budget ?? newCampaign?.budget ?? 300);
-  const [destination, setDestination] = useState<ComposerDestination>(initialSetup?.destination ?? brandDestination(business));
+  const [destination, setDestination] = useState<ComposerDestination>(initialSetup?.destination ?? brandDestination(business)), [websiteGoal, setWebsiteGoal] = useState<import("@/lib/types/campaign").WebsiteGoal>(initialSetup?.websiteGoal ?? "visits");
   const [whatsappNumber, setWhatsAppNumber] = useState(initialSetup?.whatsappNumber ?? "");
   const [whatsappLanguage, setWhatsAppLanguage] = useState<WhatsAppLanguage>(initialSetup?.whatsappLanguage ?? "ad");
   const [whatsappMessage, setWhatsAppMessage] = useState<WhatsAppTemplate | null>(initialSetup?.whatsappMessage ?? null);
@@ -495,9 +496,7 @@ function BusinessCampaigns({
   const [savedDrafts, setSavedDrafts] = useState<DraftDTO[]>(initialDrafts ?? []);
   const [draftBusy, setDraftBusy] = useState<string | null>(null);
   const [retryAllowed, setRetryAllowed] = useState(false);
-  useEffect(() => {
-    onSetupChange([scope, { selected, budget, destination, whatsappNumber, whatsappLanguage, whatsappMessage, leadFormId, name: customName, targeting, draftGoal, includedNames, excludedNames, abTest, creationMode, showComposer }]);
-  }, [selected, budget, destination, whatsappNumber, whatsappLanguage, whatsappMessage, leadFormId, customName, targeting, draftGoal, includedNames, excludedNames, abTest, creationMode, showComposer, scope, onSetupChange]);
+  useEffect(() => { onSetupChange([scope, { selected, budget, destination, websiteGoal, whatsappNumber, whatsappLanguage, whatsappMessage, leadFormId, name: customName, targeting, draftGoal, includedNames, excludedNames, abTest, creationMode, showComposer }]); }, [selected, budget, destination, websiteGoal, whatsappNumber, whatsappLanguage, whatsappMessage, leadFormId, customName, targeting, draftGoal, includedNames, excludedNames, abTest, creationMode, showComposer, scope, onSetupChange]);
   const visibleCampaigns = campaigns.filter(campaign =>
     (statusFilter === "all" || campaign.status === statusFilter) &&
     (campaign.name ?? business.name).toLocaleLowerCase().includes(campaignQuery.trim().toLocaleLowerCase()),
@@ -572,7 +571,7 @@ function BusinessCampaigns({
     setSelected(new Set(input.creativeIds));
     setBudget(input.dailyBudgetRupees);
     setLeadFormId(input.leadFormId ?? "");
-    setDestination(input.destination ?? "instant_form");
+    setDestination(input.destination ?? "instant_form"); setWebsiteGoal(input.websiteGoal ?? "visits");
     // The form names numbers by their mask; a full number from an older draft shows as its mask.
     setWhatsAppNumber(!input.whatsappNumber || maskedWhatsAppNumberPattern.test(input.whatsappNumber) ? input.whatsappNumber ?? "" : maskWhatsAppNumber(input.whatsappNumber));
     setWhatsAppLanguage(input.whatsappLanguage ?? "ad");
@@ -938,7 +937,7 @@ function BusinessCampaigns({
         }
         const { count: skippedCount, named } = syncSkippedRef.current;
         // #847: an automatic sync that finished with nothing to report stays quiet, so the list doesn't jump on load.
-        if (!background || data.nextCursor || skippedCount) { const text = `${tc(data.nextCursor ? "sync.more" : "sync.done")}${skippedCount ? ` ${tc("sync.unchangedCount", { n: skippedCount })}` : ""}`; setNotice(text); setSyncDetails(skippedCount ? { notice: text, lines: skippedCampaignLines(named, skippedCount, campaignWords) } : null); }
+        if (!background || data.nextCursor) { const text = `${tc(data.nextCursor ? "sync.more" : "sync.done")}${skippedCount ? ` ${tc("sync.unchangedCount", { n: skippedCount })}` : ""}`; setNotice(text); setSyncDetails(skippedCount ? { notice: text, lines: skippedCampaignLines(named, skippedCount, campaignWords) } : null); } else setSyncDetails(skippedCount ? { notice: tc("sync.unchangedCount", { n: skippedCount }), lines: [] } : null);
       } else {
         setSyncError(data.error ?? tc("sync.failed"));
       }
@@ -982,6 +981,7 @@ function BusinessCampaigns({
       dailyBudgetRupees: budget,
       leadFormId,
       destination,
+      websiteGoal,
       whatsappNumber: chosenWhatsAppNumber,
       whatsappLanguage,
       whatsappMessage,
@@ -1378,32 +1378,6 @@ function BusinessCampaigns({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   // #773: the paused campaign whose audience is being edited.
   const [audienceEdit, setAudienceEdit] = useState<Campaign | null>(null);
-  // #765 (b): campaign id → the edit whose paused copy waits for the owner to turn it on or cancel it.
-  // TODO(#2665): only copies made before #773 can still wait here.
-  const [waitingSwitch, setWaitingSwitch] = useState<Record<string, string>>({});
-  const pendingDecision = campaigns.some(c => Boolean(waitingSwitch[c.id]) && (c.status === "active" || c.status === "paused"));
-  const [waitingError, setWaitingError] = useState<Record<string, string>>({});
-  // Only a launched, running or paused AdBrain campaign can have a waiting copy; skip the read otherwise.
-  const switchable = campaigns.some(c => !!c.meta_campaign_id && (c.status === "active" || c.status === "paused") && !!reviewableCampaign(c));
-  // Owners read their own edit rows (RLS). If this read fails, the strip just doesn't show; the server still refuses
-  // other edits while a copy waits. #1576: read again when the server says a copy waits (made in another tab or device).
-  const loadWaiting = useCallback((isLive: () => boolean = () => true) => {
-    try {
-      void createBrowserClient().from("campaign_edit_operations").select("id,campaign_id,sanitized_error").eq("state", "awaiting_switch")
-        .then(({ data }) => {
-          if (!isLive() || !Array.isArray(data)) return;
-          const rows = data as Array<{ id: string; campaign_id: string; sanitized_error: string | null }>;
-          setWaitingSwitch(Object.fromEntries(rows.map(row => [row.campaign_id, row.id])));
-          setWaitingError(Object.fromEntries(rows.filter(row => row.sanitized_error).map(row => [row.campaign_id, row.sanitized_error!])));
-        }, () => undefined);
-    } catch { /* no browser Supabase config (tests) */ }
-  }, [setWaitingSwitch, setWaitingError]);
-  useEffect(() => {
-    if (!switchable) return;
-    let live = true;
-    loadWaiting(() => live);
-    return () => { live = false; };
-  }, [switchable, loadWaiting]);
   // #1274: enquiries waiting for a reply by the inbox's rule (#1260), per running campaign (owners read their own leads).
   const [waitingReplies, setWaitingReplies] = useState<Record<string, number>>({});
   // #1274 slice 2c: cards whose sentence already offers the pause; their "Which ad worked" doesn't repeat it.
@@ -1530,7 +1504,6 @@ function BusinessCampaigns({
       } else {
         const data = (await res.json()) as { error?: string; code?: string };
         fail(data.error ?? tc("notices.updateFailed"), data.code === "META_REAUTH" && Boolean(c.meta_campaign_id));
-        if (data.code === "switch_pending") loadWaiting();
       }
     } catch {
       fail(tc("notices.updateOffline"));
@@ -1588,7 +1561,7 @@ function BusinessCampaigns({
         <div className="flex flex-wrap items-center gap-2">
           {/* #1588: the zero state carries its own New campaign; a pending audience decision owns the one solid button.
               #1934 (CPO): New campaign is the guided 3 steps everywhere; this composer stays as a quiet More options. */}
-          {hasHistory && !showComposer && <Link href="/brand?again=1" className={`inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${pendingDecision ? "border border-slate-300 bg-white text-slate-900 hover:bg-slate-50" : "bg-primary text-primary-foreground hover:bg-primary-hover"}`}><Plus className="h-4 w-4" aria-hidden="true" />{tc("header.newCampaign")}</Link>}
+          {hasHistory && !showComposer && <Link href="/brand?again=1" className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"><Plus className="h-4 w-4" aria-hidden="true" />{tc("header.newCampaign")}</Link>}
           {(showComposer || hasHistory) && <Button variant={showComposer ? "outline" : "quiet"} onClick={toggleComposer} aria-expanded={showComposer} aria-controls="campaign-composer">{showComposer && <X className="h-4 w-4" aria-hidden="true" />}{tc(showComposer ? "header.closeSetup" : "header.moreOptions")}</Button>}
         </div>
       </div>
@@ -1676,27 +1649,27 @@ function BusinessCampaigns({
       )}
       {recoveryPending && !operation && !sendingNew && (
         <Alert variant="warning">
-          The previous campaign request has not been confirmed.
+          {tc("review.notConfirmed")}
           <div className="mt-3 flex gap-2">
             <Button size="sm" variant="outline" onClick={() => void checkExistingOperation()} disabled={operationChecking || creating}>
-              <RefreshCw className="h-4 w-4" />Check status
+              <RefreshCw className="h-4 w-4" />{tc("review.checkStatus")}
             </Button>
             {retryAllowed && prepareReview?.status === "ready" && (
               <Button size="sm" data-product-event="campaign.create" onClick={() => void createPreparedCampaign()} disabled={creating}>
-                <RefreshCw className="h-4 w-4" />Retry original request
+                <RefreshCw className="h-4 w-4" />{tc("review.retryOriginal")}
               </Button>
             )}
           </div>
         </Alert>
       )}
       {prepareReview && (
-        <section ref={reviewPanelRef} tabIndex={-1} aria-label="Campaign review result" className="scroll-mt-24 outline-none">
+        <section ref={reviewPanelRef} tabIndex={-1} aria-label={tc("review.region")} className="scroll-mt-24 outline-none">
         {/* #637: preflight answers 200 with blockers, so a blocked review must not read as success. */}
         {prepareReview.status !== "ready" ? <Alert variant={prepareReview.status === "blocked" ? "error" : "warning"}>
-          {prepareReview.status === "checking" && "Checking the saved campaign draft before review."}
+          {prepareReview.status === "checking" && tc("review.checking")}
           {prepareReview.status === "blocked" && (
             <>
-              {prepareReview.message} No campaign create or activation request was sent.
+              {prepareReview.message} {tc("review.nothingSent")}
             </>
           )}
         </Alert> : (
@@ -1747,35 +1720,35 @@ function BusinessCampaigns({
                 const fact = (label: string, value: ReactNode) => <div key={label} className="grid grid-cols-[5.75rem_1fr] gap-3 sm:grid-cols-[7.5rem_1fr] sm:gap-4"><dt className="text-slate-500">{label}</dt><dd className="min-w-0 wrap-break-word text-slate-900">{value}</dd></div>;
                 const facts = <>
                   <dl className="grid gap-2.5">{input.destination === "website" && <WebsiteReviewFacts url={reviewWebsiteUrl(review.websiteUrl, business.website)} ads={adsFor(input.creativeIds)} words={campaignWords} />}
-                    {fact("Budget", <>{formatMoney(review.totalDailyBudgetRupees)} a day{review.perAdSetDailyBudgetRupees !== review.totalDailyBudgetRupees && <span className="text-slate-600"> ({formatMoney(review.perAdSetDailyBudgetRupees)} per ad set)</span>}</>)}
-                    {fact("Where", <>{review.resolvedAreaLabel ?? "Needs review"}, {input.targeting.location?.cityScope === "city_only" ? "city only (no added radius)" : `${input.targeting.location?.radiusKm ?? 25} km radius`}{review.serviceArea && <span className="block text-slate-600">{serviceAreaLine(review.serviceArea)}</span>}</>)}
-                    {fact("Who", <>Ages {age?.min ?? "unset"}–{age?.max === 65 ? "65+" : age?.max ?? "unset"}, {{ all: "all genders", men: "men", women: "women" }[input.targeting.gender ?? "all"]}{interests ? `, interested in ${interests}` : input.targeting.audience?.interestNames.length ? ", interests need resolving" : ", no interest narrowing"}</>)}
-                    {input.destination !== "website" && fact("Destination", <>{input.destination === "whatsapp" ? `WhatsApp chat ${review.whatsappNumber ?? "(number not verified)"}` : "Instant lead form"}{input.destination === "whatsapp" && !review.whatsappNumber && (
+                    {fact(tc("review.facts.budget"), <>{tc("launchReview.perDay", { money: formatMoney(review.totalDailyBudgetRupees) })}{review.perAdSetDailyBudgetRupees !== review.totalDailyBudgetRupees && <span className="text-slate-600"> {tc("review.facts.perAdSet", { money: formatMoney(review.perAdSetDailyBudgetRupees) })}</span>}</>)}
+                    {fact(tc("review.facts.where"), <>{review.resolvedAreaLabel ?? tc("review.facts.needsReview")}, {input.targeting.location?.cityScope === "city_only" ? tc("review.facts.cityOnly") : tc("review.facts.radius", { km: input.targeting.location?.radiusKm ?? 25 })}{review.serviceArea && <span className="block text-slate-600">{serviceAreaLine(review.serviceArea, tc)}</span>}</>)}
+                    {fact(tc("review.facts.who"), [tc("review.facts.ages", { min: age?.min ?? tc("review.facts.unset"), max: age?.max === 65 ? "65+" : age?.max ?? tc("review.facts.unset") }), tc(({ all: "review.facts.allGenders", men: "review.facts.men", women: "review.facts.women" } as const)[input.targeting.gender ?? "all"]), interests ? tc("review.facts.interestedIn", { interests }) : tc(input.targeting.audience?.interestNames.length ? "review.facts.interestsUnresolved" : "review.facts.noInterests")].join(", "))}
+                    {input.destination !== "website" && fact(tc("review.facts.destination"), <>{input.destination === "whatsapp" ? review.whatsappNumber ? tc("launchReview.whatsappChat", { number: review.whatsappNumber }) : tc("review.facts.whatsappUnverified") : tc("review.facts.instantForm")}{input.destination === "whatsapp" && !review.whatsappNumber && (
                       // #1301: an unverified number gets one plain next step, a link and a re-check (the same preflight read).
                       <span className="block text-slate-700">
-                        {WHATSAPP_UNVERIFIED_STEP}{" "}
-                        <a href={WHATSAPP_LINK_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-medium text-blue-700 underline">Open WhatsApp settings</a>{" "}
+                        {tc("review.facts.whatsappUnverifiedStep")}{" "}
+                        <a href={WHATSAPP_LINK_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-medium text-blue-700 underline">{tc("review.facts.openWhatsAppSettings")}</a>{" "}
                         <button type="button" className="inline-flex min-h-11 items-center font-medium text-blue-700 underline disabled:opacity-60"
                           disabled={prepareReview.status !== "ready"}
-                          onClick={() => void loadPrepareReview(prepareReview.draft, prepareReview.connection).catch(() => undefined)}>Check again</button>
+                          onClick={() => void loadPrepareReview(prepareReview.draft, prepareReview.connection).catch(() => undefined)}>{tc("review.checkAgain")}</button>
                       </span>
-                    )}{/* #906: WhatsApp and lead-form ads leave Audience Network out. */}<span className="block text-slate-600">Shown on Facebook, Instagram and Messenger</span></>)}
-                    {fact("Meta account", <>{review.selected?.accountName ?? prepareReview.connection.selected?.accountName ?? "Unavailable"}, Page {review.selected?.pageName ?? prepareReview.connection.selected?.pageName ?? "Unavailable"} ({review.currency})</>)}
+                    )}{/* #906: WhatsApp and lead-form ads leave Audience Network out. */}<span className="block text-slate-600">{tc("launchReview.shownOn")}</span></>)}
+                    {fact(tc("review.facts.metaAccount"), tc("review.facts.account", { account: review.selected?.accountName ?? prepareReview.connection.selected?.accountName ?? tc("review.facts.unavailable"), page: review.selected?.pageName ?? prepareReview.connection.selected?.pageName ?? tc("review.facts.unavailable"), currency: review.currency }))}
                   </dl>
-                  <p className="mt-3 text-xs text-slate-500">Location includes residents and recent visitors. Interest signals may expand under Meta lead optimization.</p>
+                  <p className="mt-3 text-xs text-slate-500">{tc("review.locationNote")}</p>
                 </>;
                 // While something blocks the send, the fix leads and the facts wait one tap away.
                 return review.canCreatePaused
                   ? <div className="mt-4 border-t border-slate-100 pt-4">{facts}</div>
                   : <details className="group mt-4 border-t border-slate-100 pt-3">
                     <summary className="flex min-h-10 w-fit cursor-pointer list-none items-center gap-2 font-medium text-slate-700 [&::-webkit-details-marker]:hidden">
-                      <ChevronRight className="h-4 w-4 transition-transform group-open:rotate-90" aria-hidden="true" />What you&apos;re sending
+                      <ChevronRight className="h-4 w-4 transition-transform group-open:rotate-90" aria-hidden="true" />{tc("review.whatYoureSending")}
                     </summary>
                     <div className="pt-2">{facts}</div>
                   </details>;
               })()}
               {prepareReview.draft.input.destination === "whatsapp" && prepareReview.review.whatsappMessage && (
-                <WhenTheyTap message={prepareReview.review.whatsappMessage} businessName={business.name}
+                <WhenTheyTap message={prepareReview.review.whatsappMessage} businessName={business.name} words={whatsappWords}
                   adsLanguage={adsLanguage(adsFor(prepareReview.draft.input.creativeIds))}
                   handoff={handoffRate(campaigns.filter((c) => campaignDestination(c, results[c.id]) === "whatsapp").map((c) => results[c.id]).filter(Boolean))}
                   offers={business.offers ?? []}
@@ -1922,12 +1895,10 @@ function BusinessCampaigns({
             {/* #1171 (QA): WhatsApp stays the default; an owner without a linked number can still run ads today. */}
             {whatsappStatus?.state !== "ready" && <Button type="button" variant="ghost" className="mt-1 h-11 px-0 text-blue-700" disabled={preparing || creating || destinationRecoveryLocked} onClick={() => switchDestination("instant_form")}>No WhatsApp number yet? Use an Instant form for now</Button>}
           </div>}
-          {/* Designer (#2660): Website's link and button open right under the switch, where WhatsApp's number and tips go. */}
-          {showComposer && creationMode === "manual" && destination === "website" && <div className="mb-4"><WebsiteDestinationFields website={business.website} words={campaignWords} /></div>}
+          {showComposer && creationMode === "manual" && destination === "website" && <div className="mb-4"><WebsiteDestinationFields website={business.website} words={campaignWords} goalChoice={{ value: websiteGoal, tracking: undefined, onChange: (value) => { setWebsiteGoal(value); if (!unresolvedRecovery()) setPrepareReview(null); }, copy: websiteCopy.goals, disabled: preparing || creating || destinationRecoveryLocked }} /></div>}
           {showComposer && creationMode === "guided" && <CampaignChat
             businessId={business.id}
-            destination={destination === "website" ? undefined : destination /* TODO(#2595): the planner learns website in slice C. */}
-            whatsappNumber={destination === "whatsapp" && chosenWhatsAppNumber ? chosenWhatsAppNumber : undefined}
+            {...(destination === "website" ? { destination: "website" as const, websiteGoal, websiteDraftMismatch: websiteCopy.chat.draftMismatch } : { destination, whatsappNumber: destination === "whatsapp" && chosenWhatsAppNumber ? chosenWhatsAppNumber : undefined })}
             onStarted={() => { destinationChosenRef.current = true; }}
             onDraftReady={(draft) => void handleGuidedDraft(draft)}
             onEditManually={(goal) => {
@@ -2163,7 +2134,7 @@ function BusinessCampaigns({
                       const suggested = suggestedMessages(ads);
                       const language = whatsappLanguage !== "ad" ? whatsappLanguage : adsLanguage(ads);
                       const current = whatsappMessage ?? savedWhatsAppMessage;
-                      return <CampaignWhatsAppMessageDialog businessId={business.id} businessName={business.name} firstOffer={business.offers?.[0]}
+                      return <CampaignWhatsAppMessageDialog businessId={business.id} businessName={business.name} firstOffer={business.offers?.[0]} words={whatsappWords}
                         initial={current ? draftFromTemplate(current) : draftFromSuggestion(suggested, language)} suggested={suggested}
                         suggestedQuestions={(chosen) => suggestedQuestions(business, chosen === "auto" ? language : chosen)}
                         followsSuggestion={!current} edited={Boolean(whatsappMessage)} onClose={() => setMessageEditorOpen(false)}
@@ -2220,7 +2191,7 @@ function BusinessCampaigns({
                 <div className="flex flex-col gap-2">
                   <div><Label htmlFor="campaign-goal">Campaign goal</Label><Input id="campaign-goal" value={draftGoal} onChange={(event) => setDraftGoal(event.target.value)} placeholder="Qualified enquiries for the current offer" /></div>
                   <Label className="mt-4">Audience &amp; location</Label>
-                  <TargetingControls
+                  <TargetingControls words={campaignWords}
                     value={targeting}
                     onDecide={(field) => void requestAudienceRecommendation(field)}
                     onChange={(value) => { setTargeting(value.radiusKm !== targeting.radiusKm ? { ...value, locationMode: "manual" } : value); if (!unresolvedRecovery()) setPrepareReview(null); }}
@@ -2255,6 +2226,7 @@ function BusinessCampaigns({
                     budget={totalDailyBudget}
                     leadFormName={selectedLeadForm?.name}
                     destination={destination}
+                    websiteReview={destination === "website" ? { goal: websiteGoal, attribution: null, copy: websiteCopy.review } : undefined}
                     whatsappNumber={destination === "whatsapp" && chosenWhatsAppNumber ? chosenWhatsAppNumber : undefined}
                     website={business.website} websiteAds={destination === "website" ? adsFor(selected) : undefined} words={campaignWords}
                     weeklyCap={composerCap}
@@ -2295,7 +2267,7 @@ function BusinessCampaigns({
       </div>
 
       <div>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-3 flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <h2 className="text-lg font-semibold text-slate-900">
             {tc("header.title")}{" "}
             <span className="font-normal text-slate-400">
@@ -2337,7 +2309,7 @@ function BusinessCampaigns({
         </div>
         {/* #1286: one line, always there (two lines' room on a phone), for sync news: a late answer never moves the list. */}
         {metaReady && <p data-sync-status aria-live="polite" className="-mt-1 mb-3 min-h-10 text-xs text-slate-500 sm:min-h-5">
-          {syncError ? <span className="font-medium text-danger">{syncError}</span> : lastSynced && !syncing ? tc("header.synced", { age: ageText(verdictTranslator(verdictWords), lastSynced.toISOString()) }) : null}
+          {syncError ? <span className="font-medium text-danger">{syncError}</span> : lastSynced && !syncing ? `${tc("header.synced", { age: ageText(verdictTranslator(verdictWords), lastSynced.toISOString()) })}${syncDetails && syncDetails.notice !== notice ? ` · ${syncDetails.notice}` : ""}` : null}
         </p>}
         {(() => {
           const ready = !(showComposer && destination === "whatsapp") && campaigns.some((c) => !goneInMeta(c) && campaignDestination(c, results[c.id]) === "whatsapp");
@@ -2361,7 +2333,7 @@ function BusinessCampaigns({
                 campaignId={audienceEdit.id}
                 campaignName={audienceEdit.name ?? `${business.name} — ${audienceEdit.objective}`}
                 running={audienceEdit.status === "active"} prepared={preparedAudienceForm(audienceEdit.raw)}
-                onClose={() => { setAudienceEdit(null); loadWaiting(); }}
+                onClose={() => { setAudienceEdit(null); }}
                 onSaved={(message, form) => { const id = audienceEdit.id; setCampaigns(list => list.map(item => item.id === id ? withPreparedAudienceForm(item, form ?? null) : item)); setCardNotice({ id, message }); setAudienceEdit(null); }} words={campaignWords}
               />
             )}
@@ -2369,8 +2341,8 @@ function BusinessCampaigns({
               <EditBudgetDialog
                 campaignId={budgetEdit.campaign.id}
                 campaignName={budgetEdit.campaign.name ?? `${business.name} — ${budgetEdit.campaign.objective}`}
-                start={budgetEdit.start}
-                onClose={() => { setBudgetEdit(null); loadWaiting(); }}
+                start={budgetEdit.start} words={campaignWords}
+                onClose={() => { setBudgetEdit(null); }}
                 onSaved={(message, after) => {
                   const id = budgetEdit.campaign.id;
                   setCampaigns((list) => list.map((item) => (item.id === id ? applyBudget(item, after) : item)));
@@ -2385,7 +2357,7 @@ function BusinessCampaigns({
                 campaignName={adEdit.name ?? `${business.name} — ${adEdit.objective}`}
                 creatives={approved}
                 hint={adEditHint} words={campaignWords}
-                onClose={() => { setAdEdit(null); setAdEditHint(undefined); loadWaiting(); }}
+                onClose={() => { setAdEdit(null); setAdEditHint(undefined); }}
                 onSaved={(message, { adId, change }) => {
                   // Mirror the server's raw.adWords, so reopening the editor shows the new words.
                   setCampaigns((list) => list.map((item) => {
@@ -2410,7 +2382,7 @@ function BusinessCampaigns({
               // #1903: paused in Meta Ads Manager is resumed there too.
               const resumeElsewhere = (c.status === "paused" && !!c.meta_campaign_id && !reviewableCampaign(c)) || pausedInMeta(c);
               const budgetChange = budgetChangedInMeta(c);
-              const budgetEditable = !!c.meta_campaign_id && (c.status === "paused" || (c.status === "active" && budgetFormStart(c)?.capped)) && !!reviewableCampaign(c) && !!budgetFormStart(c) && !waitingSwitch[c.id];
+              const budgetEditable = !!c.meta_campaign_id && (c.status === "paused" || (c.status === "active" && budgetFormStart(c)?.capped)) && !!reviewableCampaign(c) && !!budgetFormStart(c);
               return (
                 <article key={c.id} aria-labelledby={`campaign-${c.id}-name`} className="flex flex-col gap-3 border-b border-slate-200 py-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2439,7 +2411,7 @@ function BusinessCampaigns({
                           </a>
                         ) : c.meta_campaign_id &&
                           // #1560: while a new audience waits, the strip's Use/Cancel are the way on; Pause always stays.
-                          (c.status === "active" || (c.status === "paused" && !waitingSwitch[c.id])) && (
+                          (c.status === "active" || c.status === "paused") && (
                             <Button
                               variant="outline"
                               data-product-event={c.status === "active" ? "campaign.pause" : "campaign.review"}
@@ -2499,7 +2471,7 @@ function BusinessCampaigns({
                                 </a>
                               </DropdownMenuItem>
                             )}
-                            {c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && !waitingSwitch[c.id] && (
+                            {c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (
                               <DropdownMenuItem data-product-event="campaign.edit_audience" onSelect={() => setAudienceEdit(c)}>
                                 <Users className="h-4 w-4" aria-hidden="true" /> {tc("card.editAudience")}
                               </DropdownMenuItem>
@@ -2509,7 +2481,7 @@ function BusinessCampaigns({
                                 <IndianRupee className="h-4 w-4" aria-hidden="true" /> {tc("card.editBudget")}
                               </DropdownMenuItem>
                             )}
-                            {c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (c.meta_ad_ids?.length ?? 0) > 0 && !waitingSwitch[c.id] && (
+                            {c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (c.meta_ad_ids?.length ?? 0) > 0 && (
                               <DropdownMenuItem data-product-event="campaign.edit_ad" onSelect={() => setAdEdit(c)}>
                                 <Pencil className="h-4 w-4" aria-hidden="true" /> {tc("card.editAdWords")}
                               </DropdownMenuItem>
@@ -2536,20 +2508,12 @@ function BusinessCampaigns({
                     ) : null}
                     {endTimeChangedInMeta(c) ? <p className="border-l-2 border-slate-300 pl-3 text-sm text-slate-700">{OUTSIDE_LINES.endTime(formatDay(endTimeChangedInMeta(c)!.now))}</p> : null}
                     <CampaignEnquiryFeedback error={cardError?.id === c.id ? cardError : undefined} adsManagerUrl={cardError?.id === c.id && cardError.adsManager ? adsLink(c) : undefined} adsManagerLabel={tc("card.openAdsManager")} />
-                    {waitingSwitch[c.id] && (c.status === "active" || c.status === "paused") ? (
-                      <AudienceSwitchStrip campaignId={c.id} operationId={waitingSwitch[c.id]} running={c.status === "active"} lastError={waitingError[c.id] ?? null} words={campaignWords}
-                        onDone={(message) => {
-                          setWaitingSwitch(current => Object.fromEntries(Object.entries(current).filter(([id]) => id !== c.id)));
-                          setCardNotice({ id: c.id, message });
-                          void refresh(c.id);
-                        }} />
-                    ) : null}
                     <CampaignEnquiryFeedback notice={cardNotice?.id === c.id && cardError?.id !== c.id ? cardNotice : undefined} />
 
                     {/* CPO (#1255): a weak ad outranks 1-of-N rejected (it costs money; a rejected ad doesn't). */}
                     {reviews[c.id]?.length && !(weakAdCards.includes(c.id) && reviews[c.id].some((review) => review.state !== "rejected")) ? (
                       <RejectedAds reviews={reviews[c.id]} spend={r?.spend ?? 0} running={c.status === "active"} vertical={business.vertical} adsManagerUrl={c.meta_campaign_id ? adsLink(c) : undefined} ownDetails={!r} words={verdictWords}
-                        onEditAd={c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (c.meta_ad_ids?.length ?? 0) > 0 && !waitingSwitch[c.id]
+                        onEditAd={c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (c.meta_ad_ids?.length ?? 0) > 0
                           ? (hint) => { setAdEditHint(hint); setAdEdit(c); } : undefined} />
                     ) : null}
                     {r && (
@@ -2557,7 +2521,7 @@ function BusinessCampaigns({
                       <CardResults campaign={c} result={r} outcome={outcome} comparison={lastCampaignComparison(c, campaigns, results)}
                         waiting={waitingReplies[c.id] ?? 0} onRunAgain={() => void runAgain(c)} runAgainBusy={rerunBusy === c.id}
                         metaMessage={reviews[c.id] ? rejectedMetaMessage(reviews[c.id], business.vertical) : null}
-                        onEditAd={c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (c.meta_ad_ids?.length ?? 0) > 0 && !waitingSwitch[c.id]
+                        onEditAd={c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (c.meta_ad_ids?.length ?? 0) > 0
                           ? () => { setAdEditHint(tc("card.editAdHint")); setAdEdit(c); } : undefined}
                         adsManagerUrl={c.meta_campaign_id ? adsLink(c) : undefined} perAd={adResults} onWeakAd={weakAdShown} words={verdictWords} />
                     )}
@@ -2587,7 +2551,7 @@ function BusinessCampaigns({
                     )}
                     {r && outcome === "instant_form" && !(r.spend > 0) && !pausedInMeta(c) && (
                       <p className="text-sm text-slate-600">
-                        {tc(c.status === "paused" ? (resumeElsewhere || waitingSwitch[c.id] ? "card.paused" : "card.pausedResume")
+                        {tc(c.status === "paused" ? (resumeElsewhere ? "card.paused" : "card.pausedResume")
                           : c.status === "active" ? "card.waitingDelivery" : "card.nothingSpent")}
                       </p>
                     )}

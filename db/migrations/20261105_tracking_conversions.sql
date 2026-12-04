@@ -4,12 +4,12 @@ set local lock_timeout = '5s';
 set local statement_timeout = '30s';
 
 alter table public.campaign_results
-  add column if not exists conversions bigint not null default 0,
+  add column if not exists conversions bigint,
   add column if not exists conversions_available boolean not null default false,
   add column if not exists conversion_value numeric(14, 2);
 
 alter table public.ad_results
-  add column if not exists conversions bigint not null default 0,
+  add column if not exists conversions bigint,
   add column if not exists conversions_available boolean not null default false,
   add column if not exists conversion_value numeric(14, 2);
 
@@ -44,10 +44,10 @@ begin
   from (values
     ('businesses', 'meta_pixel_id', 'text', false),
     ('campaigns', 'meta_pixel_id', 'text', false),
-    ('campaign_results', 'conversions', 'bigint', true),
+    ('campaign_results', 'conversions', 'bigint', false),
     ('campaign_results', 'conversions_available', 'boolean', true),
     ('campaign_results', 'conversion_value', 'numeric(14,2)', false),
-    ('ad_results', 'conversions', 'bigint', true),
+    ('ad_results', 'conversions', 'bigint', false),
     ('ad_results', 'conversions_available', 'boolean', true),
     ('ad_results', 'conversion_value', 'numeric(14,2)', false)
   ) as expected(table_name, column_name, data_type, required)
@@ -60,8 +60,7 @@ begin
   where a.attnum is null
     or pg_catalog.format_type(a.atttypid, a.atttypmod) <> expected.data_type
     or a.attnotnull is distinct from expected.required
-    or (expected.column_name = 'conversions'
-        and (d.oid is null or pg_catalog.pg_get_expr(d.adbin, d.adrelid) not in ('0', '0::bigint', '(0)::bigint')))
+    or (expected.column_name = 'conversions' and d.oid is not null)
     or (expected.column_name = 'conversions_available'
         and (d.oid is null or pg_catalog.pg_get_expr(d.adbin, d.adrelid) not in ('false', 'false::boolean', '(false)')))
     or (expected.column_name not in ('conversions', 'conversions_available') and d.oid is not null);

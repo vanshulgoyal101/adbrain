@@ -191,7 +191,7 @@ vi.mock("@/lib/supabase/server", () => ({
         };
       }
       if (table === "creatives") {
-        const creativeData = { data: [{ id: creativeId, business_id: businessId, status: "approved", image_url: "https://example.com/ad.png", headline: "Headline", primary_text: "Message", cta: "Learn More", generation: { concept: { description: mocks.description } }, media_asset_id: mocks.mediaAssetId }], error: null };
+        const creativeData = { data: [{ id: creativeId, business_id: businessId, status: "approved", image_url: "https://example.com/ad.png", headline: "Headline", primary_text: "Message", cta: "Learn More", generation: { concept: { description: mocks.description } }, media_asset_id: mocks.mediaAssetId, updated_at: "2026-11-03T10:00:00.123456+00:00" }], error: null };
         mocks.creativeReads++;
         if (mocks.changeCreativeBeforeExecution && mocks.creativeReads > 1) creativeData.data[0].primary_text = "Unreviewed copy";
         type CreativeResult = { data: typeof creativeData.data; error: null };
@@ -243,6 +243,8 @@ vi.mock("@/lib/meta/connection-access", () => ({
 }));
 vi.mock("@/lib/meta/credentials", () => ({ metaClientForBusiness: mocks.metaClientForBusiness }));
 vi.mock("@/lib/audit", () => ({ logEvent: vi.fn() }));
+// #784: the owner's own photo needs a rights confirmation; its own tests live in media-consent.test.ts.
+vi.mock("@/lib/media/consent", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/media/consent")>()), hasCurrentMediaConsent: async () => true }));
 // #253's bindings have their own tests (whatsapp-bindings.test.ts); here the number is already bound.
 vi.mock("@/lib/meta/whatsapp-bindings", () => ({
   boundWhatsAppNumbers: async () => ["+919876543210"],

@@ -1,28 +1,19 @@
 name: Create smoke
-# #2145: every 4 hours the smoke account changes one ad's background in production (`--picture`), so dead free
-# pictures fail a check instead of waiting for someone to walk into them. That run spends $0: a template prompt,
-# no text model, and smoke-core.mjs refuses before the request unless the account makes free pictures. Every 4 h,
-# not 2 h (#2405): Cloudflare's free tier is ~57 pictures a day for customers and smokes together.
-# #2230: daily at 08:47Z (after Gemini's free quota resets at midnight Pacific) `--prepare` plans one audience on
-# free text only, $0.
+# #2899: keep only the daily Create smoke while the restored hosting allowance is measured. Picture and Prepare
+# remain available as explicit workflow_dispatch modes, but are not scheduled or used as a fallback.
 # A dispatched `create` runs the full Create (3 ads); the smoke login's words use free text only (#2230).
 # #2145: daily at 03:37Z (before India's working day) the same `create` runs on schedule, because a one-picture
 # check passed while customers' 3-ad batches saved 1 of 3 (QA 2, #679). Once a day keeps the free tiers for customers.
-# #2545: GitHub drops crons, so a scheduled picture run after 03:37Z runs that day's `create` if no run has yet
-# (scripts/smoke-mode.mjs); a late 03:37Z run after that runs `picture`. Still at most one scheduled create a day.
-# #2593: when GitHub drops every slot, /api/cron/dispatch-workflows dispatches mode `auto`, chosen like a schedule.
 on:
   schedule:
-    - cron: "17 */4 * * *"
-    - cron: "47 8 * * *"
     - cron: "37 3 * * *"
   workflow_dispatch:
     inputs:
       mode:
-        description: "picture: free, $0. prepare: one audience plan on free text, $0. create: 3 ads (free text). auto: as the schedule would (#2593)."
+        description: "picture: free, $0. prepare: one audience plan on free text, $0. create: 3 ads (free text)."
         type: choice
-        options: [picture, prepare, create, auto]
-        default: picture
+        options: [picture, prepare, create]
+        default: create
 permissions:
   contents: read
 
@@ -32,9 +23,6 @@ jobs:
     permissions:
       contents: read
       issues: write
-      # #2545: read today's runs and their `Smoke mode` annotations.
-      actions: read
-      checks: read
     # A timed-out job opens no issue (#2029): every step is bounded and they sum to at most this.
     timeout-minutes: 50
     # Never two at once; a queued run waits, never cancels the running one.
@@ -47,7 +35,7 @@ jobs:
     # The dispatch input and the schedule reach the shell only as variables, mapped to a fixed flag by `case`.
     # "Choose mode" turns SCHEDULED_MODE into REQUESTED_MODE for the steps after it.
     env:
-      SCHEDULED_MODE: ${{ inputs.mode || (github.event.schedule == '47 8 * * *' && 'prepare') || (github.event.schedule == '37 3 * * *' && 'create') || 'picture' }}
+      SCHEDULED_MODE: ${{ inputs.mode || 'create' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         timeout-minutes: 3
@@ -67,16 +55,12 @@ jobs:
           timeout -k 30s 8m npx playwright install --with-deps chromium && exit 0
           echo "::warning::playwright install --with-deps did not finish in 8 min; installing Chromium without OS packages"
           timeout -k 30s 4m npx playwright install chromium
-      # #2545: picks the mode only; the Smoke step marks it, so only a run that reached the smoke counts as the create.
+      # Scheduled runs are always the daily Create; explicit dispatches may select a manual mode.
       - name: Choose mode
         timeout-minutes: 2
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          # If the chooser fails, never a create: it can't tell whether today's already ran.
-          mode=$(node scripts/smoke-mode.mjs) || { [ "$SCHEDULED_MODE" = prepare ] && mode=prepare || mode=picture; }
-          case "$mode" in picture|prepare|create) ;; *) mode=invalid ;; esac
-          echo "REQUESTED_MODE=$mode" >> "$GITHUB_ENV"
+          case "$SCHEDULED_MODE" in picture|prepare|create) ;; *) echo "FAIL unknown mode" | tee smoke.txt; exit 1 ;; esac
+          echo "REQUESTED_MODE=$SCHEDULED_MODE" >> "$GITHUB_ENV"
       # No retry: a second attempt only spends more of the free tiers. Each mode deletes what it replaced or made after a PASS.
       - name: Smoke (free picture, free-text Prepare, or a dispatched Create)
         timeout-minutes: 15
@@ -93,7 +77,6 @@ jobs:
             create) flag=--create ;;
             *) echo "FAIL unknown mode" | tee smoke.txt; exit 1 ;;
           esac
-          # #2545: scripts/smoke-mode.mjs reads this mark to keep one create a day.
           echo "::notice title=Smoke mode::${REQUESTED_MODE:-picture}"
           rc=0; timeout -k 30s 14m node scripts/smoke-core.mjs "$flag" | tee smoke.txt || rc=$?
           if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then echo "FAIL smoke did not finish in 14 min" | tee -a smoke.txt; fi
@@ -119,7 +102,7 @@ jobs:
           elif [ "${REQUESTED_MODE:-picture}" != create ]; then
             cause="The scheduled \$0 check ($REQUESTED_MODE) failed outside its own step; see the lines above (#2145)."
           else
-            cause="Create saved fewer ads than it asked for or stopped (#2504): the NOTE missing ad lines name each one and NOTE failed attempts gives the reasons, provider and model. A FAIL Create with saved ads keeps them in the smoke workspace; a FAIL Cleanup leaves the ads of that run in Review."
+            cause="Create saved fewer ads than it asked for or stopped (#2504): each NOTE missing ad line pairs that ad with its own failed-attempt reason, provider and model; NOTE failed attempts gives the run-wide totals. A FAIL Create with saved ads keeps them in the smoke workspace; a FAIL Cleanup leaves the ads of that run in Review."
           fi
           body="$(printf 'Run: %s\n\n```\n%s\n```\n%s\n' "$run" "$smoke" "$cause")"
           # One open alert at a time: a repeat failure comments on it.

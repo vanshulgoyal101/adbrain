@@ -14,6 +14,7 @@ import type { LeadDestination } from "@/lib/types/campaign";
 import type { ReviewDestination } from "@/lib/campaign/plan-check";
 import { websiteAdLink } from "@/lib/campaign/website-review";
 import type { WebsiteReach } from "@/lib/campaign/website-reach";
+import { conversionGoal, websiteGoalOpen, type ConversionGoal, type ReviewTracking } from "@/lib/campaign/website-tracking";
 
 export type PreflightActor = {
   businessId: string;
@@ -38,6 +39,10 @@ export type PreflightLoaders = {
   findCostPerResult?: (actor: PreflightActor, destination: Exclude<LeadDestination, "call" | "website">) => Promise<number | null>;
   /** #2274: redraws one picture's printed phone over its saved background; the new picture's URL, or null. */
   redrawPictureNumber?: (actor: PreflightActor, creativeId: string, phone: string) => Promise<string | null>;
+  /** #784: the owner confirmed the current rights terms for their own photos; read only when an ad uses one. */
+  findMediaConsent?: (actor: PreflightActor) => Promise<boolean>;
+  /** #2714: the Brand's chosen tracking and Meta's read of it for a signup or sales goal; absent or failing blocks Review. */
+  findTracking?: (actor: PreflightActor, goal: ConversionGoal) => Promise<ReviewTracking>;
   getConnection: (actor: PreflightActor) => Promise<PreflightConnection | null>;
   resolveGeo: (actor: PreflightActor, draft: DraftRecord) => Promise<PreflightGeo>;
   hash: (payload: string) => string;
@@ -75,9 +80,10 @@ export async function prepareCampaignReview(
   }
 
   const destination: ReviewDestination = draft.input.destination ?? "instant_form";
-  // #2710: conversion contracts are accepted, but no account may launch them before the recorded tracking/payload gates.
-  if (destination === "website" && ((draft.input.websiteGoal ?? "visits") !== "visits" || !(await input.websiteOpen?.()))) return { kind: "website_closed" };
-  const [connection, creatives, form, geo, whatsappNumber, [website, websiteReach], costPerResultRupees, vertical, whatsappMessage, brandFacts] = await Promise.all([
+  // #2710/#2714: a signup or sales goal stays closed to every account until the CEO opens it (websiteGoalOpen).
+  if (destination === "website" && !(websiteGoalOpen(draft.input.websiteGoal) && await input.websiteOpen?.())) return { kind: "website_closed" };
+  const goal = conversionGoal(draft.input.destination, draft.input.websiteGoal);
+  const [connection, creatives, form, geo, whatsappNumber, [website, websiteReach], costPerResultRupees, vertical, whatsappMessage, brandFacts, tracking] = await Promise.all([
     loaders.getConnection(input.actor),
     loaders.findCreatives(input.actor.businessId, draft.input.creativeIds),
     destination === "instant_form" && draft.input.leadFormId
@@ -94,6 +100,8 @@ export async function prepareCampaignReview(
     draft.input.destination === "whatsapp" ? loaders.findWhatsAppMessage?.(input.actor, draft.input) ?? Promise.resolve(null) : Promise.resolve(null),
     // Only a warning depends on it, like the cost per result.
     loaders.findBrandFacts?.(input.actor).catch(() => []) ?? Promise.resolve([]),
+    // An unreadable tracking is a blocker (preflight.ts), never a pass.
+    goal ? loaders.findTracking?.(input.actor, goal).catch(() => undefined) ?? Promise.resolve(undefined) : Promise.resolve(undefined),
   ]);
   // #2274: the picture prints the chat's number, not an older Brand phone. Before the creative hash, so
   // Review and launch both see the redrawn picture.
@@ -101,6 +109,10 @@ export async function prepareCampaignReview(
   const aligned = draft.input.destination === "whatsapp" && whatsappNumber && /^\+[1-9]\d{6,14}$/.test(whatsappNumber) && redraw
     ? await alignPrintedNumbers(creatives, whatsappNumber, (creative, phone) => redraw(input.actor, creative.id, phone))
     : { creatives, notice: null };
+  // A failed read throws (Review says try again), never a pass.
+  const mediaConsent = creatives.some((creative) => creative.ownMedia) && loaders.findMediaConsent
+    ? await loaders.findMediaConsent(input.actor)
+    : undefined;
 
   return {
     kind: "review",
@@ -117,12 +129,14 @@ export async function prepareCampaignReview(
       whatsappMessageProblem: whatsappMessage?.problem ?? null,
       website,
       websiteReach,
+      tracking,
       vertical,
       brandFacts,
       geo,
       hash: loaders.hash,
       costPerResultRupees,
       locale: input.locale,
+      mediaConsent,
     }),
   };
 }

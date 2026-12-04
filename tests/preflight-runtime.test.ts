@@ -105,3 +105,59 @@ describe("WhatsApp message loader fails closed (#2452)", () => {
     await expect(failing(businessError, creativesError).findWhatsAppMessage?.(actor, draft)).rejects.toThrow("WhatsApp message could not be read.");
   });
 });
+
+describe("own-photo rights loader (#784)", () => {
+  it("marks an ad with the owner's own photo (library or Brand) and reads their confirmation since any hand-over", async () => {
+    const rows = [
+      { id: "c1", business_id: "b1", status: "approved", image_url: "https://x/1.png", headline: "A", primary_text: "a", cta: null, generation: null, media_asset_id: "m1" },
+      { id: "c2", business_id: "b1", status: "approved", image_url: "https://x/2.png", headline: "B", primary_text: "b", cta: null, generation: null, media_asset_id: null },
+      { id: "c3", business_id: "b1", status: "approved", image_url: "https://x/3.png", headline: "C", primary_text: "c", cta: null, generation: { ownerPhoto: "https://x/brand.jpg" }, media_asset_id: null },
+      { id: "c4", business_id: "b1", status: "approved", image_url: "https://x/4.png", headline: "D", primary_text: "d", cta: null, generation: { ownerPhoto: null }, media_asset_id: null },
+      { id: "c5", business_id: "b1", status: "approved", image_url: "https://x/5.png", headline: "E", primary_text: "e", cta: null, generation: { image: { provider: "owner-photo" }, ownerPhoto: null }, media_asset_id: null },
+      { id: "c6", business_id: "b1", status: "approved", image_url: "https://x/6.png", headline: "F", primary_text: "f", cta: null, generation: { image: { provider: "gemini" } }, media_asset_id: null },
+    ];
+    const creatives = { select: () => creatives, in: () => creatives, eq: async () => ({ data: rows }) };
+    const business = { owner_id: "owner-1", vertical: "solar energy", transferred_at: "2026-11-02T09:00:00Z" };
+    const businesses = { select: () => businesses, eq: () => businesses, maybeSingle: async () => ({ data: business, error: null }) };
+    const consents = (confirmedAt: string) => {
+      const query = { select: () => query, eq: () => query, order: () => query, limit: async () => ({ data: [{ terms_version: "x", people_confirmed: false, confirmed_at: confirmedAt, user_id: "owner-1" }], error: null }) };
+      return query;
+    };
+    const build = (confirmedAt: string) => buildCampaignPreflightLoaders({ from: (table: string) => table === "creatives" ? creatives : table === "businesses" ? businesses : consents(confirmedAt) } as never, actor);
+    expect((await build("2026-11-02T10:00:00Z").findCreatives("b1", ["c1", "c2", "c3", "c4", "c5", "c6"])).map((creative) => creative.ownMedia)).toEqual([true, false, true, false, true, false]);
+    expect(await build("2026-11-02T10:00:00Z").findMediaConsent?.(actor)).toBe(true);
+    expect(await build("2026-11-01T10:00:00Z").findMediaConsent?.(actor)).toBe(false);
+  });
+});
+
+describe("own-photo rights gate cannot be skipped (#2853)", () => {
+  const consentFor = (options: {
+    business?: { data: unknown; error: unknown };
+    consent?: { data: unknown; error: unknown };
+  }) => {
+    const business = options.business ?? { data: { owner_id: "owner-1", vertical: "solar energy", transferred_at: null }, error: null };
+    const consent = options.consent ?? { data: [{ terms_version: "x", people_confirmed: false, confirmed_at: "2026-11-02T10:00:00Z", user_id: "owner-1" }], error: null };
+    const businesses = { select: () => businesses, eq: () => businesses, maybeSingle: async () => business };
+    const consents = { select: () => consents, eq: () => consents, order: () => consents, limit: async () => consent };
+    return buildCampaignPreflightLoaders({ from: (table: string) => table === "businesses" ? businesses : consents } as never, actor).findMediaConsent!(actor);
+  };
+
+  it("accepts only the current owner's confirmation", async () => {
+    expect(await consentFor({})).toBe(true);
+    expect(await consentFor({ consent: { data: [], error: null } })).toBe(false);
+    expect(await consentFor({ consent: { data: [{ terms_version: "x", people_confirmed: false, confirmed_at: "2026-11-02T10:00:00Z", user_id: "sales-rep" }], error: null } })).toBe(false);
+    expect(await consentFor({ consent: { data: [{ terms_version: "x", people_confirmed: false, confirmed_at: "2026-11-02T10:00:00Z", user_id: null }], error: null } })).toBe(false);
+  });
+
+  it("needs the people clause for a clinic", async () => {
+    const clinic = { data: { owner_id: "owner-1", vertical: "dental clinic", transferred_at: null }, error: null };
+    expect(await consentFor({ business: clinic })).toBe(false);
+  });
+
+  it("refuses instead of passing when a read is denied or empty", async () => {
+    const denied = { data: null, error: { message: "permission denied for table media_consents" } };
+    await expect(consentFor({ consent: denied })).rejects.toThrow("could not be checked");
+    await expect(consentFor({ business: denied })).rejects.toThrow("could not be checked");
+    await expect(consentFor({ business: { data: null, error: null } })).rejects.toThrow("could not be checked");
+  });
+});

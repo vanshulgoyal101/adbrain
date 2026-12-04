@@ -62,8 +62,8 @@ async function savedRows(db, ids, withoutNewColumns) {
     `select
        to_jsonb(b) ${withoutNewColumns ? "- 'meta_pixel_id'" : ""} as business,
        to_jsonb(c) ${withoutNewColumns ? "- 'meta_pixel_id'" : ""} as campaign,
-       to_jsonb(r) ${withoutNewColumns ? "- 'conversions' - 'conversions_available' - 'conversion_value'" : ""} as result,
-       to_jsonb(a) ${withoutNewColumns ? "- 'conversions' - 'conversions_available' - 'conversion_value'" : ""} as ad
+       to_jsonb(r) ${withoutNewColumns ? "- 'conversions' - 'conversion_value'" : ""} as result,
+       to_jsonb(a) ${withoutNewColumns ? "- 'conversions' - 'conversion_value'" : ""} as ad
      from public.businesses b
      join public.campaigns c on c.business_id=b.id
      join public.campaign_results r on r.campaign_id=c.id
@@ -87,7 +87,7 @@ async function securityState(db) {
      from pg_attribute a join pg_class c on c.oid=a.attrelid
      join pg_namespace n on n.oid=c.relnamespace
      where n.nspname='public' and c.relname=any($1::text[]) and a.attnum>0 and not a.attisdropped
-       and a.attname not in ('meta_pixel_id','conversions','conversions_available','conversion_value')
+       and a.attname not in ('meta_pixel_id','conversions','conversion_value')
      order by c.relname,a.attname`,
     [tables],
   );
@@ -109,10 +109,10 @@ async function assertConstraints(db, ids) {
     for (const value of ["-1", "9007199254740992"]) {
       await assert.rejects(db.query(`update public.${table} set conversions=$1 where id=$2`, [value, id]), { code: "23514" });
     }
-    await db.query(`update public.${table} set conversions=0,conversions_available=true where id=$1`, [id]);
+    await db.query(`update public.${table} set conversions=0 where id=$1`, [id]);
     assert.deepEqual(
-      (await db.query(`select conversions::text,conversions_available from public.${table} where id=$1`, [id])).rows[0],
-      { conversions: "0", conversions_available: true },
+      (await db.query(`select conversions::text from public.${table} where id=$1`, [id])).rows[0],
+      { conversions: "0" },
     );
     for (const value of ["-0.01", "NaN"]) {
       await assert.rejects(db.query(`update public.${table} set conversion_value=$1 where id=$2`, [value, id]), { code: "23514" });
@@ -139,8 +139,8 @@ async function assertTenantAccess(client, databaseName, ids) {
     assert.equal((await session.query("update public.businesses set meta_pixel_id='pixel-owner' where id=$1", [ids.business])).rowCount, 1);
     assert.equal((await session.query("update public.businesses set meta_pixel_id='pixel-owner' where id=$1", [ids.otherBusiness])).rowCount, 0);
     await assert.rejects(session.query("update public.campaigns set meta_pixel_id='pixel-owner' where id=$1", [ids.campaign]), { code: "42501" });
-    await assert.rejects(session.query("update public.campaign_results set conversions=1,conversions_available=true where id=$1", [ids.result]), { code: "42501" });
-    await assert.rejects(session.query("update public.ad_results set conversions=1,conversions_available=true where id=$1", [ids.ad]), { code: "42501" });
+    await assert.rejects(session.query("update public.campaign_results set conversions=1 where id=$1", [ids.result]), { code: "42501" });
+    await assert.rejects(session.query("update public.ad_results set conversions=1 where id=$1", [ids.ad]), { code: "42501" });
     await session.query("select set_config('request.jwt.claim.sub',$1,false)", [ids.other]);
     assert.equal((await session.query("update public.businesses set meta_pixel_id='pixel-other' where id=$1", [ids.business])).rowCount, 0);
     assert.deepEqual((await session.query("select id from public.campaign_results order by id")).rows, [{ id: ids.otherResult }]);
@@ -184,7 +184,6 @@ export async function verifyTrackingConversions({ client, bootstrap, check, root
         { table_name: "businesses", column_name: "meta_pixel_id" },
         { table_name: "campaign_results", column_name: "conversion_value" },
         { table_name: "campaign_results", column_name: "conversions" },
-        { table_name: "campaign_results", column_name: "conversions_available" },
         { table_name: "campaigns", column_name: "meta_pixel_id" },
       ]);
     });
@@ -217,14 +216,14 @@ export async function verifyTrackingConversions({ client, bootstrap, check, root
       assert.equal(await applyMigration(upgrade, migrationName, migration), "already_applied");
       await assert.rejects(applyMigration(upgrade, migrationName, `${migration}\n-- checksum changed`), /checksum changed/);
     });
-    await check("tracking: old conversion counts remain marked unavailable", async () => {
+    await check("tracking: unavailable conversion counts remain NULL", async () => {
       assert.deepEqual(await savedRows(upgrade, ids, true), before);
       assert.deepEqual(await savedRows(upgrade, otherIds, true), otherBefore);
       const { rows } = await upgrade.query(
         `select b.meta_pixel_id as business_pixel,c.meta_pixel_id as campaign_pixel,
-          r.conversions::text as campaign_count,r.conversions_available as campaign_available,
+          r.conversions::text as campaign_count,
           r.conversion_value::text as campaign_value,
-          a.conversions::text as ad_count,a.conversions_available as ad_available,
+          a.conversions::text as ad_count,
           a.conversion_value::text as ad_value
          from public.businesses b join public.campaigns c on c.business_id=b.id
          join public.campaign_results r on r.campaign_id=c.id
@@ -234,8 +233,8 @@ export async function verifyTrackingConversions({ client, bootstrap, check, root
       );
       assert.deepEqual(rows[0], {
         business_pixel: null, campaign_pixel: null,
-        campaign_count: "0", campaign_available: false, campaign_value: null,
-        ad_count: "0", ad_available: false, ad_value: null,
+        campaign_count: null, campaign_value: null,
+        ad_count: null, ad_value: null,
       });
     });
     await check("tracking: policies, table grants and existing column grants are unchanged", async () => {

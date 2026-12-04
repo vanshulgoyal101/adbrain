@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Building2 } from "lucide-react";
 import { AssetsLibrary } from "@/components/assets-library";
 import { MediaLibrary } from "@/components/media-library";
+import { MediaRightsConfirm } from "@/components/media-rights-confirm";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
@@ -12,15 +13,17 @@ import {
 } from "@/lib/supabase/queries";
 import { isProspectSession } from "@/lib/prospect-session";
 import { hasCurrentMediaConsent } from "@/lib/media/consent";
-import { listMedia, mediaUploadsEnabled } from "@/lib/media/store";
+import { listMedia, mediaUploadsEnabled, mediaVideoEnabled } from "@/lib/media/store";
 import { createClient } from "@/lib/supabase/server";
+import { adResultsEnabled } from "@/lib/campaign/ad-results-store";
+import { readAssetResults } from "@/lib/campaign/asset-results-store";
 import { mediaTranslator } from "@/i18n/words";
 import { requestWords } from "@/i18n/request-locale";
 
 export const metadata = { title: "Photos" };
 
-export default async function AssetsPage({ searchParams }: { searchParams?: Promise<{ add?: string | string[] }> } = {}) {
-  const [business, params] = await Promise.all([getPrimaryBusiness(), searchParams ?? ({} as { add?: string | string[] })]);
+export default async function AssetsPage({ searchParams }: { searchParams?: Promise<{ add?: string | string[]; confirm?: string | string[] }> } = {}) {
+  const [business, params] = await Promise.all([getPrimaryBusiness(), searchParams ?? ({} as { add?: string | string[]; confirm?: string | string[] })]);
 
   if (!business) {
     return (
@@ -49,6 +52,11 @@ export default async function AssetsPage({ searchParams }: { searchParams?: Prom
     getBrandAssets(business.id),
     isProspectSession(),
   ]);
+  const showResults = adResultsEnabled() && !sample;
+  const [results, resultWords] = showResults ? await Promise.all([
+    createClient().then(client => readAssetResults(client, business.id)),
+    requestWords("verdict"),
+  ]) : [undefined, undefined];
 
   // #778 slice 3a: with uploads on, the page is the owner's photo library; a failed read shows the empty state.
   if (mediaUploadsEnabled()) {
@@ -60,16 +68,22 @@ export default async function AssetsPage({ searchParams }: { searchParams?: Prom
       requestWords("media"),
     ]);
     const t = mediaTranslator(words);
+    const videoEnabled = mediaVideoEnabled();
     return (
       <div>
-        <PageHeader title={t("page.title")} description={<p>{t("page.description", { name: business.name })}</p>} />
+        <PageHeader title={t(videoEnabled ? "page.videoTitle" : "page.title")} description={<p>{t(videoEnabled ? "page.videoDescription" : "page.description", { name: business.name })}</p>} />
+        {params.confirm === "rights" && !consented && <MediaRightsConfirm words={words} businessId={business.id} vertical={business.vertical ?? null} />}
         <div className="mt-6">
           <MediaLibrary words={words} business={{ id: business.id, vertical: business.vertical ?? null }} media={media} creatives={creatives}
-            brandAssets={brandAssets} sample={sample} consented={consented} startOpen={params.add === "1"} />
+            brandAssets={brandAssets} sample={sample} consented={consented} startOpen={params.add === "1"} videoEnabled={videoEnabled} results={results} resultWords={resultWords} />
         </div>
       </div>
     );
   }
+
+  // Uploads are off, but an ad can still carry a Brand photo that needs the owner's rights confirmation (#784).
+  const confirmRights = params.confirm === "rights" && !await hasCurrentMediaConsent(await createClient(), business).catch(() => false);
+  const confirmWords = confirmRights ? await requestWords("media") : undefined;
 
   return (
     <div>
@@ -79,8 +93,9 @@ export default async function AssetsPage({ searchParams }: { searchParams?: Prom
           <p>Every ad and upload for {business.name}, {sample ? "kept here until the account is handed over (sample ads can\u2019t be downloaded)." : "ready to download or share."}</p>
         }
       />
+      {confirmRights && <MediaRightsConfirm words={confirmWords} businessId={business.id} vertical={business.vertical ?? null} />}
       <div className="mt-6">
-        <AssetsLibrary creatives={creatives} brandAssets={brandAssets} sample={sample} />
+        <AssetsLibrary creatives={creatives} brandAssets={brandAssets} sample={sample} results={results} words={resultWords} />
       </div>
     </div>
   );

@@ -169,12 +169,14 @@ export function reviewWarnings(input: {
   storyReady: boolean;
   perAdSetDailyBudgetRupees: number;
   costPerResultRupees?: number | null;
+  /** #2714: a website ad's leads or sales goal; absent for visits. */
+  websiteGoal?: "leads" | "sales";
 }): string[] {
   const warnings: string[] = [];
   if (!input.storyReady) warnings.push(REVIEW_WARNINGS.story);
   const cost = input.costPerResultRupees;
   if (cost && cost > 0 && (input.perAdSetDailyBudgetRupees * 7) / cost < LEARNING_EVENTS_PER_WEEK) {
-    warnings.push(input.destination === "website" ? REVIEW_WARNINGS.websiteBudget : REVIEW_WARNINGS.budget);
+    warnings.push(input.destination === "website" && !input.websiteGoal ? REVIEW_WARNINGS.websiteBudget : REVIEW_WARNINGS.budget);
   }
   return warnings;
 }

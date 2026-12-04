@@ -754,7 +754,7 @@ create table if not exists public.campaign_results (
   impressions bigint not null default 0,
   clicks      bigint not null default 0,
   leads       bigint not null default 0,
-  conversions bigint not null default 0
+  conversions bigint
     constraint campaign_results_conversions_safe check (conversions between 0 and 9007199254740991),
   conversions_available boolean not null default false,
   conversion_value numeric(14, 2)

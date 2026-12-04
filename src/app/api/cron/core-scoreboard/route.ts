@@ -1,3 +1,4 @@
+import { cpuSaverResponse } from "@/lib/cron-cpu-saver";
 import { NextResponse } from "next/server";
 import internal from "@/lib/internal-accounts.json";
 import { getEnv } from "@/lib/env";
@@ -59,6 +60,8 @@ async function handleGET(request: Request) {
   if (request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const saved = cpuSaverResponse();
+  if (saved) return saved;
   const raw = new URL(request.url).searchParams.get("hours");
   const hours = raw === null ? 24 : Number(raw);
   if (!Number.isInteger(hours) || hours < 1 || hours > 168) {

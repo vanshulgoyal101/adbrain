@@ -7,6 +7,7 @@ import { Status } from "@/components/ui/status";
 import type { BrandAsset, CreativePreview } from "@/lib/types";
 import { downloadBlob } from "@/lib/download";
 import { creativeThumbnailUrl } from "@/lib/creative/thumbnail";
+import { AssetResultBadge, AssetResultsNotice, type AssetResultProps } from "@/components/asset-result-badge";
 
 const PAGE = 24;
 
@@ -16,14 +17,20 @@ const ASSET_TYPE_LABEL: Record<string, string> = {
   past_ad: "Past ad",
 };
 
-export async function downloadImage(url: string, filename: string) {
+const IMAGE_EXTENSIONS = new Map([["image/png", "png"], ["image/jpeg", "jpg"], ["image/webp", "webp"]]);
+const VIDEO_EXTENSIONS = new Map([["video/mp4", "mp4"], ["video/quicktime", "mov"]]);
+
+async function downloadFile(url: string, filename: string, extensions: ReadonlyMap<string, string>) {
   const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
-  if (!res.ok) throw new Error("Image download failed.");
+  if (!res.ok) throw new Error("Download failed.");
   const blob = await res.blob();
-  const extension = ({ "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" } as Record<string, string>)[blob.type.split(";")[0]];
-  if (!extension || !blob.size) throw new Error("The response was not a supported image.");
+  const extension = extensions.get(blob.type.split(";")[0]);
+  if (!extension || !blob.size) throw new Error("The response was not a supported file.");
   downloadBlob(blob, filename.replace(/\.[^.]+$/, `.${extension}`));
 }
+
+export const downloadImage = (url: string, filename: string) => downloadFile(url, filename, IMAGE_EXTENSIONS);
+export const downloadVideo = (url: string, filename: string) => downloadFile(url, filename, VIDEO_EXTENSIONS);
 
 export function slugify(s: string, fallback: string): string {
   const base = s
@@ -40,6 +47,7 @@ export function AssetTile({
   title,
   meta,
   filename,
+  kind = "image",
   actions = true,
   children,
 }: {
@@ -49,6 +57,7 @@ export function AssetTile({
   title: string;
   meta?: React.ReactNode;
   filename: string;
+  kind?: "image" | "video";
   actions?: boolean;
   /** #778: extra controls under the standard actions (own photos: Rename, Delete). */
   children?: React.ReactNode;
@@ -62,7 +71,10 @@ export function AssetTile({
   return (
     <Card className="flex min-w-0 flex-col overflow-hidden">
       <div className="relative aspect-square bg-slate-100">
-        {!broken ? (
+        {!broken && kind === "video" ? (
+          <video src={url ?? undefined} aria-label={title} muted playsInline preload="metadata" controls
+            className="h-full w-full object-contain" onError={() => setBroken(true)} />
+        ) : !broken ? (
           <img
             src={(originalFallback ? url : thumbnailUrl ?? url) ?? undefined}
             alt={title}
@@ -92,8 +104,8 @@ export function AssetTile({
             onClick={async () => {
               setError(null);
               setDownloading(true);
-              try { await downloadImage(url, filename); }
-              catch { setError("Download failed. Retry or use Open to view the original image."); }
+              try { await (kind === "video" ? downloadVideo(url, filename) : downloadImage(url, filename)); }
+              catch { setError(kind === "video" ? "Download failed. Retry or use Open to view the original video." : "Download failed. Retry or use Open to view the original image."); }
               finally { setDownloading(false); }
             }}
             aria-label={downloading ? "Downloading" : "Download"}
@@ -141,18 +153,21 @@ export function AssetsLibrary({
   creatives,
   brandAssets,
   sample = false,
+  results,
+  words,
 }: {
   creatives: CreativePreview[];
   brandAssets: BrandAsset[];
   /** #1317: a prospect's ads are samples: no Download, Copy link or Open on them (the owner's own uploads keep theirs). */
   sample?: boolean;
-}) {
+} & AssetResultProps) {
   const generated = creatives.filter((c) => c.image_url);
   // #847: 88+ full images made a 44,000 px phone page; show a page at a time.
   const [shown, setShown] = useState(PAGE);
 
   return (
     <div className="flex flex-col gap-8">
+      <AssetResultsNotice results={results} words={words} />
       <section>
         <div className="mb-3 flex items-baseline gap-2">
           <h2 className="text-lg font-semibold text-slate-900">Ads</h2>
@@ -176,7 +191,9 @@ export function AssetsLibrary({
                 filename={`adbrain-${slugify(c.headline ?? c.angle ?? "creative", c.id.slice(0, 6))}.jpg`}
                 meta={c.status === "approved" ? <Status tone="live">Approved</Status> : undefined}
                 actions={!sample}
-              />
+              >
+                <AssetResultBadge results={results} words={words} assetId={c.id} kind="creative" />
+              </AssetTile>
             ))}
           </div>
           {generated.length > shown && (

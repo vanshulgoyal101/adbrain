@@ -91,7 +91,7 @@ function replay(recorded: Exchange[]) {
     const url = new URL(String(input));
     url.searchParams.delete("access_token");
     const method = init?.method ?? "GET";
-    const path = url.pathname.replace("/v26.0/", "") + url.search;
+    const path = url.pathname.replace("/v27.0/", "") + url.search;
     graph.sent.push({ method, path });
     if (init?.body instanceof URLSearchParams) graph.forms.push(Object.fromEntries([...init.body].filter(([key]) => key !== "access_token")));
     const index = graph.pending.findIndex(exchange => exchange.method === method && exchange.path === path);
@@ -500,153 +500,22 @@ describe("core: the mirror keeps intendedCampaignChildren valid after an edit (#
     expect(mirroredChildren(campaign, [{ from: { adSetId: "1", adIds: ["11"] }, to: { mode: "patch", validated: false, adSetId: "1", adIds: ["11"], retiredAdSetId: null } }]))
       .toMatchObject({ meta_adset_id: "1", meta_ad_ids: ["11"], raw: { metaResult: { adSetIds: ["1"], adIds: ["11"] } } });
   });
-});
 
-// #765 (b): turning a waiting copy on, or cancelling it. A scripted Graph until the switch recording lands.
-describe("core: switch to or cancel a waiting new audience (#765 b)", () => {
-  const NEW_AD_SET = "900000000000000006", NEW_AD = "900000000000000007";
-  type Node = { id: string; campaign_id: string; status: string; lifetime_budget?: string; budget_remaining?: string };
-  function scripted(scene: { campaignId: string; adSetId: string; adId: string }, options: { refuseActivation?: boolean } = {}) {
-    // `options` is read on every call, so a test can lift a refusal before a retry.
-    const nodes = new Map<string, Node>([
-      [scene.adSetId, { id: scene.adSetId, campaign_id: scene.campaignId, status: "ACTIVE", lifetime_budget: "0" }],
-      [NEW_AD_SET, { id: NEW_AD_SET, campaign_id: scene.campaignId, status: "PAUSED", lifetime_budget: "0" }],
-      [NEW_AD, { id: NEW_AD, campaign_id: scene.campaignId, status: "PAUSED" }],
-    ]);
-    const writes: Array<{ id: string; form: Record<string, string>; method: string }> = [];
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
-      const url = new URL(String(input));
-      const [id, edge] = url.pathname.split("/").slice(2);
-      const method = init?.method ?? "GET";
-      if (method === "GET") {
-        if (edge === "ads") return Response.json({ data: [{ id: NEW_AD, status: nodes.get(NEW_AD)!.status, adset_id: NEW_AD_SET }] });
-        return nodes.has(id) ? Response.json(nodes.get(id)) : Response.json({ error: { message: "Unknown node", code: 100 } }, { status: 400 });
-      }
-      const form = init?.body instanceof URLSearchParams ? Object.fromEntries([...init.body].filter(([key]) => key !== "access_token")) : {};
-      writes.push({ id, form, method });
-      if (options.refuseActivation && id === NEW_AD_SET && form.status === "ACTIVE" && !form.execution_options) return Response.json({ error: { message: "Ad set refused", code: 100 } }, { status: 400 });
-      if (method === "DELETE") nodes.delete(id);
-      else if (!form.execution_options && form.status) nodes.get(id)!.status = form.status;
-      return Response.json({ success: true });
+  it("carries a paused ad state onto a rebuilt ad copy", async () => {
+    const { mirroredChildren } = await import("@/lib/campaign/edit-service");
+    const campaign = {
+      meta_campaign_id: "100", meta_adset_id: "1", meta_ad_ids: ["11"],
+      raw: {
+        source: "campaign_operation",
+        metaResult: { campaignId: "100", adSetIds: ["1"], adIds: ["11"] },
+        adPauses: [{ adId: "11", action: "paused", at: "2026-01-01T00:00:00.000Z" }],
+      },
+    } as never;
+    expect(mirroredChildren(campaign, [{
+      from: { adSetId: "1", adIds: ["11"] },
+      to: { mode: "rebuild", validated: false, adSetId: "2", adIds: ["12"], retiredAdSetId: "1" },
+    }])).toMatchObject({
+      raw: { adPauses: [{ adId: "11", action: "paused" }, { adId: "12", action: "paused", reason: "Kept paused on the new audience" }] },
     });
-    return { nodes, writes };
-  }
-  function waiting(scene: { adSetId: string; adId: string }) {
-    const pending = [{ from: { adSetId: scene.adSetId, adIds: [scene.adId] }, to: { adSetId: NEW_AD_SET, adIds: [NEW_AD] } }];
-    const id = "00000000-0000-4000-9000-00000000a765";
-    store.state.tables.campaign_edit_operations = [{
-      id, business_id: BUSINESS, campaign_id: STORED, kind: "audience", idempotency_key: "edit-key-0001", request_hash: "a".repeat(64),
-      state: "awaiting_switch", phase: "copy", transmitted: true,
-      result: { adSets: [{ adSetId: NEW_AD_SET, previousAdSetId: scene.adSetId, mode: "copy" }], count: 1, consequence: null, awaitingSwitch: { operationId: id, pending } },
-    }];
-    return id;
-  }
-  async function act(operationId: string, action: "switch" | "cancel") {
-    const { POST } = await import("@/app/api/campaigns/[id]/audience/switch/route");
-    const response = await POST(new Request(`http://localhost/api/campaigns/${STORED}/audience/switch`, { method: "POST", body: JSON.stringify({ operationId, action }) }), { params: Promise.resolve({ id: STORED }) });
-    return { status: response.status, body: await response.json() as Row };
-  }
-
-  it("switches: the old ad set is paused before the copy goes ACTIVE, then retired; the mirror moves to the copy", async () => {
-    const scene = rebuild();
-    stored(scene, { status: "active" });
-    const meta = scripted(scene);
-    const operationId = waiting(scene);
-    const { status, body } = await act(operationId, "switch");
-    expect(status).toBe(200);
-    expect(body.result).toMatchObject({ action: "switch", adSets: [{ adSetId: NEW_AD_SET, previousAdSetId: scene.adSetId }] });
-    expect(meta.writes.map(write => `${write.id}:${write.form.status}${write.form.execution_options ? ":validate" : ""}`)).toEqual([
-      `${NEW_AD_SET}:ACTIVE:validate`, `${scene.adSetId}:PAUSED`, `${NEW_AD}:ACTIVE`, `${NEW_AD_SET}:ACTIVE`, `${scene.adSetId}:ARCHIVED`,
-    ]);
-    expect(mirror()).toMatchObject({ meta_adset_id: NEW_AD_SET, meta_ad_ids: [NEW_AD], raw: { metaResult: { adSetIds: [NEW_AD_SET], adIds: [NEW_AD] } } });
-    expect(operations()).toMatchObject([{ state: "succeeded", phase: "complete" }]);
-    // Replays by operation, without calling Meta again.
-    const calls = meta.writes.length;
-    expect((await act(operationId, "switch")).body).toMatchObject({ result: { replay: true } });
-    expect(meta.writes).toHaveLength(calls);
-  });
-
-  it("keeps waiting (retryable) when Meta refuses the copy after the pause, with the old ad set running again", async () => {
-    const scene = rebuild();
-    stored(scene, { status: "active" });
-    const before = structuredClone(mirror());
-    const meta = scripted(scene, { refuseActivation: true });
-    const operationId = waiting(scene);
-    const { status, body } = await act(operationId, "switch");
-    expect(status).toBe(409);
-    expect(body).toMatchObject({ retryable: true });
-    expect(String(body.error)).toContain("The old audience is running again.");
-    expect(meta.nodes.get(scene.adSetId)!.status).toBe("ACTIVE");
-    expect(meta.nodes.get(NEW_AD_SET)!.status).toBe("PAUSED");
-    expect(mirror()).toEqual(before);
-    expect(operations()).toMatchObject([{ state: "awaiting_switch", phase: "copy" }]);
-  });
-
-  it("a retry after a refused switch succeeds, and the last error waits on the row for the card meanwhile", async () => {
-    const scene = rebuild();
-    stored(scene, { status: "active" });
-    const options = { refuseActivation: true };
-    const meta = scripted(scene, options);
-    const operationId = waiting(scene);
-    expect((await act(operationId, "switch")).status).toBe(409);
-    expect(operations()).toMatchObject([{ state: "awaiting_switch", phase: "copy", sanitized_error: expect.stringContaining("The old audience is running again.") }]);
-    options.refuseActivation = false;
-    expect((await act(operationId, "switch")).status).toBe(200);
-    expect(meta.nodes.get(NEW_AD_SET)!.status).toBe("ACTIVE");
-    expect(operations()).toMatchObject([{ state: "succeeded", sanitized_error: null }]);
-  });
-
-  it("holds the row: a second switch or cancel while one runs gets 409 without calling Meta; a holder cut off past the lease can be retried", async () => {
-    const scene = rebuild();
-    stored(scene, { status: "active" });
-    const meta = scripted(scene);
-    const operationId = waiting(scene);
-    Object.assign(operations()[0], { phase: "switch", updated_at: new Date().toISOString() });
-    for (const action of ["switch", "cancel"] as const) {
-      expect(await act(operationId, action)).toMatchObject({ status: 409, body: { error: "This new audience is already being switched. Try again in a minute.", retryable: true } });
-    }
-    expect(meta.writes).toEqual([]);
-    Object.assign(operations()[0], { updated_at: new Date(Date.now() - 5 * 60_000).toISOString() });
-    expect((await act(operationId, "switch")).status).toBe(200);
-  });
-
-  it("won't cancel when a cut-off switch left the running campaign's old ad set paused (nothing would deliver)", async () => {
-    const scene = rebuild();
-    stored(scene, { status: "active" });
-    const meta = scripted(scene);
-    meta.nodes.get(scene.adSetId)!.status = "PAUSED";
-    const operationId = waiting(scene);
-    const { status, body } = await act(operationId, "cancel");
-    expect(status).toBe(409);
-    expect(body).toMatchObject({ retryable: true, error: "The current audience isn't running, so the new one can't be cancelled. Turn the new audience on to finish." });
-    expect(meta.writes).toEqual([]);
-    expect(operations()).toMatchObject([{ state: "awaiting_switch", phase: "copy" }]);
-  });
-
-  it("cancels: deletes only the copy, never writes the running ad set, and the campaign can be edited again", async () => {
-    const scene = rebuild();
-    stored(scene, { status: "active" });
-    const before = structuredClone(mirror());
-    const meta = scripted(scene);
-    const operationId = waiting(scene);
-    const { status, body } = await act(operationId, "cancel");
-    expect(status).toBe(200);
-    expect(body.result).toMatchObject({ action: "cancel", adSets: [{ adSetId: NEW_AD_SET, previousAdSetId: scene.adSetId }] });
-    expect(meta.writes).toEqual([{ id: NEW_AD_SET, form: {}, method: "DELETE" }]);
-    expect(meta.nodes.get(scene.adSetId)!.status).toBe("ACTIVE");
-    expect(mirror()).toEqual(before);
-    expect(operations()).toMatchObject([{ state: "cancelled" }]);
-    expect((await act(operationId, "switch")).status).toBe(409);
-  });
-
-  it("answers 404 for another campaign's operation and 400 for a bad action", async () => {
-    const scene = rebuild();
-    stored(scene, { status: "active" });
-    scripted(scene);
-    waiting(scene);
-    expect((await act("00000000-0000-4000-9000-0000000000ff", "switch")).status).toBe(404);
-    const { POST } = await import("@/app/api/campaigns/[id]/audience/switch/route");
-    const bad = await POST(new Request(`http://localhost/api/campaigns/${STORED}/audience/switch`, { method: "POST", body: JSON.stringify({ operationId: "x", action: "go" }) }), { params: Promise.resolve({ id: STORED }) });
-    expect(bad.status).toBe(400);
   });
 });
