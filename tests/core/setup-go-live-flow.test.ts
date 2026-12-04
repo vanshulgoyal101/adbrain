@@ -8,7 +8,7 @@ import { activationConfirmationPayload } from "@/lib/campaign/activation";
 import type { DraftInput, OperationDTO, ReviewDTO } from "@/lib/campaign/connect-contracts";
 import { plannerPlanToDraftInput } from "@/lib/campaign/planner-draft";
 import { runPreflight } from "@/lib/campaign/preflight";
-import { GO_LIVE_META_BUSY, GO_LIVE_STALE, GO_LIVE_WHATSAPP_UNREADABLE, goLive, goLiveStorageKey, type GoLiveDeps, type GoLiveInput, type GoLiveStep } from "@/lib/campaign/setup-go-live-flow";
+import { GO_LIVE_META_BUSY, GO_LIVE_STALE, GO_LIVE_WHATSAPP_CHOOSE, GO_LIVE_WHATSAPP_UNREADABLE, goLive, goLiveStorageKey, type GoLiveDeps, type GoLiveInput, type GoLiveStep } from "@/lib/campaign/setup-go-live-flow";
 import { MetaClient, type CampaignDeliverySnapshot } from "@/lib/meta/client";
 import type { ConnectionDTO } from "@/lib/meta/connect-contracts";
 import { maskWhatsAppNumber } from "@/lib/meta/whatsapp-status-shared";
@@ -334,6 +334,17 @@ describe("core: setup Go live one tap (#1271 4b) on recorded Meta answers", () =
     const { deps, calls } = await api({ whatsapp: { status: 200, body: { state: "ready", numbers: [choice, choice] } } });
     await expect(goLive(deps, input)).resolves.toEqual({ kind: "failed", message: GO_LIVE_WHATSAPP_UNREADABLE });
     expect(calls).not.toContain("POST /api/campaign-drafts");
+  });
+
+  it("requires an owner choice when multiple distinct WhatsApp numbers are available", async () => {
+    const choices = [
+      { masked: MASKED, source: "business", choiceId: CHOICE_ID },
+      { masked: "+91 ••••• 0000", source: "page", choiceId: "b".repeat(64) },
+    ];
+    const { deps, calls, storage } = await api({ whatsapp: { status: 200, body: { state: "ready", numbers: choices } } });
+    await expect(goLive(deps, input)).resolves.toEqual({ kind: "failed", message: GO_LIVE_WHATSAPP_CHOOSE });
+    expect(calls).toEqual(["GET /api/meta/connections/status", "GET /api/meta/whatsapp"]);
+    expect(storage.items.size).toBe(0);
   });
 
   it("a 429 'busy' answer from the route (Meta 80008) stops with the busy message and saves nothing (#2841)", async () => {

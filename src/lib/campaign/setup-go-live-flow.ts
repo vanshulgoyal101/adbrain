@@ -131,10 +131,10 @@ export async function goLive(deps: GoLiveDeps, input: GoLiveInput, onStep: (step
       if (whatsapp.state === "busy") return { kind: "failed", message: GO_LIVE_META_BUSY };
       if (whatsapp.state === "unavailable") return { kind: "failed", message: GO_LIVE_WHATSAPP_UNREADABLE };
       if (whatsapp.state === "ready" && whatsapp.businessUnavailable) return { kind: "failed", message: GO_LIVE_WHATSAPP_UNREADABLE };
-      const choice = whatsapp.state === "ready" ? whatsapp.numbers[0] : undefined;
-      if (choice && whatsapp.state === "ready" && whatsapp.numbers.filter((number) => number.masked === choice.masked).length > 1) {
+      if (whatsapp.state === "ready" && whatsapp.numbers.length > 1) {
         return { kind: "failed", message: GO_LIVE_WHATSAPP_CHOOSE };
       }
+      const choice = whatsapp.state === "ready" ? whatsapp.numbers[0] : undefined;
       const name = defaultCampaignName({
         headline: input.ads[0]?.headline, businessName: input.businessName, destination: "whatsapp",
         date: campaignNameDate(deps.now?.() ?? new Date()),
