@@ -142,6 +142,10 @@ parallel per-item polling.
 bounded headless recovery when a role ends with `session.shutdown` (#2936).
 The role-run `OFF` switch does not disable this recovery; touch
 `~/.adbrain-supervisor/WATCHDOG_OFF` to pause the watchdog itself.
+Recovery resumes the same session state (rather than creating a new chat), only for
+`active:true` roster entries and the newest matching `spawn-id`; it allows one recovery
+per role per 30 minutes and at most 12 per day. Install only this agent with
+`npm run team-supervisor -- --install-watchdog` when the role-run supervisor must remain untouched.
 Each tick:
 1. A role is **live** if its waiter runs or its chat (a `~/.copilot/session-state` log whose
    first prompt is "You are AdBrain's <Role>…") changed in the last 20 min.
