@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { wentLive, type LiveSignals } from "@/lib/setup/steps";
-import { attachRealEnquiries } from "@/lib/campaign/real-enquiries";
+import { attachCalls, attachRealEnquiries } from "@/lib/campaign/real-enquiries";
 import { cache } from "react";
 import { z } from "zod";
 import {
@@ -202,7 +202,11 @@ export async function getLatestResultsWithEnquiries(campaignIds: string[]): Prom
   // #798/#1994: one read for logged WhatsApp enquiries and enquiries (any source) that were booked or became customers.
   const { data, error } = await supabase.from("leads").select("campaign_id, source, workflow_status")
     .in("campaign_id", ids).or("source.eq.whatsapp_manual,workflow_status.eq.booked,workflow_status.eq.customer").limit(10_000);
-  return error || !data ? results : attachRealEnquiries(results, data);
+  const counted = error || !data ? results : attachRealEnquiries(results, data);
+  // #2906: separate read, so a database without the contact_kind column yet still returns the counts above.
+  const { data: calls, error: callsError } = await supabase.from("leads").select("campaign_id")
+    .in("campaign_id", ids).eq("source", "whatsapp_manual").eq("contact_kind", "call").limit(10_000);
+  return callsError || !calls ? counted : attachCalls(counted, calls);
 }
 
 /** A business's spend guardrail settings (defaults when none saved). */

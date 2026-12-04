@@ -12,10 +12,12 @@ import { enquiriesTranslator, type Words } from "@/i18n/words";
  * #335: Meta counts chats started, not customers. The owner logs each real enquiry from a WhatsApp
  * ad's chats (details optional); it is saved to Enquiries and results show cost per real enquiry.
  */
-export function WhatsAppEnquiries({ campaignId, spend, enquiries, onLogged, onCustomers, compact = false, words }: {
+export function WhatsAppEnquiries({ campaignId, spend, enquiries, calls = 0, onLogged, onCustomers, compact = false, words }: {
   campaignId: string;
   spend: number;
   enquiries: number;
+  /** #2906: how many of the logged enquiries were calls. */
+  calls?: number;
   onLogged: (count: number) => void;
   /** #798: the campaign's customer count after "+1 customer" or its Undo. */
   onCustomers?: (customers: number, enquiries: number, booked?: number) => void;
@@ -83,6 +85,7 @@ export function WhatsAppEnquiries({ campaignId, spend, enquiries, onLogged, onCu
         <div>
           <p className="text-lg font-semibold tabular-nums text-slate-900">{formatNumber(enquiries)}</p>
           <p className="text-xs text-slate-500">{t("log.label")}</p>
+          {calls > 0 && <p className="text-xs text-slate-500">{t("log.calls", { count: calls, n: formatNumber(calls) })}</p>}
         </div>
         <div>
           <p className="text-lg font-semibold tabular-nums text-slate-900">{cost === null ? "—" : formatMoney(cost)}</p>

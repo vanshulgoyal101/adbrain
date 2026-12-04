@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attachRealEnquiries, bookedLabel, costPerCustomer, costPerRealEnquiry } from "@/lib/campaign/real-enquiries";
+import { attachCalls, attachRealEnquiries, bookedLabel, costPerCustomer, costPerRealEnquiry } from "@/lib/campaign/real-enquiries";
 import type { CampaignResult } from "@/lib/types";
 
 const result = (spend: number) => ({ id: "r", campaign_id: "c", spend, impressions: 3, clicks: 0, leads: 0, cpl: null, fetched_at: "2026-10-24T00:00:00Z" }) as unknown as CampaignResult;
@@ -60,5 +60,14 @@ describe("real WhatsApp enquiries on campaign results (#335)", () => {
     expect(bookedLabel("Dentist", 2)).toBe("booked");
     expect(bookedLabel(null, 1)).toBe("booked");
     expect(["interiors", "solar", "ielts", "dentist"].map((vertical) => bookedLabel(vertical, 2, "hi"))).toEqual(["कंसल्टेशन बुक हुए", "साइट विज़िट बुक हुईं", "डेमो क्लास बुक हुईं", "बुक हुए"]);
+  });
+});
+
+// #2906: calls are logged enquiries Meta never counts as chats; they show beside the real-enquiry count.
+describe("calls on campaign results (#2906)", () => {
+  it("counts each campaign's logged calls, zero for the rest, without changing the input", () => {
+    const results = { a: result(140), b: result(30) };
+    expect(attachCalls(results, [{ campaign_id: "a" }, { campaign_id: "a" }, { campaign_id: null }])).toEqual({ a: { ...results.a, calls: 2 }, b: { ...results.b, calls: 0 } });
+    expect(results.a).not.toHaveProperty("calls");
   });
 });

@@ -1662,6 +1662,7 @@
     "log": {
       "label": "Real enquiries",
       "perReal": "Per real enquiry",
+      "calls": "{count, plural, one {{n} of them was a call} other {{n} of them were calls}}",
       "hint": "Not every chat is a customer. Add each real enquiry from these WhatsApp chats.",
       "name": "Name (optional)",
       "phone": "Phone (optional)",
