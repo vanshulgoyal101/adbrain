@@ -1,3 +1,4 @@
+import { cpuSaverResponse } from "@/lib/cron-cpu-saver";
 import { NextResponse } from "next/server";
 import { getEnv } from "@/lib/env";
 import { cloudflareToday } from "@/lib/imageGen/cloudflare-quota";
@@ -29,6 +30,8 @@ async function handleGET(request: Request) {
   if (request.headers.get("authorization") !== `Bearer ${env.CRON_SECRET}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const saved = cpuSaverResponse();
+  if (saved) return saved;
   const [keys, health, models, cloudflare] = await Promise.all([
     Promise.all(env.OPENROUTER_API_KEYS.map((key, index) => readKey(key, index))),
     probeKeys(env).catch(() => []),

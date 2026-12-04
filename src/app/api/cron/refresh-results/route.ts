@@ -21,16 +21,16 @@ import { PAUSE_ACTIONS, pausedResultsReadDue } from "@/lib/campaign/paused-resul
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-// pg_cron calls this every 15 min; 14 min lets every run refresh each live campaign, so results stay
-// ≤ 15 min old (#992). One read-only insights read per active campaign per run.
+// pg_cron calls this hourly; 14 min lets every run refresh each live campaign, so results stay
+// ≤ 60 min old (#992). One read-only insights read per active campaign per run.
 const RESULT_INTERVAL_MS = 14 * 60_000;
 const START_BUDGET_MS = 40_000;
-// Problems first seen this recently are reported. pg_cron runs every 15 min (#274) but the issue-opening
+// Problems first seen this recently are reported. pg_cron runs hourly (#274) but the issue-opening
 // GitHub run can come hours later; it dedupes by key, so a wide window repeats nothing.
 const ALERT_WINDOW_MS = 24 * 3_600_000;
 
 /**
- * Scheduled results refresh (#258, #992): every 15-min run per active campaign, read Meta
+ * Scheduled results refresh (#258, #992): every hourly run per active campaign, read Meta
  * insights and ad review read-only, save one result row and the campaign's health
  * flags. A paused campaign gets its results only (#1003): once a day and once 7 days after
  * AdBrain paused it, and one lifetime read when it has none (an imported campaign).
