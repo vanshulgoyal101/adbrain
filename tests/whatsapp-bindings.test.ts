@@ -37,7 +37,7 @@ describe("WhatsApp number bindings (#253)", () => {
 
   it("resolves the selected source once without binding the Page's number", async () => {
     const resolve = vi.spyOn(meta, "resolveWhatsAppNumberCandidate");
-    expect(await whatsappNumberForBusiness("b", meta, page, "page")).toEqual({ number: page, source: "page" });
+    expect(await whatsappNumberForBusiness("b", meta, page, { source: "page" })).toEqual({ number: page, source: "page" });
     expect(resolve).toHaveBeenCalledOnce();
     expect(resolve).toHaveBeenCalledWith(page, "page");
     expect(db.upserts).toEqual([]);
@@ -46,6 +46,14 @@ describe("WhatsApp number bindings (#253)", () => {
   it("binds the owner's chosen number from their own Meta business on first use", async () => {
     expect(await whatsappNumberForBusiness("b", meta, own)).toEqual({ number: own, source: "business" });
     expect(db.upserts).toEqual([{ business_id: "b", phone_e164: own, source: "owner_pick" }]);
+  });
+
+  it("stops before binding when the caller must not write (#2861)", async () => {
+    const stop = new Error("fenced");
+    await expect(whatsappNumberForBusiness("b", meta, own, { onBind: () => { throw stop; } })).rejects.toBe(stop);
+    expect(db.upserts).toEqual([]);
+    db.bound = [own];
+    expect(await whatsappNumberForBusiness("b", meta, own, { onBind: () => { throw stop; } })).toEqual({ number: own, source: "business" });
   });
 
   it("never binds by pick for a managed (2-Tier) business: the parent's WABAs hold other customers' numbers", async () => {
@@ -66,7 +74,7 @@ describe("WhatsApp number bindings (#253)", () => {
 
   it("requires a fresh selection for a legacy masked number before making Meta or binding calls", async () => {
     const resolve = vi.spyOn(meta, "resolveWhatsAppNumberCandidate");
-    expect(await whatsappNumberForBusiness("b", meta, "+91 ••••• 0874", "business")).toBeNull();
+    expect(await whatsappNumberForBusiness("b", meta, "+91 ••••• 0874", { source: "business" })).toBeNull();
     expect(resolve).not.toHaveBeenCalled();
     expect(db.upserts).toEqual([]);
   });

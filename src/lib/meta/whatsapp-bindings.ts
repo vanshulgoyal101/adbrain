@@ -39,8 +39,12 @@ async function isManagedBusiness(businessId: string): Promise<boolean> {
  * not treated as a business-account binding.
  */
 export async function whatsappNumberForBusiness(
-  businessId: string, meta: MetaClient, requested: string | null, source?: WhatsAppNumberSource, choiceId?: string,
+  businessId: string,
+  meta: MetaClient,
+  requested: string | null,
+  options: { source?: WhatsAppNumberSource; choiceId?: string; onBind?: () => void } = {},
 ): Promise<{ number: string; source: WhatsAppNumberSource } | null> {
+  const { source, choiceId } = options;
   if (requested && maskedWhatsAppNumberPattern.test(requested) && (!source || !choiceId)) return null;
   if (choiceId && !source) return null;
   const candidate = await meta.resolveWhatsAppNumberCandidate(requested, source);
@@ -51,6 +55,7 @@ export async function whatsappNumberForBusiness(
   const { bound, managed, rows } = await readBindings(businessId);
   if (candidateSource === "page" || bound.includes(number)) return candidate;
   if (!requested || managed || rows.some((row) => row.phone_e164 === number)) return null;
+  options.onBind?.();
   const { error } = await createAdminClient().from("whatsapp_number_bindings")
     .upsert({ business_id: businessId, phone_e164: number, source: "owner_pick" }, { onConflict: "business_id,phone_e164", ignoreDuplicates: true });
   if (error) throw new Error("The WhatsApp number could not be bound.");

@@ -14,8 +14,12 @@ const evidence = vi.hoisted(() => ({ getCostPerResult: vi.fn(async () => 69) }))
 vi.mock("@/lib/campaign/result-evidence-store", () => evidence);
 // #253's bindings have their own tests (whatsapp-bindings.test.ts); here the Page's number is the one.
 vi.mock("@/lib/meta/whatsapp-bindings", () => ({
-  whatsappNumberForBusiness: vi.fn(async (_businessId: string, meta: { resolveWhatsAppNumberCandidate: (requested: string | null) => Promise<{ number: string; source: "page" } | null> }, requested: string | null) =>
-    meta.resolveWhatsAppNumberCandidate(requested)),
+  whatsappNumberForBusiness: vi.fn(async (
+    _businessId: string,
+    meta: { resolveWhatsAppNumberCandidate: (requested: string | null, source?: "page" | "business") => Promise<{ number: string; source: "page" } | null> },
+    requested: string | null,
+    options?: { source?: "page" | "business" },
+  ) => meta.resolveWhatsAppNumberCandidate(requested, options?.source)),
 }));
 
 import { buildCampaignPreflightLoaders } from "@/lib/campaign/preflight-runtime";
@@ -54,7 +58,11 @@ describe("WhatsApp number loader (#681)", () => {
 
   it("passes the explicit Page source to the binding resolver", async () => {
     await buildCampaignPreflightLoaders(supabase, actor).findWhatsAppNumber?.(actor, "+91 ••••• 4842", "page", "a".repeat(64));
-    expect(whatsappNumberForBusiness).toHaveBeenCalledWith("b1", expect.any(Object), "+91 ••••• 4842", "page", "a".repeat(64));
+    expect(whatsappNumberForBusiness).toHaveBeenCalledWith("b1", expect.any(Object), "+91 ••••• 4842", expect.objectContaining({
+      source: "page",
+      choiceId: "a".repeat(64),
+      onBind: expect.any(Function),
+    }));
   });
 });
 
@@ -134,5 +142,37 @@ describe("own-photo rights loader (#784)", () => {
     expect((await build("2026-11-02T10:00:00Z").findCreatives("b1", ["c1", "c2", "c3", "c4", "c5", "c6"])).map((creative) => creative.ownMedia)).toEqual([true, false, true, false, true, false]);
     expect(await build("2026-11-02T10:00:00Z").findMediaConsent?.(actor)).toBe(true);
     expect(await build("2026-11-01T10:00:00Z").findMediaConsent?.(actor)).toBe(false);
+  });
+});
+
+describe("own-photo rights gate cannot be skipped (#2853)", () => {
+  const consentFor = (options: {
+    business?: { data: unknown; error: unknown };
+    consent?: { data: unknown; error: unknown };
+  }) => {
+    const business = options.business ?? { data: { owner_id: "owner-1", vertical: "solar energy", transferred_at: null }, error: null };
+    const consent = options.consent ?? { data: [{ terms_version: "x", people_confirmed: false, confirmed_at: "2026-11-02T10:00:00Z", user_id: "owner-1" }], error: null };
+    const businesses = { select: () => businesses, eq: () => businesses, maybeSingle: async () => business };
+    const consents = { select: () => consents, eq: () => consents, order: () => consents, limit: async () => consent };
+    return buildCampaignPreflightLoaders({ from: (table: string) => table === "businesses" ? businesses : consents } as never, actor).findMediaConsent!(actor);
+  };
+
+  it("accepts only the current owner's confirmation", async () => {
+    expect(await consentFor({})).toBe(true);
+    expect(await consentFor({ consent: { data: [], error: null } })).toBe(false);
+    expect(await consentFor({ consent: { data: [{ terms_version: "x", people_confirmed: false, confirmed_at: "2026-11-02T10:00:00Z", user_id: "sales-rep" }], error: null } })).toBe(false);
+    expect(await consentFor({ consent: { data: [{ terms_version: "x", people_confirmed: false, confirmed_at: "2026-11-02T10:00:00Z", user_id: null }], error: null } })).toBe(false);
+  });
+
+  it("needs the people clause for a clinic", async () => {
+    const clinic = { data: { owner_id: "owner-1", vertical: "dental clinic", transferred_at: null }, error: null };
+    expect(await consentFor({ business: clinic })).toBe(false);
+  });
+
+  it("refuses instead of passing when a read is denied or empty", async () => {
+    const denied = { data: null, error: { message: "permission denied for table media_consents" } };
+    await expect(consentFor({ consent: denied })).rejects.toThrow("could not be checked");
+    await expect(consentFor({ business: denied })).rejects.toThrow("could not be checked");
+    await expect(consentFor({ business: { data: null, error: null } })).rejects.toThrow("could not be checked");
   });
 });

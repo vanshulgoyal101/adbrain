@@ -226,6 +226,12 @@
         "ask_meta_review": "Ask Meta to review again"
       }
     },
+    "assets": {
+      "unread": "No results yet",
+      "unknown": "Results not linked yet",
+      "unavailable": "Results couldn't be loaded. Try reloading this page.",
+      "unmatched": "Some ad results couldn't be linked to a photo or saved ad."
+    },
     "ads": {
       "title": "Which ad worked",
       "ad": "Ad",
@@ -761,6 +767,53 @@
     "closeNav": "Close navigation",
     "continueFirstAd": "Continue your first ad"
   },
+  "websiteTracking": {
+    "card": {
+      "title": "Website tracking",
+      "intro": "Only needed for website leads or sales.",
+      "legend": "Which tracking source should AdBrain use?",
+      "noSource": "No website tracking source is available to this ad account.",
+      "noSourceHelp": "Check Meta access or open Events Manager.",
+      "unreadable": "We couldn't check tracking for this ad account.",
+      "unreadableHelp": "Check Meta access, then try again.",
+      "choose": "Choose which tracking source to use.",
+      "quiet": "Meta hasn't seen any recent events.",
+      "missing": "Meta hasn't seen one or more events for website goals.",
+      "selectionUnavailable": "Choosing a tracking source is not available yet.",
+      "pixelUnavailable": "Unavailable",
+      "unnamed": "Tracking source {n}",
+      "leadCount": "Website leads (Lead): {n}",
+      "purchaseCount": "Sales (Purchase): {n}",
+      "window": "Checked from {since} to {until}",
+      "countsNote": "These are Meta events, not orders verified by AdBrain.",
+      "checkAgain": "Check again",
+      "checking": "Checking…",
+      "refreshFailed": "We couldn't refresh website tracking. Try again.",
+      "checkAccess": "Check Meta access",
+      "eventsManager": "Open Events Manager"
+    },
+    "goals": {
+      "legend": "What do you want from your website?",
+      "visits": "Visits",
+      "leads": "Website leads",
+      "sales": "Sales",
+      "needsTracking": "Needs tracking",
+      "unavailable": "Not available yet",
+      "missing": "Meta hasn't seen the event for this goal.",
+      "finish": "Finish tracking setup"
+    },
+    "review": {
+      "visitsHint": "Meta counts people who open your page.",
+      "leadsHint": "Meta reports Lead events, not customers verified by AdBrain.",
+      "salesHint": "Meta reports Purchase events, not orders verified by AdBrain.",
+      "attributionLabel": "Results counted within",
+      "attributionHelp": "Meta counts results after clicks or views in this period.",
+      "attributionUnavailable": "Not confirmed"
+    },
+    "chat": {
+      "draftMismatch": "We couldn't confirm the website goal on the saved draft. Check Saved drafts before retrying."
+    }
+  },
   "campaigns": {
     "header": {
       "running": "{n} running",
@@ -1044,6 +1097,38 @@
       "buttonSignUp": "Sign up",
       "adNumber": "Ad {n}",
       "expectWebsite": "What to expect: AdBrain hasn’t run enough website campaigns yet to quote a cost per visit. Meta reviews new ads first, usually within 24 hours, and nothing spends until you go live."
+    },
+    "budgetEdit": {
+      "title": "Edit budget",
+      "descriptionCapped": "{name}. This run stops when it reaches its total or its end date, whichever comes first.",
+      "descriptionDaily": "{name}. Meta spends up to this much a day.",
+      "close": "Close edit budget",
+      "cap": "Total cap (₹)",
+      "endsOn": "Ends on",
+      "daily": "Daily budget (₹)",
+      "smallSteps": "Small steps (a fifth or less) keep Meta's learning going.",
+      "dailyChange": "{was} → {now} a day",
+      "capChange": "total {was} → {now}",
+      "endChange": "ends {was} → {now}",
+      "noEnd": "no end date",
+      "accepted": "{changes}. Meta accepted it; budget changes don't go back to review.",
+      "needsConfirmation": "This spends more, or faster, than you approved before, so it needs your confirmation.",
+      "changed": "Budget changed in Meta.",
+      "failed": "Couldn't change the budget. Nothing changed.",
+      "offline": "No connection. Nothing changed; try again.",
+      "cancel": "Cancel",
+      "confirmCapped": "Confirm the new total and date",
+      "confirmDaily": "Confirm {money} a day",
+      "save": "Save change",
+      "wait": "Meta needs a moment… {s}s",
+      "check": "Check with Meta",
+      "errors": {
+        "capMissing": "Enter the total cap in rupees.",
+        "endInvalid": "Choose a valid end date.",
+        "dailyMissing": "Enter the daily budget in rupees.",
+        "nothingCapped": "Change the total cap or the end date.",
+        "nothingDaily": "Change the daily budget."
+      }
     },
     "editAd": {
       "title": "Edit ad words",

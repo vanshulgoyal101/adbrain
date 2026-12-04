@@ -67,7 +67,10 @@ function review(source?: WhatsAppNumberSource, identity?: string, requested = ma
     findDraft: async () => draft,
     findCreatives: async () => [],
     findForm: async () => null,
-    findWhatsAppNumber: (owner, requested, chosenSource, identity) => whatsappNumberForBusiness(owner.businessId, meta, requested ?? null, chosenSource, identity),
+    findWhatsAppNumber: (owner, requested, chosenSource, identity) => whatsappNumberForBusiness(owner.businessId, meta, requested ?? null, {
+      source: chosenSource,
+      choiceId: identity,
+    }),
     getConnection: async () => ({
       generation: 1, canCreatePaused: true,
       selected: { metaBusinessId: null, adAccountId: creds.adAccountId, accountName: "Account", pageId: creds.pageId, pageName: "Page", currency: "INR", timezoneName: "Asia/Kolkata" },
