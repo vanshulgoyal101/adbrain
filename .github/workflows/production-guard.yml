@@ -102,9 +102,11 @@ jobs:
           smoke | tee smoke.txt && exit 0
           sleep 60
           smoke | tee smoke.txt
+      # #2899: the walk generates pictures in production functions; it never gates a rollback, so run it
+      # on the daily/manual guard, not after every deploy.
       - name: WS1 first-timer walk (#1439)
         timeout-minutes: 10
-        if: steps.smoke.outcome == 'success'
+        if: steps.smoke.outcome == 'success' && github.event_name != 'deployment_status'
         env:
           WS1_EMAIL: ${{ secrets.WS1_EMAIL }}
           TEST_SESSION_SECRET: ${{ secrets.TEST_SESSION_SECRET }}

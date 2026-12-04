@@ -24,10 +24,6 @@ const routes = [
     const { POST } = await import("@/app/api/campaigns/[id]/audience/route");
     return POST(fencedRequest("/api/campaigns/c1/audience", "POST"), context({ id: "c1" }));
   }],
-  ["campaign audience switch", async () => {
-    const { POST } = await import("@/app/api/campaigns/[id]/audience/switch/route");
-    return POST(fencedRequest("/api/campaigns/c1/audience/switch", "POST"), context({ id: "c1" }));
-  }],
   ["ad copy edit", async () => {
     const { PATCH } = await import("@/app/api/campaigns/[id]/ads/[adId]/route");
     return PATCH(fencedRequest("/api/campaigns/c1/ads/1001", "PATCH"), context({ id: "c1", adId: "1001" }));

@@ -17,7 +17,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getCampaignSpend, getSpendLimits } from "@/lib/supabase/queries";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/types";
-import { CampaignEditError, refuseWhileSwitchPending } from "./edit-service";
+import { CampaignEditError } from "./edit-service";
 import { OwnerEditError, ownerEditError } from "./owner-edit-error";
 
 /**
@@ -141,7 +141,6 @@ export async function editCampaignBudget(context: AuthorizedBusiness, campaignId
   const review = reviewableCampaign(campaign);
   if (!review) throw ownerEditError("onlyEditOwn", 409);
   // #1146: a waiting new-audience copy holds a snapshot of the budget; switch or cancel it first.
-  await refuseWhileSwitchPending(database, campaignId);
   const cap = storedCap(campaign.raw);
   if (cap && cappedRunEnded(campaign.raw)) throw ownerEditError("runEnded", 409);
   const capped = Boolean(cap && review.children.cappedAdSetIds.includes(cap.adSetId));

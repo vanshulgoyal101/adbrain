@@ -48,7 +48,7 @@ export const POST = observeRoute("/api/campaigns/[id]/audience", "POST", async (
     const result = await editCampaignAudience(context, id, change, { idempotencyKey, form });
     return NextResponse.json({ ok: true, result });
   } catch (error) {
-    if (error instanceof CampaignEditError) return NextResponse.json({ error: error.message, retryable: error.retryable, ...error.code ? { code: error.code } : {} }, { status: error.status });
+    if (error instanceof CampaignEditError) return NextResponse.json({ error: error.message, retryable: error.retryable }, { status: error.status });
     if (error instanceof ConnectionAccessError) return apiError(error.message, error.code === "CONFLICT" ? 409 : error.code === "UNAUTHENTICATED" ? 401 : 400);
     console.error("[campaign.edit]", error);
     return apiError("Could not change the audience.", 500);
