@@ -15,6 +15,7 @@ import { isAdvertiserWebsite, websiteAdLink, websiteBlocker } from "@/lib/campai
 import { creativesBlockerMessage, named, trackingBlockerWords, websiteBlockerWords } from "@/lib/campaign/review-blocker-words";
 import { conversionGoal, goalWordsMismatch, trackingBlocker, type ReviewTracking } from "@/lib/campaign/website-tracking";
 import { reviewedWhatsAppNumber } from "@/lib/campaign/whatsapp-review-number";
+import { canonicalJson, canonicalize } from "@/lib/campaign/canonical-json";
 
 /** #1799: Meta's minimum daily budget per impression-billed ad set in INR (₹95.46, Oct 29), rounded up. */
 export const META_MIN_DAILY_BUDGET_RUPEES = 96;
@@ -158,22 +159,6 @@ export function isReviewedWhatsAppMessage(message: ResolvedWhatsAppMessage, revi
 /** The destination Review checks; a draft saved before destinations existed is a form campaign. */
 function reviewDestination(draft: DraftInput): ReviewDestination {
   return draft.destination ?? "instant_form";
-}
-
-function canonicalize(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(canonicalize);
-  if (value && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value)
-        .sort(([left], [right]) => left.localeCompare(right))
-        .map(([key, entry]) => [key, canonicalize(entry)]),
-    );
-  }
-  return value;
-}
-
-function canonicalJson(payload: CanonicalReviewPayload): string {
-  return JSON.stringify(canonicalize(payload));
 }
 
 export function buildCanonicalReviewPayload(

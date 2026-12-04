@@ -687,7 +687,7 @@
       "rule": "C4-file-size",
       "from": "src/app/api/creatives/generate/route.ts",
       "to": "> 400 lines",
-      "lines": 433
+      "lines": 436
     },
     {
       "rule": "C4-file-size",

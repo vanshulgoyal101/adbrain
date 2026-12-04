@@ -1,5 +1,5 @@
 # जाँचें और लाइव करें
-<!-- mirrors ../review.md c2c0f186234d -->
+<!-- mirrors ../review.md 157d58807809 -->
 यह [Review and Go Live](../review.md) का हिंदी रूप है; अंग्रेज़ी पेज बदले तो इसे भी बदलें।
 [Features and workflows](../README.md) का हिस्सा।
 [Prepare a Campaign](../launch.md#prepare-a-campaign) का एक step।

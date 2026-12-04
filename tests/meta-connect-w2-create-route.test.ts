@@ -253,10 +253,10 @@ vi.mock("@/lib/meta/whatsapp-bindings", () => ({
     _businessId: string,
     meta: { getWhatsAppNumber: (requested: string | null, bound: string[]) => Promise<string | null> },
     requested: string | null,
-    source?: "page" | "business",
+    options?: { source?: "page" | "business"; choiceId?: string; onBind?: () => void },
   ) => {
     const number = await meta.getWhatsAppNumber(requested, ["+919876543210"]);
-    return number ? { number, source: source ?? "page" } : null;
+    return number ? { number, source: options?.source ?? "page" } : null;
   },
 }));
 

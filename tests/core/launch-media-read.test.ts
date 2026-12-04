@@ -93,6 +93,7 @@ const review = {
     pageId: "900000000000002", pageName: "Test page", currency: "INR", timezoneName: "Asia/Kolkata",
   },
   whatsappNumber: "+919999990874",
+  whatsappNumberSource: "page",
   whatsappMessage: { source: "suggested", language: null, ...recorded.greeting },
 } satisfies ReviewDTO;
 const operation = {
