@@ -51,10 +51,10 @@ check run on every launch. The kick workflow only dispatches a launch when the l
 Vercel Hobby pauses the project when Fluid Active CPU passes its monthly allowance (4 h). Setting the
 production env var `CPU_SAVER=1` (a deliberate owner/DevOps change, then redeploy) makes the
 non-core crons return `204` right after the bearer check, with no database, Meta or AI work:
-`pilot-readiness`, `llm-credit`, `managed-health`, `meta-parent-health`, `core-scoreboard`,
+`pilot-readiness`, `llm-credit`, `managed-health`, `core-scoreboard`,
 `owner-daily-results`. The workflow treats 204 as a skip. Core jobs (`enforce-spend`, `sync-leads`,
 `refresh-results`, `campaign-reconciliation`, `payment-health`, `access-requests`,
-`scheduler-health`, `keepalive`, `dispatch-workflows`) are never affected. Unset it to resume.
+`scheduler-health`, `meta-parent-health` (the token check stays sampled 1 in 6 launches), `keepalive`, `dispatch-workflows`) are never affected. Unset it to resume.
 
 #### Call volume per day (nominal, from the cron expressions; not measured CPU)
 

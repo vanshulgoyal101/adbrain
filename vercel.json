@@ -6,6 +6,7 @@
       "main": true
     }
   },
+  "ignoreCommand": "node scripts/vercel-ignore.mjs",
   "crons": [
     {
       "path": "/api/cron/keepalive",
