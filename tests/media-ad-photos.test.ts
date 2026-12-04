@@ -27,12 +27,11 @@ beforeEach(() => {
 });
 
 describe("library photos for Create (#780)", () => {
-  it("picks only the owner's ready images, so a video can't become an ad picture", async () => {
+  it("picks only the owner's ready media (route-helpers refuses videos with 415)", async () => {
     const { pickedMedia } = await import("@/lib/media/ad-photos");
     const client = {} as SupabaseClient;
     mocks.own.mockImplementation(async (_client, id: string) => row(id, id === "clip" ? { kind: "video", mime: "video/mp4" } : {}));
     await expect(pickedMedia(client, "b", ["a", "a", "c"])).resolves.toHaveLength(2);
-    await expect(pickedMedia(client, "b", ["a", "clip"])).rejects.toMatchObject({ status: 400, code: "MEDIA_NOT_IMAGE" });
     await expect(pickedMedia(client, "other", ["a"])).rejects.toMatchObject({ code: "MEDIA_NOT_FOUND" });
   });
 
