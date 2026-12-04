@@ -205,6 +205,7 @@ type ComposerSetup = {
   includedNames: string;
   excludedNames: string;
   abTest: boolean;
+  animateImage?: boolean;
   creationMode: string;
   showComposer: boolean;
 };
@@ -378,6 +379,7 @@ function BusinessCampaigns({
   const [includedNames, setIncludedNames] = useState(initialSetup?.includedNames ?? "");
   const [excludedNames, setExcludedNames] = useState(initialSetup?.excludedNames ?? "");
   const [abTest, setAbTest] = useState(initialSetup?.abTest ?? false);
+  const [animateImage, setAnimateImage] = useState(initialSetup?.animateImage ?? false);
   const pilotCountIsExact = !abTest || targeting.ageMode === "manual";
   const pilotAdCount = campaignAdCount(selected.size, pilotCountIsExact && abTest, targeting.ageMin, targeting.ageMax);
   const pilotLimitError = mediaPilotEnabled && pilotAdCount > MEDIA_PILOT_AD_LIMIT
@@ -533,8 +535,8 @@ function BusinessCampaigns({
   const [draftBusy, setDraftBusy] = useState<string | null>(null);
   const [retryAllowed, setRetryAllowed] = useState(false);
   useEffect(() => {
-    onSetupChange([scope, { selected, budget, destination, websiteGoal, whatsappNumber, whatsappNumberSource, whatsappNumberChoiceId, whatsappLanguage, whatsappMessage, leadFormId, name: customName, targeting, draftGoal, includedNames, excludedNames, abTest, creationMode, showComposer }]);
-  }, [selected, budget, destination, websiteGoal, whatsappNumber, whatsappNumberSource, whatsappNumberChoiceId, whatsappLanguage, whatsappMessage, leadFormId, customName, targeting, draftGoal, includedNames, excludedNames, abTest, creationMode, showComposer, scope, onSetupChange]);
+    onSetupChange([scope, { selected, budget, destination, websiteGoal, whatsappNumber, whatsappNumberSource, whatsappNumberChoiceId, whatsappLanguage, whatsappMessage, leadFormId, name: customName, targeting, draftGoal, includedNames, excludedNames, abTest, animateImage, creationMode, showComposer }]);
+  }, [selected, budget, destination, websiteGoal, whatsappNumber, whatsappNumberSource, whatsappNumberChoiceId, whatsappLanguage, whatsappMessage, leadFormId, customName, targeting, draftGoal, includedNames, excludedNames, abTest, animateImage, creationMode, showComposer, scope, onSetupChange]);
   const visibleCampaigns = campaigns.filter(campaign =>
     (statusFilter === "all" || campaign.status === statusFilter) &&
     (campaign.name ?? business.name).toLocaleLowerCase().includes(campaignQuery.trim().toLocaleLowerCase()),
@@ -618,6 +620,7 @@ function BusinessCampaigns({
     setWhatsAppMessage(input.whatsappMessage ?? null);
     destinationChosenRef.current = true;
     setAbTest(input.abTest);
+    setAnimateImage(input.animateImage === true);
     setNoFacebookReels(input.excludeFacebookReels === true);
     setCreationMode("manual");
     setDraftGoal(input.goal);
@@ -1023,6 +1026,7 @@ function BusinessCampaigns({
       targeting: targetingFromEditor(targeting, plannedAreas, plannedExclusions),
       abTest,
       excludeFacebookReels: internal && noFacebookReels,
+      animateImage: internal && animateImage,
     });
   }
 
@@ -2215,6 +2219,8 @@ function BusinessCampaigns({
                     whatsappNumber={destination === "whatsapp" && whatsappSelection.draft.whatsappNumber ? whatsappSelection.draft.whatsappNumber : undefined}
                     website={business.website} websiteAds={destination === "website" ? adsFor(selected) : undefined} words={campaignWords}
                     weeklyCap={composerCap}
+                    animateImage={internal && animateImage}
+                    onAnimateImage={internal ? (value) => { setAnimateImage(value); setPrepareReview(null); } : undefined}
                     audience={`${audiencePreview}; ${targeting.ageMode === "manual" ? `ages ${targeting.ageMin}-${targeting.ageMax === 65 ? "65+" : targeting.ageMax}` : "ages picked by AdBrain when you check"}; ${{ all: "All genders", men: "Men", women: "Women" }[targeting.gender ?? "all"]}; ${targeting.cityScope === "city_only" ? "city only (no added radius)" : `city radius ${targeting.radiusKm} km`}${targeting.audience?.interestNames.length ? `; interests: ${targeting.audience.interestNames.join(", ")}` : ""}`}
                   />
                   {previewAds.length > 0 && (

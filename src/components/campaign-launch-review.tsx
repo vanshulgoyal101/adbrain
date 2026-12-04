@@ -18,6 +18,8 @@ export function CampaignLaunchReview({
   websiteReview,
   audience,
   weeklyCap = null,
+  animateImage = false,
+  onAnimateImage,
   words,
 }: {
   selectedCount: number;
@@ -34,6 +36,8 @@ export function CampaignLaunchReview({
   audience: string;
   /** #1342: the Settings cap against this campaign's weekly commitment. */
   weeklyCap?: WeeklyCapNotice | null;
+  animateImage?: boolean;
+  onAnimateImage?: (value: boolean) => void;
   words?: Words<"campaigns">;
 }) {
   const t = campaignsTranslator(words);
@@ -112,6 +116,10 @@ export function CampaignLaunchReview({
         </div>
       </dl>
       <WeeklyCapLine notice={weeklyCap} announce={false} />
+      {onAnimateImage && <label className="flex items-start gap-2 border-t border-slate-200 pt-3 text-sm text-slate-700">
+        <input type="checkbox" checked={animateImage} onChange={(event) => onAnimateImage(event.target.checked)} />
+        <span><span className="font-medium text-slate-900">{t("launchReview.animateImage")}</span><span className="block text-xs text-slate-500">{t("launchReview.animateImageHint")}</span></span>
+      </label>}
     </section>
   );
 }

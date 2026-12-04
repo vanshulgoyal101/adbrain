@@ -857,7 +857,9 @@
       "perDay": "{money} a day",
       "enterBudget": "Enter a budget",
       "audience": "Audience",
-      "audienceNote": "Meta may reach people beyond your age range and interests; never outside your area."
+      "audienceNote": "Meta may reach people beyond your age range and interests; never outside your area.",
+      "animateImage": "Test image animation",
+      "animateImageHint": "Opt in for this campaign only. The server flag is still required; no provider call or Meta write happens during Review."
     },
     "filters": {
       "search": "Search campaigns",
