@@ -3,7 +3,7 @@ name: multi-worker-delivery
 description: "Use when independent coding agents share repositories, split implementation and review, hand off idle workers, or prepare a release from several feature branches."
 ---
 
-<!-- Generated from vanshulgoyal101/skills@0d7d336 skills/multi-worker-delivery.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
+<!-- Generated from vanshulgoyal101/skills@d4c1bf4 skills/multi-worker-delivery.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
 
 # Multi-Worker Delivery
 
@@ -458,6 +458,15 @@ repair or integrate the same file while the user sees a growing local backlog.
 - A squash from a stale branch silently reverting someone else's tests: read
    `git diff --stat origin/next...HEAD` for unexpected deletions before merging. Bring a
    red test over with cherry-pick, never by checking out a whole file.
+- Editing labels on a PR whose approval check runs with `cancel-in-progress`: each edit
+  cancels the running verdict, so a satisfied gate stays "pending". Re-read the status
+  after the last edit before telling anyone it is blocked.
+- Routing a review to a reviewer who is no longer on the team. Three comments asked a
+  parked role to re-post an approval in the gate's format; the PR waited hours. Hand
+  it to an active approver the gate accepts, in one line.
+- Cleaning worktrees by comparing to `main` while `main` is frozen: everything looks
+  unmerged. Compare to the integration branch and merged PR heads, and skip anything
+  touched in the last few hours.
 - Committing research write-ups or prospect lists to a public repo: findings go on the
    issue; outreach data goes to a private store.
 
