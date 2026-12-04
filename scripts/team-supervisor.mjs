@@ -34,6 +34,7 @@ export const AWAKE_LABEL = "in.adbrain.keep-awake";
 export const WATCHDOG_LABEL = "in.adbrain.chat-watchdog";
 const HOME = homedir();
 export const STATE_DIR = join(HOME, ".adbrain-supervisor");
+export const WATCHDOG_OFF = join(STATE_DIR, "WATCHDOG_OFF");
 const SESSIONS = join(HOME, ".copilot", "session-state");
 const WT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // ADBRAIN_SUPERVISOR_CLI (JSON array) swaps the CLI for a stub in the detach smoke test; never set it in the LaunchAgent.
@@ -533,7 +534,7 @@ export function watchdogPlist() {
 }
 
 function watchdogTick({ dry = false, runMin = 40, credits = "150", idleMin = 10 } = {}) {
-  if (existsSync(join(STATE_DIR, "OFF"))) return dry ? console.log("chat watchdog: OFF switch") : log("chat watchdog: OFF switch");
+  if (existsSync(WATCHDOG_OFF)) return dry ? console.log("chat watchdog: WATCHDOG_OFF switch") : log("chat watchdog: WATCHDOG_OFF switch");
   const ended = endedRoleChats(SESSIONS, idleMin);
   const [role, chats] = ended.entries().next().value ?? [];
   if (!role) return dry ? console.log("chat watchdog: no recent shutdowns") : log("chat watchdog: no recent shutdowns");

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { activeRun, agentArgs, didWork, endedRoleChats, firstPrompt, lastWakes, lastWords, liveRoles, pickRole, prompt, restartPrompt, roleFromPrompt, runsToday, scheduledJobsDue, exportDue, exportsToPrune, encryptExport, loadSkip, machineLoad, plist, watchdogPlist, awakePlist, WORKER_ROLES } from "../scripts/team-supervisor.mjs";
+import { activeRun, agentArgs, didWork, endedRoleChats, firstPrompt, lastWakes, lastWords, liveRoles, pickRole, prompt, restartPrompt, roleFromPrompt, runsToday, scheduledJobsDue, exportDue, exportsToPrune, encryptExport, loadSkip, machineLoad, plist, watchdogPlist, awakePlist, WATCHDOG_OFF, WORKER_ROLES } from "../scripts/team-supervisor.mjs";
 
 const dir = mkdtempSync(join(tmpdir(), "supervisor-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -396,6 +396,9 @@ describe("LaunchAgent plists (#766)", () => {
     expect(text).toContain("scripts/team-supervisor.mjs --watchdog");
     expect(text).toContain("<key>StartInterval</key><integer>300</integer>");
     expect(text).not.toMatch(rawAmpersand);
+  });
+  it("uses a watchdog-specific kill switch so OFF can remain set for role runs", () => {
+    expect(WATCHDOG_OFF).toMatch(/\.adbrain-supervisor\/WATCHDOG_OFF$/);
   });
   it("keeps the Mac awake on the charger only, without sudo", () => {
     const text = awakePlist();

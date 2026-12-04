@@ -140,6 +140,8 @@ parallel per-item polling.
 `npm run team-supervisor` every 10 minutes from `adbrain-wt/supervisor` (on `origin/main`);
 `in.adbrain.chat-watchdog` independently scans session logs every 5 minutes and starts one
 bounded headless recovery when a role ends with `session.shutdown` (#2936).
+The role-run `OFF` switch does not disable this recovery; touch
+`~/.adbrain-supervisor/WATCHDOG_OFF` to pause the watchdog itself.
 Each tick:
 1. A role is **live** if its waiter runs or its chat (a `~/.copilot/session-state` log whose
    first prompt is "You are AdBrain's <Role>…") changed in the last 20 min.
