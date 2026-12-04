@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { alertCommand, inboundTexts, replyChoice } from "@/lib/alerts/owner-alerts";
 import { replyConfirmation, resultsText } from "@/lib/alerts/reply-text";
@@ -116,5 +117,13 @@ describe("owner replies to a lead alert (#2908)", () => {
     expect(resultsText({ language: "en", total: 1, real: 0, booked: 0 })).toContain("1 enquiry,");
     expect(resultsText({ language: "en", total: -1, real: 0, booked: 0 })).toBeNull();
     expect(resultsText(null)).toBeNull();
+  });
+
+  it("owner_alert_results never picks a tenant when one phone is verified for several businesses", () => {
+    const sql = readFileSync("db/migrations/20261205_owner_alert_reply.sql", "utf8");
+    const fn = sql.slice(sql.indexOf("function public.owner_alert_results"));
+    expect(fn).toMatch(/count\(\*\) as matches/);
+    expect(fn).toMatch(/if prefs\.matches <> 1 then return null/);
+    expect(fn).not.toMatch(/limit 1/);
   });
 });
