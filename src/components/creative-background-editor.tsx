@@ -12,7 +12,7 @@ import type { BrandContext } from "@/lib/templates/ads";
 import type { Creative } from "@/lib/types";
 
 /** A new picture behind the same words (#280 slice 3). One paid AI image, like Regenerate. */
-export export function BackgroundEditor({
+export function BackgroundEditor({
   creative,
   brand,
   onSaved,
