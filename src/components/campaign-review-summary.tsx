@@ -44,6 +44,9 @@ export function CampaignReviewSummary({
         <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
         <span className="min-w-0 break-words">Review {name ?? "this campaign"} before it can run.</span>
       </h3>
+      <p className="mt-3 text-base text-slate-900">{capped
+        ? "AdBrain will copy these ads into a new ad set with a fixed total budget and end date, then turn on only that ad set, its ads and the campaign."
+        : "AdBrain will request only the parent campaign to become active; it will not change any ad sets or ads."}</p>
       <dl className="mt-4 grid gap-3 border-b border-slate-100 pb-4 sm:grid-cols-3">
         <div>
           <dt className="text-xs text-slate-500">Campaign state</dt>
@@ -58,9 +61,6 @@ export function CampaignReviewSummary({
           <dd className="mt-1 text-slate-900">{capped ? "Choose the run length below" : "Existing ad set schedule in Meta"}</dd>
         </div>
       </dl>
-      <p className="mt-4 text-slate-600">{capped
-        ? "AdBrain will copy these ads into a new ad set with a fixed total budget and end date, then turn on only that ad set, its ads and the campaign."
-        : "AdBrain will request only the parent campaign to become active; it will not change any ad sets or ads."}</p>
       {selected && <p className="mt-2 break-words text-xs text-slate-500">
         Account: {selected.accountName} · Page: {selected.pageName} · Currency: {selected.currency} · Timezone: {selected.timezoneName}
       </p>}
