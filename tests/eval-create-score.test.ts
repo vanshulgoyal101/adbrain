@@ -40,6 +40,22 @@ describe("Create eval scoring (#418)", () => {
     expect(repeated.examples.opening).toEqual(["Book your exam."]);
   });
 
+  it("does not treat values shared by separate cases as sibling repetition", () => {
+    const report = siblingDistinctness([
+      run("first", [
+        ad({ angle: "value", primaryText: "Book your exam.\nStart today.", visualDirection: "A clinician reviewing a chart", visualMedium: "photo" }),
+        ad({ angle: "proof", primaryText: "Austin experts help.\nBook now.", visualDirection: "A parent meeting a doctor", visualMedium: "illustration" }),
+      ]),
+      run("second", [
+        ad({ angle: "value", primaryText: "Book your exam.\nStart today.", visualDirection: "A clinician reviewing a chart", visualMedium: "photo" }),
+        ad({ angle: "proof", primaryText: "Austin experts help.\nBook now.", visualDirection: "A parent meeting a doctor", visualMedium: "illustration" }),
+      ]),
+    ]);
+    expect(report.score).toBe(1);
+    expect(report.dimensions.angle).toMatchObject({ measured: 4, unique: 4, score: 1 });
+    expect(report.examples.angle).toEqual([]);
+  });
+
   it("checks the offer is in the first 125 characters Meta shows", () => {
     expect(offerInFold("Exam for $49. Book now.", ["$49"])).toBe(true);
     expect(offerInFold(`${"x".repeat(130)} $49`, ["$49"])).toBe(false);
