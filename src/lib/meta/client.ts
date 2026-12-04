@@ -1164,7 +1164,7 @@ export class MetaClient {
   }
 
   /** #2712: whether the ad account's pixel saw Lead/Purchase events in the last 7 days (read-only). */
-  trackingStatus(options: { pixelId?: string; need?: TrackingEvent; now?: Date } = {}): Promise<TrackingStatus> {
+  trackingStatus(options: { pixelId?: string; need?: TrackingEvent; now?: Date; propagateReauth?: boolean } = {}): Promise<TrackingStatus> {
     return readTrackingStatus((path, opts) => this.graph(path, opts), this.creds.adAccountId, options);
   }
 
