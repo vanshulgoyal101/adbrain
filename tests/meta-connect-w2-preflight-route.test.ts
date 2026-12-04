@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/media/config", () => ({ mediaUploadsEnabled: () => false, mediaVideoEnabled: () => false }));
+vi.mock("@/lib/media/pilot", () => ({ mediaPilotEnabled: () => false }));
+
 const mocks = vi.hoisted(() => ({
   getUser: vi.fn(),
   requireOwnedBusiness: vi.fn(),

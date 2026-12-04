@@ -1,53 +1,22 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import sharp from "sharp";
-import { getEnv } from "@/lib/env";
-import { readVideo, stripVideoMetadata } from "@/lib/media/mp4";
+import { mediaUploadsEnabled, mediaVideoEnabled, mediaVideosEnabledFor } from "@/lib/media/config";
+import { MEDIA_ASSET_COLUMNS, mediaViews, type MediaKind, type MediaRow, type MediaView } from "@/lib/media/models";
+import { MediaError, videoBusyError, videoLifecycleError, videoPausedError } from "@/lib/media/video-errors";
+import { finalizeVideoUpload } from "@/lib/media/video-finalize";
 import {
   isMediaMime, isMediaVideoMime, MAX_AD_PHOTOS, mediaBucket, MEDIA_EXTENSION, MEDIA_MAX_BYTES, MEDIA_MAX_LONG_SIDE, MEDIA_MONTHLY_UPLOADS,
-  MEDIA_MONTHLY_VIDEOS, MEDIA_VIDEO_EXTENSION, MEDIA_VIDEO_MAX_BYTES, mediaFit, videoRefusal, type MediaFit, type MediaMime,
+  MEDIA_MONTHLY_VIDEOS, MEDIA_VIDEO_EXTENSION, mediaFit, videoRefusal, type MediaFit, type MediaMime,
 } from "@/lib/media/rules";
+export { mediaUploadsEnabled, mediaVideoEnabled };
+export { MediaError, mediaViews };
+export type { MediaKind, MediaRow, MediaView };
 
-/**
- * #1209 (#748): owners' own photos. The browser asks `sign` for a one-time upload URL, uploads the bytes straight
- * to the private `media` bucket, then calls `finalize`, which re-reads the stored object before it's listed.
- * Only the service role writes rows and objects; owners read their own under RLS.
- */
-export function mediaUploadsEnabled(): boolean {
-  return getEnv().MEDIA_UPLOADS_ENABLED;
-}
-
-/** #748 (#2653 = A): videos need their own flag on top of uploads (the bucket must take MP4/MOV first). */
-export function mediaVideoEnabled(): boolean {
-  const env = getEnv();
-  return env.MEDIA_UPLOADS_ENABLED && env.MEDIA_VIDEO_ENABLED;
-}
-
-export type MediaKind = "image" | "video";
 /** A month's uploads per kind; the database holds the same numbers (20261103_media_upload_quota.sql). */
 export const MEDIA_MONTHLY_LIMIT: Record<MediaKind, number> = { image: MEDIA_MONTHLY_UPLOADS, video: MEDIA_MONTHLY_VIDEOS };
 
-export type MediaRow = {
-  id: string; business_id: string; kind: MediaKind; path: string; name: string | null; tags: string[]; sha256: string;
-  bytes: number | null; mime: string | null; width: number | null; height: number | null; duration_ms: number | null;
-  checks: Record<string, unknown>; status: "pending" | "ready" | "delete_failed"; deleted_at: string | null; created_at: string;
-  /** #780: what the photo shows and the words printed in it, saved by the first Create that used it. */
-  description?: string | null; visible_text?: string | null;
-};
-export type MediaView = {
-  id: string; kind: MediaKind; name: string | null; tags: string[]; width: number | null; height: number | null; bytes: number | null;
-  durationMs: number | null; fit: MediaFit | null; url: string | null; createdAt: string;
-};
-
-export class MediaError extends Error {
-  constructor(public status: number, public code: string, message: string) {
-    super(message);
-    this.name = "MediaError";
-  }
-}
-
-const COLUMNS = "id, business_id, kind, path, name, tags, sha256, bytes, mime, width, height, duration_ms, checks, status, deleted_at, created_at, description, visible_text";
-const URL_SECONDS = 3600;
+const COLUMNS = MEDIA_ASSET_COLUMNS;
 
 /** Start of the current month in India (the pilots' billing month), as an ISO instant. */
 export function monthStartIst(now = new Date()): string {
@@ -96,7 +65,12 @@ export async function signUpload(admin: SupabaseClient, input: SignInput): Promi
     // The monthly limit is enforced on insert (20261103_media_upload_quota.sql), so a pending row from an earlier month
     // isn't reused (#2644 attack: 50 stale rows finished next month doubled the limit). It's retired, still counting in
     // its own month, and this try gets a new row that the limit sees.
-    await admin.storage.from(mediaBucket(existing.kind)).remove([existing.path]).catch(() => undefined);
+    if (existing.kind === "video") {
+      const { error } = await admin.storage.from(mediaBucket(existing.kind)).remove([existing.path]);
+      if (error) throw new MediaError(503, "MEDIA_UNAVAILABLE", "Couldn't start the upload. Try again.");
+    } else {
+      await admin.storage.from(mediaBucket(existing.kind)).remove([existing.path]).catch(() => undefined);
+    }
     const { error } = await admin.from("media_assets").update({ deleted_at: new Date().toISOString() })
       .eq("id", existing.id).eq("status", "pending").is("deleted_at", null);
     if (error) throw new MediaError(503, "MEDIA_UNAVAILABLE", "Couldn't start the upload. Try again.");
@@ -104,12 +78,23 @@ export async function signUpload(admin: SupabaseClient, input: SignInput): Promi
   }
   if (!existing && await monthlyUploads(admin, input.businessId, kind) >= MEDIA_MONTHLY_LIMIT[kind]) throw quotaError(kind);
 
-  // A pending row (an earlier try that didn't finish) is reused, so retrying never stores the file twice. It keeps its one
-  // upload path, so every token ever signed for it targets that path: at most one unverified object per counted row
-  // (Dev 7, #1245 attack: a new path per retry left old tokens able to store uncounted files). Tokens can't overwrite
-  // (Reviewer, #1245), so an unverified object from the earlier try goes first; finalize copies verified bytes elsewhere.
+  // Reuse one logical upload path so old tokens do not create untracked names. This does not bound concurrent backend
+  // versions created by replaying a token; the held video rollout needs a separate provider-backed admission bound.
   let row = existing;
-  if (row) await admin.storage.from(mediaBucket(row.kind)).remove([row.path]).catch(() => undefined);
+  let intent: string | null = null;
+  if (row?.kind === "video") {
+    const { data, error } = await admin.rpc("media_video_sign_begin", { p_asset_id: row.id, p_upload_path: row.path });
+    if (error || typeof data !== "string") throw videoLifecycleError(error);
+    intent = data;
+  }
+  if (row) {
+    if (row.kind === "video") {
+      const { error } = await admin.storage.from(mediaBucket(row.kind)).remove([row.path]);
+      if (error) throw new MediaError(503, "MEDIA_UNAVAILABLE", "Couldn't start the upload. Try again.");
+    } else {
+      await admin.storage.from(mediaBucket(row.kind)).remove([row.path]).catch(() => undefined);
+    }
+  }
   if (!row) {
     const extension = kind === "video" ? MEDIA_VIDEO_EXTENSION[input.mime as keyof typeof MEDIA_VIDEO_EXTENSION] : MEDIA_EXTENSION[input.mime as MediaMime];
     const path = `${input.businessId}/${randomUUID()}.${extension}`;
@@ -120,6 +105,9 @@ export async function signUpload(admin: SupabaseClient, input: SignInput): Promi
     }).select(COLUMNS).single();
     // The database's monthly limit (20261103_media_upload_quota.sql) caught parallel requests the count above let through.
     if (error?.message === "MEDIA_QUOTA") throw quotaError(kind);
+    if (kind === "video" && (error?.message === "MEDIA_VIDEO_BUDGET" || error?.message === "MEDIA_VIDEO_STORAGE_UNKNOWN" || error?.message === "MEDIA_VIDEO_BUCKET_UNSAFE")) {
+      throw videoLifecycleError(error);
+    }
     if (error?.code === "23505") {
       const raced = await liveBySha(admin, input.businessId, input.sha256);
       if (raced?.status === "ready") return { duplicate: true, asset: (await mediaViews(admin, [raced]))[0] };
@@ -129,9 +117,18 @@ export async function signUpload(admin: SupabaseClient, input: SignInput): Promi
     } else row = data as MediaRow;
   }
   if (!row) throw new MediaError(503, "MEDIA_UNAVAILABLE", "Couldn't save the photo. Try again.");
+  if (row.kind === "video" && intent === null) {
+    const { data, error } = await admin.rpc("media_video_sign_begin", { p_asset_id: row.id, p_upload_path: row.path });
+    if (error || typeof data !== "string") throw videoLifecycleError(error);
+    intent = data;
+  }
   // Reviewer (#1245): a token that could overwrite would let a finished photo be swapped for other bytes for ~2 h.
   const { data: signed, error } = await admin.storage.from(mediaBucket(row.kind)).createSignedUploadUrl(row.path, { upsert: false });
   if (error || !signed) throw new MediaError(503, "MEDIA_UNAVAILABLE", "Couldn't start the upload. Try again.");
+  if (intent) {
+    const { data, error: finishError } = await admin.rpc("media_video_sign_finish", { p_asset_id: row.id, p_intent_id: intent });
+    if (finishError || data !== true) throw videoLifecycleError(finishError);
+  }
   return { duplicate: false, id: row.id, bucket: mediaBucket(row.kind), path: row.path, token: signed.token, fit };
 }
 
@@ -149,6 +146,7 @@ type Refuse = (status: number, code: string, message: string) => Promise<never>;
 /** Re-reads the stored object: the bytes must be the photo or video the browser described, or the object and row go. */
 export async function finalizeUpload(admin: SupabaseClient, row: MediaRow): Promise<MediaView> {
   if (row.status === "ready") return (await mediaViews(admin, [row]))[0];
+  if (row.kind === "video") return finalizeVideoUpload(admin, row);
   const { data: blob, error } = await admin.storage.from(mediaBucket(row.kind)).download(row.path);
   if (error || !blob) throw new MediaError(409, "MEDIA_NOT_UPLOADED", "The upload didn't finish. Try again.");
   const bytes = Buffer.from(await blob.arrayBuffer());
@@ -161,7 +159,7 @@ export async function finalizeUpload(admin: SupabaseClient, row: MediaRow): Prom
       .eq("id", row.id).eq("path", row.path).eq("status", "pending");
     throw new MediaError(status, code, message);
   };
-  return row.kind === "video" ? finalizeVideo(admin, row, bytes, refuse) : finalizePhoto(admin, row, bytes, refuse);
+  return finalizePhoto(admin, row, bytes, refuse);
 }
 
 async function finalizePhoto(admin: SupabaseClient, row: MediaRow, bytes: Buffer, reject: Refuse): Promise<MediaView> {
@@ -187,28 +185,10 @@ async function finalizePhoto(admin: SupabaseClient, row: MediaRow, bytes: Buffer
   return promote(admin, row, stored, { mime, extension: MEDIA_EXTENSION[mime], width, height, durationMs: null, fit });
 }
 
-/** #748: an MP4/MOV is checked from its boxes (container, length, shown size) and kept as it is, minus location. */
-async function finalizeVideo(admin: SupabaseClient, row: MediaRow, bytes: Buffer, reject: Refuse): Promise<MediaView> {
-  const wrongType = "Please choose an MP4 or MOV video.";
-  if (!mediaVideoEnabled()) return reject(415, "MEDIA_TYPE", wrongType);
-  if (bytes.length > MEDIA_VIDEO_MAX_BYTES) return reject(413, "MEDIA_TOO_LARGE", videoRefusal("video/mp4", bytes.length, row.duration_ms ?? 1)!.message);
-  if (createHash("sha256").update(bytes).digest("hex") !== row.sha256) return reject(422, "MEDIA_CHANGED", "The video changed while uploading. Add it again.");
-  const info = readVideo(bytes);
-  if (!info) return reject(415, "MEDIA_TYPE", wrongType);
-  const refusal = videoRefusal(info.mime, bytes.length, info.durationMs);
-  if (refusal) return reject(refusal.status, refusal.code, refusal.message);
-  // Reviewer (#1245): no location leaves with an owner's media. Phones write it into `udta`/`meta` boxes.
-  const stored = stripVideoMetadata(bytes);
-  return promote(admin, row, stored, {
-    mime: info.mime, extension: MEDIA_VIDEO_EXTENSION[info.mime], width: info.width, height: info.height,
-    durationMs: info.durationMs, fit: mediaFit(info.width, info.height, "video"),
-  });
-}
-
 type Checked = { mime: string; extension: string; width: number; height: number; durationMs: number | null; fit: MediaFit };
 
 async function promote(admin: SupabaseClient, row: MediaRow, stored: Uint8Array, checked: Checked): Promise<MediaView> {
-  const noun = row.kind === "video" ? "video" : "photo";
+  const noun = "photo";
   // Dev 7 (#1245 attack): the checked bytes go to a new path no upload token was ever signed for, and the row moves
   // there only if it still points at the upload path we read. A token still live for the upload path (a retry's, or one
   // signed while this ran) can then never put unchecked bytes behind a ready one.
@@ -222,7 +202,7 @@ async function promote(admin: SupabaseClient, row: MediaRow, stored: Uint8Array,
     path: finalPath, status: "ready", bytes: stored.length, mime: checked.mime, width: checked.width, height: checked.height,
     ...(checked.durationMs ? { duration_ms: checked.durationMs } : {}),
     checks: { fit: checked.fit, storedSha256 }, updated_at: new Date().toISOString(),
-  }).eq("id", row.id).eq("path", uploadPath).eq("status", "pending").select(COLUMNS).maybeSingle();
+  }).eq("id", row.id).eq("path", uploadPath).eq("status", "pending").is("deleted_at", null).select(COLUMNS).maybeSingle();
   if (saveError || !data) {
     await admin.storage.from(mediaBucket(row.kind)).remove([finalPath]).catch(() => undefined);
     if (saveError) throw new MediaError(503, "MEDIA_UNAVAILABLE", `Couldn't save the ${noun}. Try again.`);
@@ -251,23 +231,6 @@ export async function readVerifiedMedia(admin: SupabaseClient, row: MediaRow): P
   return bytes;
 }
 
-/** Rows to what the library shows. Only a `ready` row gets a signed URL to its private object (an hour): a pending
- * row's object is whatever an upload token stored, unchecked (Reviewer, #1245). */
-export async function mediaViews(client: SupabaseClient, rows: MediaRow[]): Promise<MediaView[]> {
-  const ready = rows.filter((row) => row.status === "ready");
-  const urls = new Map<string | null, string>();
-  for (const kind of ["image", "video"] as const) {
-    const paths = ready.filter((row) => (row.kind ?? "image") === kind).map((row) => row.path);
-    if (!paths.length) continue;
-    const { data: signed } = await client.storage.from(mediaBucket(kind)).createSignedUrls(paths, URL_SECONDS);
-    for (const item of signed ?? []) if (item.signedUrl) urls.set(item.path, item.signedUrl);
-  }
-  return rows.map((row) => ({
-    id: row.id, kind: row.kind ?? "image", name: row.name, tags: row.tags ?? [], width: row.width, height: row.height, bytes: row.bytes,
-    durationMs: row.duration_ms ?? null, fit: row.width && row.height ? mediaFit(row.width, row.height, row.kind ?? "image") : null, url: row.status === "ready" ? urls.get(row.path) ?? null : null, createdAt: row.created_at,
-  }));
-}
-
 /** The owner's ready photos, newest first; `before` pages by created_at. Read under the owner's RLS. */
 export async function listMedia(client: SupabaseClient, businessId: string, before?: string, limit = 30): Promise<{ items: MediaView[]; next: string | null }> {
   let query = client.from("media_assets").select(COLUMNS).eq("business_id", businessId).eq("status", "ready").is("deleted_at", null)
@@ -291,16 +254,40 @@ export async function ownMedia(client: SupabaseClient, id: string): Promise<Medi
   return data as MediaRow;
 }
 
-/** #780 slice 2a: the photos the library sent to Create (`?photos=`), under the owner's RLS and in the owner's order.
- * Bad, unknown, another business's, unready and video ids are dropped; Create re-checks them when it runs. */
-export async function pickedMediaViews(client: SupabaseClient, businessId: string, ids: readonly string[]): Promise<MediaView[]> {
+/** #780 slice 2a: selected media under the owner's RLS and in the owner's order.
+ * The server must pass an authorized business ID; video eligibility is resolved here, never from request data. */
+export async function pickedMediaViews(client: SupabaseClient, authorizedBusinessId: string, ids: readonly string[]): Promise<MediaView[]> {
   const wanted = [...new Set(ids.filter((id) => UUID.test(id)))].slice(0, 10);
   if (!wanted.length) return [];
-  const { data, error } = await client.from("media_assets").select(COLUMNS).in("id", wanted).eq("business_id", businessId)
-    .eq("status", "ready").eq("kind", "image").is("deleted_at", null);
+  let query = client.from("media_assets").select(COLUMNS).in("id", wanted).eq("business_id", authorizedBusinessId).eq("status", "ready")
+    .is("deleted_at", null);
+  query = mediaVideosEnabledFor(authorizedBusinessId) ? query.in("kind", ["image", "video"]) : query.eq("kind", "image");
+  const { data, error } = await query;
   if (error) throw new MediaError(503, "MEDIA_UNAVAILABLE", "Couldn't load your photos. Try again.");
   const rows = new Map(((data ?? []) as MediaRow[]).map((row) => [row.id, row]));
   return mediaViews(client, wanted.flatMap((id) => rows.get(id) ?? []).slice(0, MAX_AD_PHOTOS));
+}
+
+/** Explicit selections for an owner-written request. The server must pass an authorized business ID. */
+export async function pickedOwnMedia(client: SupabaseClient, authorizedBusinessId: string, ids: readonly string[]): Promise<MediaRow[]> {
+  if (ids.some((id) => !UUID.test(id))) throw new MediaError(404, "MEDIA_NOT_FOUND", "Photo not found.");
+  const wanted = [...new Set(ids)];
+  if (!wanted.length) return [];
+  const { data, error } = await client.from("media_assets").select(COLUMNS).in("id", wanted).eq("business_id", authorizedBusinessId)
+    .is("deleted_at", null);
+  if (error) throw new MediaError(503, "MEDIA_UNAVAILABLE", "Couldn't load your photos. Try again.");
+  const byId = new Map(((data ?? []) as MediaRow[]).map((row) => [row.id, row]));
+  if (byId.size !== wanted.length) throw new MediaError(404, "MEDIA_NOT_FOUND", "Photo not found.");
+  const rows = wanted.map((id) => {
+    const row = byId.get(id);
+    if (!row) throw new MediaError(404, "MEDIA_NOT_FOUND", "Photo not found.");
+    return row;
+  });
+  if (rows.some((row) => row.kind === "video") && !mediaVideosEnabledFor(authorizedBusinessId)) {
+    throw new MediaError(404, "MEDIA_VIDEO_DISABLED", "Video isn't available yet.");
+  }
+  if (rows.some((row) => row.status !== "ready")) throw new MediaError(409, "MEDIA_NOT_UPLOADED", "This photo isn't ready yet.");
+  return rows;
 }
 
 export async function updateMedia(admin: SupabaseClient, row: MediaRow, change: { name?: string | null; tags?: string[] }): Promise<MediaView> {
@@ -331,7 +318,11 @@ export async function deleteMedia(admin: SupabaseClient, row: MediaRow): Promise
     await admin.from("media_assets").update({ status: "delete_failed", updated_at: new Date().toISOString() }).eq("id", row.id);
     throw new MediaError(503, "MEDIA_UNAVAILABLE", "Couldn't delete the photo. Try again.");
   }
+  if (row.kind === "video") {
+    const { data, error: confirmError } = await admin.rpc("media_video_final_removed", { p_asset_id: row.id, p_final_path: row.path });
+    if (confirmError || (row.status === "ready" && data !== true)) throw new MediaError(503, "MEDIA_UNAVAILABLE", "Couldn't confirm the video was removed. Try again.");
+    if (data === true) return;
+  }
   const { error: saveError } = await admin.from("media_assets").update({ deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", row.id);
   if (saveError) throw new MediaError(503, "MEDIA_UNAVAILABLE", "Couldn't delete the photo. Try again.");
 }
-

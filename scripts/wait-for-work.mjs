@@ -236,6 +236,21 @@ export function actionableOwned(items, { snoozed = new Set(), myTurn = new Set()
     .sort((a, b) => rank(a) - rank(b) || a.number - b.number);
 }
 
+/** Start-up summary (#2927): the actionable items first, at most `cap`, then one line counting what is held and why. */
+export function startupView(items, cap = 8) {
+  const actionable = actionableOwned(items);
+  const shown = actionable.slice(0, cap);
+  const rest = items.filter((i) => !shown.includes(i));
+  const reasons = new Map();
+  for (const i of rest) {
+    const names = labelNames(i);
+    const why = [...HOLD, "waiting-owner"].find((n) => names.includes(n)) ?? (actionable.includes(i) ? "more actionable" : "co-owned");
+    reasons.set(why, (reasons.get(why) ?? 0) + 1);
+  }
+  const line = rest.length ? `+${rest.length} held (${[...reasons].map(([n, c]) => `${n} ${c}`).join(", ")})` : null;
+  return { shown, line };
+}
+
 /** Exit code when the waiter refuses to wait because you own actionable items (#364). */
 export const OWNS_WORK = 6;
 
@@ -252,7 +267,7 @@ export function dueWake(now = Date.now()) {
 export const LANES = { dev: "dev", dev2: "dev", dev3: "dev", dev4: "dev", dev5: "dev", dev6: "dev", dev7: "dev", dev8: "dev", qa: "qa", qa2: "qa", devops: "devops", devops2: "devops", devops3: "devops", reviewer: "review", designer: "design", cpo: "product", analyst: "research", docs: "docs", speed: "devops", janitor: "devops", scout: "product" };
 
 /** #2473 (E8): roles whose lane runs dry also get the Dev lane's `core` items, after their own. */
-export const BORROWS_DEV = new Set(["qa", "qa2", "reviewer", "analyst", "cpo", "docs"]);
+export const BORROWS_DEV = new Set(["qa2", "reviewer", "analyst", "cpo", "docs"]);
 
 /**
  * The lane's unclaimed ready issues, core first, oldest first; at most `max`. Roles in BORROWS_DEV fill the rest
@@ -900,13 +915,15 @@ const withSkills = (item) => {
 async function startupSummary() {
   if (card) console.log(`Role: ${card}`);
   const items = await owned();
+  const { shown, line } = startupView(items);
   console.log(items.length ? `In flight for ${name} (${items.length}):` : `Nothing labelled ${label}; take the next item in your worker-table row.`);
-  for (const item of items) {
+  for (const item of shown) {
     const comments = item.comments ? await api(`repos/${repo}/issues/${item.number}/comments?per_page=100`) : [];
     const reviews = item.pull_request ? await api(`repos/${repo}/pulls/${item.number}/reviews?per_page=100`) : [];
     const last = latestWord(comments, reviews)?.body;
     console.log(`- ${item.pull_request ? "PR " : ""}#${item.number} ${item.title.slice(0, 70)}${withSkills(item)}${last ? ` | last: ${brief(last.split("\n")[0]).slice(0, 120)}` : " | no comments yet"}`);
   }
+  if (line) console.log(line);
   const unsaved = unsavedWork(localTrees(), new Set(items.map((item) => item.number)));
   for (const t of unsaved) console.log(`Unsaved local work: ${t.path} (${t.branch ?? "detached"}): ${t.dirty} uncommitted, ${t.ahead} unpushed`);
 }

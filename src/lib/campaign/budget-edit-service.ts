@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { logEvent } from "@/lib/audit";
 import { cappedRunEnded, reviewableCampaign } from "@/lib/campaign/activation";
-import { checkBudgetEdit } from "@/lib/campaign/budget-edit";
+import { checkBudgetEdit, type BudgetEditNotice } from "@/lib/campaign/budget-edit";
 import { recordLaunchCap } from "@/lib/campaign/learnings";
 import type { CampaignSpend } from "@/lib/campaign/spend";
 import { saveCampaignBudget } from "@/lib/campaign/trusted-write";
@@ -17,7 +17,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getCampaignSpend, getSpendLimits } from "@/lib/supabase/queries";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/types";
-import { CampaignEditError, refuseWhileSwitchPending } from "./edit-service";
+import { CampaignEditError } from "./edit-service";
 import { OwnerEditError, ownerEditError } from "./owner-edit-error";
 
 /**
@@ -43,7 +43,7 @@ export const budgetChangeSchema = z.object({
 export type BudgetChange = z.infer<typeof budgetChangeSchema>;
 
 export type BudgetState = { dailyRupees: number; capRupees: number | null; endTime: string | null; spentRupees: number };
-export type BudgetEditPreview = { before: BudgetState; after: BudgetState; needsConfirmation: boolean; confirmationDigest: string | null; notices: string[] };
+export type BudgetEditPreview = { before: BudgetState; after: BudgetState; needsConfirmation: boolean; confirmationDigest: string | null; notices: string[]; noticeCodes: BudgetEditNotice[] };
 export type BudgetEditResult = { before: BudgetState; after: BudgetState; notices: string[] };
 
 type Row = { id: string; state: string; transmitted: boolean; request_hash: string; result: Json | null };
@@ -141,7 +141,6 @@ export async function editCampaignBudget(context: AuthorizedBusiness, campaignId
   const review = reviewableCampaign(campaign);
   if (!review) throw ownerEditError("onlyEditOwn", 409);
   // #1146: a waiting new-audience copy holds a snapshot of the budget; switch or cancel it first.
-  await refuseWhileSwitchPending(database, campaignId);
   const cap = storedCap(campaign.raw);
   if (cap && cappedRunEnded(campaign.raw)) throw ownerEditError("runEnded", 409);
   const capped = Boolean(cap && review.children.cappedAdSetIds.includes(cap.adSetId));
@@ -229,7 +228,7 @@ export async function editCampaignBudget(context: AuthorizedBusiness, campaignId
 
       if (options.preview) {
         for (const write of writes) await meta.editAdSetBudget(review.metaCampaignId, write.adSetId, write.change, { validateOnly: true });
-        return { kind: "preview" as const, preview: { before, after, needsConfirmation: check.needsConfirmation, confirmationDigest: check.needsConfirmation ? digest : null, notices: check.notices } };
+        return { kind: "preview" as const, preview: { before, after, needsConfirmation: check.needsConfirmation, confirmationDigest: check.needsConfirmation ? digest : null, notices: check.notices, noticeCodes: check.noticeCodes } };
       }
       if (check.needsConfirmation && options.confirmationDigest !== digest) throw ownerEditError("confirmBudget", 409);
 

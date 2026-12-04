@@ -4,6 +4,9 @@ import { runPreflight } from "@/lib/campaign/preflight";
 import { campaignWhatsAppMessage } from "@/lib/campaign/campaign-whatsapp-message";
 import type { DraftInput } from "@/lib/campaign/connect-contracts";
 
+vi.mock("@/lib/media/config", () => ({ mediaUploadsEnabled: () => false, mediaVideoEnabled: () => false }));
+vi.mock("@/lib/media/pilot", () => ({ mediaPilotEnabled: () => false }));
+
 const mocks = vi.hoisted(() => ({
   getUser: vi.fn(),
   requireOwnedBusiness: vi.fn(),
@@ -191,7 +194,7 @@ vi.mock("@/lib/supabase/server", () => ({
         };
       }
       if (table === "creatives") {
-        const creativeData = { data: [{ id: creativeId, business_id: businessId, status: "approved", image_url: "https://example.com/ad.png", headline: "Headline", primary_text: "Message", cta: "Learn More", generation: { concept: { description: mocks.description } }, media_asset_id: mocks.mediaAssetId }], error: null };
+        const creativeData = { data: [{ id: creativeId, business_id: businessId, status: "approved", image_url: "https://example.com/ad.png", headline: "Headline", primary_text: "Message", cta: "Learn More", generation: { concept: { description: mocks.description } }, media_asset_id: mocks.mediaAssetId, updated_at: "2026-11-03T10:00:00.123456+00:00" }], error: null };
         mocks.creativeReads++;
         if (mocks.changeCreativeBeforeExecution && mocks.creativeReads > 1) creativeData.data[0].primary_text = "Unreviewed copy";
         type CreativeResult = { data: typeof creativeData.data; error: null };
@@ -207,8 +210,14 @@ vi.mock("@/lib/supabase/server", () => ({
         };
       }
       if (table === "media_assets") {
-        const assets = { data: [{ id: mocks.mediaAssetId, kind: "image", source: "upload" }], error: null };
-        return { select: () => ({ in: () => ({ eq: async () => assets }) }) };
+        const asset = { id: mocks.mediaAssetId, business_id: businessId, kind: "image", status: "ready", deleted_at: null, path: "fixture/image.png", source: "upload" };
+        const assets = { data: [asset], error: null };
+        return {
+          select: () => ({
+            eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: asset, error: null }) }) }),
+            in: () => ({ eq: async () => assets }),
+          }),
+        };
       }
       if (table === "businesses") {
         return {

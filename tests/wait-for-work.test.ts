@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { actionableOwned, commentsSince, HANDOFF_LOOKBACK_MS, missedHandoffs, backlogReads, dueWake, lastWordOn, scanBacklog, scheduledRead, OWNS_WORK, createGitHubApi, readyPool, redShared, myPulls, failedOnMine, mainArrival, TRAIN_RULE, BORROWS_DEV, boardRow, systemicFailures, snoozedUntil, latestWord, linkedIssues, lowQueues, matchers, nextItem, freshComments, offTrack, rateBackoffMs, roleCard, unsavedWork, waitingOnMe } from "../scripts/wait-for-work.mjs";
+import { actionableOwned, commentsSince, HANDOFF_LOOKBACK_MS, missedHandoffs, backlogReads, dueWake, lastWordOn, scanBacklog, startupView, scheduledRead, OWNS_WORK, createGitHubApi, readyPool, redShared, myPulls, failedOnMine, mainArrival, TRAIN_RULE, BORROWS_DEV, boardRow, systemicFailures, snoozedUntil, latestWord, linkedIssues, lowQueues, matchers, nextItem, freshComments, offTrack, rateBackoffMs, roleCard, unsavedWork, waitingOnMe } from "../scripts/wait-for-work.mjs";
 
 describe("PR reviews count as the latest word (#423)", () => {
   it("picks a review posted after the last comment, and ignores empty approvals", () => {
@@ -768,6 +768,7 @@ describe("wake on the world (#2473)", () => {
     const issue = (number: number, ...labels: string[]) => ({ number, labels: labels.map((name) => ({ name })) });
     const pool = [issue(5, "ready", "lane:dev", "core"), issue(6, "ready", "lane:dev"), issue(7, "ready", "lane:docs"), issue(8, "ready", "lane:dev", "core", "owner:dev")];
     for (const role of BORROWS_DEV) expect(readyPool(pool, role).map((i) => i.number)).toEqual(role === "docs" ? [7, 5] : [5]);
+    expect(readyPool(pool, "qa").map((i) => i.number)).toEqual([]);
     expect(readyPool(pool, "devops")).toEqual([]);
     expect(readyPool(pool, "designer")).toEqual([]);
     expect(readyPool(pool, "dev").map((i) => i.number)).toEqual([5, 6]);
@@ -803,4 +804,18 @@ describe("wake on the world (#2473)", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   }, 30_000);
+});
+
+describe("start-up summary is capped and actionable-first (#2927)", () => {
+  const item = (number: number, ...labels: string[]) => ({ number, labels: labels.map((name) => ({ name })) });
+  it("prints at most 8 actionable items and counts the held ones", () => {
+    const items = [item(1, "blocked"), item(2, "parked"), item(3, "waiting-owner"), ...Array.from({ length: 12 }, (_, k) => item(10 + k, "owner:cto"))];
+    const { shown, line } = startupView(items);
+    expect(shown).toHaveLength(8);
+    expect(shown.every((i) => i.number >= 10)).toBe(true);
+    expect(line).toBe("+7 held (blocked 1, parked 1, waiting-owner 1, more actionable 4)");
+  });
+  it("prints no held line when everything fits", () => {
+    expect(startupView([item(5), item(6)]).line).toBeNull();
+  });
 });

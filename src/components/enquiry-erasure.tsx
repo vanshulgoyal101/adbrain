@@ -4,6 +4,7 @@ import { ExternalLink, Trash2 } from "lucide-react";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { isMetaTestLead } from "@/lib/leads/test-lead";
+import { enquiriesTranslator, type Words } from "@/i18n/words";
 import type { WorkflowStatus } from "@/lib/leads/filters";
 import type { Campaign, Lead } from "@/lib/types";
 
@@ -72,18 +73,23 @@ export function useLeadErasure(onError: (message: string | null) => void, onDele
   return [deleteLead, confirmDialog] as const;
 }
 
-export function EnquiryStatusNotice({ notice, marking, onUndo }: {
+export function EnquiryStatusNotice({ notice, marking, onUndo, words }: {
   notice: { lead: Lead; previous: WorkflowStatus; status: WorkflowStatus; undone?: boolean };
   marking: boolean;
   onUndo: () => void;
+  words?: Words<"enquiries">;
 }) {
+  const t = enquiriesTranslator(words);
+  const previous = words?.locale === "hi"
+    ? notice.previous === "closed" ? t("state.notInterested") : t(`status.${notice.previous}`)
+    : notice.previous;
   return <p role="status" className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
     {notice.undone
-      ? `${leadName(notice.lead) ?? "This enquiry"} is back to ${notice.previous}.`
-      : notice.status === "closed" ? `${leadName(notice.lead) ?? "This enquiry"} is marked not interested.`
-        : `${leadName(notice.lead) ?? "This enquiry"} became a customer.`}
+      ? t("erase.backTo", { who: leadName(notice.lead) ?? t("erase.this"), status: previous })
+      : notice.status === "closed" ? t("erase.notInterested", { who: leadName(notice.lead) ?? t("erase.this") })
+        : t("erase.customer", { who: leadName(notice.lead) ?? t("erase.this") })}
     {!notice.undone && (
-      <button type="button" className="min-h-11 font-medium text-blue-700" disabled={marking} onClick={onUndo}>Undo</button>
+      <button type="button" className="min-h-11 font-medium text-blue-700" disabled={marking} onClick={onUndo}>{t("erase.undo")}</button>
     )}
   </p>;
 }

@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { MetaClient, whatsappWelcomeMessage } from "@/lib/meta/client";
 import { videoStorySpec, type VideoCreativeInput } from "@/lib/meta/media";
 
-const GRAPH = "https://graph.facebook.com/v26.0/";
+const GRAPH = "https://graph.facebook.com/v27.0/";
 const VALIDATE = JSON.stringify(["validate_only"]);
 const token = process.env.META_SYSTEM_USER_TOKEN!;
 const account = `act_${(process.env.META_AD_ACCOUNT_ID ?? "").replace(/^act_/, "")}`;

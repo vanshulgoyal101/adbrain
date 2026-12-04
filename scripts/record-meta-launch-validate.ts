@@ -19,6 +19,10 @@
  * ad sets promoting the account's test pixel with LEAD/PURCHASE) into launch-validate-website-conversions.json, plus each
  * ad set's promoted_object as Meta stored it (the Page must survive for sync, pause and edit ownership checks).
  *
+ * #781: `--mixed` records a launch of one photo and one ready owner video (no upload; the account's ready video is reused)
+ * for lead-form and WhatsApp campaigns into launch-validate-mixed.json: the photo's link ad and the video's video_data ad
+ * validated side by side in one ad set.
+ *
  *   npx tsx --import ./scripts/trusted-server-cli.mjs --env-file=<.env.local> scripts/record-meta-launch-validate.ts [--no-facebook-reels | --website | --website-conversions]
  */
 import "./lib/meta-write-gate";
@@ -28,7 +32,7 @@ import { MetaClient, type AdDestination } from "@/lib/meta/client";
 import type { WebsiteGoal } from "@/lib/types/campaign";
 import { adSetReadbackLine } from "./meta-readback-log";
 
-const GRAPH = "https://graph.facebook.com/v26.0/";
+const GRAPH = "https://graph.facebook.com/v27.0/";
 const VALIDATE = JSON.stringify(["validate_only"]);
 const token = process.env.META_SYSTEM_USER_TOKEN!;
 const account = `act_${process.env.META_AD_ACCOUNT_ID!.replace(/^act_/, "")}`;
@@ -54,7 +58,8 @@ const PLACEHOLDER_PHONE = "+910000000000";
 const NO_FACEBOOK_REELS = process.argv.includes("--no-facebook-reels");
 const WEBSITE = process.argv.includes("--website");
 const CONVERSIONS = process.argv.includes("--website-conversions");
-if ([NO_FACEBOOK_REELS, WEBSITE, CONVERSIONS].filter(Boolean).length > 1) throw new Error("Record one tape at a time.");
+const MIXED = process.argv.includes("--mixed");
+if ([NO_FACEBOOK_REELS, WEBSITE, CONVERSIONS, MIXED].filter(Boolean).length > 1) throw new Error("Record one tape at a time.");
 
 type Exchange = { destination: AdDestination; goal?: WebsiteGoal; kind: string; form: Record<string, string>; status: number; body: unknown };
 const tape: Exchange[] = [];
@@ -89,11 +94,11 @@ globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const res = await realFetch(input, init);
     const body = await res.clone().json();
     url.searchParams.delete("access_token");
-    geoMeta = { path: url.pathname.replace("/v26.0/", "") + url.search, status: res.status, body };
+    geoMeta = { path: url.pathname.replace("/v27.0/", "") + url.search, status: res.status, body };
     return res;
   }
   if (!url.href.startsWith(GRAPH) || (init?.method ?? "GET") !== "POST") return realFetch(input, init);
-  const path = url.pathname.replace("/v26.0/", "");
+  const path = url.pathname.replace("/v27.0/", "");
   const kind = path.split("/").pop()!;
   const form = Object.fromEntries([...(init!.body as URLSearchParams)].filter(([key]) => key !== "access_token"));
   if (kind === "adimages") {
@@ -147,7 +152,7 @@ async function main() {
   // (create-service.ts `storiesEnabled`). #447 adds it here when it turns stories back on.
   const base = {
     ...LAUNCH_INPUTS,
-    creatives: [{ imageUrl: "https://adbrain.vanshul.com/solar-example.jpg", ...LAUNCH_INPUTS.creative }],
+    creatives: [{ imageUrl: "https://avatars.githubusercontent.com/u/9919?v=4", ...LAUNCH_INPUTS.creative }],
   };
   // #2273: a 9:16 (the account's second image) so the placement creative's rules are validated too.
   const noReels = {
@@ -173,6 +178,35 @@ async function main() {
       const validated = await graphPost(`${account}/ads`, { ...form, execution_options: VALIDATE });
       tape.push({ destination, kind: "control-ads-story-rule-with-facebook-reels", form, status: validated.status, body: validated.body });
       console.log("control", validated.status, JSON.stringify(validated.body).slice(0, 400));
+    } else if (MIXED) {
+      const list = await realFetch(`${GRAPH}${account}/advideos?fields=id&limit=25&access_token=${encodeURIComponent(token)}`).then(r => r.json()) as { data?: { id: string }[] };
+      let videoId: string | null = null;
+      for (const { id } of list.data ?? []) {
+        const state = await meta.readAdVideo(id);
+        if (state.status === "ready" && state.thumbnailUrl) { videoId = id; scrubs.push([id, "VIDEO"], [state.thumbnailUrl, "https://scontent.example/video-thumbnail.jpg"]); break; }
+      }
+      if (!videoId) throw new Error("The account needs a ready video (scripts/record-meta-ad-video.ts uploads one).");
+      const mixed = { ...base, name: "AdBrain #781 validate (PAUSED, deleted after)", creatives: [
+        ...base.creatives,
+        { ...base.creatives[0], headline: "Rooftop solar, see it in action", videoId },
+      ] };
+      // Meta refuses some of the account's forms for lead ads (1892182); the first form it accepts is the one taped.
+      destination = "instant_form";
+      for (const form of await meta.listLeadForms()) {
+        imageUploads = 0;
+        const before = tape.length;
+        try {
+          await meta.createLeadCampaign({ ...mixed, destination, leadFormId: form.id });
+          scrubs.push([form.id, "LEAD_FORM"]);
+          break;
+        } catch (error) {
+          console.log("form refused", error instanceof Error ? error.message : error);
+          tape.length = before;
+        }
+      }
+      destination = "whatsapp";
+      imageUploads = 0;
+      await meta.createLeadCampaign({ ...mixed, destination, whatsappNumber: phone, boundWhatsAppNumbers: [phone] });
     } else if (CONVERSIONS) {
       const pixels = await realFetch(`${GRAPH}${account}/adspixels?fields=id&limit=2&access_token=${encodeURIComponent(token)}`).then(r => r.json()) as { data?: { id: string }[] };
       if (pixels.data?.length !== 1) throw new Error("The test account needs exactly one pixel (#2717).");
@@ -216,8 +250,8 @@ async function main() {
     const instagram = exchange.form.object_story_spec ? (JSON.parse(exchange.form.object_story_spec) as { instagram_user_id?: string }).instagram_user_id : undefined;
     if (instagram) scrubs.push([instagram, "INSTAGRAM"]);
   }
-  const file = join(process.cwd(), `tests/core/fixtures/meta/${NO_FACEBOOK_REELS ? "no-facebook-reels-validate" : CONVERSIONS ? "launch-validate-website-conversions" : WEBSITE ? "launch-validate-website" : "launch-validate"}.json`);
-  const name = NO_FACEBOOK_REELS ? { name: noReels.name } : CONVERSIONS ? { name: "AdBrain #2713 validate (PAUSED, deleted after)" } : WEBSITE ? { name: "AdBrain #2598 validate (PAUSED, deleted after)" } : {};
+  const file = join(process.cwd(), `tests/core/fixtures/meta/${NO_FACEBOOK_REELS ? "no-facebook-reels-validate" : MIXED ? "launch-validate-mixed" : CONVERSIONS ? "launch-validate-website-conversions" : WEBSITE ? "launch-validate-website" : "launch-validate"}.json`);
+  const name = NO_FACEBOOK_REELS ? { name: noReels.name } : MIXED ? { name: "AdBrain #781 validate (PAUSED, deleted after)" } : CONVERSIONS ? { name: "AdBrain #2713 validate (PAUSED, deleted after)" } : WEBSITE ? { name: "AdBrain #2598 validate (PAUSED, deleted after)" } : {};
   writeFileSync(file, `${JSON.stringify(scrub({ recordedAt: new Date().toISOString(), inputs: { ...LAUNCH_INPUTS, ...name, phone: PLACEHOLDER_PHONE }, geoMeta, creativeReadbacks, ...(CONVERSIONS ? { adSetReadbacks } : {}), tape }), null, 2)}\n`);
   console.log(`launch-validate: ${tape.length} validated objects`);
 }

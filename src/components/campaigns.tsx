@@ -62,19 +62,21 @@ import { AdResults, PauseOffer, useWeakAd } from "@/components/ad-results";
 import { RejectedAds, rejectedMetaMessage } from "@/components/rejected-ads";
 import { BEST_AD_MIN_RESULTS } from "@/lib/meta/insights";
 import { EditAudienceDialog } from "@/components/edit-audience-dialog";
-import { AudienceSwitchStrip } from "@/components/audience-switch-strip";
 import { createClient as createBrowserClient } from "@/lib/supabase/client";
 import { EditBudgetDialog } from "@/components/edit-budget-dialog";
 import { applyBudget, budgetFormStart } from "@/lib/campaign/budget-edit-form";
 import { EditAdDialog } from "@/components/edit-ad-dialog";
 import { OWNER_WORDS } from "@/lib/copy/owner-words";
 import { CampaignLaunchReview } from "@/components/campaign-launch-review";
+import { PlacementPreview } from "@/components/placement-preview";
 import { brandDestination } from "@/lib/brand/usable";
 import { DestinationChoice, WebsiteDestinationFields, WebsiteReviewFacts, reviewWebsiteUrl, type ComposerDestination } from "@/components/campaign-destination";
 import { CampaignReviewSummary } from "@/components/campaign-review-summary";
 import { WeeklyCapLine, weeklyCapWords } from "@/components/weekly-cap-line";
 import { WhatsAppEnquiries } from "@/components/whatsapp-enquiries";
-import { LivePicture, type PicturePreview } from "@/components/live-picture";
+import { CampaignAdPicker } from "@/components/campaign-ad-picker";
+import { VideoPrepare, type VideoPreparationState } from "@/components/video-prepare";
+import type { PicturePreview } from "@/components/live-picture";
 import { campaignStatus, Status } from "@/components/ui/status";
 import { CopyEditNotice, CreativeEditor, UnsavedPreviewBadge, sameAdText, savedAdText, type AdText, type CopyEditNotes } from "@/components/creative-copy-editor";
 import { MetaConnectDialog } from "@/components/meta-connect/meta-connect-dialog";
@@ -97,6 +99,7 @@ import { campaignDestination } from "@/lib/campaign/outcomes";
 import { handoffRate } from "@/lib/campaign/whatsapp-handoff";
 import { reviewBlockerAlternative, reviewBlockerFix } from "@/lib/campaign/review-fix";
 import { creativeThumbnailUrl } from "@/lib/creative/thumbnail";
+import { websiteTrackingCopy } from "@/i18n/website-tracking";
 import { useCampaignPreparation } from "@/lib/meta-connect-ui/use-campaign-preparation";
 import { preparedAudienceForm, targetingFromEditor, withPreparedAudienceForm, targetingToEditor } from "@/lib/campaign/editor-targeting";
 import { buildManualDraftInput, pickWhatsAppNumber } from "@/lib/campaign/manual-draft-input";
@@ -110,6 +113,7 @@ import {
   spendHealth,
 } from "@/lib/campaign/budget";
 import { effectiveDailyBudget, weeklyCapNotice, type CampaignSpend } from "@/lib/campaign/spend";
+import { campaignAdCount, campaignAdSetCount, MEDIA_PILOT_AD_LIMIT } from "@/lib/campaign/ad-count";
 import { accountFundingSchema, activationConfirmationPayload, campaignDeliverySnapshotSchema, reviewableCampaign, runningNow } from "@/lib/campaign/activation";
 import { WHATSAPP_LINK_URL } from "@/lib/meta/setup-checklist";
 import { activationWarnings, QUOTED_ASK_WITH_QUESTIONS, WHATSAPP_PICTURE_ON_FORM } from "@/lib/campaign/plan-check";
@@ -151,9 +155,6 @@ function serviceAreaLine(area: NonNullable<ReviewDTO["serviceArea"]>, tc: Return
 
 const LEAD_FORMS_FRESH_MS = 60_000;
 const CAMPAIGNS_FRESH_MS = 15 * 60_000;
-/** Two rows of three on a phone, so Campaign name and budget are one scroll away (#305). */
-const PHONE_PICKER_ADS = 6;
-
 function readCampaignSyncTime(key: string): number {
   try { return Number(localStorage.getItem(key)); } catch { return 0; }
 }
@@ -188,6 +189,7 @@ type ComposerSetup = {
   selected: Set<string>;
   budget: number;
   destination: ComposerDestination;
+  websiteGoal: import("@/lib/types/campaign").WebsiteGoal;
   whatsappNumber: string;
   whatsappLanguage?: WhatsAppLanguage;
   /** #840: this campaign's own WhatsApp message ("Edit for this campaign"). */
@@ -212,6 +214,10 @@ type CampaignsProps = {
   /** #847: drafts read on the server, so the Saved drafts line is in the first paint (no layout shift); the client still refreshes them. */
   initialDrafts?: DraftDTO[];
   initialResults: Record<string, CampaignResult>;
+  /** #781: owner-scoped IDs classified as videos on the server when video uploads are enabled. */
+  videoAssetIds?: string[];
+  /** The server authorized this business for the media pilot; Review and launch recheck it. */
+  mediaPilotEnabled?: boolean;
   /** #1003: one id per server render, so a replayed page (browser back) refetches its list. */
   renderId?: string;
   leadForms: LeadForm[];
@@ -295,6 +301,8 @@ function BusinessCampaigns({
   initialNextCursor = null,
   initialDrafts,
   initialResults,
+  videoAssetIds = [],
+  mediaPilotEnabled = false,
   renderId,
   leadForms,
   leadFormError,
@@ -313,6 +321,7 @@ function BusinessCampaigns({
   onSetupChange,
 }: CampaignsProps & { scope: string; initialSetup?: ComposerSetup; onSetupChange: (value: [string, ComposerSetup]) => void }) {
   const tc = campaignsTranslator(campaignWords);
+  const websiteCopy = websiteTrackingCopy();
   const tn = useNotices(), formsLoadFailed = tn("goLive.formsLoadFailed"), formsUnavailable = tn("goLive.formsUnavailable");
   const [hadInitialSetup] = useState(Boolean(initialSetup));
   const [fromReview] = useState(Boolean(newCampaign) && !initialSetup);
@@ -321,7 +330,7 @@ function BusinessCampaigns({
   ));
   // #761: ₹300 a day is the core run (#334); less rarely gets Meta out of learning.
   const [budget, setBudget] = useState(initialSetup?.budget ?? newCampaign?.budget ?? 300);
-  const [destination, setDestination] = useState<ComposerDestination>(initialSetup?.destination ?? brandDestination(business));
+  const [destination, setDestination] = useState<ComposerDestination>(initialSetup?.destination ?? brandDestination(business)), [websiteGoal, setWebsiteGoal] = useState<import("@/lib/types/campaign").WebsiteGoal>(initialSetup?.websiteGoal ?? "visits");
   const [whatsappNumber, setWhatsAppNumber] = useState(initialSetup?.whatsappNumber ?? "");
   const [whatsappLanguage, setWhatsAppLanguage] = useState<WhatsAppLanguage>(initialSetup?.whatsappLanguage ?? "ad");
   const [whatsappMessage, setWhatsAppMessage] = useState<WhatsAppTemplate | null>(initialSetup?.whatsappMessage ?? null);
@@ -361,6 +370,11 @@ function BusinessCampaigns({
   const [includedNames, setIncludedNames] = useState(initialSetup?.includedNames ?? "");
   const [excludedNames, setExcludedNames] = useState(initialSetup?.excludedNames ?? "");
   const [abTest, setAbTest] = useState(initialSetup?.abTest ?? false);
+  const pilotCountIsExact = !abTest || targeting.ageMode === "manual";
+  const pilotAdCount = campaignAdCount(selected.size, pilotCountIsExact && abTest, targeting.ageMin, targeting.ageMax);
+  const pilotLimitError = mediaPilotEnabled && pilotAdCount > MEDIA_PILOT_AD_LIMIT
+    ? tc(pilotCountIsExact ? "picker.pilotLimitExceeded" : "picker.pilotLimitAtLeast", { max: MEDIA_PILOT_AD_LIMIT, count: pilotAdCount })
+    : null;
   const [noFacebookReels, setNoFacebookReels] = useState(false);
   // #1155: who sees the ads folds under one line; it starts open only for a setup that already changed it.
   const [whoOpen, setWhoOpen] = useState(() => abTest || targeting.locationMode === "manual" || targeting.ageMode === "manual"
@@ -378,7 +392,7 @@ function BusinessCampaigns({
     const fieldId = placedError?.at === "leadform" || placedError?.at === "budget" ? placedError.at : placedError?.at === "ads" ? "campaign-ad-picker" : null;
     if (fieldId) {
       const target = document.getElementById(fieldId);
-      const field = fieldId === "campaign-ad-picker" ? target?.querySelector<HTMLElement>("button") : target;
+      const field = fieldId === "campaign-ad-picker" ? target?.querySelector<HTMLElement>('button[aria-pressed]') : target;
       field?.scrollIntoView?.({ block: "center" });
       field?.focus();
     } else if (placedError) placedErrorRef.current?.scrollIntoView?.({ block: "center" });
@@ -392,7 +406,9 @@ function BusinessCampaigns({
     flushSync(() => setShowComposer(true));
     const target = targets.map((id) => document.getElementById(id)).find((element) => element !== null);
     if (target?.closest("details#who-sees-it") && !whoOpen) flushSync(() => setWhoOpen(true));
-    const control = target?.matches("button, input, select, textarea") ? target : target?.querySelector<HTMLElement>("button, input, select, textarea");
+    const control = target?.id === "campaign-ad-picker"
+      ? target.querySelector<HTMLElement>('button[aria-pressed]')
+      : target?.matches("button, input, select, textarea") ? target : target?.querySelector<HTMLElement>("button, input, select, textarea");
     control?.scrollIntoView?.({ block: "center" });
     control?.focus();
   }
@@ -460,7 +476,6 @@ function BusinessCampaigns({
   const [rewritingAsks, setRewritingAsks] = useState(false);
   const [editingAdId, setEditingAdId] = useState<string | null>(null);
   const [adEditNotes, setAdEditNotes] = useState<{ id: string; notes: CopyEditNotes } | null>(null);
-  const [showAllAds, setShowAllAds] = useState(false);
   const [adDraft, setAdDraft] = useState<AdText | null>(null);
   const [adPicture, setAdPicture] = useState<PicturePreview | null>(null);
   const savedPickerAds = approved.map((c) => editedAds[c.id] ?? c);
@@ -468,6 +483,21 @@ function BusinessCampaigns({
   const adDraftUnsaved = editingAd !== null && ((adDraft !== null && !sameAdText(adDraft, savedAdText(editingAd))) || adPicture !== null);
   // While editing, the tile previews the unsaved headline (#387).
   const pickerAds = savedPickerAds.map((c) => (c.id === editingAdId && adDraft ? { ...c, headline: adDraft.headline } : c));
+  const previewCreativeIds = prepareReview?.draft.input.creativeIds ?? [...selected];
+  const previewAds = previewCreativeIds.flatMap((id) => {
+    const ad = pickerAds.find((creative) => creative.id === id);
+    return ad ? [ad] : [];
+  });
+  const selectedVideoItems = showComposer && creationMode === "manual" && connectedForDraft
+    ? pickerAds.flatMap((ad) => selected.has(ad.id) && ad.media_asset_id && videoAssetIds.includes(ad.media_asset_id)
+      ? [{ id: ad.media_asset_id, label: ad.headline?.trim() || tc("picker.thisAd") }] : [])
+    : [];
+  const selectedVideos = selectedVideoItems.map((item) => item.id);
+  const videoKey = [...new Set(selectedVideos)].sort().join(",");
+  const [videoProgress, setVideoProgress] = useState<{ key: string; state: VideoPreparationState } | null>(null);
+  if (videoProgress && videoProgress.key !== videoKey) setVideoProgress(null);
+  const onVideoProgress = useCallback((state: VideoPreparationState) => setVideoProgress({ key: videoKey, state }), [videoKey]);
+  const videosReady = selectedVideos.length === 0 || (videoProgress?.key === videoKey && videoProgress.state === "ready");
   const { preparing, preparationStage, beginPreparation, finishPreparation, stopPreparation, setPreparationStage, isPreparing } = useCampaignPreparation(`${business.owner_id}:${business.id}`, timedOut => {
     setPrepareReview(null);
     const message = "Your inputs are preserved. A draft save already sent may still finish; check Saved drafts before retrying. No campaign was created.";
@@ -494,9 +524,7 @@ function BusinessCampaigns({
   const [savedDrafts, setSavedDrafts] = useState<DraftDTO[]>(initialDrafts ?? []);
   const [draftBusy, setDraftBusy] = useState<string | null>(null);
   const [retryAllowed, setRetryAllowed] = useState(false);
-  useEffect(() => {
-    onSetupChange([scope, { selected, budget, destination, whatsappNumber, whatsappLanguage, whatsappMessage, leadFormId, name: customName, targeting, draftGoal, includedNames, excludedNames, abTest, creationMode, showComposer }]);
-  }, [selected, budget, destination, whatsappNumber, whatsappLanguage, whatsappMessage, leadFormId, customName, targeting, draftGoal, includedNames, excludedNames, abTest, creationMode, showComposer, scope, onSetupChange]);
+  useEffect(() => { onSetupChange([scope, { selected, budget, destination, websiteGoal, whatsappNumber, whatsappLanguage, whatsappMessage, leadFormId, name: customName, targeting, draftGoal, includedNames, excludedNames, abTest, creationMode, showComposer }]); }, [selected, budget, destination, websiteGoal, whatsappNumber, whatsappLanguage, whatsappMessage, leadFormId, customName, targeting, draftGoal, includedNames, excludedNames, abTest, creationMode, showComposer, scope, onSetupChange]);
   const visibleCampaigns = campaigns.filter(campaign =>
     (statusFilter === "all" || campaign.status === statusFilter) &&
     (campaign.name ?? business.name).toLocaleLowerCase().includes(campaignQuery.trim().toLocaleLowerCase()),
@@ -512,7 +540,9 @@ function BusinessCampaigns({
   // #1926: deleted campaigns and saved drafts aren't running; with any of them the header keeps its New campaign.
   const liveCount = campaigns.filter(campaign => !goneInMeta(campaign)).length;
   const hasHistory = campaigns.length > 0 || savedDrafts.length > 0;
-  const totalDailyBudget = effectiveDailyBudget(budget, abTest ? 2 : 1);
+  const composerAdSetCount = abTest && targeting.ageMode === "manual"
+    ? campaignAdSetCount(true, targeting.ageMin, targeting.ageMax) : abTest ? 2 : 1;
+  const totalDailyBudget = effectiveDailyBudget(budget, composerAdSetCount);
   // #1342: live campaigns other than `exceptId`, the server's list updated by what this page has since turned on or off.
   function otherLiveBudgets(exceptId?: string): CampaignSpend[] {
     const byId = new Map((weeklyCap?.active ?? []).map((item) => [item.id, item]));
@@ -571,7 +601,7 @@ function BusinessCampaigns({
     setSelected(new Set(input.creativeIds));
     setBudget(input.dailyBudgetRupees);
     setLeadFormId(input.leadFormId ?? "");
-    setDestination(input.destination ?? "instant_form");
+    setDestination(input.destination ?? "instant_form"); setWebsiteGoal(input.websiteGoal ?? "visits");
     // The form names numbers by their mask; a full number from an older draft shows as its mask.
     setWhatsAppNumber(!input.whatsappNumber || maskedWhatsAppNumberPattern.test(input.whatsappNumber) ? input.whatsappNumber ?? "" : maskWhatsAppNumber(input.whatsappNumber));
     setWhatsAppLanguage(input.whatsappLanguage ?? "ad");
@@ -958,15 +988,10 @@ function BusinessCampaigns({
     return () => window.clearTimeout(timer);
   }, [metaReady, syncStorageKey]);
 
-  function toggle(id: string) {
+  function useSelectedAds(ids: string[]) {
     if (!unresolvedRecovery()) setPrepareReview(null);
     if (placedError?.at === "ads") setPlacedError(null);
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+    setSelected(new Set(ids));
   }
 
   function manualDraftInput(requireComplete = true): DraftInput {
@@ -981,6 +1006,7 @@ function BusinessCampaigns({
       dailyBudgetRupees: budget,
       leadFormId,
       destination,
+      websiteGoal,
       whatsappNumber: chosenWhatsAppNumber,
       whatsappLanguage,
       whatsappMessage,
@@ -997,7 +1023,7 @@ function BusinessCampaigns({
     return audiencePlanKey({ ...input, goal: draftGoal });
   }
   const backgroundPlanKey = (() => {
-    if (!showComposer || creationMode !== "manual" || selected.size === 0) return null;
+    if (!showComposer || creationMode !== "manual" || selected.size === 0 || pilotLimitError) return null;
     try {
       const planned = { goal: draftGoal, creativeIds: [...selected], targeting: targetingFromEditor(targeting, plannedAreas, plannedExclusions), destination };
       return needsAudiencePlan(planned) ? audiencePlanKey(planned) : null;
@@ -1027,6 +1053,11 @@ function BusinessCampaigns({
     const timer = window.setTimeout(startBackgroundPlan, BACKGROUND_PLAN_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [backgroundPlanKey]);
+  useEffect(() => {
+    if (!pilotLimitError) return;
+    backgroundPlanRef.current?.controller.abort();
+    backgroundPlanRef.current = null;
+  }, [pilotLimitError]);
   useEffect(() => () => backgroundPlanRef.current?.controller.abort(), []);
 
   /** The background reply for exactly this input, used once; null if there is none or it failed. */
@@ -1117,6 +1148,12 @@ function BusinessCampaigns({
       failAt("ads", "Choose at least one ad to send to Meta.");
       return;
     }
+    if (reviewAfterSave && pilotLimitError) {
+      const field = document.getElementById("campaign-ad-picker")?.querySelector<HTMLElement>('button[aria-pressed]');
+      field?.scrollIntoView?.({ block: "center" });
+      field?.focus();
+      return;
+    }
     if (reviewAfterSave && budget <= 0) {
       failAt("budget", "Set a daily budget above ₹0.");
       return;
@@ -1184,7 +1221,7 @@ function BusinessCampaigns({
   const autoReviewRef = useRef(Boolean(newCampaign?.review) && !initialSetup);
   const [autoReviewPending, setAutoReviewPending] = useState(Boolean(newCampaign?.review) && !initialSetup);
   const autoReview = useEffectEvent(() => {
-    if (!autoReviewRef.current || recoveryPending || unresolvedRecovery() || isPreparing()) return;
+    if (!autoReviewRef.current || recoveryPending || unresolvedRecovery() || isPreparing() || !videosReady) return;
     if (selected.size === 0 || (destination === "instant_form" && !leadFormId && !formsError)) return;
     if (destination === "whatsapp" && whatsappStatus?.state !== "ready") return;
     autoReviewRef.current = false;
@@ -1195,7 +1232,7 @@ function BusinessCampaigns({
     if (!showComposer || !connectedForDraft || whatsappStatus === null) return;
     const timer = window.setTimeout(autoReview, 0);
     return () => window.clearTimeout(timer);
-  }, [showComposer, connectedForDraft, whatsappStatus, recoveryPending, selected, destination, leadFormId, formsError]);
+  }, [showComposer, connectedForDraft, whatsappStatus, recoveryPending, selected, destination, leadFormId, formsError, videosReady]);
 
   function stableIdempotencyKey(review: ReviewDTO): string {
     const next = stableOperationKey(operationRef.current, review, () => crypto.randomUUID());
@@ -1377,32 +1414,6 @@ function BusinessCampaigns({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   // #773: the paused campaign whose audience is being edited.
   const [audienceEdit, setAudienceEdit] = useState<Campaign | null>(null);
-  // #765 (b): campaign id → the edit whose paused copy waits for the owner to turn it on or cancel it.
-  // TODO(#2665): only copies made before #773 can still wait here.
-  const [waitingSwitch, setWaitingSwitch] = useState<Record<string, string>>({});
-  const pendingDecision = campaigns.some(c => Boolean(waitingSwitch[c.id]) && (c.status === "active" || c.status === "paused"));
-  const [waitingError, setWaitingError] = useState<Record<string, string>>({});
-  // Only a launched, running or paused AdBrain campaign can have a waiting copy; skip the read otherwise.
-  const switchable = campaigns.some(c => !!c.meta_campaign_id && (c.status === "active" || c.status === "paused") && !!reviewableCampaign(c));
-  // Owners read their own edit rows (RLS). If this read fails, the strip just doesn't show; the server still refuses
-  // other edits while a copy waits. #1576: read again when the server says a copy waits (made in another tab or device).
-  const loadWaiting = useCallback((isLive: () => boolean = () => true) => {
-    try {
-      void createBrowserClient().from("campaign_edit_operations").select("id,campaign_id,sanitized_error").eq("state", "awaiting_switch")
-        .then(({ data }) => {
-          if (!isLive() || !Array.isArray(data)) return;
-          const rows = data as Array<{ id: string; campaign_id: string; sanitized_error: string | null }>;
-          setWaitingSwitch(Object.fromEntries(rows.map(row => [row.campaign_id, row.id])));
-          setWaitingError(Object.fromEntries(rows.filter(row => row.sanitized_error).map(row => [row.campaign_id, row.sanitized_error!])));
-        }, () => undefined);
-    } catch { /* no browser Supabase config (tests) */ }
-  }, [setWaitingSwitch, setWaitingError]);
-  useEffect(() => {
-    if (!switchable) return;
-    let live = true;
-    loadWaiting(() => live);
-    return () => { live = false; };
-  }, [switchable, loadWaiting]);
   // #1274: enquiries waiting for a reply by the inbox's rule (#1260), per running campaign (owners read their own leads).
   const [waitingReplies, setWaitingReplies] = useState<Record<string, number>>({});
   // #1274 slice 2c: cards whose sentence already offers the pause; their "Which ad worked" doesn't repeat it.
@@ -1529,7 +1540,6 @@ function BusinessCampaigns({
       } else {
         const data = (await res.json()) as { error?: string; code?: string };
         fail(data.error ?? tc("notices.updateFailed"), data.code === "META_REAUTH" && Boolean(c.meta_campaign_id));
-        if (data.code === "switch_pending") loadWaiting();
       }
     } catch {
       fail(tc("notices.updateOffline"));
@@ -1587,7 +1597,7 @@ function BusinessCampaigns({
         <div className="flex flex-wrap items-center gap-2">
           {/* #1588: the zero state carries its own New campaign; a pending audience decision owns the one solid button.
               #1934 (CPO): New campaign is the guided 3 steps everywhere; this composer stays as a quiet More options. */}
-          {hasHistory && !showComposer && <Link href="/brand?again=1" className={`inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${pendingDecision ? "border border-slate-300 bg-white text-slate-900 hover:bg-slate-50" : "bg-primary text-primary-foreground hover:bg-primary-hover"}`}><Plus className="h-4 w-4" aria-hidden="true" />{tc("header.newCampaign")}</Link>}
+          {hasHistory && !showComposer && <Link href="/brand?again=1" className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"><Plus className="h-4 w-4" aria-hidden="true" />{tc("header.newCampaign")}</Link>}
           {(showComposer || hasHistory) && <Button variant={showComposer ? "outline" : "quiet"} onClick={toggleComposer} aria-expanded={showComposer} aria-controls="campaign-composer">{showComposer && <X className="h-4 w-4" aria-hidden="true" />}{tc(showComposer ? "header.closeSetup" : "header.moreOptions")}</Button>}
         </div>
       </div>
@@ -1921,12 +1931,10 @@ function BusinessCampaigns({
             {/* #1171 (QA): WhatsApp stays the default; an owner without a linked number can still run ads today. */}
             {whatsappStatus?.state !== "ready" && <Button type="button" variant="ghost" className="mt-1 h-11 px-0 text-blue-700" disabled={preparing || creating || destinationRecoveryLocked} onClick={() => switchDestination("instant_form")}>No WhatsApp number yet? Use an Instant form for now</Button>}
           </div>}
-          {/* Designer (#2660): Website's link and button open right under the switch, where WhatsApp's number and tips go. */}
-          {showComposer && creationMode === "manual" && destination === "website" && <div className="mb-4"><WebsiteDestinationFields website={business.website} words={campaignWords} /></div>}
+          {showComposer && creationMode === "manual" && destination === "website" && <div className="mb-4"><WebsiteDestinationFields website={business.website} words={campaignWords} goalChoice={{ value: websiteGoal, tracking: undefined, onChange: (value) => { setWebsiteGoal(value); if (!unresolvedRecovery()) setPrepareReview(null); }, copy: websiteCopy.goals, disabled: preparing || creating || destinationRecoveryLocked }} /></div>}
           {showComposer && creationMode === "guided" && <CampaignChat
             businessId={business.id}
-            destination={destination === "website" ? undefined : destination /* TODO(#2595): the planner learns website in slice C. */}
-            whatsappNumber={destination === "whatsapp" && chosenWhatsAppNumber ? chosenWhatsAppNumber : undefined}
+            {...(destination === "website" ? { destination: "website" as const, websiteGoal, websiteDraftMismatch: websiteCopy.chat.draftMismatch } : { destination, whatsappNumber: destination === "whatsapp" && chosenWhatsAppNumber ? chosenWhatsAppNumber : undefined })}
             onStarted={() => { destinationChosenRef.current = true; }}
             onDraftReady={(draft) => void handleGuidedDraft(draft)}
             onEditManually={(goal) => {
@@ -1959,79 +1967,30 @@ function BusinessCampaigns({
             ) : (
               <>
                 <div>
-                  <Label>Choose ads</Label>
+                  {mediaPilotEnabled && <p className="mt-1 text-sm text-slate-600">{tc("picker.pilotLimit", { max: MEDIA_PILOT_AD_LIMIT })}</p>}
+                  {pilotLimitError && <p id="pilot-limit-error" role="alert" className="mt-1 text-sm font-medium text-red-800">{pilotLimitError}</p>}
                   {/* #724: above the grid, so it shows where focus lands on the first ad. */}
                   {placedError?.at === "ads" && <p id="ads-error" role="alert" className="mt-1 text-sm font-medium text-red-800">{placedError.message}</p>}
-                  <div id="campaign-ad-picker" className="mt-2 grid grid-cols-3 gap-2 sm:gap-3 md:grid-cols-4">
-                    {pickerAds.map((c, index) => {
-                      const isSel = selected.has(c.id);
-                      return (
-                        // #305: on a phone, ads after the first two rows wait behind "Show all" unless selected.
-                        <div key={c.id} className={cn("relative flex min-w-0 flex-col gap-1.5", !showAllAds && index >= PHONE_PICKER_ADS && !isSel && "max-sm:hidden")}>
-                        <button
-                          type="button"
-                          onClick={() => toggle(c.id)}
-                          aria-pressed={isSel}
-                          aria-describedby={placedError?.at === "ads" ? "ads-error" : undefined}
-                          aria-label={c.headline || "Select ad"}
-                          className={cn(
-                            "group relative min-w-0 overflow-hidden rounded-md border-2 text-left transition-colors",
-                            isSel
-                              ? "border-slate-950 shadow-[0_8px_18px_rgba(15,23,42,0.12)]"
-                              : "border-slate-200 hover:border-slate-300",
-                          )}
-                        >
-                          <div className="relative aspect-square bg-slate-100">
-                            {c.id === editingAdId && adPicture && (
-                              <div className="absolute inset-0 z-[1] bg-slate-100">
-                                <LivePicture preview={adPicture} />
-                              </div>
-                            )}
-                            {c.image_url && (
-                              <img
-                                src={creativeThumbnailUrl(c.image_url)}
-                                alt={c.headline || "Ad preview"}
-                                className="h-full w-full object-contain"
-                                loading="lazy"
-                                onError={(event) => {
-                                  if (c.image_url && event.currentTarget.src !== c.image_url) event.currentTarget.src = c.image_url;
-                                }}
-                              />
-                            )}
-                          </div>
-                          {isSel && (
-                            <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-slate-950 text-white">
-                              <CheckCircle2 className="h-4 w-4" />
-                            </span>
-                          )}
-                          <p className="truncate px-2 py-1.5 text-xs font-medium text-slate-700 max-sm:hidden">
-                            {c.headline}
-                          </p>
-                        </button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          aria-label={`Edit ${c.headline || "ad"}`}
-                          aria-expanded={editingAdId === c.id}
-                          onClick={() => {
-                            setAdEditNotes(null);
-                            setEditingAdId(c.id);
-                          }}
-                          className="h-9 w-full max-sm:absolute max-sm:bottom-1.5 max-sm:left-1.5 max-sm:h-9 max-sm:min-h-0 max-sm:w-9 max-sm:rounded-full max-sm:bg-white/95 max-sm:p-0 max-sm:after:absolute max-sm:after:-inset-1 max-sm:after:content-['']"
-                        >
-                          {/* #847 T6: on a phone, Edit is a corner icon so a row of ads isn't followed by a row of buttons. */}
-                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" /><span className="max-sm:sr-only">Edit</span>
-                        </Button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  {!showAllAds && pickerAds.some((c, index) => index >= PHONE_PICKER_ADS && !selected.has(c.id)) && (
-                    <Button type="button" size="sm" variant="ghost" onClick={() => setShowAllAds(true)} className="mt-2 h-11 w-full sm:hidden">
-                      Show all {pickerAds.length} ads
-                    </Button>
-                  )}
+                  <CampaignAdPicker
+                    ads={pickerAds}
+                    selected={[...selected]}
+                    dailyBudgetInr={totalDailyBudget}
+                    videoAssetIds={videoAssetIds}
+                    words={campaignWords}
+                    editingAdId={editingAdId}
+                    adPicture={adPicture}
+                    hasPlacedError={placedError?.at === "ads"}
+                    hasPilotLimitError={Boolean(pilotLimitError)}
+                    onSelectionChange={useSelectedAds}
+                    onEditAd={(id) => { setAdEditNotes(null); setEditingAdId(id); }}
+                  />
+                  {selectedVideos.length > 0 && <VideoPrepare
+                    assetIds={selectedVideos}
+                    labels={Object.fromEntries(selectedVideoItems.map((item) => [item.id, item.label]))}
+                    onProgress={onVideoProgress}
+                    words={{ working: tc("picker.preparing"), delayed: tc("picker.prepareLong"), waiting: tc("picker.prepareWaiting"),
+                      ready: tc("picker.prepared"), error: tc("picker.prepareFailed"), retry: tc("targeting.retry") }}
+                  />}
                   {editingAd && (
                     <section aria-label="Edit ad" className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-3">
                       <p className="mb-1 truncate text-sm font-medium text-slate-800">Editing: {adDraft?.headline ?? editingAd.headline}</p>
@@ -2244,21 +2203,37 @@ function BusinessCampaigns({
                 </div>
 
                 <CampaignTestOptions abTest={abTest} onAbTest={setAbTest} totalDailyBudget={totalDailyBudget}
+                  adSetCount={composerAdSetCount} agePending={abTest && targeting.ageMode === "ai"}
                   {...(internal ? { noFacebookReels, onNoFacebookReels: setNoFacebookReels } : {})} />
                 </div>
                 </details>
 
-                <div className="border-t border-slate-200 pt-5">
+                <div className="grid gap-5 border-t border-slate-200 pt-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(15rem,1fr)]">
                   <CampaignLaunchReview
                     selectedCount={selected.size}
                     budget={totalDailyBudget}
                     leadFormName={selectedLeadForm?.name}
                     destination={destination}
+                    websiteReview={destination === "website" ? { goal: websiteGoal, attribution: null, copy: websiteCopy.review } : undefined}
                     whatsappNumber={destination === "whatsapp" && chosenWhatsAppNumber ? chosenWhatsAppNumber : undefined}
                     website={business.website} websiteAds={destination === "website" ? adsFor(selected) : undefined} words={campaignWords}
                     weeklyCap={composerCap}
                     audience={`${audiencePreview}; ${targeting.ageMode === "manual" ? `ages ${targeting.ageMin}-${targeting.ageMax === 65 ? "65+" : targeting.ageMax}` : "ages picked by AdBrain when you check"}; ${{ all: "All genders", men: "Men", women: "Women" }[targeting.gender ?? "all"]}; ${targeting.cityScope === "city_only" ? "city only (no added radius)" : `city radius ${targeting.radiusKm} km`}${targeting.audience?.interestNames.length ? `; interests: ${targeting.audience.interestNames.join(", ")}` : ""}`}
                   />
+                  {previewAds.length > 0 && (
+                    <section aria-label={tc("review.previewEachAd")} className="min-w-0">
+                      <h3 className="mb-3 text-sm font-semibold text-slate-900">{tc("review.previewEachAd")}</h3>
+                      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+                        {previewAds.map((ad) => {
+                          const title = ad.headline?.trim() || tc("picker.thisAd");
+                          const isVideo = ad.media_asset_id !== null && ad.media_asset_id !== undefined
+                            && videoAssetIds.includes(ad.media_asset_id);
+                          return <div key={ad.id} className="flex min-w-0 flex-col gap-2"><PlacementPreview imageUrl={ad.image_url} title={title} verdicts={null} />
+                            {isVideo && <p className="text-xs text-slate-500">{tc("review.videoPreviewUnavailable")}</p>}</div>;
+                        })}
+                      </div>
+                    </section>
+                  )}
                 </div>
 
                 {placedError?.at === "composer" && <p ref={placedErrorRef} role="alert" className="scroll-mt-24 text-sm font-medium text-red-800">{placedError.message}</p>}
@@ -2267,7 +2242,7 @@ function BusinessCampaigns({
                     <Save className="h-4 w-4" aria-hidden="true" /> Save draft
                   </Button>
                   {/* #772: incomplete stays tappable (aria-disabled, so telemetry skips it) and says what's missing beside the control. */}
-                  <Button data-product-event="campaign.review" onClick={() => void prepareManualCampaign()} disabled={preparing} aria-disabled={selected.size === 0 || budget <= 0 || composerCap?.exceeds || undefined}>
+                  <Button data-product-event="campaign.review" onClick={() => void prepareManualCampaign()} disabled={preparing} aria-disabled={selected.size === 0 || budget <= 0 || composerCap?.exceeds || Boolean(pilotLimitError) || undefined}>
                     {preparing ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
@@ -2360,7 +2335,7 @@ function BusinessCampaigns({
                 campaignId={audienceEdit.id}
                 campaignName={audienceEdit.name ?? `${business.name} — ${audienceEdit.objective}`}
                 running={audienceEdit.status === "active"} prepared={preparedAudienceForm(audienceEdit.raw)}
-                onClose={() => { setAudienceEdit(null); loadWaiting(); }}
+                onClose={() => { setAudienceEdit(null); }}
                 onSaved={(message, form) => { const id = audienceEdit.id; setCampaigns(list => list.map(item => item.id === id ? withPreparedAudienceForm(item, form ?? null) : item)); setCardNotice({ id, message }); setAudienceEdit(null); }} words={campaignWords}
               />
             )}
@@ -2368,8 +2343,8 @@ function BusinessCampaigns({
               <EditBudgetDialog
                 campaignId={budgetEdit.campaign.id}
                 campaignName={budgetEdit.campaign.name ?? `${business.name} — ${budgetEdit.campaign.objective}`}
-                start={budgetEdit.start}
-                onClose={() => { setBudgetEdit(null); loadWaiting(); }}
+                start={budgetEdit.start} words={campaignWords}
+                onClose={() => { setBudgetEdit(null); }}
                 onSaved={(message, after) => {
                   const id = budgetEdit.campaign.id;
                   setCampaigns((list) => list.map((item) => (item.id === id ? applyBudget(item, after) : item)));
@@ -2384,7 +2359,7 @@ function BusinessCampaigns({
                 campaignName={adEdit.name ?? `${business.name} — ${adEdit.objective}`}
                 creatives={approved}
                 hint={adEditHint} words={campaignWords}
-                onClose={() => { setAdEdit(null); setAdEditHint(undefined); loadWaiting(); }}
+                onClose={() => { setAdEdit(null); setAdEditHint(undefined); }}
                 onSaved={(message, { adId, change }) => {
                   // Mirror the server's raw.adWords, so reopening the editor shows the new words.
                   setCampaigns((list) => list.map((item) => {
@@ -2409,7 +2384,7 @@ function BusinessCampaigns({
               // #1903: paused in Meta Ads Manager is resumed there too.
               const resumeElsewhere = (c.status === "paused" && !!c.meta_campaign_id && !reviewableCampaign(c)) || pausedInMeta(c);
               const budgetChange = budgetChangedInMeta(c);
-              const budgetEditable = !!c.meta_campaign_id && (c.status === "paused" || (c.status === "active" && budgetFormStart(c)?.capped)) && !!reviewableCampaign(c) && !!budgetFormStart(c) && !waitingSwitch[c.id];
+              const budgetEditable = !!c.meta_campaign_id && (c.status === "paused" || (c.status === "active" && budgetFormStart(c)?.capped)) && !!reviewableCampaign(c) && !!budgetFormStart(c);
               return (
                 <article key={c.id} aria-labelledby={`campaign-${c.id}-name`} className="flex flex-col gap-3 border-b border-slate-200 py-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2438,7 +2413,7 @@ function BusinessCampaigns({
                           </a>
                         ) : c.meta_campaign_id &&
                           // #1560: while a new audience waits, the strip's Use/Cancel are the way on; Pause always stays.
-                          (c.status === "active" || (c.status === "paused" && !waitingSwitch[c.id])) && (
+                          (c.status === "active" || c.status === "paused") && (
                             <Button
                               variant="outline"
                               data-product-event={c.status === "active" ? "campaign.pause" : "campaign.review"}
@@ -2498,7 +2473,7 @@ function BusinessCampaigns({
                                 </a>
                               </DropdownMenuItem>
                             )}
-                            {c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && !waitingSwitch[c.id] && (
+                            {c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (
                               <DropdownMenuItem data-product-event="campaign.edit_audience" onSelect={() => setAudienceEdit(c)}>
                                 <Users className="h-4 w-4" aria-hidden="true" /> {tc("card.editAudience")}
                               </DropdownMenuItem>
@@ -2508,7 +2483,7 @@ function BusinessCampaigns({
                                 <IndianRupee className="h-4 w-4" aria-hidden="true" /> {tc("card.editBudget")}
                               </DropdownMenuItem>
                             )}
-                            {c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (c.meta_ad_ids?.length ?? 0) > 0 && !waitingSwitch[c.id] && (
+                            {c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (c.meta_ad_ids?.length ?? 0) > 0 && (
                               <DropdownMenuItem data-product-event="campaign.edit_ad" onSelect={() => setAdEdit(c)}>
                                 <Pencil className="h-4 w-4" aria-hidden="true" /> {tc("card.editAdWords")}
                               </DropdownMenuItem>
@@ -2535,20 +2510,12 @@ function BusinessCampaigns({
                     ) : null}
                     {endTimeChangedInMeta(c) ? <p className="border-l-2 border-slate-300 pl-3 text-sm text-slate-700">{OUTSIDE_LINES.endTime(formatDay(endTimeChangedInMeta(c)!.now))}</p> : null}
                     <CampaignEnquiryFeedback error={cardError?.id === c.id ? cardError : undefined} adsManagerUrl={cardError?.id === c.id && cardError.adsManager ? adsLink(c) : undefined} adsManagerLabel={tc("card.openAdsManager")} />
-                    {waitingSwitch[c.id] && (c.status === "active" || c.status === "paused") ? (
-                      <AudienceSwitchStrip campaignId={c.id} operationId={waitingSwitch[c.id]} running={c.status === "active"} lastError={waitingError[c.id] ?? null} words={campaignWords}
-                        onDone={(message) => {
-                          setWaitingSwitch(current => Object.fromEntries(Object.entries(current).filter(([id]) => id !== c.id)));
-                          setCardNotice({ id: c.id, message });
-                          void refresh(c.id);
-                        }} />
-                    ) : null}
                     <CampaignEnquiryFeedback notice={cardNotice?.id === c.id && cardError?.id !== c.id ? cardNotice : undefined} />
 
                     {/* CPO (#1255): a weak ad outranks 1-of-N rejected (it costs money; a rejected ad doesn't). */}
                     {reviews[c.id]?.length && !(weakAdCards.includes(c.id) && reviews[c.id].some((review) => review.state !== "rejected")) ? (
                       <RejectedAds reviews={reviews[c.id]} spend={r?.spend ?? 0} running={c.status === "active"} vertical={business.vertical} adsManagerUrl={c.meta_campaign_id ? adsLink(c) : undefined} ownDetails={!r} words={verdictWords}
-                        onEditAd={c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (c.meta_ad_ids?.length ?? 0) > 0 && !waitingSwitch[c.id]
+                        onEditAd={c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (c.meta_ad_ids?.length ?? 0) > 0
                           ? (hint) => { setAdEditHint(hint); setAdEdit(c); } : undefined} />
                     ) : null}
                     {r && (
@@ -2556,7 +2523,7 @@ function BusinessCampaigns({
                       <CardResults campaign={c} result={r} outcome={outcome} comparison={lastCampaignComparison(c, campaigns, results)}
                         waiting={waitingReplies[c.id] ?? 0} onRunAgain={() => void runAgain(c)} runAgainBusy={rerunBusy === c.id}
                         metaMessage={reviews[c.id] ? rejectedMetaMessage(reviews[c.id], business.vertical) : null}
-                        onEditAd={c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (c.meta_ad_ids?.length ?? 0) > 0 && !waitingSwitch[c.id]
+                        onEditAd={c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (c.meta_ad_ids?.length ?? 0) > 0
                           ? () => { setAdEditHint(tc("card.editAdHint")); setAdEdit(c); } : undefined}
                         adsManagerUrl={c.meta_campaign_id ? adsLink(c) : undefined} perAd={adResults} onWeakAd={weakAdShown} words={verdictWords} />
                     )}
@@ -2586,7 +2553,7 @@ function BusinessCampaigns({
                     )}
                     {r && outcome === "instant_form" && !(r.spend > 0) && !pausedInMeta(c) && (
                       <p className="text-sm text-slate-600">
-                        {tc(c.status === "paused" ? (resumeElsewhere || waitingSwitch[c.id] ? "card.paused" : "card.pausedResume")
+                        {tc(c.status === "paused" ? (resumeElsewhere ? "card.paused" : "card.pausedResume")
                           : c.status === "active" ? "card.waitingDelivery" : "card.nothingSpent")}
                       </p>
                     )}

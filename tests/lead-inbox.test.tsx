@@ -779,6 +779,21 @@ describe("<LeadInbox> on a phone (#376)", () => {
     expect(sent).toEqual([{ workflow_status: "closed" }, { workflow_status: "contacted" }]);
   });
 
+  it("renders enquiry status notices in Hindi", async () => {
+    const asha = lead({ workflow_status: "contacted" });
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, options?: RequestInit) => {
+      if (options?.method === "PATCH") return Response.json({ lead: { ...asha, workflow_status: "closed" } });
+      return Response.json({ leads: [asha], total: 1, nextCursor: null });
+    }));
+    render(<LeadInbox businessName="Fixture" initialLeads={[asha]} metaReady={false} words={{ locale: "hi", messages: hi.enquiries }} />);
+    fireEvent.click(screen.getByLabelText("Asha Verma के लिए और"));
+    fireEvent.click(screen.getByRole("button", { name: "रुचि नहीं" }));
+    expect(await screen.findByText("Asha Verma ने रुचि नहीं बताई।")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "वापस लें" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "वापस लें" }));
+    expect(await screen.findByText("Asha Verma फिर से संपर्क किया हैं।")).toBeInTheDocument();
+  });
+
   it("opens the follow-up editor from ⋯ Edit", () => {
     render(<LeadInbox businessName="Fixture" initialLeads={[lead()]} metaReady={false} />);
     fireEvent.click(screen.getByLabelText("More for Asha Verma"));
