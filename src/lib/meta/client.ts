@@ -1468,7 +1468,7 @@ export class MetaClient {
             name: singleImageForm.name,
             object_story_spec: JSON.stringify(placement.object_story_spec),
             asset_feed_spec: JSON.stringify(placement.asset_feed_spec),
-            ...CREATIVE_OPT_OUT_FORM,
+            ...creativeFeaturesForm(params.animateImage === true),
           }).catch((error: unknown) => {
             params.onStoryFallback?.("creative", metaErrorCode(error));
             return postCreative(singleImageForm);
