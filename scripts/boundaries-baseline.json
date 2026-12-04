@@ -207,11 +207,6 @@
     },
     {
       "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/plan/route.ts",
-      "to": "src/lib/meta/whatsapp-status-shared.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
       "from": "src/app/api/campaigns/preflight/route.ts",
       "to": "src/lib/meta/connection-access.ts"
     },
@@ -710,7 +705,7 @@
       "rule": "C4-file-size",
       "from": "src/components/campaigns.tsx",
       "to": "> 400 lines",
-      "lines": 2684
+      "lines": 2682
     },
     {
       "rule": "C4-file-size",
@@ -722,7 +717,7 @@
       "rule": "C4-file-size",
       "from": "src/components/lead-inbox.tsx",
       "to": "> 400 lines",
-      "lines": 633
+      "lines": 627
     },
     {
       "rule": "C4-file-size",
@@ -746,13 +741,13 @@
       "rule": "C4-file-size",
       "from": "src/components/targeting-controls.tsx",
       "to": "> 400 lines",
-      "lines": 551
+      "lines": 548
     },
     {
       "rule": "C4-file-size",
       "from": "src/lib/creative/concept.ts",
       "to": "> 400 lines",
-      "lines": 653
+      "lines": 652
     },
     {
       "rule": "C4-file-size",
@@ -770,7 +765,7 @@
       "rule": "C4-file-size",
       "from": "src/lib/meta/client.ts",
       "to": "> 400 lines",
-      "lines": 2416
+      "lines": 2401
     },
     {
       "rule": "C4-file-size",
@@ -990,21 +985,9 @@
     },
     {
       "rule": "C6-english-fallbacks",
-      "from": "src/components/campaign-launch-review.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/campaign-whatsapp-message-dialog.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
       "from": "src/components/campaigns.tsx",
       "to": "English fallback texts",
-      "lines": 17
+      "lines": 16
     },
     {
       "rule": "C6-english-fallbacks",
@@ -1074,18 +1057,6 @@
     },
     {
       "rule": "C6-english-fallbacks",
-      "from": "src/components/media-library.tsx",
-      "to": "English fallback texts",
-      "lines": 3
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/media-upload.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
       "from": "src/components/meta-connect/meta-connect-dialog.tsx",
       "to": "English fallback texts",
       "lines": 9
@@ -1124,7 +1095,7 @@
       "rule": "C6-english-fallbacks",
       "from": "src/components/sign-out-button.tsx",
       "to": "English fallback texts",
-      "lines": 2
+      "lines": 1
     },
     {
       "rule": "C6-english-fallbacks",
@@ -1146,19 +1117,7 @@
     },
     {
       "rule": "C6-english-fallbacks",
-      "from": "src/components/whatsapp-message-card.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
       "from": "src/components/workspace-home.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/workspace-shell.tsx",
       "to": "English fallback texts",
       "lines": 1
     }

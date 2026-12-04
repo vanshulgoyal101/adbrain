@@ -53,7 +53,7 @@ async function launch(destination: AdDestination, onPlanned?: (plan: Omit<Planne
     ...(expansion ? { variants: expansion.variants } : {}),
     destination,
     ...(destination === "whatsapp"
-      ? { whatsappNumber: inputs.phone, whatsappGreeting: inputs.whatsappGreeting }
+      ? { whatsappNumber: inputs.phone, whatsappNumberSource: "page" as const, whatsappGreeting: inputs.whatsappGreeting }
       : { leadFormId: "LEAD_FORM" }),
     onPlanned,
   });

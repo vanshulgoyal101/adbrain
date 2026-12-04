@@ -42,7 +42,7 @@ async function launch(destination: "instant_form" | "whatsapp") {
     ageMin: inputs.ageMin, ageMax: inputs.ageMax, gender: inputs.gender as "all", location: inputs.location, interests: inputs.interests,
     creatives: [base, { ...base, headline: videoHeadline, videoId: "VIDEO" }],
     destination,
-    ...(destination === "instant_form" ? { leadFormId: "LEAD_FORM" } : { whatsappGreeting: inputs.whatsappGreeting, whatsappNumber: inputs.phone, boundWhatsAppNumbers: [inputs.phone] }),
+    ...(destination === "instant_form" ? { leadFormId: "LEAD_FORM" } : { whatsappGreeting: inputs.whatsappGreeting, whatsappNumber: inputs.phone, whatsappNumberSource: "page" as const, boundWhatsAppNumbers: [inputs.phone] }),
   });
   vi.restoreAllMocks();
   return sent;

@@ -16,7 +16,7 @@ import { draftDtoSchema, websiteGoalSchema, type DraftDTO } from "@/lib/campaign
 import { useSessionDraft } from "@/lib/use-session-draft";
 import { cn } from "@/lib/utils";
 import type { PlannerQuestion, PlannerAnswer as Answer, PlannerLLMResult } from "@/lib/campaign/planner";
-import type { LeadDestination, WebsiteGoal } from "@/lib/types/campaign";
+import type { LeadDestination, WebsiteGoal, WhatsAppNumberSource } from "@/lib/types/campaign";
 
 type Turn =
   | { role: "user"; text: string }
@@ -55,13 +55,15 @@ type CampaignChatProps = {
   onDraftReady?: (draft: DraftDTO) => void;
   onEditManually?: (goal: string) => void;
 } & (
-  | { destination: "website"; websiteGoal: WebsiteGoal; websiteDraftMismatch: string; whatsappNumber?: never }
+  | { destination: "website"; websiteGoal: WebsiteGoal; websiteDraftMismatch: string; whatsappNumber?: never; whatsappNumberSource?: never; whatsappNumberChoiceId?: never }
   | {
     destination?: Exclude<LeadDestination, "call" | "website">;
     websiteGoal?: never;
     websiteDraftMismatch?: never;
-    /** Masked WhatsApp number chosen above the chat; saved on the guided draft. */
+    /** The chosen mask or restored full number, retained exactly for Review. */
     whatsappNumber?: string;
+    whatsappNumberSource?: WhatsAppNumberSource;
+    whatsappNumberChoiceId?: string;
   }
 );
 
@@ -76,7 +78,7 @@ export function CampaignChat(props: CampaignChatProps) {
 }
 
 function CampaignChatSession(props: CampaignChatProps) {
-  const { businessId, destination = "whatsapp", whatsappNumber, onStarted, onCreated, onDraftReady, onEditManually } = props;
+  const { businessId, destination = "whatsapp", whatsappNumber, whatsappNumberSource, whatsappNumberChoiceId, onStarted, onCreated, onDraftReady, onEditManually } = props;
   const sessionKey = `adbrain:campaign-chat:${businessId}${props.destination === "website" ? `:website:${props.websiteGoal}` : destination === "whatsapp" ? ":whatsapp" : ""}`;
   // Keeps the interview alive across tab changes; a finished one is discarded.
   const [session, setSession, clearSession] = useSessionDraft<ChatSession>(
@@ -117,7 +119,11 @@ function CampaignChatSession(props: CampaignChatProps) {
         body: JSON.stringify({
           goal: goalText, answers, destination,
           ...(props.destination === "website" ? { websiteGoal: props.websiteGoal } : {}),
-          ...(destination === "whatsapp" && whatsappNumber ? { whatsappNumber } : {}),
+          ...(destination === "whatsapp" && whatsappNumber ? {
+            whatsappNumber,
+            ...(whatsappNumberSource ? { whatsappNumberSource } : {}),
+            ...(whatsappNumberChoiceId ? { whatsappNumberChoiceId } : {}),
+          } : {}),
         }),
         signal: controller.signal,
       });
