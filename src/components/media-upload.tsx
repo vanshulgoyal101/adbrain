@@ -7,7 +7,7 @@ import type { mediaTranslator } from "@/i18n/words";
 import {
   MEDIA_PICK_MAX, megabytes, prepareImage, prepareVideo, UploadError, uploadPrepared, type Codec, type Prepared, type UploadDeps, type VideoReader,
 } from "@/lib/media/client-upload";
-import { MEDIA_VIDEO_MAX_BYTES, MEDIA_VIDEO_MAX_SECONDS, mediaFitWords } from "@/lib/media/rules";
+import { MEDIA_VIDEO_MAX_BYTES, MEDIA_VIDEO_MAX_SECONDS, MEDIA_VIDEO_MIME_TYPES, mediaFitWords } from "@/lib/media/rules";
 import type { MediaView } from "@/lib/media/store";
 import { createClient } from "@/lib/supabase/client";
 import { tusUpload } from "@/lib/media/tus-upload";
