@@ -1,5 +1,6 @@
 /** #1697: the pilot funnel rows of the daily core scoreboard; split from core-scoreboard.ts (C4 file size). */
 import { isMetaTestLead } from "@/lib/leads/test-lead";
+import { totalCostPerRealEnquiry } from "@/lib/campaign/real-enquiry-cost";
 import type { ScoreRow } from "./core-scoreboard";
 
 const DAY = 86_400_000;
@@ -19,17 +20,23 @@ export type PilotData = {
   /** #1965: form and logged WhatsApp enquiries (`created_at`), Meta test leads already out. */
   recentEnquiries: { business_id: string; created_at: string }[];
   excludedBusinessIds: string[];
+  /** #2965: each campaign's latest spend and the enquiries the owner marked real; absent leaves the row out. */
+  realEnquiry?: {
+    campaigns: { id: string; business_id: string; spend: number | null }[];
+    leads: { campaign_id: string | null; workflow_status: string; full_name?: string | null }[];
+  };
   now: Date;
 };
 
 /** #1697: builds PilotData from the raw reads the route and the local script both make. */
-export function pilotData({ prospectCreatives, pilotEvents, launchedRows, leads, excludedBusinessIds, now }: {
+export function pilotData({ prospectCreatives, pilotEvents, launchedRows, leads, excludedBusinessIds, realEnquiry, now }: {
   prospectCreatives: { business_id: string }[];
   pilotEvents: { business_id: string | null; name: string; attributes: { answer?: string } | null; created_at: string }[];
   launchedRows: { business_id: string; launched_at: string }[];
   /** `meta_form` and `whatsapp_manual` leads from at least the last 24 h. */
   leads: { business_id: string; created_at: string; full_name?: string | null }[];
   excludedBusinessIds: string[];
+  realEnquiry?: PilotData["realEnquiry"];
   now: Date;
 }): PilotData {
   const firstLaunch: Record<string, string> = {};
@@ -42,7 +49,7 @@ export function pilotData({ prospectCreatives, pilotEvents, launchedRows, leads,
   return {
     prospectBusinessIds: [...new Set(prospectCreatives.map((row) => row.business_id))],
     handedOverBusinessIds: [...new Set(pilotEvents.filter((event) => event.name === PROSPECT_HANDED_OVER && event.business_id).map((event) => event.business_id as string))],
-    firstLaunch, day7Answers, excludedBusinessIds, now,
+    firstLaunch, day7Answers, excludedBusinessIds, realEnquiry, now,
     recentEnquiries: leads.filter((lead) => !isMetaTestLead({ full_name: lead.full_name ?? null })).map(({ business_id, created_at }) => ({ business_id, created_at })),
   };
 }
@@ -65,6 +72,7 @@ export function pilotRows(data: PilotData): ScoreRow[] {
   const answers = { yes: 0, maybe: 0, no: 0 };
   for (const id of day7) { const answer = data.day7Answers[id]; if (answer) answers[answer] += 1; }
   const liveIds = new Set(live);
+  const realCost = data.realEnquiry && totalCostPerRealEnquiry(data.realEnquiry.campaigns.filter((campaign) => liveIds.has(campaign.business_id)), data.realEnquiry.leads);
   const enquiries = data.recentEnquiries.filter((lead) => liveIds.has(lead.business_id) && data.now.getTime() - Date.parse(lead.created_at) < DAY).length;
   return [
     {
@@ -75,5 +83,10 @@ export function pilotRows(data: PilotData): ScoreRow[] {
     },
     { step: "Pilots: Day 7 due in 48 h", now: String(due), target: "book the Day 7 visit", met: null },
     { step: "Pilots: enquiries in 24 h", now: String(enquiries), target: "real enquiries on live pilots", met: null },
+    ...(realCost ? [{
+      step: "Pilots: ₹ per real enquiry",
+      now: realCost.enough ? `₹${Math.round(realCost.cost)} (${realCost.real} marked real)` : "not enough marked yet",
+      target: "owner-marked real enquiries (#2905)", met: null,
+    }] : []),
   ];
 }
