@@ -86,7 +86,7 @@ describe("core: the no-Facebook-Reels test Meta accepted with validate_only (#22
       connection: null,
       creatives: [],
       geo: { resolvedAreaLabel: null, unresolvedNames: [], explicitlyNationwide: true },
-    } as Parameters<typeof buildCanonicalReviewPayload>[0];
+    } as unknown as Parameters<typeof buildCanonicalReviewPayload>[0];
     expect(buildCanonicalReviewPayload(base)).not.toHaveProperty("animateImage");
     expect(buildCanonicalReviewPayload({ ...base, draft: { ...base.draft, animateImage: true } })).toHaveProperty("animateImage", true);
   });
