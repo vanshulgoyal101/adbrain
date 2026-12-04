@@ -19,9 +19,10 @@ import { enquiriesTranslator } from "@/i18n/words";
 
 export const metadata = { title: "Enquiries" };
 
-export default async function LeadsPage() {
+export default async function LeadsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [business, words] = await Promise.all([getPrimaryBusiness(), requestWords("enquiries")]);
   const t = enquiriesTranslator(words);
+  const { log } = await searchParams;
 
   if (!business) {
     return (
@@ -72,7 +73,7 @@ export default async function LeadsPage() {
         description={t("description")}
       />
       <div className="mt-6 max-sm:mt-4">
-        <EnquiriesSections chatRows={chatRows} formTotal={page.total} empty={chatsEmpty && page.total === 0} words={words}>
+        <EnquiriesSections chatRows={chatRows} formTotal={page.total} empty={chatsEmpty && page.total === 0} openLogFor={typeof log === "string" && chatRows.some((row) => row.id === log) ? log : null} words={words}>
           <LeadInbox
             key={`${business.owner_id}:${business.id}`}
             businessName={business.name}
