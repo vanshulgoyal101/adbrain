@@ -48,7 +48,13 @@ describe("EditBudgetDialog", () => {
     fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
       const body = JSON.parse(String(init.body));
       return Response.json(body.preview
-        ? { ok: true, preview: { before, after, needsConfirmation: true, confirmationDigest: "d".repeat(64), notices: ["This is a big budget change, so it may restart Meta's learning; results can be slower for 2–3 days."] } }
+        ? {
+          ok: true,
+          preview: {
+            before, after, needsConfirmation: true, confirmationDigest: "d".repeat(64), notices: [],
+            noticeCodes: [{ kind: "learning" }, { kind: "fasterPace", dailyRupees: 672 }],
+          },
+        }
         : { ok: true, result: { before, after, notices: [], replay: false } });
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -67,6 +73,8 @@ describe("EditBudgetDialog", () => {
     const status = await screen.findByRole("status");
     expect(status).toHaveTextContent("₹200 → ₹250 a day. Meta accepted it; budget changes don't go back to review.");
     expect(status).toHaveTextContent("than you approved before");
+    expect(status).toHaveTextContent("This is a big budget change, so it may restart Meta's learning; results can be slower for 2–3 days.");
+    expect(status).toHaveTextContent("Meta will spend about ₹672 a day to use the total by the end date.");
     expect(sent(0)).toMatchObject({ change: { dailyRupees: 250 }, preview: true });
 
     const wait = screen.getByRole("button", { name: /Meta needs a moment/ });
@@ -78,7 +86,10 @@ describe("EditBudgetDialog", () => {
     fireEvent.click(confirm);
     await vi.waitFor(() => expect(onSaved).toHaveBeenCalled());
     expect(sent(1)).toEqual({ change: { dailyRupees: 250 }, idempotencyKey: sent(0).idempotencyKey, confirmationDigest: "d".repeat(64) });
-    expect(onSaved).toHaveBeenCalledWith("Budget changed in Meta.", after);
+    expect(onSaved).toHaveBeenCalledWith(
+      "Budget changed in Meta. This is a big budget change, so it may restart Meta's learning; results can be slower for 2–3 days. Meta will spend about ₹672 a day to use the total by the end date.",
+      after,
+    );
   });
 
   it("shows the server's refusal and sends nothing more", async () => {
@@ -110,11 +121,16 @@ describe("EditBudgetDialog", () => {
     const status = await screen.findByRole("status");
     expect(status).toHaveTextContent("₹200 → ₹250 रोज़. Meta ने इसे मान लिया");
     expect(status).toHaveTextContent("आपकी पुष्टि चाहिए");
+    expect(status).toHaveTextContent("बजट में बड़ा बदलाव है; इससे Meta की लर्निंग फिर शुरू हो सकती है और अगले 2–3 दिनों में नतीजे धीमे मिल सकते हैं।");
+    expect(status).toHaveTextContent("आख़िरी तारीख तक कुल सीमा पूरी करने के लिए Meta रोज़ लगभग ₹672 खर्च करेगा।");
     expect(screen.getByRole("button", { name: /Meta को थोड़ा समय चाहिए… \d+ सेकंड/ })).toBeDisabled();
     await act(async () => {});
     await act(async () => { vi.setSystemTime(NOW + META_WAIT_MS); vi.advanceTimersByTime(1000); });
     fireEvent.click(await screen.findByRole("button", { name: "₹250 रोज़ की पुष्टि करें" }));
-    await vi.waitFor(() => expect(onSaved).toHaveBeenCalledWith("Meta में बजट बदल गया।", after));
+    await vi.waitFor(() => expect(onSaved).toHaveBeenCalledWith(
+      "Meta में बजट बदल गया। बजट में बड़ा बदलाव है; इससे Meta की लर्निंग फिर शुरू हो सकती है और अगले 2–3 दिनों में नतीजे धीमे मिल सकते हैं। आख़िरी तारीख तक कुल सीमा पूरी करने के लिए Meta रोज़ लगभग ₹672 खर्च करेगा।",
+      after,
+    ));
     expect(sent(1)).toEqual({ change: { dailyRupees: 250 }, idempotencyKey: sent(0).idempotencyKey, confirmationDigest: "d".repeat(64) });
   });
 });

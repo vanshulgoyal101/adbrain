@@ -6,11 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { budgetChangeFromForm, initialBudgetForm, localDay, type BudgetAfter, type BudgetForm, type BudgetFormStart } from "@/lib/campaign/budget-edit-form";
+import type { BudgetEditNotice } from "@/lib/campaign/budget-edit";
 import { formatDay, formatMoney } from "@/lib/format";
 import { campaignsTranslator, type Words } from "@/i18n/words";
 
 type State = BudgetAfter & { spentRupees: number };
-type Preview = { before: State; after: State; needsConfirmation: boolean; confirmationDigest: string | null; notices: string[] };
+type Preview = { before: State; after: State; needsConfirmation: boolean; confirmationDigest: string | null; notices: string[]; noticeCodes: BudgetEditNotice[] };
 
 /** Meta allows one budget change per ad set every 30 s and counts the check in it (#774). */
 export const META_WAIT_MS = 30_000;
@@ -27,6 +28,11 @@ function budgetWords(preview: Pick<Preview, "before" | "after">, t: T): string {
     before.endTime !== after.endTime && t("budgetEdit.endChange", { was: day(before.endTime), now: day(after.endTime) }),
   ].filter(Boolean);
   return t("budgetEdit.accepted", { changes: parts.join("; ") });
+}
+
+function budgetNoticeWords(notice: BudgetEditNotice, t: T): string {
+  if (notice.kind === "learning") return t("budgetEdit.learningNotice");
+  return t("budgetEdit.fasterPaceNotice", { money: formatMoney(notice.dailyRupees) });
 }
 
 const clockMs = () => Date.now();
@@ -105,8 +111,9 @@ export function EditBudgetDialog({ campaignId, campaignName, start, onClose, onS
     }, t);
     setBusy(null);
     if (!outcome.ok) { setError(outcome.message); return; }
-    const result = outcome.data.result as { after: BudgetAfter; notices?: string[] };
-    onSaved(`${t("budgetEdit.changed")}${result.notices?.length ? ` ${result.notices.join(" ")}` : ""}`, result.after);
+    const result = outcome.data.result as { after: BudgetAfter };
+    const notices = preview.noticeCodes.map(notice => budgetNoticeWords(notice, t)).join(" ");
+    onSaved(`${t("budgetEdit.changed")}${notices ? ` ${notices}` : ""}`, result.after);
   };
 
   const confirmLabel = preview?.needsConfirmation
@@ -153,7 +160,7 @@ export function EditBudgetDialog({ campaignId, campaignName, start, onClose, onS
           {preview && (
             <div role="status" className="flex flex-col gap-1 rounded-md bg-amber-50 p-3 text-sm text-amber-900">
               <p>{budgetWords(preview, t)}</p>
-              {preview.notices.map(notice => <p key={notice}>{notice}</p>)}
+              {preview.noticeCodes.map((notice, index) => <p key={`${notice.kind}-${index}`}>{budgetNoticeWords(notice, t)}</p>)}
               {preview.needsConfirmation && <p className="font-medium">{t("budgetEdit.needsConfirmation")}</p>}
             </div>
           )}
