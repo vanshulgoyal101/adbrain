@@ -133,6 +133,7 @@ describe("website conversion draft recovery", () => {
   it("keeps the real conversion Review gate closed after reopening and checking", async () => {
     const unexpected = async () => { throw new Error("Review proceeded beyond the conversion gate."); };
     const loaders: PreflightLoaders = {
+      isMediaPilot: () => false,
       findDraft: async () => ({
         id: saved.draftId, businessId: business.id, ownerId: business.owner_id,
         version: saved.version, input: saved.input, expiresAt: saved.expiresAt,
