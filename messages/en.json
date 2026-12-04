@@ -955,6 +955,8 @@
       "updated": "Updated {age}",
       "customersLabel": "Bookings and customers",
       "customers": "{n, plural, one {Customer} other {Customers}}",
+      "perRealEnquiry": "Per real enquiry",
+      "notEnoughMarked": "Not enough marked yet",
       "perCustomer": "Per customer",
       "fromMarked": "From enquiries you marked in Enquiries.",
       "paused": "Paused — nothing has spent.",

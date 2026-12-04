@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { CampaignEnquiryDeleteItem, CampaignEnquiryFeedback } from "@/components/enquiry-erasure";
 import { HowItWorks, Stat } from "@/components/campaign-parts";
+import { CampaignMarkedFigures } from "@/components/campaign-marked-figures";
 import { useCampaignList } from "@/lib/meta-connect-ui/use-campaign-list";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -127,7 +128,6 @@ import { useNotices } from "@/i18n/notices";
 import { CampaignSyncNotice } from "@/components/campaign-sync-notice";
 import { campaignAttention } from "@/lib/campaign/health";
 import { campaignWhatsAppSummary } from "@/lib/campaign/results-summary";
-import { bookedLabel, costPerCustomer } from "@/lib/campaign/real-enquiries";
 import { skippedCampaignLines, type SkippedCampaign } from "@/lib/campaign/sync-skips";
 import type { RerunPrefill } from "@/lib/campaign/rerun";
 import { activateTrustLine } from "@/lib/trust-lines";
@@ -2530,17 +2530,7 @@ function BusinessCampaigns({
                     )}
                     {r && mounted && c.meta_campaign_id && throttleActive(metaWaitUntil) && <p className="text-xs text-slate-600">{resultsWaitLine(Date.now() - new Date(r.fetched_at).getTime())}</p>}
                     {adResults && r && c.meta_campaign_id && <AdResults campaignId={c.id} destination={outcome} words={verdictWords} offerPause={!weakAdCards.includes(c.id)} onRunAgain={() => void runAgain(c)} runAgainBusy={rerunBusy === c.id} runAgainError={rerunError?.id === c.id ? rerunError.message : null} />}
-                    {r && ((r.booked ?? 0) > 0 || (r.customers ?? 0) > 0) && (
-                      // #798: what a real customer cost, beside the per-enquiry figures. #1994: bookings, the step before, come first.
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label={tc("card.customersLabel")}>
-                        {(r.booked ?? 0) > 0 && <Stat label={bookedLabel(business.vertical, r.booked ?? 0).replace(/^./, (letter) => letter.toUpperCase())} value={formatNumber(r.booked ?? 0)} />}
-                        {(r.customers ?? 0) > 0 && <>
-                          <Stat label={tc("card.customers", { n: r.customers ?? 0 })} value={formatNumber(r.customers ?? 0)} />
-                          <Stat label={tc("card.perCustomer")} value={(() => { const cost = costPerCustomer(r.spend, r.customers ?? 0); return cost === null ? "—" : formatMoney(cost); })()} />
-                        </>}
-                        <p className="col-span-2 -mt-2 text-xs text-slate-500 sm:col-span-4">{tc("card.fromMarked")}</p>
-                      </div>
-                    )}
+                    {r && <CampaignMarkedFigures result={r} vertical={business.vertical} tc={tc} />}
                     {/* #847: a stopped card with no chats, enquiries or customers has nothing to log. A running one always can:
                         Meta's chat count lags and under-counts (#1003, #499). */}
                     {r && outcome === "whatsapp" && (c.status === "active" || r.conversations !== 0 || (r.real_enquiries ?? 0) > 0 || (r.customers ?? 0) > 0) && (
