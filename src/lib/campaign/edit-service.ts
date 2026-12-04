@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { logEvent } from "@/lib/audit";
+import { pausedAdIds } from "@/lib/campaign/ad-pause";
 import { intendedCampaignChildren, reviewableCampaign } from "@/lib/campaign/activation";
 import { audienceChangeFromForm, type AudienceEditForm } from "@/lib/campaign/editor-targeting";
 import { saveCampaignChildren, saveCampaignPreparedAudience } from "@/lib/campaign/trusted-write";
@@ -139,6 +140,8 @@ export function mirroredChildren(
   if (cap && typeof cap === "object" && !Array.isArray(cap) && typeof cap.adSetId === "string") next.cap = { ...cap, adSetId: adSet(cap.adSetId) };
   // #773: the confirmed edit replaces any change saved for the next run.
   delete next.preparedAudience;
+  const carried = pausedAdIds(raw).flatMap(adId => adMap.has(adId) ? [{ adId: adMap.get(adId)!, action: "paused" as const, at: new Date().toISOString(), reason: "Kept paused on the new audience" }] : []);
+  if (carried.length) next.adPauses = [...(Array.isArray(raw.adPauses) ? raw.adPauses : []), ...carried].slice(-50) as Json;
   const mirrored = { meta_adset_id: adSet(campaign.meta_adset_id ?? children.adSetIds[0]), meta_ad_ids: campaign.meta_ad_ids.map(ad), raw: next as Json };
   if (!intendedCampaignChildren({ meta_campaign_id: campaign.meta_campaign_id, ...mirrored })) throw new Error("The edited campaign children would not validate.");
   return mirrored;

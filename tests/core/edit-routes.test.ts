@@ -500,4 +500,22 @@ describe("core: the mirror keeps intendedCampaignChildren valid after an edit (#
     expect(mirroredChildren(campaign, [{ from: { adSetId: "1", adIds: ["11"] }, to: { mode: "patch", validated: false, adSetId: "1", adIds: ["11"], retiredAdSetId: null } }]))
       .toMatchObject({ meta_adset_id: "1", meta_ad_ids: ["11"], raw: { metaResult: { adSetIds: ["1"], adIds: ["11"] } } });
   });
+
+  it("carries a paused ad state onto a rebuilt ad copy", async () => {
+    const { mirroredChildren } = await import("@/lib/campaign/edit-service");
+    const campaign = {
+      meta_campaign_id: "100", meta_adset_id: "1", meta_ad_ids: ["11"],
+      raw: {
+        source: "campaign_operation",
+        metaResult: { campaignId: "100", adSetIds: ["1"], adIds: ["11"] },
+        adPauses: [{ adId: "11", action: "paused", at: "2026-01-01T00:00:00.000Z" }],
+      },
+    } as never;
+    expect(mirroredChildren(campaign, [{
+      from: { adSetId: "1", adIds: ["11"] },
+      to: { mode: "rebuild", validated: false, adSetId: "2", adIds: ["12"], retiredAdSetId: "1" },
+    }])).toMatchObject({
+      raw: { adPauses: [{ adId: "11", action: "paused" }, { adId: "12", action: "paused", reason: "Kept paused on the new audience" }] },
+    });
+  });
 });
