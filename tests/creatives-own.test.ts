@@ -17,7 +17,7 @@ vi.mock("@/lib/creative/persist", () => ({ persistCreativeImage: m.persist, pers
 vi.mock("@/lib/creative/save", () => ({ saveCreative: m.save }));
 vi.mock("@/lib/env", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/env")>();
-  return { ...actual, getEnv: () => ({ AD_DESIGN_OVERLAY: m.overlay, MEDIA_UPLOADS_ENABLED: true, MEDIA_VIDEO_ENABLED: m.videoEnabled }) };
+  return { ...actual, getEnv: () => ({ AD_DESIGN_OVERLAY: m.overlay, MEDIA_UPLOADS_ENABLED: true, MEDIA_VIDEO_ENABLED: m.videoEnabled, MEDIA_PILOT_BUSINESS_IDS: BIZ }) };
 });
 vi.mock("@/lib/observability/logger", () => ({ observeRoute: (_r: string, _m: string, handler: unknown) => handler, currentRequestId: () => "req-1" }));
 vi.mock("@/lib/security/rate-limit", () => ({ rateLimitResponse: async () => null }));
@@ -114,9 +114,9 @@ beforeEach(() => {
   };
   for (const id of [P1, P2]) media.objects.set(`${id}.jpg`, photo(id));
   media.objects.set(`${V1}.mp4`, video(V1));
-  m.picked.mockImplementation(async (_c, _b, ids: string[], allowVideos?: boolean) => {
+  m.picked.mockImplementation(async (_c, _b, ids: string[]) => {
     const rows = ids.map((id) => mediaRow(id, id === V1 ? "video" : "image"));
-    if (rows.some((row) => row.kind === "video") && allowVideos !== true) {
+    if (rows.some((row) => row.kind === "video") && !m.videoEnabled) {
       throw new MediaError(404, "MEDIA_VIDEO_DISABLED", "Video ads aren't available right now.");
     }
     return rows;
@@ -295,7 +295,7 @@ describe("POST /api/creatives/own (#780 slice 2b)", () => {
     const body = await response.json();
     expect(body.creatives.map((c: { media_asset_id: string }) => c.media_asset_id)).toEqual([P1, P2]);
     expect(body.warnings).toEqual([[], []]);
-    expect(m.picked).toHaveBeenCalledWith(client, BIZ, [P1, P2], false);
+    expect(m.picked).toHaveBeenCalledWith(client, BIZ, [P1, P2]);
     expect(m.persist).toHaveBeenNthCalledWith(1, client, BIZ, body.variantGroup, "own-1", photo(P1), "image/jpeg");
     expect(m.persist).toHaveBeenNthCalledWith(2, client, BIZ, body.variantGroup, "own-2", photo(P2), "image/jpeg");
     expect(m.audit).toHaveBeenCalledWith(expect.objectContaining({ businessId: BIZ, action: "creatives.own", details: expect.objectContaining({ count: 2, failed: 0 }) }));
@@ -306,7 +306,7 @@ describe("POST /api/creatives/own (#780 slice 2b)", () => {
     const response = await post({ businessId: BIZ, items: [item(V1)] });
     expect(response.status).toBe(200);
     const body = await response.json();
-    expect(m.picked).toHaveBeenCalledWith(client, BIZ, [V1], true);
+    expect(m.picked).toHaveBeenCalledWith(client, BIZ, [V1]);
     expect(m.persist).not.toHaveBeenCalled();
     expect(m.render).not.toHaveBeenCalled();
     expect(body.creatives).toMatchObject([{ media_asset_id: V1, image_url: null, generation: { ownerVideo: `media:${V1}` } }]);
@@ -315,7 +315,7 @@ describe("POST /api/creatives/own (#780 slice 2b)", () => {
   it("refuses video creation while the video flag is off", async () => {
     const response = await post({ businessId: BIZ, items: [item(V1)] });
     expect(response.status).toBe(404);
-    expect(m.picked).toHaveBeenCalledWith(client, BIZ, [V1], false);
+    expect(m.picked).toHaveBeenCalledWith(client, BIZ, [V1]);
     expect(m.save).not.toHaveBeenCalled();
   });
 

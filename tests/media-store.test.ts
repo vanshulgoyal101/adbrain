@@ -6,7 +6,8 @@ import { MEDIA_MONTHLY_UPLOADS, mediaFit } from "@/lib/media/rules";
 const CONFIRMED = "2026-10-28T10:00:00.000Z";
 import { deleteMedia, finalizeUpload, listMedia, mediaViews, pickedMediaViews, pickedOwnMedia, monthlyUploads, monthStartIst, ownMedia, readVerifiedMedia, signUpload, updateMedia, type MediaRow } from "@/lib/media/store";
 
-vi.mock("@/lib/env", () => ({ getEnv: () => ({ MEDIA_UPLOADS_ENABLED: true }) }));
+const flags = vi.hoisted(() => ({ video: false }));
+vi.mock("@/lib/env", () => ({ getEnv: () => ({ MEDIA_UPLOADS_ENABLED: true, MEDIA_VIDEO_ENABLED: flags.video, MEDIA_PILOT_BUSINESS_IDS: "11111111-1111-4111-8111-111111111111" }) }));
 import { fakeSupabase } from "./helpers/media-fake";
 
 const BUSINESS = "11111111-1111-4111-8111-111111111111";
@@ -16,7 +17,7 @@ const photo = (width: number, height: number, format: "jpeg" | "png" = "jpeg") =
   sharp({ create: { width, height, channels: 3, background: "#4a7" } })[format]().toBuffer().then((buffer) => new Uint8Array(buffer));
 
 let db: ReturnType<typeof fakeSupabase>;
-beforeEach(() => { db = fakeSupabase(); });
+beforeEach(() => { db = fakeSupabase(); flags.video = false; });
 
 async function signed(bytes: Uint8Array, extra: Partial<Parameters<typeof signUpload>[1]> = {}) {
   return signUpload(db.client, { businessId: BUSINESS, userId: USER, mime: "image/jpeg", bytes: bytes.length, sha256: sha(bytes), width: 1080, height: 1350, rightsConfirmedAt: CONFIRMED, ...extra });
@@ -146,7 +147,8 @@ describe("finalizeUpload (#1209)", () => {
       mime: "video/mp4", width: 1080, height: 1920, duration_ms: 30_000,
     });
     expect(await pickedMediaViews(db.client, BUSINESS, [videoId])).toEqual([]);
-    expect(await pickedMediaViews(db.client, BUSINESS, [videoId], true)).toMatchObject([
+    flags.video = true;
+    expect(await pickedMediaViews(db.client, BUSINESS, [videoId])).toMatchObject([
       { id: videoId, kind: "video", url: `https://storage.test/sign/${BUSINESS}/clip.mp4` },
     ]);
   });
@@ -160,12 +162,13 @@ describe("finalizeUpload (#1209)", () => {
     };
     db.tables.media_assets.push(row);
 
-    await expect(pickedOwnMedia(db.client, BUSINESS, [videoId], false))
+    await expect(pickedOwnMedia(db.client, BUSINESS, [videoId]))
       .rejects.toMatchObject({ status: 404, code: "MEDIA_VIDEO_DISABLED" });
-    await expect(pickedOwnMedia(db.client, BUSINESS, [videoId], true)).resolves.toEqual([row]);
+    flags.video = true;
+    await expect(pickedOwnMedia(db.client, BUSINESS, [videoId])).resolves.toEqual([row]);
 
     row.status = "pending";
-    await expect(pickedOwnMedia(db.client, BUSINESS, [videoId], true))
+    await expect(pickedOwnMedia(db.client, BUSINESS, [videoId]))
       .rejects.toMatchObject({ status: 409, code: "MEDIA_NOT_UPLOADED" });
   });
 
@@ -177,7 +180,7 @@ describe("finalizeUpload (#1209)", () => {
       duration_ms: 30_000, checks: {}, status: "ready", deleted_at: null, created_at: "2026-10-29T10:00:00Z",
     });
 
-    await expect(pickedOwnMedia(db.client, BUSINESS, [videoId], true))
+    await expect(pickedOwnMedia(db.client, BUSINESS, [videoId]))
       .rejects.toMatchObject({ status: 404, code: "MEDIA_NOT_FOUND" });
   });
 

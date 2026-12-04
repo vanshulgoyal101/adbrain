@@ -10,7 +10,7 @@ import { OwnWordsCopyError } from "@/lib/creative/own-words-validation";
 import { ownWordsRequestSchema, OwnWordsOverlayUnavailableError, OwnWordsVideoOverlayError, saveOwnWordsAds, type OwnWordsPhoto } from "@/lib/creative/own-words";
 import { mediaErrorResponse, mediaSession } from "@/lib/media/route-helpers";
 import { isMediaMime, isMediaVideoMime } from "@/lib/media/rules";
-import { MediaError, mediaVideoEnabled, pickedOwnMedia, readVerifiedMedia } from "@/lib/media/store";
+import { MediaError, pickedOwnMedia, readVerifiedMedia } from "@/lib/media/store";
 import { currentRequestId, observeRoute } from "@/lib/observability/logger";
 import { rateLimitResponse } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -39,7 +39,7 @@ export const POST = observeRoute("/api/creatives/own", "POST", async (req: Reque
   let photos: Map<string, OwnWordsPhoto>;
   const admin = createAdminClient() as unknown as SupabaseClient<Database>;
   try {
-    const rows = await pickedOwnMedia(session.client, businessId, items.map((item) => item.mediaId), mediaVideoEnabled());
+    const rows = await pickedOwnMedia(session.client, businessId, items.map((item) => item.mediaId));
     photos = new Map(await Promise.all(rows.map(async (row) => {
       if (!row.mime || !(row.kind === "video" ? isMediaVideoMime(row.mime) : isMediaMime(row.mime))) {
         throw new MediaError(409, "MEDIA_TYPE", "This media isn't supported. Add it again.");

@@ -18,7 +18,7 @@ import { clientCreative } from "@/lib/creative/client-receipt";
 import { madeForSetup } from "@/lib/creative/setup-picks";
 import { getApprovedCreatives, getBrandAssets, getSetupCreativeBatch, getPrimaryBusiness, hasLaunchedCampaign } from "@/lib/supabase/queries";
 import { occasionsFor } from "@/lib/seasonal";
-import { mediaUploadsEnabled, mediaVideoEnabled, pickedMediaViews } from "@/lib/media/store";
+import { mediaUploadsEnabled, pickedMediaViews } from "@/lib/media/store";
 import { createClient } from "@/lib/supabase/server";
 import { getEnv } from "@/lib/env";
 
@@ -85,7 +85,7 @@ export default async function CreatePage({ searchParams }: { searchParams?: Prom
   // #780 slice 2a: "Make ads from these" in the library; an unreadable pick just makes ads without it.
   const pickedIds = mediaUploadsEnabled() ? String(params.media ?? params.photos ?? "").split(",").filter(Boolean) : [];
   const [assets, evidence, media] = await Promise.all([getBrandAssets(business.id), getResultEvidence(business.id).catch(() => []),
-    pickedIds.length ? createClient().then((client) => pickedMediaViews(client, business.id, pickedIds, mediaVideoEnabled())).catch(() => []) : []]);
+    pickedIds.length ? createClient().then((client) => pickedMediaViews(client, business.id, pickedIds)).catch(() => []) : []]);
   const pick = media.length ? namespaceMessages(words.locale, "setup").ads : undefined;
   const photoPickWords = pick && { tapToPick: pick.tapToPick, picked: pick.picked, pickOne: pick.pickOne };
   const hasPhotos = assets.some((a) => a.type === "product_photo");

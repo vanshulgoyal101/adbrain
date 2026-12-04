@@ -9,7 +9,7 @@ import type { OpeningLine } from "@/lib/campaign/result-evidence";
 import { Stepper, type AdFlowStep } from "@/components/ui/stepper";
 import type { Suggestion } from "@/lib/seasonal";
 import type { Business } from "@/lib/types";
-import type { Words } from "@/i18n/words";
+import { createAdsTranslator, type Words } from "@/i18n/words";
 
 /** The Create page's stepper follows the assistant (#760): Brief while the owner answers, Create once ads are made. */
 export function CreateFlow({ business, opening, occasions, words, photoPickWords, overlayAvailable, media: initialMedia, photos: legacyPhotos = [], children }: {
