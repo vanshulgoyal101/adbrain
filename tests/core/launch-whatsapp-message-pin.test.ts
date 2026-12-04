@@ -18,6 +18,8 @@ vi.mock("@/lib/campaign/learnings", () => ({
   readCreativeMedia: async (...args: unknown[]) => { attribution.mediaReads.push(args); return attribution.media; }, saveLaunchSnapshot: async () => true,
 }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
+vi.mock("@/lib/media/store", () => ({ mediaUploadsEnabled: () => false }));
+vi.mock("@/lib/media/pilot", () => ({ mediaPilotEnabled: () => false }));
 vi.mock("@/lib/observability/logger", () => ({ recordProductEvent: attribution.events }));
 
 import { executeReviewedCampaign } from "@/lib/campaign/create-service";
