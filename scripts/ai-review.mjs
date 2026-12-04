@@ -10,6 +10,7 @@ export const HIGH_RISK = /^(db\/migrations\/|src\/lib\/(meta|payments|managed|su
 // Production's interview and planner use qwen on Groq; a separate model keeps its own rate limit.
 export const MODEL = "openai/gpt-oss-120b";
 export const MARKER = "<!-- ai-review -->";
+export const hasFinding = (body) => Boolean(body) && !/^No high-confidence findings\.?$/i.test(body.trim()) && !body.startsWith("Skipped:");
 // Groq free tier: 8,000 tokens a minute for this model; ~16k chars of diff plus the answer fits once.
 const MAX_DIFF_CHARS = 16_000;
 
@@ -69,8 +70,9 @@ async function main() {
   }
   const comment = renderComment({ model: MODEL, paths, skipped, body, note });
   const existing = JSON.parse(gh("api", `repos/${repo}/issues/${pr}/comments?per_page=100`)).find((c) => c.body?.startsWith(MARKER));
+  // A new comment emails the owner; post one only when there is a finding. Edits send no email.
   if (existing) gh("api", "-X", "PATCH", `repos/${repo}/issues/comments/${existing.id}`, "-f", `body=${comment}`);
-  else gh("api", "-X", "POST", `repos/${repo}/issues/${pr}/comments`, "-f", `body=${comment}`);
+  else if (hasFinding(body)) gh("api", "-X", "POST", `repos/${repo}/issues/${pr}/comments`, "-f", `body=${comment}`);
   console.log(note ?? `Reviewed ${paths.length} file(s).`);
 }
 

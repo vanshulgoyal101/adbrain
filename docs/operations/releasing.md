@@ -125,7 +125,8 @@ exclude entire test directories or suppress uninvestigated findings.
 - Review migrations against existing data, test fresh and upgrade paths, and
   define backup/restore, compatibility, and sequencing before applying remotely.
 - **Add a migration (#227):** add only `db/migrations/<yyyymmdd>_<name>.sql` plus
-  its own checks. Do not edit `db/schema.sql` (frozen base) or
+  its own checks. Apart from the owner-requested #2711 additive column declarations,
+  do not edit `db/schema.sql` (frozen base) or
   `db/schema.base-migrations.txt`. `node scripts/build-schema.mjs` prints the full
   fresh-install schema: the base plus every migration not in that list, in
   filename order, with its exact text. `npm run db:push`, `npm run test:meta-db`
@@ -136,7 +137,8 @@ exclude entire test directories or suppress uninvestigated findings.
   [ai-review.yml](../../.github/workflows/ai-review.yml), on open and each push: free Groq
   `openai/gpt-oss-120b` (production's planner uses another model, so it doesn't eat its rate
   limit), $0, secret `GROQ_REVIEW_API_KEY`. The script runs from the base commit, so PR code
-  never runs with the key. It never fails or blocks, and a free-tier refusal leaves a 'skipped' note.
+  never runs with the key. It never fails or blocks. It posts only when it has a finding (a new comment emails
+  the owner); a clean review or a free-tier refusal posts nothing, and it updates an existing comment in place.
   Authors fix real findings in the same PR. (The Copilot ruleset stays disabled: no premium quota.)
   QA and CTO post high-risk verdicts as reviews, not comments:
   `gh pr review <n> --comment --body "QA verdict at <sha>: **approved**. …"` (or

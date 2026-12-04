@@ -211,7 +211,8 @@ async function main() {
           rejectedRules: variant.llmUsage.flatMap((entry) => entry.validation?.rules ?? []),
           offerInFold: offerInFold(variant.primaryText, item.offerTerms),
           placeUpFront: placeUpFront(variant.headline, variant.primaryText, item.brand.locations ?? []),
-          visualDirection: variant.concept.visual.direction, personInScene: personInScene(variant.concept.visual.direction),
+          visualMedium: variant.concept.visual.medium, visualDirection: variant.concept.visual.direction,
+          personInScene: personInScene(variant.concept.visual.direction),
           scriptOk: textScript(variant.primaryText) === expectedScript(item.language),
           costUsd: Number(costUsd.toFixed(5)),
         } });
