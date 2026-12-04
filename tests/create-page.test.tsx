@@ -19,7 +19,7 @@ vi.mock("@/lib/env", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/env")>();
   return { ...actual, getEnv: () => ({ AD_DESIGN_OVERLAY: overlayOn.value }) };
 });
-const pickedMediaViews = vi.hoisted(() => vi.fn<(client: unknown, businessId: string, ids: string[], allowVideos?: boolean) => Promise<unknown[]>>(async () => []));
+const pickedMediaViews = vi.hoisted(() => vi.fn<(client: unknown, businessId: string, ids: string[]) => Promise<unknown[]>>(async () => []));
 vi.mock("@/lib/media/store", () => ({ mediaUploadsEnabled: () => mediaOn.value, mediaVideoEnabled: () => videoOn.value, pickedMediaViews }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rls: true }) }));
 const assistantProps = vi.hoisted(() => vi.fn());
@@ -98,7 +98,7 @@ describe("Create page business details (#169)", () => {
     try {
       const { default: CreatePage } = await import("@/app/(app)/create/page");
       render(await CreatePage({ searchParams: Promise.resolve({ all: "1", media: video.id }) }));
-      expect(pickedMediaViews).toHaveBeenCalledWith({ rls: true }, sparse.id, [video.id], true);
+      expect(pickedMediaViews).toHaveBeenCalledWith({ rls: true }, sparse.id, [video.id]);
       expect(screen.queryByRole("radiogroup", { name: "Who writes the words" })).toBeNull();
       expect(screen.getByLabelText("Picked video 1")).toHaveAttribute("src", video.url);
     } finally {
@@ -223,7 +223,7 @@ describe("Create page for a first-timer (#1270)", () => {
     try {
       assistantProps.mockClear();
       render(await CreatePage({ searchParams: Promise.resolve({ all: "1", photos: `${photo.id},not-an-id` }) }));
-      expect(pickedMediaViews).toHaveBeenCalledWith({ rls: true }, usable.id, [photo.id, "not-an-id"], false);
+      expect(pickedMediaViews).toHaveBeenCalledWith({ rls: true }, usable.id, [photo.id, "not-an-id"]);
       expect(screen.getByRole("heading", { name: "Your photos (1)" })).toBeInTheDocument();
       expect(screen.getByRole("img", { name: "Shop front" })).toHaveAttribute("src", photo.url);
       expect(screen.queryByRole("img", { name: "Promo clip" })).toBeNull();
@@ -276,7 +276,7 @@ describe("Create page in Hindi (#1438)", () => {
     try {
       const { default: CreatePage } = await import("@/app/(app)/create/page");
       render(await CreatePage({ searchParams: Promise.resolve({ all: "1", media: clip.id }) }));
-      expect(pickedMediaViews).toHaveBeenCalledWith({ rls: true }, sparse.id, [clip.id], true);
+      expect(pickedMediaViews).toHaveBeenCalledWith({ rls: true }, sparse.id, [clip.id]);
       expect(screen.getByRole("form", { name: "Your words for each ad" })).toBeInTheDocument();
       expect(screen.queryByText("Assistant")).toBeNull();
     } finally {
