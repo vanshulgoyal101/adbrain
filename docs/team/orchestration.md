@@ -245,6 +245,9 @@ it. Not for you? Add `declined:<you>` and it isn't offered to you again. QA's wa
   (no Meta create). Create runs inside your budget share. Opening and auto-merging
   a finished low-risk PR, including scripts and docs. Read-only production queries.
   Waiting for permission that this list already gives is the most common delay.
+  The next slice of an item you own: build it. Code done but a production step left
+  (flag, migration, live read): move the item to DevOps with one line. Never hand your
+  own item to the CEO to ask "want it now?" or "close it?" (Dec 4: idled Dev 2 and Dev 3).
 - **Never** force-push, bypass branch protection, print secrets, activate ad
   delivery, charge or refund without approval, or touch the #54 Sep 29 held request.
 
