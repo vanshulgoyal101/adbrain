@@ -871,6 +871,41 @@
       "drafts": "{n, plural, one {Your # saved draft is below.} other {Your # saved drafts are below.}}",
       "start": "Pick your approved ads and a daily budget. Nothing spends until you go live."
     },
+    "picker": {
+      "yourPhoto": "Your photo",
+      "yourVideo": "Your video",
+      "selectAd": "Select ad",
+      "adPreview": "Ad preview",
+      "edit": "Edit",
+      "editAd": "Edit {headline}",
+      "thisAd": "ad",
+      "choose": {
+        "title": "Choose ads",
+        "description": "Pick any mix. Each one runs as its own ad, and Meta spends more on the one that works.",
+        "filter": "Show",
+        "tabs": {
+          "all": "All",
+          "yours": "Yours",
+          "adbrain": "By AdBrain"
+        },
+        "adbrain": "AdBrain",
+        "videoWithDuration": "Your video · {duration}",
+        "emptyAdbrain": "No ads made yet.",
+        "emptyYours": "No photos or videos yet.",
+        "budgetAdvice": "At {money} a day, Meta tests about 3–4 ads well; more ads share the budget thinly.",
+        "pickOne": "Pick at least 1 ad",
+        "use": "{n, plural, one {Use # ad} other {Use # ads}}",
+        "maxAds": "Up to {n} ads per campaign."
+      },
+      "preparing": "Facebook is preparing this video…",
+      "prepareLong": "Facebook is still preparing this video. You can wait here or check again later.",
+      "prepareWaiting": "Facebook is busy. We'll check this video again shortly.",
+      "prepared": "This video is ready at Facebook.",
+      "prepareFailed": "Facebook couldn't prepare this video. Try again or remove this ad.",
+      "pilotLimit": "This pilot can run up to {max} ads across all ad sets.",
+      "pilotLimitExceeded": "This pilot can run up to {max} ads, but this selection makes {count} ads across all ad sets. Remove an ad or change the audience test.",
+      "pilotLimitAtLeast": "This pilot can run up to {max} ads, but this selection will make at least {count} ads across all ad sets. Remove an ad or change the audience test."
+    },
     "list": {
       "deleted": "Deleted ({n})",
       "loading": "Loading campaigns...",
@@ -964,6 +999,8 @@
       "checking": "Checking the saved campaign draft before review.",
       "nothingSent": "No campaign create or activation request was sent.",
       "whatYoureSending": "What you're sending",
+      "previewEachAd": "Preview each ad",
+      "videoPreviewUnavailable": "Poster images can't confirm full video playback, so this preview doesn't show one.",
       "locationNote": "Location includes residents and recent visitors. Interest signals may expand under Meta lead optimization.",
       "facts": {
         "budget": "Budget",
@@ -1112,6 +1149,8 @@
       "noEnd": "no end date",
       "accepted": "{changes}. Meta accepted it; budget changes don't go back to review.",
       "needsConfirmation": "This spends more, or faster, than you approved before, so it needs your confirmation.",
+      "learningNotice": "This is a big budget change, so it may restart Meta's learning; results can be slower for 2–3 days.",
+      "fasterPaceNotice": "Meta will spend about {money} a day to use the total by the end date.",
       "changed": "Budget changed in Meta.",
       "failed": "Couldn't change the budget. Nothing changed.",
       "offline": "No connection. Nothing changed; try again.",
@@ -1496,6 +1535,13 @@
       "contactedIn": "Contacted in {time}",
       "contactedAfter": "{days, plural, one {Contacted after {days} day} other {Contacted after {days} days}}"
     },
+    "erase": {
+      "this": "This enquiry",
+      "backTo": "{who} is back to {status}.",
+      "notInterested": "{who} is marked not interested.",
+      "customer": "{who} became a customer.",
+      "undo": "Undo"
+    },
     "arrival": {
       "title": "No enquiries yet",
       "ready": "Enquiries from your ads show up here: form enquiries on their own, WhatsApp chats when you add them. Reply fast: people often pick the first business that answers.",
@@ -1641,6 +1687,22 @@
     "adNoHeadline": "An ad you chose has no headline. Take it out of this campaign and choose another ad.",
     "adNotApproved": "The ad {named, select, yes {{name}} other {you chose}} isn't approved yet. Approve it on the Review page, or take it out of this campaign.",
     "adNoPicture": "The ad {named, select, yes {{name}} other {you chose}} has no picture yet. Take it out of this campaign and choose another ad.",
+    "adMediaGone": "The file {named, select, yes {in the ad {name}} other {in an ad you chose}} was removed or isn't ready. Take the ad out of this campaign, or replace it.",
+    "adVideoProcessing": "Your video is still being prepared by Facebook. Try again in a few minutes.",
+    "adVideoError": "The video {named, select, yes {in the ad {name}} other {you chose}} can't be used: {reason} Take it out of this campaign, or replace it.",
+    "adVideoWebsite": "Videos can't go to a website yet{named, select, yes { (ad {name})} other {}}. Take the video out of this campaign, or choose WhatsApp or an instant form.",
+    "videoProblem": {
+      "unreachable": "Couldn't send your video to Meta. Try again.",
+      "format": "Meta can't read this kind of video. Use an MP4 or MOV from your phone.",
+      "file": "Meta couldn't use this video file. Try another video.",
+      "too_small": "This video is too small for Meta. Use a longer or larger video.",
+      "invalid": "Meta couldn't accept this video. Try another video.",
+      "reconnect": "Reconnect Facebook to send videos to Meta.",
+      "throttled": "Meta is busy. Try again in a minute.",
+      "unknown": "Meta couldn't take this video right now. Try again.",
+      "disabled": "Videos are switched off for now."
+    },
+    "pilotLimitExceeded": "This pilot can run up to {max} ads, but this selection makes {count} ads across all ad sets. Remove an ad or change the audience test.",
     "adsMore": "{first} {more, plural, one {# more ad needs} other {# more ads need}} fixing too.",
     "whatsappNotLinked": "Your Facebook Page has no WhatsApp number linked yet, so the ad's button has nowhere to open a chat. Link the number in Settings, then review again.",
     "whatsappMessage": "Your WhatsApp message: {problem}",

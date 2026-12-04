@@ -83,6 +83,31 @@ export async function sendTemplate(
   throw new WhatsAppSendError(response.status, typeof body?.error?.code === "number" ? body.error.code : null);
 }
 
+/** #2908: a free-form reply to an owner who just wrote to us (inside the 24 h window, so ₹0). Best effort; never retried. */
+export async function sendText(
+  config: Pick<AlertConfig, "phoneNumberId" | "token">,
+  message: { to: string; text: string; replyTo?: string },
+  fetchImpl: typeof fetch = fetch,
+): Promise<void> {
+  const proof = appSecretProof(config.token);
+  try {
+    const response = await fetchImpl(`${GRAPH}/${config.phoneNumberId}/messages${proof ? `?appsecret_proof=${proof}` : ""}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${config.token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messaging_product: "whatsapp", recipient_type: "individual", to: message.to.replace(/^\+/, ""), type: "text",
+        text: { body: templateText(message.text) },
+        ...(message.replyTo ? { context: { message_id: message.replyTo } } : {}),
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) throw new WhatsAppSendError(response.status, null);
+  } catch (error) {
+    if (error instanceof WhatsAppSendError) throw error;
+    throw new WhatsAppSendError(null, null, error instanceof Error && error.name === "TimeoutError");
+  }
+}
+
 export type SendOutcome = { state: "sent" | "failed" | "retry" | "unknown"; counts: boolean; code: string | null };
 
 /**

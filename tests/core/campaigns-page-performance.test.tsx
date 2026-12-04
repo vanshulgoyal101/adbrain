@@ -7,6 +7,9 @@ import hi from "../../messages/hi.json";
 import type { Business, Campaign, CampaignResult, Creative } from "@/lib/types";
 import type { MetaConnection } from "@/lib/meta/credentials";
 
+vi.mock("@/lib/media/config", () => ({ mediaUploadsEnabled: () => false, mediaVideoEnabled: () => false }));
+vi.mock("@/lib/media/pilot", () => ({ mediaPilotEnabled: () => false }));
+
 const reads = vi.hoisted(() => ({
   getPrimaryBusiness: vi.fn(),
   getCampaignPage: vi.fn(),

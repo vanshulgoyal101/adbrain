@@ -197,7 +197,9 @@ describe("core: edit a launched campaign's daily budget (#774)", () => {
     expect(preview.status).toBe(200);
     expect(preview.body.preview).toMatchObject({
       before: { dailyRupees: 200, capRupees: null }, after: { dailyRupees: 250 }, needsConfirmation: true,
-      confirmationDigest: expect.stringMatching(/^[0-9a-f]{64}$/), notices: [expect.stringContaining("restart Meta's learning")],
+      confirmationDigest: expect.stringMatching(/^[0-9a-f]{64}$/),
+      notices: [expect.stringContaining("restart Meta's learning")],
+      noticeCodes: [{ kind: "learning" }],
     });
     expect(writes()).toEqual([expect.objectContaining({ form: { daily_budget: "25000", execution_options: "[\"validate_only\"]" } })]);
     expect(operations()).toEqual([]);

@@ -10,6 +10,7 @@ import { applyMigration, managementMigrationSql } from "./database-migrations.mj
 import { appendedMigrations, buildSchema, readBaseSchema } from "./build-schema.mjs";
 import { createDefaultPrivilegeFixtures, verifyDefaultPrivilegeLedger, verifyDefaultPrivileges } from "./check-default-privileges.mjs";
 import { preservedSecurityDefinerPrivileges, securityDefinerState, verifySecurityDefiners } from "./check-security-definers.mjs";
+import { verifyTrackingConversions as verifyTrackingConversionsMigration } from "./check-tracking-conversions.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const defaultPrivilegesMigration = await readFile(join(root, "db/migrations/20261102_default_public_privileges.sql"), "utf8");
@@ -45,6 +46,7 @@ const editAdCreativeMigration = await readFile(join(root, "db/migrations/2026102
 const adResultsMigration = await readFile(join(root, "db/migrations/20261026_campaign_ads_ad_results.sql"), "utf8");
 const mediaLibraryMigration = await readFile(join(root, "db/migrations/20261103_media_library.sql"), "utf8");
 const mediaUploadQuotaMigration = await readFile(join(root, "db/migrations/20261103_media_upload_quota.sql"), "utf8");
+const trackingConversionsMigration = await readFile(join(root, "db/migrations/20261105_tracking_conversions.sql"), "utf8");
 const mediaMetaUploadsMigration = await readFile(join(root, "db/migrations/20261104_media_meta_uploads.sql"), "utf8");
 const mediaVideoReclaimMigration = await readFile(join(root, "db/migrations/20261105_media_video_reclaim.sql"), "utf8");
 const mediaVideoFollowups = await Promise.all(
@@ -2545,6 +2547,45 @@ async function verifyMediaAssets(db, database) {
   });
 }
 
+async function verifyTrackingConversions(db, database) {
+  const owner = randomUUID(), business = randomUUID(), campaign = randomUUID();
+  await db.query("insert into auth.users(id) values ($1)", [owner]);
+  await db.query("insert into public.businesses(id,owner_id,name,meta_pixel_id) values ($1,$2,'Pixel','1234567890')", [business, owner]);
+  await db.query("insert into public.campaigns(id,business_id,daily_budget,objective,meta_pixel_id) values ($1,$2,300,'sales','1234567890')", [campaign, business]);
+  const insert = {
+    campaign_results: (columns, values) => [`insert into public.campaign_results(campaign_id${columns}) values ($1${values}) returning conversions, conversion_value`, [campaign]],
+    ad_results: (columns, values) => [`insert into public.ad_results(business_id,campaign_id,meta_ad_id${columns}) values ($2,$1,'7'${values}) returning conversions, conversion_value`, [campaign, business]],
+  };
+  await check(`${database}: pixel conversions are finite and non-negative; NULL value stays NULL, never NaN (#2711)`, async () => {
+    await db.query("begin");
+    try {
+      for (const [table, row] of Object.entries(insert)) {
+        for (const [columns, values, code] of [
+          [",conversion_value", ",'NaN'::numeric", "23514"],
+          [",conversion_value", ",-0.01", "23514"],
+          [",conversions", ",-1", "23514"],
+          [",conversions", ",9007199254740992", "23514"],
+        ]) {
+          const [sql, params] = row(columns, values);
+          await db.query("savepoint s");
+          await assert.rejects(db.query(sql, params), { code }, `${table}: ${values}`);
+          await db.query("rollback to savepoint s");
+        }
+        for (const [columns, values, expected] of [
+          ["", "", { conversions: null, conversion_value: null }],
+          [",conversions,conversion_value", ",0,0", { conversions: "0", conversion_value: "0.00" }],
+          [",conversions,conversion_value", ",9007199254740991,123456789012.34", { conversions: "9007199254740991", conversion_value: "123456789012.34" }],
+        ]) {
+          const [sql, params] = row(columns, values);
+          await db.query("savepoint s");
+          assert.deepEqual((await db.query(sql, params)).rows[0], expected, `${table}: ${values}`);
+          await db.query("rollback to savepoint s");
+        }
+      }
+    } finally { await db.query("rollback"); }
+  });
+}
+
 async function verifyCampaignAdsAndResults(db, database) {
   const owner = randomUUID(), other = randomUUID(), business = randomUUID(), otherBusiness = randomUUID(), campaign = randomUUID(), otherCampaign = randomUUID();
   await db.query("insert into auth.users(id) values ($1),($2)", [owner, other]);
@@ -4325,6 +4366,9 @@ async function verify(database, source, integrityMigration, customerOnly = false
       await verifyMediaAssets(db,database);
       await verifyMediaConsents(db,database);
       await verifyMediaUploadQuota(db,database);
+      await db.query(trackingConversionsMigration);
+      await db.query(trackingConversionsMigration);
+      await verifyTrackingConversions(db,database);
       await verifyMediaVideoBudget(db,database);
       if ((await db.query("select to_regclass('public.lead_sync_runs') is not null as installed")).rows[0].installed) {
         await db.query(leadCampaignLinkMigration);
@@ -5451,6 +5495,8 @@ try {
     await verifyDefaultPrivilegeMigrationLedger();
   } else if (process.argv.includes("--rollback-only")) {
     await verifyRollback();
+  } else if (process.argv.includes("--tracking-only")) {
+    await verifyTrackingConversionsMigration({ client, bootstrap, check, root });
   } else {
   const schema = buildSchema(root);
   const preDefinerSchema = schema.replace(definerHardeningMigration.trim(), "");
@@ -5503,6 +5549,9 @@ try {
     const position = schema.indexOf((await readFile(join(root, "db/migrations", name), "utf8")).trim(), previousPosition);
     assert.ok(position >= previousPosition, `Generated schema must append ${name} after the base in filename order`);
     previousPosition = position;
+  }
+  if (!process.argv.some((arg) => arg.endsWith("-only"))) {
+    await verifyTrackingConversionsMigration({ client, bootstrap, check, root });
   }
   if (process.argv.includes("--analytics-only")) {
     await verify("analytics_fresh",schema);
