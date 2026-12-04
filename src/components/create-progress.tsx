@@ -149,6 +149,7 @@ export function CreateProgress({ ads, makingMore = 0, makingMorePictures = false
         >
           <div className="h-full rounded-full bg-blue-600 motion-safe:transition-[width] motion-safe:duration-500" style={{ width: `${(done / (ads.length * 4)) * 100}%` }} />
         </div>
+        <p className="text-sm text-slate-600">Next: you pick the ads to run. Nothing is sent to Meta yet.</p>
         {slow && (
           <p role="status" className="text-sm text-slate-600">
             Pictures are taking longer today. {coming === 1 ? "Your last ad is still coming." : `Your ${coming} ads are still coming.`}
