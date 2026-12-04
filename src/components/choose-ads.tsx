@@ -83,6 +83,7 @@ export function ChooseAds({ ads, initial = [], selected, dailyBudgetInr = 300, m
         <h2 id="choose-ads-title" className="text-lg font-semibold text-slate-900">{t("picker.choose.title")}</h2>
         <p className="text-sm text-slate-500">{t("picker.choose.description")}</p>
       </div>
+      <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{budgetAdvice(dailyBudgetInr, words)}</p>
       <div role="tablist" aria-label={t("picker.choose.filter")} className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
         {TABS.map((item) => (
           <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} onClick={() => setTab(item.id)}
@@ -116,7 +117,6 @@ export function ChooseAds({ ads, initial = [], selected, dailyBudgetInr = 300, m
           })}
         </ul>
       )}
-      <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{budgetAdvice(dailyBudgetInr, words)}</p>
       {onUse && <button type="button" disabled={picked.length === 0} onClick={() => onUse(picked)}
         className="inline-flex min-h-11 items-center justify-center rounded-md bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50">
         {picked.length === 0 ? t("picker.choose.pickOne") : t("picker.choose.use", { n: picked.length })}
