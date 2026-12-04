@@ -71,6 +71,7 @@ function review(source?: WhatsAppNumberSource, identity?: string, requested = ma
       source: chosenSource,
       choiceId: identity,
     }),
+    isMediaPilot: () => false,
     getConnection: async () => ({
       generation: 1, canCreatePaused: true,
       selected: { metaBusinessId: null, adAccountId: creds.adAccountId, accountName: "Account", pageId: creds.pageId, pageName: "Page", currency: "INR", timezoneName: "Asia/Kolkata" },
