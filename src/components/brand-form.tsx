@@ -17,7 +17,7 @@ import { normalizeWebsite, validateBrandFields } from "@/lib/brand/validation";
 import type { Business } from "@/lib/types";
 import type { BrandExtraction } from "@/lib/templates/ads";
 import { BrandSaveBar, type BrandSaveState } from "@/components/brand-save-bar";
-import { Field } from "@/components/brand-field";
+import { Field, ONE_LINE_CLASS, oneLine } from "@/components/brand-field";
 import { BrandLookFields } from "@/components/brand-look-fields";
 import { keepFocusedFieldVisible } from "@/components/brand-form-mobile";
 
@@ -410,10 +410,12 @@ export function BrandForm({ business, photoCount = 0, trackingCard }: {
           </Field>
           <div className="sm:col-span-2">
             <Field label="Address">
-              <Input
+              <Textarea
                 name="address"
+                rows={2}
+                className={ONE_LINE_CLASS}
                 value={fields.address}
-                onChange={(e) => set("address", e.target.value)}
+                onChange={(e) => set("address", oneLine(e.target.value))}
                 placeholder="SCO 12, Phase 3B2, Mohali 160059"
               />
             </Field>
@@ -438,10 +440,12 @@ export function BrandForm({ business, photoCount = 0, trackingCard }: {
             />
           </Field>
           <Field label="Target audience">
-            <Input
+            <Textarea
               name="target_audience"
+              rows={2}
+              className={ONE_LINE_CLASS}
               value={fields.target_audience}
-              onChange={(e) => set("target_audience", e.target.value)}
+              onChange={(e) => set("target_audience", oneLine(e.target.value))}
               placeholder="the customers you most want to reach"
             />
           </Field>

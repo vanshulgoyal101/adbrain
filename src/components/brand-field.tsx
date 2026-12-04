@@ -1,5 +1,9 @@
 import { Label } from "@/components/ui/input";
 
+// #2980: long one-line answers wrap on a phone instead of clipping; Enter still can't add a line break.
+export const ONE_LINE_CLASS = "resize-none overflow-y-auto";
+export const oneLine = (value: string) => value.replace(/\s*\n\s*/g, " ");
+
 export function Field({
   label,
   hint,
