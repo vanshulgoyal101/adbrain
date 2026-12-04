@@ -3,7 +3,7 @@
 import { checkLaterLine, enquiriesWaitLine, throttleActive } from "@/lib/campaign/meta-wait";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
-import { Inbox, Loader2, MessageCircle, Phone, RefreshCw, Search, X, Save, Pencil, ChevronDown, SlidersHorizontal, UserCheck, MoreHorizontal } from "lucide-react";
+import { Inbox, Loader2, MessageCircle, Phone, Search, X, Save, Pencil, ChevronDown, SlidersHorizontal, UserCheck, MoreHorizontal } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { EnquiryStatusNotice, leadName, useLeadErasure } from "@/components/enquiry-erasure";
@@ -24,6 +24,7 @@ import { isWaiting } from "@/lib/leads/waiting";
 import { leadAnswers } from "@/lib/leads/answers";
 import styles from "./lead-inbox.module.css";
 import { LeadInboxEmpty } from "@/components/lead-inbox-empty";
+import { LeadSyncStatus } from "@/components/lead-sync-status";
 
 const LEADS_FRESH_MS = 15 * 60_000;
 
@@ -395,14 +396,7 @@ export function LeadInbox({
           <span className="font-normal text-slate-400">({view === "all" || allTotal === undefined ? page.total : allTotal})</span>
         </h2>
       </div>
-      {metaReady && <p className="-mt-2 flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
-        {/* #1260: checking runs on open; the time sits quietly here, with a small Check now for impatient owners and retries. */}
-        <span aria-live="polite">{syncing ? t("sync.checking") : lastSync ? t("sync.updated", { age: enquiryAge(t, new Date(lastSync).toISOString(), now) }) : null}</span>
-        <button type="button" className="inline-flex min-h-11 items-center gap-1 font-medium text-blue-700 disabled:text-slate-400" onClick={() => void sync(true)} disabled={syncing}>
-          {syncing ? <Loader2 size={12} className="animate-spin" aria-hidden="true" /> : <RefreshCw size={12} aria-hidden="true" />}
-          {t(syncId ? "sync.keepChecking" : "sync.checkNow")}
-        </button>
-      </p>}
+      {metaReady && <LeadSyncStatus t={t} syncing={syncing} lastSync={lastSync} now={now} keepChecking={Boolean(syncId)} onCheck={() => void sync(true)} />}
       {metaReady && mounted && throttleActive(metaWaitUntil, now) && <p className="-mt-2 text-xs text-slate-600">{enquiriesWaitLine(lastSync ? now.getTime() - lastSync : Date.parse(metaWaitUntil) - now.getTime(), words)}</p>}
 
       {waiting !== null && <p className={styles.summary}>
@@ -444,7 +438,7 @@ export function LeadInbox({
           </select>
           </div>
         </div>
-        <div className={styles.resultCount}><span role="status">{page.loading ? t("list.loading") : hasFilters || realShown < page.total ? t("list.count", { shown: realShown, total: page.total }) : ""}</span>{hasFilters && leads.length > 0 && <button type="button" onClick={clearFilters}>{t("list.clearFilters")}</button>}</div>
+        <div className={styles.resultCount} data-quiet={hasFilters || realShown < page.total ? undefined : true}><span role="status">{page.loading ? t("list.loading") : hasFilters || realShown < page.total ? t("list.count", { shown: realShown, total: page.total }) : ""}</span>{hasFilters && leads.length > 0 && <button type="button" onClick={clearFilters}>{t("list.clearFilters")}</button>}</div>
       </div>}
 
       {selected && <form className={styles.editor} aria-label={t("editor.label")} onSubmit={saveFollowUp}>
@@ -480,7 +474,7 @@ export function LeadInbox({
       ) : leads.length === 0 ? (
         <div className={styles.empty}><h3>{t("empty.noMatch")}</h3><Button variant="outline" onClick={clearFilters}>{t("list.clearFilters")}</Button></div>
       ) : (
-        <div className={detail ? styles.panes : undefined}>
+        <div className={styles.panes}>
         <div className={styles.listPane}>
           <table role="table" aria-label={t("list.table")} className={styles.table}>
             <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">

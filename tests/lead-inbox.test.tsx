@@ -271,6 +271,22 @@ describe("<LeadInbox> syncing", () => {
     expect(Number(localStorage.getItem(key))).toBeGreaterThan(Date.now() - 60_000);
   });
 
+  it("#2748: the status keeps the wider text's width while checking, so Check now doesn't slide", async () => {
+    localStorage.setItem("lead-sync:owner:b1", String(Date.now() - 16 * 60_000));
+    let complete!: (response: Response) => void;
+    vi.stubGlobal("fetch", vi.fn((url: string) => url === "/api/leads/sync"
+      ? new Promise<Response>(resolve => { complete = resolve; })
+      : Promise.resolve(Response.json({ leads: [lead()], total: 1, nextCursor: null }))));
+    render(<LeadInbox businessName="Solaride" initialLeads={[lead()]} metaReady syncScope="owner:b1" />);
+    const live = await screen.findByText("Checking Meta for new enquiries…", { selector: "[aria-live]" });
+    const holder = live.parentElement!.querySelector("[aria-hidden=true]")!;
+    expect(holder).toHaveClass("invisible");
+    expect(holder.textContent).toBe("Updated 16m ago");
+    await act(async () => complete(Response.json({ leads: [lead()], imported: 0, sync: { id: "run-1", state: "complete", hasMore: false } })));
+    expect(await screen.findByText("Updated just now", { selector: "[aria-live]" })).toBeInTheDocument();
+    expect(live.parentElement!.querySelector("[aria-hidden=true]")!.textContent).toBe("Checking Meta for new enquiries…");
+  });
+
   it("skips recent syncs but checks a newly bound Meta Page", async () => {
     localStorage.setItem("lead-sync:owner:b1:act:page-a", String(Date.now() - 60_000));
     const fetcher = vi.fn(async () => Response.json({ leads: [], imported: 0, sync: { id: "run-2", state: "complete", hasMore: false } }));
@@ -616,6 +632,26 @@ describe("<LeadInbox> saved enquiry workflow", () => {
     expect(screen.queryByText("Asha Verma")).toBeNull();
   });
 
+  it("#2748: the background refresh after a check keeps the empty count row collapsed, so the list doesn't move", async () => {
+    let resolveRead!: (value: unknown) => void;
+    vi.stubGlobal("fetch", vi.fn((url: string) => url === "/api/leads/sync"
+      ? Promise.resolve({ ok: true, json: async () => ({ leads: [], imported: 0, sync: { id: "done", state: "complete", hasMore: false } }) })
+      : new Promise(resolve => { resolveRead = resolve; })));
+    render(<LeadInbox businessName="Fixture" initialLeads={[lead()]} initialTotal={1} metaReady />);
+    fireEvent.click(screen.getByRole("button", { name: "Check now" }));
+    const status = await screen.findByText("Loading enquiries...");
+    expect(status).toHaveAttribute("role", "status");
+    expect(status.parentElement).toHaveAttribute("data-quiet");
+    await act(async () => resolveRead({ ok: true, json: async () => ({ leads: [lead()], total: 1, nextCursor: null }) }));
+    await waitFor(() => expect(screen.queryByText("Loading enquiries...")).toBeNull());
+    expect(screen.getByRole("status", { name: "" }).parentElement).toHaveAttribute("data-quiet");
+  });
+
+  it("#2748: the count row shows (and stays) when not everything is listed", () => {
+    render(<LeadInbox businessName="Fixture" initialLeads={[lead()]} initialTotal={5} initialNextCursor="c" metaReady={false} />);
+    expect(screen.getByText("1 of 5 enquiries").parentElement).not.toHaveAttribute("data-quiet");
+  });
+
   it("does not infer complete sync from a legacy response", async () => {
     setFetch({ ok: true, json: async () => ({ leads: [], imported: 0 }) });
     render(<LeadInbox businessName="Fixture" initialLeads={[]} metaReady />);
@@ -840,6 +876,12 @@ describe("<LeadInbox> two panes from 1280 px (#1260)", () => {
     render(<LeadInbox businessName="Solaride" initialLeads={[lead()]} metaReady={false} />);
     expect(screen.queryByRole("complementary")).toBeNull();
     expect(screen.queryByRole("button", { name: "Asha Verma" })).toBeNull();
+  });
+
+  it("#2748: the server's first paint already has the two-pane layout, so hydration doesn't move the list", () => {
+    // No matchMedia stub: this is the server snapshot (one pane in JS). The CSS media query still lays out two panes.
+    render(<LeadInbox businessName="Solaride" initialLeads={[lead()]} metaReady={false} />);
+    expect(screen.getByRole("table").closest("[class*=panes]")).not.toBeNull();
   });
 });
 

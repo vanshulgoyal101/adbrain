@@ -28,18 +28,15 @@ describe("walk page cards (#1841)", () => {
   });
 
   it("#1795: no 'Ended · Ended' or 'Paused · Live': a word that only restates the status is dropped", () => {
-    render(<><VerdictGalleryCard card={card("Ended, it worked")} /><VerdictGalleryCard card={card("New audience waiting")} /></>);
+    render(<VerdictGalleryCard card={card("Ended, it worked")} />);
     expect(screen.getByText("Ended")).toBeInTheDocument();
-    expect(screen.getByText("Paused")).toBeInTheDocument();
     expect(screen.queryByText(/· (Live|Ended)$/)).not.toBeInTheDocument();
   });
 
-  it("the newer states: deleted in Meta, and a new audience waiting", () => {
+  it("the newer state: deleted in Meta", () => {
     const { unmount } = render(<VerdictGalleryCard card={card("Deleted in Meta")} />);
     expect(screen.getByText(/deleted in Meta Ads Manager, so it can't run or be changed here/)).toBeInTheDocument();
     unmount();
-    render(<VerdictGalleryCard card={card("New audience waiting")} />);
-    expect(screen.getByText("New audience ready")).toBeInTheDocument();
   });
 
   it("#1854: an IELTS job/visa rejection says so, and Edit the words shows the hint the editor opens with", async () => {

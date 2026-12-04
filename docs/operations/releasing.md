@@ -99,8 +99,11 @@ exclude entire test directories or suppress uninvestigated findings.
    additionally require `--target 'host:port/database@user'` matching exactly.
    Remote TLS certificate verification is mandatory; use `PGSSLROOTCERT` when needed.
 - The runner serializes migrations under a transaction advisory lock and records
-   filename/checksum in `private.schema_migrations`. An identical applied file is
-   skipped; checksum drift fails. Failed SQL rolls back with no ledger entry.
+   filename/checksum in `private.schema_migrations`. The CLI and Management API
+   remove the same standalone `begin;`/`commit;` wrapper and reject transaction
+   controls within a migration; the checksum is always of the original file.
+   An identical applied file is skipped; checksum drift fails. A failed migration
+   or ledger insert rolls back both changes.
    Historical migrations predate this ledger: never replay the directory or assume
    an absent ledger entry means a historical migration has not run. Inspect deployed
    state and apply only the individually reviewed incremental migration.
@@ -185,7 +188,7 @@ Vercel Hobby allows 100 production deploys a day, and every push to `main` is on
 (#461). So PRs merge into **`next`**, which Vercel doesn't deploy, and
 [deploy-train.yml](../../.github/workflows/deploy-train.yml) promotes it:
 - On every push to `next` (and at :11/:41 as a backup), if `next` has commits `main`
-  lacks, it waits until 15 minutes after the last train (#2609), then promotes the **newest commit on
+  lacks, it waits until 60 minutes after the last train (#2899), then promotes the **newest commit on
   `next` with build, test, core and secrets all green** (CI runs on every push to `next`), so a
   tip still in CI doesn't hold back what is green (#2528). Only `next`'s own (first-parent)
   commits that hold all of `main`'s changes count; red or pending ones are never promoted. It
@@ -196,11 +199,16 @@ Vercel Hobby allows 100 production deploys a day, and every push to `main` is on
   again, so a commit it left behind gets the next train. Kicks take turns through the
   `deploy-train-kick-lock` branch (a lock, not a queue); a lock left by a killed kick clears
   itself when no other kick is running. Running the workflow by hand runs a kick too.
-  That's at most 48 deploys a day; each train gets the production guard's smoke.
+  That's at most 24 deploys a day (#2899); each train gets the production guard's smoke.
+- **No-runtime deploys are skipped (#2899).** [`vercel.json`](../../vercel.json) `ignoreCommand` runs
+  `scripts/vercel-ignore.mjs`, which skips the build when the diff since the last deployed commit holds only
+  docs, tests, `e2e`, `evals`, `db`, `.github`, Markdown and `scripts/` files (list: `scripts/lib/runtime-files.mjs`).
+  No deploy means no post-deploy guard smoke. Anything unclear (no base commit, failed diff) builds, and
+  production-drift accepts a served commit that differs from `main` HEAD only by such files.
 - **Vercel's limit (measured Oct 24, #461):** Hobby's '100 deployments per day'
   refusal (402 `api-deployments-free-per-day`) hit an **API/CLI redeploy**, while
   git-triggered deploys of `main` kept succeeding past 100 in 24 h (12:13, 12:29, 12:48 and
-  13:49Z). So the train batches anyway (≤48 deploys a day), logs GitHub's 24 h deploy
+  13:49Z). So the train batches anyway (≤24 deploys a day), logs GitHub's 24 h deploy
   count as advisory only, and **holds only on Vercel's own answer**: if the newest
   production deploy failed within the last hour, it alerts once and retries after the hour.
   Avoid `vercel redeploy`/`deploy` from the CLI on a busy day; push or promote instead.

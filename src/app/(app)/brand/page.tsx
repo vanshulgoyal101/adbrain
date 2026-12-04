@@ -1,5 +1,5 @@
 import { OWNER_WORDS } from "@/lib/copy/owner-words";
-import { localeChosen, setupWords } from "@/i18n/request-locale";
+import { localeChosen, requestWords, setupWords } from "@/i18n/request-locale";
 import { BrandAssets } from "@/components/brand-assets";
 import { BrandForm } from "@/components/brand-form";
 import { SetupBusinessStep } from "@/components/setup-business-step";
@@ -22,7 +22,20 @@ import { readWhatsAppStatus, type WhatsAppStatus } from "@/lib/meta/whatsapp-sta
 export const metadata = { title: OWNER_WORDS.business };
 
 export default async function BrandPage({ searchParams }: { searchParams: Promise<{ all?: string | string[]; again?: string | string[] }> }) {
+  const whatsappWordsPromise = requestWords("whatsappMessage");
+  void whatsappWordsPromise.catch((error: unknown) =>
+    console.error("[brand.whatsappWords]", error instanceof Error ? error.message : typeof error));
   const [business, params] = await Promise.all([getPrimaryBusiness(), searchParams]);
+  const brandData = business && params.again !== "1"
+    ? Promise.all([
+        getBrandAssets(business.id),
+        getAdInstructions(business.id),
+        getMetaConnection(business.id),
+      ])
+    : null;
+  // Setup can return before speculative reads finish; report failures even on that path.
+  void brandData?.catch((error: unknown) =>
+    console.error("[brand.data]", error instanceof Error ? error.message : typeof error));
   // #1269 (#1251 WS1 step 1): until a first campaign has gone live, Your business is the five-field setup step;
   // `?all=1` opens the full page. If the check fails, the full page shows as before.
   const setup = params.all !== "1" && (!business || !(await hasLaunchedCampaign(business.id).catch(() => true)));
@@ -33,13 +46,7 @@ export default async function BrandPage({ searchParams }: { searchParams: Promis
     // #1934 (CPO #1924): "New campaign" after one went live re-enters the 3 steps; step 1 asks only for the new offer.
     return <SetupBusinessStep business={business} returning offerWebsite={offerWebsite} words={words} />;
   }
-  const [assets, instructions, connection] = business
-    ? await Promise.all([
-        getBrandAssets(business.id),
-        getAdInstructions(business.id),
-        getMetaConnection(business.id),
-      ])
-    : [[], [], null];
+  const [assets, instructions, connection] = brandData ? await brandData : [[], [], null];
   // The Call now note reads WhatsApp status; it never blocks the page.
   const whatsappStatus: Promise<WhatsAppStatus> | null = business && connection?.ready
     ? readWhatsAppStatus(business.id).catch((): WhatsAppStatus => ({ state: "unavailable" }))
@@ -47,6 +54,7 @@ export default async function BrandPage({ searchParams }: { searchParams: Promis
 
   // #847: Meta and WhatsApp connection status live in Settings only; the message itself is business content.
   const showMessage = Boolean(business && connection?.ready);
+  const whatsappWords = showMessage ? await whatsappWordsPromise : undefined;
 
   return (
     <div>
@@ -84,7 +92,7 @@ export default async function BrandPage({ searchParams }: { searchParams: Promis
             {showMessage && (
               <section id="brand-whatsapp" className="scroll-mt-6">
                 {/* #840: suggestions are today's generated text, per language, from the Brand's offers and areas. */}
-                <WhatsAppMessageCard businessId={business.id} businessName={business.name} saved={business.whatsapp_template}
+                <WhatsAppMessageCard businessId={business.id} businessName={business.name} saved={business.whatsapp_template} words={whatsappWords}
                   firstOffer={business.offers?.[0]}
                   suggestedQuestions={Object.fromEntries((["en", "hi", "hinglish", "pa"] as const).map((language) => [language, suggestedQuestions(business, language)])) as Record<"en" | "hi" | "hinglish" | "pa", string[]>}
                   callNumber={whatsappStatus?.then((status) => status.state === "ready" ? status.numbers.find((number) => number.source === "page")?.masked ?? null : null)}
