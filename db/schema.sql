@@ -756,7 +756,6 @@ create table if not exists public.campaign_results (
   leads       bigint not null default 0,
   conversions bigint
     constraint campaign_results_conversions_safe check (conversions between 0 and 9007199254740991),
-  conversions_available boolean not null default false,
   conversion_value numeric(14, 2)
     constraint campaign_results_conversion_value_check check (conversion_value >= 0 and conversion_value <> 'NaN'::numeric),
   spend       numeric(12, 2) not null default 0,

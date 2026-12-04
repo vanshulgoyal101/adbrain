@@ -143,8 +143,6 @@ export type CampaignTables = {
       link_clicks?: number | null;
       /** Null means Meta did not report a conversion count; zero is a reported zero. */
       conversions?: number | null;
-      /** True means the count was reported, including zero; false means unavailable. */
-      conversions_available?: boolean;
       /** Null means Meta did not report a conversion value. */
       conversion_value?: number | null;
       fetched_at: string;
@@ -166,7 +164,6 @@ export type CampaignTables = {
       landing_page_views?: number;
       link_clicks?: number | null;
       conversions?: number | null;
-      conversions_available?: boolean;
       conversion_value?: number | null;
       fetched_at?: string;
     };
@@ -200,8 +197,6 @@ export type CampaignTables = {
       synced_at: string;
       landing_page_views?: number;
       conversions?: number | null;
-      /** True means the count was reported, including zero; false means unavailable. */
-      conversions_available?: boolean;
       conversion_value?: number | null;
     };
     Insert: {
@@ -222,7 +217,6 @@ export type CampaignTables = {
       synced_at?: string;
       landing_page_views?: number;
       conversions?: number | null;
-      conversions_available?: boolean;
       conversion_value?: number | null;
     };
     Update: Partial<Database["public"]["Tables"]["ad_results"]["Insert"]>;
