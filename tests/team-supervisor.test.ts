@@ -146,7 +146,9 @@ describe("team-supervisor (#573 A1)", () => {
     expect(spawnId(text) ?? "").toMatch(/^[\da-f-]{36}$/i);
     expect(spawnId(restartPrompt("dev2"))).not.toBe(spawnId(text));
     expect(text).toContain("-l owner:dev2");
-    expect(text).toContain("wait-for-work.mjs --me dev2");
+    expect(text).toContain("wait-for-work.mjs --me dev2 --max-min 9");
+    expect(text).toContain("current origin/next");
+    expect(text).not.toContain("origin/main");
     expect(text).toMatch(/never completes: do not call task_complete/);
     expect(text).toMatch(/Never end your turn/);
     expect(text).toContain("timed out), run it again");
@@ -188,7 +190,7 @@ describe("team-supervisor (#573 A1)", () => {
     expect(text).toContain('model "Copilot Fusion"');
     expect(text).toContain("never delete another session");
     expect(text).toContain("--restart-prompt <role>");
-    expect(text).toContain("wait-for-work.mjs --me ceo");
+    expect(text).toContain("wait-for-work.mjs --me ceo --max-min 9");
     for (const r of ["dev2", "dev4", "qa", "reviewer", "devops", "cpo"]) expect(text).toContain(`(${r})`);
     expect(text).toContain("ask the owner to close that session first");
     expect(text).toMatch(/re-list before every create_session/i);
