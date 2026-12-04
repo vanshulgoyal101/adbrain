@@ -114,6 +114,23 @@ execute only after restoration is authorized and the host pause has actually cle
    read to QA 2. Keep the train, main/source promotion and migration holds until
    separately lifted; restoring the account alone does not close them.
 
+### Restore batch order (one person, one sitting)
+
+Run only after the pause has lifted and the owner has authorized the window. A
+headless run refuses `--apply`; a person runs each step and reads it back.
+
+1. **Pre-checks:** a successful `db-backup.yml` run from the last hour;
+   `node scripts/advisors.mjs` (record the before state); read-only `cron.job`
+   inventory; `main` and `next` CI green; every batch PR approved at its exact head.
+2. **Migrations, in this order**, each previewed first (`node scripts/migrate-db.mjs --migration <file>`),
+   then applied with `--apply --target <host:port/database@user>` and read back from the ledger:
+   `20261203_scheduler_pg_cron_30m.sql`, `20261104_media_bucket_video.sql`,
+   `20261105_tracking_conversions.sql`, `20261205_owner_alert_reply.sql`,
+   `20261205_lead_contact_kind.sql`. Stop on the first refusal; never replay an applied file.
+3. **Advisors again**, compare with step 1; reload the PostgREST schema cache.
+4. **Code:** merge the migration-dependent PR (#2844) to `next`, then promote `next` to `main`.
+5. **Smoke:** the post-restoration checklist above. Close the restore issue only when it is green.
+
 ### Production guard
 
 [`production-guard.yml`](../../.github/workflows/production-guard.yml) runs without
