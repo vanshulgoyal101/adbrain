@@ -141,9 +141,11 @@ export type CampaignTables = {
       landing_page_views?: number;
       /** Website link clicks; null/absent means not read, not zero. */
       link_clicks?: number | null;
-      /** #2711: Meta-attributed pixel conversions (Lead or Purchase by goal); 0 for other goals. */
+      /** Only treat this count as reported when conversions_available is true; zero may be recorded. */
       conversions?: number;
-      /** #2711: value of those conversions; null means Meta sent no value, not zero. */
+      /** True means the count was reported, including zero; false means unavailable. */
+      conversions_available?: boolean;
+      /** Null means Meta did not report a conversion value. */
       conversion_value?: number | null;
       fetched_at: string;
     };
@@ -164,6 +166,7 @@ export type CampaignTables = {
       landing_page_views?: number;
       link_clicks?: number | null;
       conversions?: number;
+      conversions_available?: boolean;
       conversion_value?: number | null;
       fetched_at?: string;
     };
@@ -176,6 +179,65 @@ export type CampaignTables = {
       isOneToOne: false;
       referencedRelation: "campaigns";
       referencedColumns: ["id"];
+    }];
+  };
+  ad_results: {
+    Row: {
+      id: string;
+      business_id: string;
+      campaign_id: string;
+      meta_ad_id: string;
+      ad_name: string | null;
+      effective_status: string | null;
+      period_start: string | null;
+      period_end: string | null;
+      delivered: boolean;
+      impressions: number;
+      link_clicks: number;
+      conversations: number;
+      leads: number;
+      spend_paise: number;
+      synced_at: string;
+      landing_page_views?: number;
+      conversions?: number;
+      /** True means the count was reported, including zero; false means unavailable. */
+      conversions_available?: boolean;
+      conversion_value?: number | null;
+    };
+    Insert: {
+      id?: string;
+      business_id: string;
+      campaign_id: string;
+      meta_ad_id: string;
+      ad_name?: string | null;
+      effective_status?: string | null;
+      period_start?: string | null;
+      period_end?: string | null;
+      delivered?: boolean;
+      impressions?: number;
+      link_clicks?: number;
+      conversations?: number;
+      leads?: number;
+      spend_paise?: number;
+      synced_at?: string;
+      landing_page_views?: number;
+      conversions?: number;
+      conversions_available?: boolean;
+      conversion_value?: number | null;
+    };
+    Update: Partial<Database["public"]["Tables"]["ad_results"]["Insert"]>;
+    Relationships: [{
+      foreignKeyName: "ad_results_business_id_fkey";
+      columns: ["business_id"];
+      isOneToOne: false;
+      referencedRelation: "businesses";
+      referencedColumns: ["id"];
+    }, {
+      foreignKeyName: "ad_results_business_id_campaign_id_fkey";
+      columns: ["business_id", "campaign_id"];
+      isOneToOne: false;
+      referencedRelation: "campaigns";
+      referencedColumns: ["business_id", "id"];
     }];
   };
   spend_limits: {

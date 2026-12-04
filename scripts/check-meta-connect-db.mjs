@@ -10,6 +10,7 @@ import { applyMigration, managementMigrationSql } from "./database-migrations.mj
 import { appendedMigrations, buildSchema, readBaseSchema } from "./build-schema.mjs";
 import { createDefaultPrivilegeFixtures, verifyDefaultPrivilegeLedger, verifyDefaultPrivileges } from "./check-default-privileges.mjs";
 import { preservedSecurityDefinerPrivileges, securityDefinerState, verifySecurityDefiners } from "./check-security-definers.mjs";
+import { verifyTrackingConversions as verifyTrackingConversionsMigration } from "./check-tracking-conversions.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const defaultPrivilegesMigration = await readFile(join(root, "db/migrations/20261102_default_public_privileges.sql"), "utf8");
@@ -1760,8 +1761,8 @@ async function verifyTrackingConversions(db, database) {
   await db.query("insert into public.businesses(id,owner_id,name,meta_pixel_id) values ($1,$2,'Pixel','1234567890')", [business, owner]);
   await db.query("insert into public.campaigns(id,business_id,daily_budget,objective,meta_pixel_id) values ($1,$2,300,'sales','1234567890')", [campaign, business]);
   const insert = {
-    campaign_results: (columns, values) => [`insert into public.campaign_results(campaign_id${columns}) values ($1${values}) returning conversions, conversion_value`, [campaign]],
-    ad_results: (columns, values) => [`insert into public.ad_results(business_id,campaign_id,meta_ad_id${columns}) values ($2,$1,'7'${values}) returning conversions, conversion_value`, [campaign, business]],
+    campaign_results: (columns, values) => [`insert into public.campaign_results(campaign_id${columns}) values ($1${values}) returning conversions, conversions_available, conversion_value`, [campaign]],
+    ad_results: (columns, values) => [`insert into public.ad_results(business_id,campaign_id,meta_ad_id${columns}) values ($2,$1,'7'${values}) returning conversions, conversions_available, conversion_value`, [campaign, business]],
   };
   await check(`${database}: pixel conversions are finite and non-negative; NULL value stays NULL, never NaN (#2711)`, async () => {
     await db.query("begin");
@@ -1779,9 +1780,9 @@ async function verifyTrackingConversions(db, database) {
           await db.query("rollback to savepoint s");
         }
         for (const [columns, values, expected] of [
-          ["", "", { conversions: "0", conversion_value: null }],
-          [",conversions,conversion_value", ",0,0", { conversions: "0", conversion_value: "0.00" }],
-          [",conversions,conversion_value", ",9007199254740991,123456789012.34", { conversions: "9007199254740991", conversion_value: "123456789012.34" }],
+          ["", "", { conversions: "0", conversions_available: false, conversion_value: null }],
+          [",conversions,conversions_available,conversion_value", ",0,true,0", { conversions: "0", conversions_available: true, conversion_value: "0.00" }],
+          [",conversions,conversions_available,conversion_value", ",9007199254740991,true,123456789012.34", { conversions: "9007199254740991", conversions_available: true, conversion_value: "123456789012.34" }],
         ]) {
           const [sql, params] = row(columns, values);
           await db.query("savepoint s");
@@ -4673,6 +4674,8 @@ try {
   await admin.end();
   if (process.argv.includes("--rollback-only")) {
     await verifyRollback();
+  } else if (process.argv.includes("--tracking-only")) {
+    await verifyTrackingConversionsMigration({ client, bootstrap, check, root });
   } else {
   const schema = buildSchema(root);
   const preDefinerSchema = schema.replace(definerHardeningMigration.trim(), "");
@@ -4719,6 +4722,9 @@ try {
     const position = schema.indexOf((await readFile(join(root, "db/migrations", name), "utf8")).trim(), previousPosition);
     assert.ok(position >= previousPosition, `Generated schema must append ${name} after the base in filename order`);
     previousPosition = position;
+  }
+  if (!process.argv.some((arg) => arg.endsWith("-only"))) {
+    await verifyTrackingConversionsMigration({ client, bootstrap, check, root });
   }
   if (process.argv.includes("--analytics-only")) {
     await verify("analytics_fresh",schema);
