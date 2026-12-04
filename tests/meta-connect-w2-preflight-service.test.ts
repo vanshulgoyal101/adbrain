@@ -106,6 +106,8 @@ describe("campaign preflight orchestration", () => {
     const asked = vi.fn(async () => false);
     expect(reasons(await prepareCampaignReview(loaders({ findCreatives: own, findMediaConsent: asked }), { actor, draftId: draft.id, requestedDraftVersion: draft.version, now }))).toContain("REVIEW_MEDIA_RIGHTS");
     expect(reasons(await prepareCampaignReview(loaders({ findCreatives: own, findMediaConsent: async () => true }), { actor, draftId: draft.id, requestedDraftVersion: draft.version, now }))).not.toContain("REVIEW_MEDIA_RIGHTS");
+    // No rights loader at all must not read as "no photos to check".
+    expect(reasons(await prepareCampaignReview(loaders({ findCreatives: own, findMediaConsent: undefined }), { actor, draftId: draft.id, requestedDraftVersion: draft.version, now }))).toContain("REVIEW_MEDIA_RIGHTS");
     await expect(prepareCampaignReview(loaders({ findCreatives: own, findMediaConsent: async () => { throw new Error("Media consent could not be checked."); } }), { actor, draftId: draft.id, requestedDraftVersion: draft.version, now })).rejects.toThrow("could not be checked");
     asked.mockClear();
     expect(reasons(await prepareCampaignReview(loaders({ findMediaConsent: asked }), { actor, draftId: draft.id, requestedDraftVersion: draft.version, now }))).not.toContain("REVIEW_MEDIA_RIGHTS");
