@@ -14,7 +14,7 @@ const DEFINITIONS = {
   },
   instant_form: {
     campaignField: "leads", adField: "leads", insightField: "leads",
-    metaActions: ["lead", "onsite_conversion.lead_grouped"], metaValueActions: [],
+    metaActions: ["onsite_conversion.lead_grouped", "lead"], metaValueActions: [],
     unit: "lead", summaryUnit: { one: "enquiry", many: "enquiries", per: "enquiry" },
     figure: "figures.leads", costFigure: "figures.costLead",
     costField: "cpl", insightCostField: "cpl",
