@@ -1,7 +1,8 @@
 /**
- * #2593/#2899: GitHub drops scheduled runs, so pg_cron calls `/api/cron/dispatch-workflows` and it dispatches
- * the daily Create smoke and the critical maintenance workflows on `main` once their newest run is older than
- * the interval plus the grace. Picture and Prepare are intentionally not fallback work while CPU usage is measured.
+ * #2593/#2899: GitHub drops scheduled runs, so pg_cron calls `/api/cron/dispatch-workflows` every 30 minutes
+ * and dispatches the daily Create smoke and critical maintenance workflows on `main` once their newest run is
+ * older than the interval plus the grace. Picture and Prepare are intentionally not fallback work while CPU
+ * usage is measured.
  */
 export const WORKFLOWS = [
   // Keep the fallback Create-only so a dropped GitHub slot cannot trigger picture/Prepare fan-out (#2899).
