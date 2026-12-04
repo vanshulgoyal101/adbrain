@@ -421,6 +421,8 @@ function dispatchScheduledJobs(dry) {
   try {
     const [latest] = JSON.parse(execFileSync("gh", ["run", "list", "-R", REPO, "-w", "scheduled-jobs.yml", "-L", "1", "--json", "createdAt,status"], { encoding: "utf8" }));
     if (!scheduledJobsDue(latest)) return;
+    // A manually disabled workflow is a deliberate pause (#2884), not a failure: skip it quietly.
+    if (execFileSync("gh", ["api", `repos/${REPO}/actions/workflows/scheduled-jobs.yml`, "--jq", ".state"], { encoding: "utf8" }).trim() !== "active") return;
     if (dry) return console.log(`would dispatch scheduled-jobs.yml (last run ${latest?.createdAt ?? "none"})`);
     execFileSync("gh", ["workflow", "run", "scheduled-jobs.yml", "-R", REPO, "--ref", "main"], { stdio: "ignore" });
     log(`dispatched scheduled-jobs.yml (last run ${latest?.createdAt ?? "none"})`);
