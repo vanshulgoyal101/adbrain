@@ -182,23 +182,24 @@ describe("MetaClient.verifyCampaignActivation", () => {
 });
 
 describe("campaign object binding", () => {
-  it.each([false, true])("selects canonical lead counts independent of action order (reverse=%s)", reverse => {
+  it.each([false, true])("reads on-Facebook form leads (lead_grouped) over the all-leads aggregate, independent of action order (reverse=%s)", reverse => {
     const actions = [
       { action_type: "offsite_conversion.fb_pixel_lead", value: "99" },
       { action_type: "onsite_conversion.lead_grouped", value: "4" },
       { action_type: "lead", value: "5" },
     ];
     expect(decodeCampaignInsights({ data: [{ spend: "100.50", actions: reverse ? actions.reverse() : actions }] }, "instant_form"))
-      .toMatchObject({ leads: 5, spend: 100.5, cpl: 20.1 });
+      .toMatchObject({ leads: 4, spend: 100.5, cpl: 25.125 });
   });
 
-  it("uses grouped leads only when the aggregate is absent, never substring matches", () => {
+  it("falls back to the lead aggregate only when lead_grouped is absent, never substring matches", () => {
     expect(decodeCampaignInsights({ data: [{ actions: [{ action_type: "onsite_conversion.lead_grouped", value: "4" }] }] }, "instant_form").leads).toBe(4);
+    expect(decodeCampaignInsights({ data: [{ actions: [{ action_type: "lead", value: "9" }] }] }, "instant_form").leads).toBe(9);
     expect(decodeCampaignInsights({ data: [{ actions: [{ action_type: "unrelated_lead_event", value: "99" }] }] }, "instant_form").leads).toBe(0);
   });
 
   it("does not reject fractional metrics for unrelated actions", () => {
-    expect(decodeCampaignInsights({ data: [{ actions: [{ action_type: "unrelated", value: "1.25" }, { action_type: "lead", value: "0" }, { action_type: "onsite_conversion.lead_grouped", value: "4" }] }] }, "instant_form").leads).toBe(0);
+    expect(decodeCampaignInsights({ data: [{ actions: [{ action_type: "unrelated", value: "1.25" }, { action_type: "lead", value: "7" }, { action_type: "onsite_conversion.lead_grouped", value: "0" }] }] }, "instant_form").leads).toBe(0);
   });
 
   it.each([

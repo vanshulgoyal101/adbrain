@@ -32,7 +32,7 @@ describe("shared outcome definition", () => {
 
   it("keeps the existing ordered Meta count actions, without adding value actions", () => {
     expect(outcomeDefinition("whatsapp").metaActions).toEqual(["onsite_conversion.messaging_conversation_started_7d"]);
-    expect(outcomeDefinition("instant_form").metaActions).toEqual(["lead", "onsite_conversion.lead_grouped"]);
+    expect(outcomeDefinition("instant_form").metaActions).toEqual(["onsite_conversion.lead_grouped", "lead"]);
     expect(outcomeDefinition("website").metaActions).toEqual(["landing_page_view", "omni_landing_page_view"]);
   });
 

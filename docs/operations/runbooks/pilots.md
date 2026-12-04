@@ -81,8 +81,8 @@ Insight ingestion validates the aggregate response before saving it: missing
 `data`, multiple rows, pagination, invalid numbers/dates, or duplicate selected
 outcome actions fail refresh instead of replacing stored evidence with zeroes.
 Explicit `data: []` is a valid no-delivery response. Lead extraction prefers exact
-`lead`, then `onsite_conversion.lead_grouped` only when the aggregate is absent;
-it never adds overlapping actions or matches arbitrary names containing `lead`.
+`onsite_conversion.lead_grouped` (on-Facebook form leads), then `lead` only when
+it is absent: `lead` also counts website pixel leads (#2760). It never adds overlapping actions or matches arbitrary names containing `lead`.
 This does not certify attribution equivalence with every Ads Manager report.
 
 ### Pilot day-7 pricing answers (#1650, for #718)
