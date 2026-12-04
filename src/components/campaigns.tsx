@@ -17,9 +17,7 @@ import {
   Link2,
   Loader2,
   MessageCircle,
-  Pause,
   Pencil,
-  Play,
   Plus,
   RefreshCw,
   Rocket,
@@ -65,6 +63,7 @@ import { RejectedAds, rejectedMetaMessage } from "@/components/rejected-ads";
 import { BEST_AD_MIN_RESULTS } from "@/lib/meta/insights";
 import { EditAudienceDialog } from "@/components/edit-audience-dialog";
 import { createClient as createBrowserClient } from "@/lib/supabase/client";
+import { CampaignRunControl } from "@/components/campaign-run-control";
 import { EditBudgetDialog } from "@/components/edit-budget-dialog";
 import { applyBudget, budgetFormStart } from "@/lib/campaign/budget-edit-form";
 import { EditAdDialog } from "@/components/edit-ad-dialog";
@@ -2402,36 +2401,13 @@ function BusinessCampaigns({
                         </span>
                         {/* #1588: the card says it has no numbers yet, under its budget, not a line after the list. */}
                         {!r && c.meta_campaign_id && !folded && <span className="basis-full text-sm text-slate-500">{tc("card.noResults")}</span>}
-                        {resumeElsewhere ? (
-                          <a href={adsLink(c)} target="_blank" rel="noopener noreferrer" title={pausedInMeta(c) ? undefined : tc("card.resumeOnlyOwn")}
-                            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-                            <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                            {tc("card.resumeInAdsManager")}
-                          </a>
-                        ) : c.meta_campaign_id &&
-                          // #1560: while a new audience waits, the strip's Use/Cancel are the way on; Pause always stays.
-                          (c.status === "active" || c.status === "paused") && (
-                            <Button
-                              variant="outline"
-                              data-product-event={c.status === "active" ? "campaign.pause" : "campaign.review"}
-                              onClick={() =>
-                                setCampaignStatus(
-                                  c,
-                                  c.status === "active" ? "paused" : "active",
-                                )
-                              }
-                              disabled={statusChangingId === c.id}
-                            >
-                              {statusChangingId === c.id ? (
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                              ) : c.status === "active" ? (
-                                <Pause className="h-4 w-4" />
-                              ) : (
-                                <Play className="h-4 w-4" />
-                              )}
-                              {tc(c.status === "active" ? "card.pause" : "card.resume")}
-                            </Button>
-                          )}
+                        <CampaignRunControl
+                          status={c.status} onMetaCampaign={!!c.meta_campaign_id}
+                          resumeElsewhere={resumeElsewhere} pausedInMeta={pausedInMeta(c)} adsHref={adsLink(c)}
+                          busy={statusChangingId === c.id}
+                          labels={{ resumeOnlyOwn: tc("card.resumeOnlyOwn"), resumeInAdsManager: tc("card.resumeInAdsManager"), pause: tc("card.pause"), resume: tc("card.resume") }}
+                          onToggle={() => setCampaignStatus(c, c.status === "active" ? "paused" : "active")}
+                        />
                         {/* #1600 (Designer #1633): nothing to fetch for a campaign deleted in Meta; ⋯ stays. */}
                         {goneInMeta(c) !== "Deleted in Meta" && <Button
                           variant="outline"
