@@ -32,8 +32,8 @@ export function CreateFlow({ business, opening, occasions, words, photoPickWords
   const ownMode = own || hasVideo;
   return (
     <>
-      <Stepper current={step} className="mt-4" labels={words?.messages} lang={words && words.locale !== "en" ? words.locale : undefined} />
-      <div className="mt-6 flex flex-col gap-8 border-t border-slate-200 pt-6">
+      <Stepper current={step} className="mt-3 sm:mt-4" labels={words?.messages} lang={words && words.locale !== "en" ? words.locale : undefined} />
+      <div className="mt-4 flex flex-col gap-6 border-t border-slate-200 pt-4 sm:mt-6 sm:gap-8 sm:pt-6">
         <PickedPhotos photos={photos} words={words} own={ownMode} onOwn={editable && !hasVideo ? setOwn : undefined}
           onRemove={editable && photos.length > (ownMode ? 1 : 0) ? (id) => setPhotos((current) => current.filter((photo) => photo.id !== id)) : undefined} />
         {ownMode && photos.length
