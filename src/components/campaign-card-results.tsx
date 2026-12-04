@@ -4,13 +4,12 @@ import { useEffect, useState } from "react";
 import { Stat } from "@/components/campaign-parts";
 import { PauseOffer, useWeakAd } from "@/components/ad-results";
 import { CampaignVerdict } from "@/components/campaign-verdict";
-import { BEST_AD_MIN_RESULTS } from "@/lib/meta/insights";
 import type { campaignDestination } from "@/lib/campaign/outcomes";
 import type { Campaign, CampaignResult } from "@/lib/types";
 import { cardVerdictInput } from "@/lib/campaign/card-verdict";
 import { verdict, type Comparison } from "@/lib/campaign/verdict";
 import { verdictTranslator, type Words } from "@/i18n/words";
-import { cardFigures, cardResultCount } from "@/lib/campaign/card-figures";
+import { BEST_AD_MIN_RESULTS, cardFigures, cardResultCount } from "@/lib/campaign/card-figures";
 import { formatNumber } from "@/lib/format";
 
 /** A launched campaign's numbers: #1255's verdict for WhatsApp and form campaigns, with the figures under Details. */

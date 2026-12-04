@@ -512,11 +512,6 @@
     },
     {
       "rule": "R1-ui-no-channels",
-      "from": "src/components/campaign-card-results.tsx",
-      "to": "src/lib/meta/insights.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
       "from": "src/components/campaigns.tsx",
       "to": "src/lib/meta/client.ts"
     },
@@ -584,11 +579,6 @@
       "rule": "R1-ui-no-channels",
       "from": "src/components/whatsapp-status.tsx",
       "to": "src/lib/meta/whatsapp-status-shared.ts"
-    },
-    {
-      "rule": "R2-client-no-server",
-      "from": "src/components/campaign-card-results.tsx",
-      "to": "src/lib/meta/insights.ts"
     },
     {
       "rule": "R2-client-no-server",
