@@ -77,8 +77,10 @@ anyone watching (owner-approved automatic rollback, #111):
   from a pasted bio where empty), step 2's two picked ads, and step 3's cap, Connect/payment
   and trust lines, each with LCP ≤ 2.5 s, CLS ≤ 0.1 and the honest-copy rules
   (`src/lib/copy/honest-copy-rules.ts`). Every Meta write is blocked. The result lands in the
-  run summary; a FAIL turns the guard red and opens a core bug, but never rolls back. Skipped while the secrets are
-  unset. `--plant` must make it FAIL (a planted promise and a slowed load).
+  run summary; a FAIL turns the guard red and opens a core bug, but never rolls back. A fail-closed
+  skip (missing `WS1_EMAIL`, unknown or mismatched served release, or an account not held to free
+  providers) is also a non-success: coverage is marked not run, the guard turns red and opens a
+  core bug without rolling back. `--plant` must make it FAIL (a planted promise and a slowed load).
 - **Daily Create, 03:37Z (#2145, #2899)** (or dispatch `mode: create`) runs `--create`: 3 ads, their words on
   free text too (#2230), so a busy free tier fails the run rather than spending. It is the only scheduled
   Create smoke while the restored hosting allowance is measured; the dispatch fallback is also Create-only and
