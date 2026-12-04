@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { Field, ONE_LINE_CLASS, oneLine } from "@/components/brand-field";
 import { ColorField } from "@/components/ui/color-field";
 import { Input, Textarea } from "@/components/ui/input";
@@ -21,8 +22,12 @@ export function BrandLookFields({ fields, set, errors }: {
   set: (key: keyof LookFields, value: string) => void;
   errors: Partial<Record<string, string>>;
 }) {
+  const details = useRef<HTMLDetailsElement>(null);
+  const logoError = Boolean(errors.logo_url);
+  // Open once when a logo problem appears; never closes again under the owner's hands.
+  useEffect(() => { if (logoError && details.current) details.current.open = true; }, [logoError]);
   return (
-    <details open={Boolean(errors.logo_url) || undefined} className="group min-w-0 sm:col-span-2">
+    <details ref={details} className="group min-w-0 sm:col-span-2">
       <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-lg text-sm font-medium text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
         Voice, colours, font and logo (optional)
       </summary>
