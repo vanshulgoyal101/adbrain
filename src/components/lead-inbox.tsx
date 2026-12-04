@@ -1,5 +1,6 @@
 "use client";
 
+import { LeadInboxSkeleton } from "@/components/lead-inbox-skeleton";
 import { checkLaterLine, enquiriesWaitLine, throttleActive } from "@/lib/campaign/meta-wait";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
@@ -452,7 +453,7 @@ export function LeadInbox({
         {saved && <Alert variant="success">{t("editor.saved")}</Alert>}
       </form>}
 
-      {page.error && leads.length === 0 ? null : page.loading && leads.length === 0 ? <div className={styles.empty}><Loader2 className="animate-spin" aria-label={t("list.loadingLabel")} /></div> : leads.length === 0 && view === "waiting" ? (
+      {page.error && leads.length === 0 ? null : page.loading && leads.length === 0 ? <LeadInboxSkeleton label={t("list.loadingLabel")} /> : leads.length === 0 && view === "waiting" ? (
         <div className={styles.empty}><h3>{t("summary.nobody")}</h3><Button variant="outline" onClick={() => setView("all")}>{t("empty.seeAll")}</Button></div>
       ) : leads.length === 0 && view === "customers" ? (
         <div className={styles.empty}><h3>{t("empty.noCustomers")}</h3><p className="text-sm text-slate-500">{t("empty.customersHint")}</p></div>
