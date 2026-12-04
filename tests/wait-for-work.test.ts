@@ -768,6 +768,7 @@ describe("wake on the world (#2473)", () => {
     const issue = (number: number, ...labels: string[]) => ({ number, labels: labels.map((name) => ({ name })) });
     const pool = [issue(5, "ready", "lane:dev", "core"), issue(6, "ready", "lane:dev"), issue(7, "ready", "lane:docs"), issue(8, "ready", "lane:dev", "core", "owner:dev")];
     for (const role of BORROWS_DEV) expect(readyPool(pool, role).map((i) => i.number)).toEqual(role === "docs" ? [7, 5] : [5]);
+    expect(readyPool(pool, "qa").map((i) => i.number)).toEqual([]);
     expect(readyPool(pool, "devops")).toEqual([]);
     expect(readyPool(pool, "designer")).toEqual([]);
     expect(readyPool(pool, "dev").map((i) => i.number)).toEqual([5, 6]);
