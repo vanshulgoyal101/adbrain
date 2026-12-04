@@ -4,6 +4,9 @@ import { runPreflight } from "@/lib/campaign/preflight";
 import { campaignWhatsAppMessage } from "@/lib/campaign/campaign-whatsapp-message";
 import type { DraftInput } from "@/lib/campaign/connect-contracts";
 
+vi.mock("@/lib/media/config", () => ({ mediaUploadsEnabled: () => false, mediaVideoEnabled: () => false }));
+vi.mock("@/lib/media/pilot", () => ({ mediaPilotEnabled: () => false }));
+
 const mocks = vi.hoisted(() => ({
   getUser: vi.fn(),
   requireOwnedBusiness: vi.fn(),
@@ -208,8 +211,14 @@ vi.mock("@/lib/supabase/server", () => ({
         };
       }
       if (table === "media_assets") {
-        const assets = { data: [{ id: mocks.mediaAssetId, kind: "image", source: "upload" }], error: null };
-        return { select: () => ({ in: () => ({ eq: async () => assets }) }) };
+        const asset = { id: mocks.mediaAssetId, business_id: businessId, kind: "image", status: "ready", deleted_at: null, path: "fixture/image.png", source: "upload" };
+        const assets = { data: [asset], error: null };
+        return {
+          select: () => ({
+            eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: asset, error: null }) }) }),
+            in: () => ({ eq: async () => assets }),
+          }),
+        };
       }
       if (table === "businesses") {
         return {

@@ -92,7 +92,12 @@ const dimensionValue = (ad: AdResult, dimension: DistinctnessDimension): string 
 /** #2909: deterministic, offline sibling distinctness; a score of 1 means every measured dimension is unique. */
 export function siblingDistinctness(cases: Pick<CaseResult, "ads">[]): DistinctnessReport {
   const dimensions = ["angle", "opening", "visualSubject", "format"] as const;
-  const measured: Record<DistinctnessDimension, string[]> = { angle: [], opening: [], visualSubject: [], format: [] };
+  const measured: Record<DistinctnessDimension, { measured: number; unique: number }> = {
+    angle: { measured: 0, unique: 0 },
+    opening: { measured: 0, unique: 0 },
+    visualSubject: { measured: 0, unique: 0 },
+    format: { measured: 0, unique: 0 },
+  };
   const examples: Record<DistinctnessDimension, string[]> = { angle: [], opening: [], visualSubject: [], format: [] };
   for (const dimension of dimensions) {
     for (const result of cases) {
@@ -100,14 +105,14 @@ export function siblingDistinctness(cases: Pick<CaseResult, "ads">[]): Distinctn
         .filter((value): value is { normalized: string; raw: string } => Boolean(value.normalized && value.raw));
       const counts = new Map<string, { raw: string; count: number }>();
       for (const value of values) counts.set(value.normalized, { raw: value.raw, count: (counts.get(value.normalized)?.count ?? 0) + 1 });
-      measured[dimension].push(...values.map((value) => value.normalized));
+      measured[dimension].measured += values.length;
+      measured[dimension].unique += new Set(values.map((value) => value.normalized)).size;
       examples[dimension].push(...[...counts.values()].filter((value) => value.count > 1).map((value) => value.raw));
     }
   }
   const scores = Object.fromEntries(dimensions.map((dimension) => {
     const values = measured[dimension];
-    const unique = new Set(values).size;
-    return [dimension, { measured: values.length, unique, score: values.length ? unique / values.length : 0 }];
+    return [dimension, { measured: values.measured, unique: values.unique, score: values.measured ? values.unique / values.measured : 0 }];
   })) as Record<DistinctnessDimension, DistinctnessDimensionScore>;
   const measuredScores = dimensions.filter((dimension) => scores[dimension].measured > 0).map((dimension) => scores[dimension].score);
   return {

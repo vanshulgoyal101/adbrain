@@ -410,7 +410,7 @@ export function LeadInbox({
       </div>
       {error && <Alert variant="error">{error}</Alert>}
       {confirmDialog}
-      {customerNotice && <EnquiryStatusNotice notice={customerNotice} marking={!!marking} onUndo={() => void setCustomer(customerNotice.lead, customerNotice.previous, customerNotice.previous, true)} />}
+      {customerNotice && <EnquiryStatusNotice notice={customerNotice} marking={!!marking} words={words} onUndo={() => void setCustomer(customerNotice.lead, customerNotice.previous, customerNotice.previous, true)} />}
       {/* #847: sync results are news, not alarms; the list below stays usable either way. */}
       <p aria-live="polite" className={warning || notice ? "text-sm text-slate-600" : "sr-only"}>{warning ?? notice}</p>
       {page.error && <Alert variant="error">{page.error} <button type="button" onClick={page.refresh}>{t("list.retry")}</button></Alert>}

@@ -36,6 +36,9 @@ vi.mock("@/lib/observability/logger", () => ({ recordProductEvent: boundary.even
 import { executeReviewedCampaign } from "@/lib/campaign/create-service";
 import { buildCreativeReviewPayload } from "@/lib/campaign/preflight";
 
+vi.mock("@/lib/media/config", () => ({ mediaUploadsEnabled: () => false, mediaVideoEnabled: () => false }));
+vi.mock("@/lib/media/pilot", () => ({ mediaPilotEnabled: () => false }));
+
 const now = "2026-11-04T10:00:00.000Z";
 const businessId = "b123b123-b123-4123-8123-b123b123b123";
 const assetId = "00000000-0000-4000-8000-000000000001";
