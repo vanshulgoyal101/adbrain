@@ -231,48 +231,37 @@ describe("create smoke mode", () => {
     expect(run(smoke, { REQUESTED_MODE: "picture" }).calls).toBe("node scripts/smoke-core.mjs --picture\n");
   });
 
-  it("schedules the picture check every 12 hours, saving Vercel CPU and Cloudflare's free pictures (#2405, #2899)", () => {
+  it("schedules only the daily Create, saving Vercel CPU (#2899)", () => {
     const crons = [...workflow("create-smoke.yml").join("\n").matchAll(/- cron: "([^"]+)"/g)].map((match) => match[1]);
-    expect(crons).toEqual(["17 */12 * * *", "47 8 * * *", "37 3 * * *"]);
+    expect(crons).toEqual(["37 3 * * *"]);
   });
 
-  it("runs --prepare when the daily schedule or a dispatch asks for it (#2230)", () => {
+  it("runs --prepare only when a dispatch asks for it (#2230)", () => {
     expect(run(smoke, { REQUESTED_MODE: "prepare" }).calls).toBe("node scripts/smoke-core.mjs --prepare\n");
-    const text = workflow("create-smoke.yml").join("\n");
-    const daily = text.match(/- cron: "(47 8 \* \* \*)"/)?.[1];
-    expect(daily).toBeTruthy();
-    expect(text).toContain(`(github.event.schedule == '${daily}' && 'prepare')`);
+    expect(workflow("create-smoke.yml").join("\n")).not.toContain("'prepare')");
   });
 
-  it("runs --create when the daily 3-ad schedule or a dispatch asks for it (#2145)", () => {
+  it("runs --create on the daily schedule or a dispatch (#2145)", () => {
     expect(run(smoke, { REQUESTED_MODE: "create" }).calls).toBe("node scripts/smoke-core.mjs --create\n");
-    const text = workflow("create-smoke.yml").join("\n");
-    const daily = text.match(/- cron: "(37 3 \* \* \*)"/)?.[1];
-    expect(daily).toBeTruthy();
-    expect(text).toContain(`SCHEDULED_MODE: \${{ inputs.mode || (github.event.schedule == '47 8 * * *' && 'prepare') || (github.event.schedule == '${daily}' && 'create') || 'picture' }}`);
+    expect(workflow("create-smoke.yml").join("\n")).toContain("SCHEDULED_MODE: ${{ inputs.mode || 'create' }}");
   });
 
-  // #2545: the chooser's answer reaches later steps only as one of the three modes.
-  it("Choose mode passes the chooser's mode on, falls back to picture (prepare stays), and refuses anything else", () => {
-    const chosen = (node: string, scheduled = "picture") => {
+  // Scheduled runs are always Create; the mode reaches later steps only as one of the three known modes.
+  it("Choose mode passes a known mode on and refuses anything else", () => {
+    const chosen = (scheduled: string) => {
       const work = mkdtempSync(join(process.cwd(), ".create-smoke-test-"));
       made.push(work);
-      const bin = join(work, "bin");
-      mkdirSync(bin);
-      writeFileSync(join(bin, "node"), `#!/bin/bash\n${node}\n`);
-      chmodSync(join(bin, "node"), 0o755);
-      const out = execFileSync("bash", ["-c", stepScript("create-smoke.yml", "Choose mode")], {
+      const result = spawnSync("bash", ["-c", stepScript("create-smoke.yml", "Choose mode")], {
         cwd: work, encoding: "utf8",
-        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, SCHEDULED_MODE: scheduled, GITHUB_ENV: join(work, "env") },
+        env: { ...process.env, SCHEDULED_MODE: scheduled, GITHUB_ENV: join(work, "env") },
       });
-      return { out, env: readFileSync(join(work, "env"), "utf8") };
+      let env = "";
+      try { env = readFileSync(join(work, "env"), "utf8"); } catch { /* refused before writing */ }
+      return { status: result.status, env };
     };
-    expect(chosen("echo create").env).toBe("REQUESTED_MODE=create\n");
-    expect(chosen("exit 1", "prepare").env).toBe("REQUESTED_MODE=prepare\n");
-    // #2593: a failed chooser never creates (today's may have run) and never passes `auto` on.
-    expect(chosen("exit 1", "auto").env).toBe("REQUESTED_MODE=picture\n");
-    expect(chosen("exit 1", "create").env).toBe("REQUESTED_MODE=picture\n");
-    expect(chosen("printf 'create\\nPWNED=1'").env).toBe("REQUESTED_MODE=invalid\n");
+    for (const mode of ["create", "prepare", "picture"]) expect(chosen(mode)).toEqual({ status: 0, env: `REQUESTED_MODE=${mode}\n` });
+    expect(chosen("auto")).toEqual({ status: 1, env: "" });
+    expect(chosen("create\nPWNED=1")).toEqual({ status: 1, env: "" });
   });
 
   it("marks the mode it runs, so tomorrow's chooser can count today's create (#2545)", () => {
