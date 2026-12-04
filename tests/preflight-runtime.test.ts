@@ -144,3 +144,35 @@ describe("own-photo rights loader (#784)", () => {
     expect(await build("2026-11-01T10:00:00Z").findMediaConsent?.(actor)).toBe(false);
   });
 });
+
+describe("own-photo rights gate cannot be skipped (#2853)", () => {
+  const consentFor = (options: {
+    business?: { data: unknown; error: unknown };
+    consent?: { data: unknown; error: unknown };
+  }) => {
+    const business = options.business ?? { data: { owner_id: "owner-1", vertical: "solar energy", transferred_at: null }, error: null };
+    const consent = options.consent ?? { data: [{ terms_version: "x", people_confirmed: false, confirmed_at: "2026-11-02T10:00:00Z", user_id: "owner-1" }], error: null };
+    const businesses = { select: () => businesses, eq: () => businesses, maybeSingle: async () => business };
+    const consents = { select: () => consents, eq: () => consents, order: () => consents, limit: async () => consent };
+    return buildCampaignPreflightLoaders({ from: (table: string) => table === "businesses" ? businesses : consents } as never, actor).findMediaConsent!(actor);
+  };
+
+  it("accepts only the current owner's confirmation", async () => {
+    expect(await consentFor({})).toBe(true);
+    expect(await consentFor({ consent: { data: [], error: null } })).toBe(false);
+    expect(await consentFor({ consent: { data: [{ terms_version: "x", people_confirmed: false, confirmed_at: "2026-11-02T10:00:00Z", user_id: "sales-rep" }], error: null } })).toBe(false);
+    expect(await consentFor({ consent: { data: [{ terms_version: "x", people_confirmed: false, confirmed_at: "2026-11-02T10:00:00Z", user_id: null }], error: null } })).toBe(false);
+  });
+
+  it("needs the people clause for a clinic", async () => {
+    const clinic = { data: { owner_id: "owner-1", vertical: "dental clinic", transferred_at: null }, error: null };
+    expect(await consentFor({ business: clinic })).toBe(false);
+  });
+
+  it("refuses instead of passing when a read is denied or empty", async () => {
+    const denied = { data: null, error: { message: "permission denied for table media_consents" } };
+    await expect(consentFor({ consent: denied })).rejects.toThrow("could not be checked");
+    await expect(consentFor({ business: denied })).rejects.toThrow("could not be checked");
+    await expect(consentFor({ business: { data: null, error: null } })).rejects.toThrow("could not be checked");
+  });
+});

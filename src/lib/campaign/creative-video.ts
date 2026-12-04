@@ -60,7 +60,17 @@ export async function loadCreativeVideos(
   if (creativeIds.length === 0) return new Map();
   const { data, error } = await database.from("creatives").select("id, media_asset_id").in("id", creativeIds).eq("business_id", businessId);
   if (error || !data) throw new Error("Creatives could not be read.");
-  const links = data.map((row: { id: string; media_asset_id: string | null }) => ({ creativeId: row.id, mediaAssetId: row.media_asset_id ?? null }));
+  return videosForLinks(database, businessId, data, adAccountId);
+}
+
+/** The videos among rows a caller has already read (`id`, `media_asset_id`), so launch reads each creative once. */
+export async function videosForLinks(
+  database: Pick<SupabaseClient, "from">,
+  businessId: string,
+  rows: readonly { id: string; media_asset_id?: string | null }[],
+  adAccountId: () => Promise<string | undefined>,
+): Promise<Map<string, PreflightVideo>> {
+  const links = rows.map((row) => ({ creativeId: row.id, mediaAssetId: row.media_asset_id ?? null }));
   if (!links.some((link) => link.mediaAssetId)) return new Map();
   return readCreativeVideos(supabaseMetaMediaReader(database), businessId, adAccountId, links, mediaVideoEnabled());
 }

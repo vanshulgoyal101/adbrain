@@ -3,6 +3,9 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Business, Creative } from "@/lib/types";
 
+vi.mock("@/lib/media/config", () => ({ mediaUploadsEnabled: () => false, mediaVideoEnabled: () => false }));
+vi.mock("@/lib/media/pilot", () => ({ mediaPilotEnabled: () => false }));
+
 // #1271: which first-timers the Campaigns page sends to Go live, and the budget it carries to the review.
 const m = vi.hoisted(() => ({
   getPrimaryBusiness: vi.fn(), getCampaignPage: vi.fn(), getLatestResultsWithEnquiries: vi.fn(async () => ({})),
