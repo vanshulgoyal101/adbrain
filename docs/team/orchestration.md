@@ -192,6 +192,13 @@ The CTO keeps 3+ briefed issues per lane labelled `ready` + `lane:<dev|qa|devops
 the oldest core one (`--add-label owner:<you> --remove-label ready`); `wait-for-work` offers
 it. Not for you? Add `declined:<you>` and it isn't offered to you again. QA's walks and the Reviewer's audits file their findings straight into the pool.
 
+### Rocket-mode gate clocks
+
+The CTO waiter prints gate-clock lines in its startup summary: core PRs awaiting a verdict after
+30 minutes, CTO decisions after 2 hours, `waiting-owner` items after 1 hour, `blocked` items after
+7 days, and non-held PRs idle for 3 days. Approved reviews and held labels (`blocked`, `later`,
+`parked`, `waiting-owner`, `decision`, `standing`) suppress the relevant clock.
+
 ### Standing rules
 
 - **Worktrees.** Start one with `bash scripts/wt.sh <issue>`: a `work/issue-<n>`

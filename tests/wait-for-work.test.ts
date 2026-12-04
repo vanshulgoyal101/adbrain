@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { actionableOwned, commentsSince, HANDOFF_LOOKBACK_MS, missedHandoffs, backlogReads, dueWake, lastWordOn, scanBacklog, scheduledRead, OWNS_WORK, createGitHubApi, readyPool, redShared, myPulls, failedOnMine, mainArrival, TRAIN_RULE, BORROWS_DEV, boardRow, systemicFailures, snoozedUntil, latestWord, linkedIssues, lowQueues, matchers, nextItem, freshComments, offTrack, rateBackoffMs, roleCard, unsavedWork, waitingOnMe } from "../scripts/wait-for-work.mjs";
+import { actionableOwned, commentsSince, HANDOFF_LOOKBACK_MS, missedHandoffs, backlogReads, dueWake, gateClockLines, gateClocks, lastWordOn, scanBacklog, scheduledRead, OWNS_WORK, createGitHubApi, readyPool, redShared, myPulls, failedOnMine, mainArrival, TRAIN_RULE, BORROWS_DEV, boardRow, systemicFailures, snoozedUntil, latestWord, linkedIssues, lowQueues, matchers, nextItem, freshComments, offTrack, rateBackoffMs, roleCard, unsavedWork, waitingOnMe } from "../scripts/wait-for-work.mjs";
 
 describe("PR reviews count as the latest word (#423)", () => {
   it("picks a review posted after the last comment, and ignores empty approvals", () => {
@@ -83,8 +83,65 @@ describe("CTO on-track check", () => {
         { number: 1250, title: "#785 parked", updated_at: at(2000), draft: false, labels: [{ name: "parked" }] },
       ],
     });
+
     expect(result.quiet).toEqual([{ role: "dev2", minutes: 120 }]);
     expect(result.stale).toEqual([{ number: 357, title: "#334 Advantage+", minutes: 75 }]);
+  });
+});
+
+describe("rocket-mode gate clocks (#2927)", () => {
+  const now = Date.parse("2026-12-04T12:00:00Z");
+  const at = (hours: number) => new Date(now - hours * 3_600_000).toISOString();
+  const issue = (number: number, label: string, hours: number) => ({
+    number,
+    title: `Issue ${number}`,
+    labels: [{ name: label }],
+    created_at: at(hours + 2),
+    updated_at: at(hours),
+  });
+
+  it("reports core approval, blocked, waiting-owner, and idle PR clocks at their thresholds", () => {
+    const prs = [
+      { number: 401, title: "#400 Core change", labels: [{ name: "core" }], draft: false, created_at: at(0.5), updated_at: at(0.5) },
+      { number: 402, title: "#401 Stale change", labels: [], draft: false, created_at: at(100), updated_at: at(73) },
+      { number: 403, title: "#402 Draft", labels: [{ name: "core" }], draft: true, created_at: at(100), updated_at: at(100) },
+    ];
+    const result = gateClocks({
+      issues: [issue(501, "blocked", 24 * 8), issue(502, "waiting-owner", 2)],
+      prs,
+      reviews: new Map([[401, []]]),
+      now,
+    });
+
+    expect(result.coreApproval).toEqual([{ number: 401, title: "#400 Core change", minutes: 30, decisionDue: false }]);
+    expect(result.blocked).toEqual([{ number: 501, title: "Issue 501", days: 8 }]);
+    expect(result.waitingOwner).toEqual([{ number: 502, title: "Issue 502", hours: 2 }]);
+    expect(result.stalePrs).toEqual([{ number: 402, title: "#401 Stale change", days: 3 }]);
+    expect(gateClockLines(result)).toEqual([
+      "Gate: PR #401 core-approval age 30m; QA, Reviewer or CTO verdict due.",
+      "Gate: blocked #501 is 8d old; name the unblocking owner or close it.",
+      "Gate: waiting-owner #502 is 2h old; CEO action is due.",
+      "Gate: PR #402 idle 3d; merge, fix or close it (keep the branch).",
+    ]);
+  });
+
+  it("marks the CTO decision clock only after two hours and ignores approved or held work", () => {
+    const result = gateClocks({
+      issues: [issue(601, "blocked", 24 * 6), issue(602, "waiting-owner", 0.5)],
+      prs: [
+        { number: 404, title: "#403 Approved", labels: [{ name: "core" }], draft: false, created_at: at(3), updated_at: at(3) },
+        { number: 405, title: "#404 Held", labels: [{ name: "later" }], draft: false, created_at: at(100), updated_at: at(100) },
+      ],
+      reviews: new Map([[404, [{ state: "APPROVED", body: "QA: approved", submitted_at: at(1) }]]]),
+      now,
+    });
+    expect(result.coreApproval).toEqual([]);
+    expect(result.blocked).toEqual([]);
+    expect(result.waitingOwner).toEqual([]);
+    expect(result.stalePrs).toEqual([]);
+    expect(gateClockLines({ ...result, coreApproval: [{ number: 406, title: "#405", minutes: 120, decisionDue: true }] })).toEqual([
+      "Gate: PR #406 core-approval age 2h; CTO decision is due.",
+    ]);
   });
 });
 

@@ -325,6 +325,58 @@ export function offTrack({ issues, comments, prs, now }) {
   return { quiet, stale };
 }
 
+const CORE_APPROVAL_MIN = 30;
+const CTO_DECISION_MIN = 120;
+const OWNER_WAIT_MIN = 60;
+const BLOCKED_DAYS = 7;
+const STALE_PR_DAYS = 3;
+const ageMinutes = (value, now) => Math.max(0, Math.floor((now - Date.parse(value)) / 60_000));
+const hasApprovedReview = (reviews = []) => reviews.some((review) => String(review.state ?? "").toUpperCase() === "APPROVED"
+  || /\b(?:qa|reviewer|cto)\b[^\n]{0,80}\bapproved\b/i.test(review.body ?? ""));
+
+/**
+ * Rocket-mode clocks for the CTO's start-up summary (#2927).
+ * `reviews` is keyed by PR number and contains the review payloads fetched by the waiter.
+ */
+export function gateClocks({ issues = [], prs = [], reviews = new Map(), now = Date.now() }) {
+  const result = { coreApproval: [], blocked: [], waitingOwner: [], stalePrs: [] };
+  for (const issue of issues) {
+    const age = ageMinutes(issue.updated_at ?? issue.created_at, now);
+    const labels = labelNames(issue);
+    if (labels.includes("blocked") && age >= BLOCKED_DAYS * 24 * 60) {
+      result.blocked.push({ number: issue.number, title: issue.title, days: Math.floor(age / (24 * 60)) });
+    }
+    if (labels.includes("waiting-owner") && age >= OWNER_WAIT_MIN) {
+      result.waitingOwner.push({ number: issue.number, title: issue.title, hours: Math.floor(age / 60) });
+    }
+  }
+  for (const pr of prs) {
+    const labels = labelNames(pr);
+    if (pr.draft || labels.some((label) => HOLD.has(label))) continue;
+    const age = ageMinutes(pr.created_at ?? pr.updated_at, now);
+    if (labels.includes("core") && !hasApprovedReview(reviews.get?.(pr.number) ?? reviews[pr.number])) {
+      result.coreApproval.push({ number: pr.number, title: pr.title, minutes: age, decisionDue: age >= CTO_DECISION_MIN });
+    }
+    const idle = ageMinutes(pr.updated_at ?? pr.created_at, now);
+    if (idle >= STALE_PR_DAYS * 24 * 60) {
+      result.stalePrs.push({ number: pr.number, title: pr.title, days: Math.floor(idle / (24 * 60)) });
+    }
+  }
+  return result;
+}
+
+export function gateClockLines({ coreApproval = [], blocked = [], waitingOwner = [], stalePrs = [] }) {
+  const lines = [];
+  for (const pr of coreApproval) {
+    const age = pr.minutes >= 60 ? `${Math.floor(pr.minutes / 60)}h` : `${pr.minutes}m`;
+    lines.push(`Gate: PR #${pr.number} core-approval age ${age}; ${pr.decisionDue ? "CTO decision is due." : "QA, Reviewer or CTO verdict due."}`);
+  }
+  for (const issue of blocked) lines.push(`Gate: blocked #${issue.number} is ${issue.days}d old; name the unblocking owner or close it.`);
+  for (const issue of waitingOwner) lines.push(`Gate: waiting-owner #${issue.number} is ${issue.hours}h old; CEO action is due.`);
+  for (const pr of stalePrs) lines.push(`Gate: PR #${pr.number} idle ${pr.days}d; merge, fix or close it (keep the branch).`);
+  return lines;
+}
+
 /**
  * Workflows failing on `min` or more distinct PR branches in the window: these never reach main/next pushes,
  * so without this the CTO only hears about them from the owner's inbox (#926's core-approval, Oct 27).
@@ -866,6 +918,15 @@ const card = (() => { try { return roleCard(readFileSync(join(repoRoot, "docs/te
 // The live priorities and queues are the pinned Team board issue (#580), edited without a PR.
 const BOARD_ISSUE = 580;
 const board = async () => { try { return boardRow((await api(`repos/${repo}/issues/${BOARD_ISSUE}`)).body ?? "", role); } catch { return null; } };
+async function startupGateClocks() {
+  const [issues, prs] = await Promise.all([
+    openIssues(),
+    api(`repos/${repo}/pulls?state=open&per_page=100`),
+  ]);
+  const core = prs.filter((pr) => !pr.draft && labelNames(pr).includes("core"));
+  const reviews = new Map(await Promise.all(core.map(async (pr) => [pr.number, await api(`repos/${repo}/pulls/${pr.number}/reviews?per_page=100`)])));
+  return gateClockLines(gateClocks({ issues, prs, reviews }));
+}
 const report = async (found, code = 0) => {
   commitRecovered();
   if (card) console.log(`Role: ${card}`);
@@ -906,6 +967,13 @@ async function startupSummary() {
     const reviews = item.pull_request ? await api(`repos/${repo}/pulls/${item.number}/reviews?per_page=100`) : [];
     const last = latestWord(comments, reviews)?.body;
     console.log(`- ${item.pull_request ? "PR " : ""}#${item.number} ${item.title.slice(0, 70)}${withSkills(item)}${last ? ` | last: ${brief(last.split("\n")[0]).slice(0, 120)}` : " | no comments yet"}`);
+  }
+  if (role === "cto") {
+    try {
+      for (const line of await startupGateClocks()) console.log(line);
+    } catch (error) {
+      console.error(`Gate clock check failed, continuing: ${error.message.split("\n")[0]}`);
+    }
   }
   const unsaved = unsavedWork(localTrees(), new Set(items.map((item) => item.number)));
   for (const t of unsaved) console.log(`Unsaved local work: ${t.path} (${t.branch ?? "detached"}): ${t.dirty} uncommitted, ${t.ahead} unpushed`);
