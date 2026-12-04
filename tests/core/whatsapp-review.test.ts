@@ -39,7 +39,7 @@ function replay(page: unknown, denied = true, tape: { path: string; status: numb
     expect(init?.method ?? "GET").toBe("GET");
     const url = new URL(String(input));
     url.searchParams.delete("appsecret_proof");
-    const path = decodeURIComponent(url.pathname.replace("/v26.0/", "") + url.search);
+    const path = decodeURIComponent(url.pathname.replace("/v27.0/", "") + url.search);
     calls.push(path);
     if (path === `${creds.pageId}?fields=access_token`) return Response.json({ access_token: "page-token" });
     if (path.startsWith(`${creds.pageId}?fields=id,has_whatsapp_business_number`)) return Response.json(page);

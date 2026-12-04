@@ -39,7 +39,7 @@ const SKIPPED_RACE = "Another run is syncing.";
  * With `OWNER_ALERTS_ENABLED`, each opted-in owner then gets one WhatsApp alert per new lead under
  * 24 h old (#701 v1); an alert failure is reported under `alerts` and never fails the sync.
  *
- * Called every 15 minutes by `.github/workflows/scheduled-jobs.yml` with
+ * Called every 30 minutes by the pg_cron scheduler with
  * `Authorization: Bearer $CRON_SECRET`.
  */
 export const GET = observeRoute("/api/cron/sync-leads", "GET", handleGET);
