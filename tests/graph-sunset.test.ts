@@ -8,7 +8,7 @@ const html = `<h2>Available Graph API Versions</h2>${row("26.0", "July 29, 2026"
 
 describe("Meta API version retirement check (#1857)", () => {
   it("reads our configured version", () => {
-    expect(configuredVersion('export const GRAPH_VERSION = "v26.0";')).toBe("26.0");
+    expect(configuredVersion('export const GRAPH_VERSION = "v27.0";')).toBe("27.0");
     expect(configuredVersion()).toMatch(/^\d+\.\d$/);
   });
   it("parses both tables", () => {

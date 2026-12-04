@@ -18,6 +18,7 @@ import { observeIdentity } from "@/lib/observability/context";
 import { recordProductEvent, withEventScope } from "@/lib/observability/logger";
 import { getManagedAccount, hasManagedAssets, isManagedReady, managedConnection, managedCredentials, type ManagedAccount } from "./managed-account";
 import { ConnectionAccessError } from "./connection-access-error";
+import { requestIsFenced } from "@/lib/security/smoke-fence-server";
 
 const authorizedBusinessBrand = Symbol("authorized-business");
 
@@ -142,8 +143,10 @@ export async function withMetaConnection<Result>(
     binding?: ConnectionBinding;
     expectedGeneration?: number;
     signal?: AbortSignal;
-    /** #1540: the product event's name when the call is gated by `purpose` but isn't that operation (a status read). */
-    event?: "whatsapp_numbers";
+    /** #1540: name a different operation, or let the caller record its own more specific outcome. */
+    event?: "whatsapp_numbers" | false;
+    /** #2861: a read that must not change the connection, e.g. mark it as needing Facebook again. */
+    leaveConnectionUnchanged?: boolean;
   },
   execute: (client: MetaClient, connection: ConnectionDTO) => Promise<Result>,
 ): Promise<Result> {
@@ -162,13 +165,17 @@ async function runMetaConnection<Result>(
     // #1324: a smoke-owned business may only read, validate and pause on a real ad account.
     const result = await withConnectionCredentials(context, options, (credentials, connection) =>
       execute(new MetaClient(credentials, options.signal, metaWriteMode(context.userId, credentials.adAccountId)), connection));
-    recordProductEvent({ kind: "workflow", name: `meta.${options.event ?? options.purpose}`, outcome: "success", businessId: context.businessId,
-      durationMs: Math.round(performance.now() - started), attributes: { provider: "meta" } });
+    if (options.event !== false) {
+      recordProductEvent({ kind: "workflow", name: `meta.${options.event ?? options.purpose}`, outcome: "success", businessId: context.businessId,
+        durationMs: Math.round(performance.now() - started), attributes: { provider: "meta" } });
+    }
     return result;
   } catch (error) {
-    recordProductEvent({ kind: "workflow", name: `meta.${options.event ?? options.purpose}`, outcome: error instanceof ConnectionAccessError ? "rejected" : "failed",
-      businessId: isAuthorizedBusiness(context) ? context.businessId : undefined,
-      durationMs: Math.round(performance.now() - started), attributes: { provider: "meta", errorCode: error instanceof ConnectionAccessError ? error.code : "META_OPERATION_FAILED", ...metaErrorAttributes(error) } });
+    if (options.event !== false) {
+      recordProductEvent({ kind: "workflow", name: `meta.${options.event ?? options.purpose}`, outcome: error instanceof ConnectionAccessError ? "rejected" : "failed",
+        businessId: isAuthorizedBusiness(context) ? context.businessId : undefined,
+        durationMs: Math.round(performance.now() - started), attributes: { provider: "meta", errorCode: error instanceof ConnectionAccessError ? error.code : "META_OPERATION_FAILED", ...metaErrorAttributes(error) } });
+    }
     throw error;
   }
 }
@@ -189,7 +196,7 @@ export function metaErrorAttributes(error: unknown) {
 
 async function withConnectionCredentials<Result>(
   context: AuthorizedBusiness,
-  options: { purpose: ConnectionPurpose | "verify"; binding?: ConnectionBinding; expectedGeneration?: number },
+  options: { purpose: ConnectionPurpose | "verify"; binding?: ConnectionBinding; expectedGeneration?: number; leaveConnectionUnchanged?: boolean },
   execute: (credentials: MetaCredentials, connection: ConnectionDTO) => Promise<Result>,
 ): Promise<Result> {
   if (!isAuthorizedBusiness(context)) {
@@ -292,7 +299,7 @@ async function withConnectionCredentials<Result>(
     return await execute(credentials, connection);
   } catch (error) {
     // #757: Meta refused the owner's token with no deauthorize callback; show the connection as needing Facebook again.
-    if (isMetaReauthError(error)) {
+    if (isMetaReauthError(error) && !options.leaveConnectionUnchanged && !await requestIsFenced()) {
       await admin.rpc("meta_connection_mark_reauth", { p_business_id: context.businessId, p_generation: connection.generation }).then(() => undefined, () => undefined);
     }
     throw error;

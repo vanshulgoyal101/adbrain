@@ -54,17 +54,18 @@ describe("video library (#778)", () => {
     expect(screen.getByRole("img", { name: "Kitchen" })).toBeInTheDocument();
   });
 
-  it("preserves photo picks without offering videos for photo-based ads", () => {
+  it("preserves photo picks while offering mixed media selections", () => {
     library();
     fireEvent.click(screen.getByRole("checkbox", { name: "Pick Kitchen" }));
     expect(screen.getByRole("link", { name: "Make ads from these (1)" })).toBeInTheDocument();
-    expect(screen.queryByRole("checkbox", { name: "Pick Studio tour" })).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Pick Studio tour" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "Videos" }));
-    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Make ads from these/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Pick Studio tour" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Pick Studio tour" }));
+    expect(screen.getByRole("link", { name: "Make ads from these (2)" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "Photos" }));
     expect(screen.getByRole("checkbox", { name: "Pick Kitchen" })).toBeChecked();
-    expect(screen.getByRole("link", { name: "Make ads from these (1)" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Make ads from these (2)" })).toBeInTheDocument();
   });
 
   it.each([

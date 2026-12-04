@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SMOKE_FENCE_HEADER } from "@/lib/security/smoke-fence";
 
 /** updateCreativeCopy (#280): the owner's own wording, saved without the AI. */
 
 const h = vi.hoisted(() => ({
   getUser: vi.fn(),
+  requestHeaders: new Headers(),
   rows: {} as Record<string, unknown>,
   updates: [] as { table: string; payload: Record<string, unknown> }[],
   filters: [] as { table: string; op: string; args: unknown[] }[],
@@ -12,6 +14,7 @@ const h = vi.hoisted(() => ({
   instructions: vi.fn(),
 }));
 
+vi.mock("next/headers", () => ({ headers: async () => h.requestHeaders }));
 vi.mock("next/cache", () => ({ revalidatePath: h.revalidatePath }));
 vi.mock("@/lib/audit", () => ({ logEvent: h.logEvent }));
 vi.mock("@/lib/supabase/queries", () => ({ getActiveInstructionsText: h.instructions }));
@@ -63,6 +66,7 @@ const generation = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  h.requestHeaders = new Headers();
   h.updates.length = 0;
   h.filters.length = 0;
   h.getUser.mockResolvedValue({ data: { user: { id: "u1" } } });
@@ -80,6 +84,18 @@ async function save(over: Partial<typeof copy> = {}) {
 }
 
 describe("updateCreativeCopy", () => {
+  it("does not read or write creative data during a draft-only smoke", async () => {
+    h.requestHeaders = new Headers({ [SMOKE_FENCE_HEADER]: "draft-only" });
+
+    const result = await save();
+
+    expect(result.ok).toBe(false);
+    expect(h.filters).toEqual([]);
+    expect(h.updates).toEqual([]);
+    expect(h.logEvent).not.toHaveBeenCalled();
+    expect(h.revalidatePath).not.toHaveBeenCalled();
+  });
+
   it("refuses when signed out and saves nothing", async () => {
     h.getUser.mockResolvedValue({ data: { user: null } });
     await expect(save()).resolves.toEqual({ ok: false, error: "Not authenticated." });
@@ -129,6 +145,34 @@ describe("updateCreativeCopy", () => {
       "\"guaranteed saving\" is a promise Meta often rejects. Consider rewording it.",
     ]);
     expect(h.updates).toHaveLength(1);
+  });
+
+  it("#780: editing an owner-written ad cannot bypass its policy and claim checks", async () => {
+    h.rows.creatives = { business_id: "b1", generation: { ...generation, ownWords: true }, status: "approved" };
+    h.rows.businesses = { name: "Study centre", vertical: "IELTS coaching", offers: [], usps: [], locations: [] };
+    const res = await save({ headline: "Guaranteed visa", primary_text: "Apply today.", description: "" });
+    expect(res).toMatchObject({ ok: false, error: expect.stringMatching(/headline.*guaranteed.*reword/i) });
+    expect(h.updates).toEqual([]);
+    expect(h.logEvent).not.toHaveBeenCalled();
+  });
+
+  it("#780: an owner-written ad cannot be edited when its Brand instructions cannot be read", async () => {
+    h.rows.creatives = { business_id: "b1", generation: { ...generation, ownWords: true }, status: "approved" };
+    h.instructions.mockRejectedValueOnce(new Error("instructions unavailable"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(await save()).toMatchObject({ ok: false, error: expect.stringMatching(/instructions.*try again/i) });
+      expect(h.updates).toEqual([]);
+      expect(log).toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it("#780: a checked edit of an owner-written ad preserves its approval", async () => {
+    h.rows.creatives = { business_id: "b1", generation: { ...generation, ownWords: true }, status: "approved" };
+    expect(await save()).toMatchObject({ ok: true });
+    expect(h.updates[0].payload).not.toHaveProperty("status");
   });
 
   // #1901 item 4: #1617's "our work" rule reads the same flag as the tile's Your photo / AI picture badge.

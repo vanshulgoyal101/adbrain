@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readVideo, stripVideoMetadata, UnsafeVideoError } from "@/lib/media/mp4";
 import { mediaVideoEnabled } from "@/lib/media/config";
+import { videoBusyError } from "@/lib/media/video-errors";
 import { MEDIA_ASSET_COLUMNS, MediaError, mediaViews, type MediaRow, type MediaView } from "@/lib/media/models";
 import {
   mediaBucket, MEDIA_VIDEO_EXTENSION, MEDIA_VIDEO_MAX_BYTES, mediaFit, videoRefusal,
@@ -149,7 +150,9 @@ async function promoteVideo(admin: SupabaseClient, row: MediaRow, stored: Uint8A
     });
     responseData = response.data;
     claimFailed = Boolean(response.error);
-  } catch {
+    if (response.error?.message === "MEDIA_VIDEO_BUSY" || response.data === false) throw videoBusyError();
+  } catch (error) {
+    if (error instanceof MediaError) throw error;
     return reconcileClaimFailure(admin, row);
   }
   if (claimFailed) return reconcileClaimFailure(admin, row);
@@ -213,6 +216,7 @@ async function reconcileVideoFinalize(
   row: MediaRow,
   state: Extract<VideoFinalizeState, { status: "claimed" | "writing" }>,
 ): Promise<MediaView> {
+  const uploadPath = row.path;
   let stored: Buffer;
   try {
     const downloaded = await admin.storage.from(mediaBucket(row.kind)).download(state.finalPath);
@@ -239,7 +243,7 @@ async function reconcileVideoFinalize(
   try {
     const response = await admin.rpc("media_video_finalize_complete", {
       p_asset_id: row.id,
-      p_upload_path: row.path,
+      p_upload_path: uploadPath,
       p_final_path: state.finalPath,
       p_attempt_id: state.attemptId,
       p_expected_sha256: state.expectedSha256,
@@ -263,7 +267,7 @@ async function reconcileVideoFinalize(
     throw reconciliationRequired();
   }
   const result = await readyVideoResult(admin, row, state.finalPath);
-  const { error: removeError } = await admin.storage.from(mediaBucket(row.kind)).remove([row.path]);
+  const { error: removeError } = await admin.storage.from(mediaBucket(row.kind)).remove([uploadPath]);
   if (removeError) throw new MediaError(503, "MEDIA_UNAVAILABLE", "Couldn't finish saving the video. Try again.");
   return result;
 }

@@ -56,14 +56,53 @@ describe("preflight loaders for the Review warnings (#419 2b)", () => {
     const design = { format: "portrait", width: 1080, height: 1350, brandName: "Solaride", logoUrl: null, headline: "Cut your bill", subhead: "Free site survey",
       benefits: [], phone: null, contactLine: null, ctaLabel: "Contact Us", primaryColor: "#1d3a2e", ctaTextColor: "#ffffff", fontFamily: "sans-serif", layout: "top" };
     const rows = [
-      { id: "c1", business_id: "b1", status: "approved", image_url: "https://x/1.png", headline: "A", primary_text: "a", cta: null, generation: { composition: "overlay", photoUrl: "https://x/p.png", design } },
+      { id: "c1", business_id: "b1", status: "approved", image_url: "https://x/1.png", headline: "A", primary_text: "a", cta: null, generation: { composition: "overlay", photoUrl: "https://x/p.png", design, ownWords: true } },
       { id: "c2", business_id: "b1", status: "approved", image_url: "https://x/2.png", headline: "B", primary_text: "b", cta: null, generation: { composition: "image-only" } },
     ];
     const query = { select: () => query, in: () => query, eq: async () => ({ data: rows }) };
     const loaders = buildCampaignPreflightLoaders({ from: () => query } as never, actor);
-    expect((await loaders.findCreatives("b1", ["c1", "c2"])).map((creative) => creative.storyReady)).toEqual([true, false]);
+    expect((await loaders.findCreatives("b1", ["c1", "c2"])).map((creative) => [creative.storyReady, creative.ownWords])).toEqual([[true, true], [false, false]]);
     expect(await loaders.findCostPerResult?.(actor, "whatsapp")).toBe(69);
     expect(evidence.getCostPerResult).toHaveBeenCalledWith("b1", "whatsapp");
+  });
+});
+
+describe("owner-written ad context loader (#780)", () => {
+  const loadWith = (response: { data: Record<string, unknown> | null; error: unknown }) => {
+    const business = {
+      select: vi.fn(() => business),
+      eq: vi.fn(() => business),
+      maybeSingle: vi.fn(async () => response),
+    };
+    const loaders = buildCampaignPreflightLoaders({ from: () => business } as never, actor);
+    return { business, loaders };
+  };
+
+  it("reads current Brand facts and vertical", async () => {
+    const { business, loaders } = loadWith({
+      data: {
+        name: "Study Hub", description: "Small-group lessons", target_audience: "Adults",
+        usps: ["Flexible schedule"], offers: ["Free assessment"], locations: ["Austin"], vertical: "Education",
+      },
+      error: null,
+    });
+
+    const readOwnWordsContext = loaders.findOwnWordsContext;
+    if (!readOwnWordsContext) throw new Error("The owner-written Brand context loader is missing.");
+    await expect(readOwnWordsContext(actor)).resolves.toEqual({
+      brandFacts: ["Study Hub", "Small-group lessons", "Adults", "Flexible schedule", "Free assessment", "Austin"],
+      vertical: "Education",
+    });
+    expect(business.select).toHaveBeenCalledWith("name, description, target_audience, usps, offers, locations, vertical");
+    expect(business.eq).toHaveBeenCalledWith("id", "b1");
+  });
+
+  it("rejects when the current Brand read fails", async () => {
+    const { loaders } = loadWith({ data: null, error: { message: "timeout" } });
+
+    const readOwnWordsContext = loaders.findOwnWordsContext;
+    if (!readOwnWordsContext) throw new Error("The owner-written Brand context loader is missing.");
+    await expect(readOwnWordsContext(actor)).rejects.toThrow("Current Brand facts could not be checked");
   });
 });
 
@@ -127,5 +166,37 @@ describe("own-photo rights loader (#784)", () => {
     expect((await build("2026-11-02T10:00:00Z").findCreatives("b1", ["c1", "c2", "c3", "c4", "c5", "c6"])).map((creative) => creative.ownMedia)).toEqual([true, false, true, false, true, false]);
     expect(await build("2026-11-02T10:00:00Z").findMediaConsent?.(actor)).toBe(true);
     expect(await build("2026-11-01T10:00:00Z").findMediaConsent?.(actor)).toBe(false);
+  });
+});
+
+describe("own-photo rights gate cannot be skipped (#2853)", () => {
+  const consentFor = (options: {
+    business?: { data: unknown; error: unknown };
+    consent?: { data: unknown; error: unknown };
+  }) => {
+    const business = options.business ?? { data: { owner_id: "owner-1", vertical: "solar energy", transferred_at: null }, error: null };
+    const consent = options.consent ?? { data: [{ terms_version: "x", people_confirmed: false, confirmed_at: "2026-11-02T10:00:00Z", user_id: "owner-1" }], error: null };
+    const businesses = { select: () => businesses, eq: () => businesses, maybeSingle: async () => business };
+    const consents = { select: () => consents, eq: () => consents, order: () => consents, limit: async () => consent };
+    return buildCampaignPreflightLoaders({ from: (table: string) => table === "businesses" ? businesses : consents } as never, actor).findMediaConsent!(actor);
+  };
+
+  it("accepts only the current owner's confirmation", async () => {
+    expect(await consentFor({})).toBe(true);
+    expect(await consentFor({ consent: { data: [], error: null } })).toBe(false);
+    expect(await consentFor({ consent: { data: [{ terms_version: "x", people_confirmed: false, confirmed_at: "2026-11-02T10:00:00Z", user_id: "sales-rep" }], error: null } })).toBe(false);
+    expect(await consentFor({ consent: { data: [{ terms_version: "x", people_confirmed: false, confirmed_at: "2026-11-02T10:00:00Z", user_id: null }], error: null } })).toBe(false);
+  });
+
+  it("needs the people clause for a clinic", async () => {
+    const clinic = { data: { owner_id: "owner-1", vertical: "dental clinic", transferred_at: null }, error: null };
+    expect(await consentFor({ business: clinic })).toBe(false);
+  });
+
+  it("refuses instead of passing when a read is denied or empty", async () => {
+    const denied = { data: null, error: { message: "permission denied for table media_consents" } };
+    await expect(consentFor({ consent: denied })).rejects.toThrow("could not be checked");
+    await expect(consentFor({ business: denied })).rejects.toThrow("could not be checked");
+    await expect(consentFor({ business: { data: null, error: null } })).rejects.toThrow("could not be checked");
   });
 });

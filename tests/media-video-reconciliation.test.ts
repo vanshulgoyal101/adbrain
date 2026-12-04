@@ -41,8 +41,10 @@ describe("video finalization reconciliation", () => {
     beforeUpload = null;
     completedAttempts = [];
     attemptNumber = 0;
+    const baseRpc = db.client.rpc.bind(db.client) as unknown as (name: string, args: Record<string, unknown>) => Promise<unknown>;
     admin = Object.assign(db.client, {
       rpc: async (name: string, args: Record<string, unknown>) => {
+        if (name === "media_video_sign_begin" || name === "media_video_sign_finish") return baseRpc(name, args);
         const assetId = String(args.p_asset_id);
         const state = states.get(assetId);
         if (name === "media_video_finalize_state") {

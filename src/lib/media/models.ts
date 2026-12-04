@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { MediaError } from "@/lib/media/video-errors";
 import { mediaBucket, mediaFit, type MediaFit } from "@/lib/media/rules";
 
 export type MediaKind = "image" | "video";
@@ -15,12 +16,7 @@ export type MediaView = {
   durationMs: number | null; fit: MediaFit | null; url: string | null; createdAt: string;
 };
 
-export class MediaError extends Error {
-  constructor(public status: number, public code: string, message: string) {
-    super(message);
-    this.name = "MediaError";
-  }
-}
+export { MediaError };
 
 export const MEDIA_ASSET_COLUMNS = "id, business_id, kind, path, name, tags, sha256, bytes, mime, width, height, duration_ms, checks, status, deleted_at, created_at, description, visible_text";
 const URL_SECONDS = 3600;

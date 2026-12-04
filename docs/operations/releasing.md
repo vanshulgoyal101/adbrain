@@ -70,6 +70,21 @@ PR into `next` every Monday; [dependabot-automerge.yml](../../.github/workflows/
 auto-merge only when Dependabot is the author and every changed file is under `.github/workflows/`. Required
 checks still gate the merge. Anything else Dependabot opens waits for a person.
 
+**npm updates (#2910):** The same configuration opens weekly npm PRs into `next`.
+Patch/minor updates are grouped; major upgrades remain separate for migration review.
+npm PRs do not qualify for the Actions-only auto-merge workflow. Review release notes,
+peer dependencies and Node 24 compatibility; require CI build, typecheck, tests and core
+checks before release. Install from the committed lockfile with `npm ci`; never use
+`--force` or `--legacy-peer-deps` to hide incompatibilities.
+
+Keep `@types/node` on the deployed Node 24 major. TypeScript remains on 6 because
+repository AST checks and Next's default typechecker use its compiler API, and
+typescript-eslint requires TypeScript below 6.1. ESLint stays on 9 while
+eslint-plugin-react excludes 10 from its peer range. Undici stays on 7 while
+the SSRF transport passes its Agent to Node's built-in fetch: Undici 8 changes the
+dispatcher handler contract and enables HTTP/2 by default. These majors need
+explicit migrations and regression evidence, not forced dependency resolution.
+
 **The corrected checked-in wildcard disables slash-containing Git branches.** Earlier
 single-star configurations did not.
 Before pushing a feature or release branch, inspect effective remote deployment
@@ -188,7 +203,7 @@ Vercel Hobby allows 100 production deploys a day, and every push to `main` is on
 (#461). So PRs merge into **`next`**, which Vercel doesn't deploy, and
 [deploy-train.yml](../../.github/workflows/deploy-train.yml) promotes it:
 - On every push to `next` (and at :11/:41 as a backup), if `next` has commits `main`
-  lacks, it waits until 15 minutes after the last train (#2609), then promotes the **newest commit on
+  lacks, it waits until 60 minutes after the last train (#2899), then promotes the **newest commit on
   `next` with build, test, core and secrets all green** (CI runs on every push to `next`), so a
   tip still in CI doesn't hold back what is green (#2528). Only `next`'s own (first-parent)
   commits that hold all of `main`'s changes count; red or pending ones are never promoted. It
@@ -199,11 +214,16 @@ Vercel Hobby allows 100 production deploys a day, and every push to `main` is on
   again, so a commit it left behind gets the next train. Kicks take turns through the
   `deploy-train-kick-lock` branch (a lock, not a queue); a lock left by a killed kick clears
   itself when no other kick is running. Running the workflow by hand runs a kick too.
-  That's at most 48 deploys a day; each train gets the production guard's smoke.
+  That's at most 24 deploys a day (#2899); each train gets the production guard's smoke.
+- **No-runtime deploys are skipped (#2899).** [`vercel.json`](../../vercel.json) `ignoreCommand` runs
+  `scripts/vercel-ignore.mjs`, which skips the build when the diff since the last deployed commit holds only
+  docs, tests, `e2e`, `evals`, `db`, `.github`, Markdown and `scripts/` files (list: `scripts/lib/runtime-files.mjs`).
+  No deploy means no post-deploy guard smoke. Anything unclear (no base commit, failed diff) builds, and
+  production-drift accepts a served commit that differs from `main` HEAD only by such files.
 - **Vercel's limit (measured Oct 24, #461):** Hobby's '100 deployments per day'
   refusal (402 `api-deployments-free-per-day`) hit an **API/CLI redeploy**, while
   git-triggered deploys of `main` kept succeeding past 100 in 24 h (12:13, 12:29, 12:48 and
-  13:49Z). So the train batches anyway (≤48 deploys a day), logs GitHub's 24 h deploy
+  13:49Z). So the train batches anyway (≤24 deploys a day), logs GitHub's 24 h deploy
   count as advisory only, and **holds only on Vercel's own answer**: if the newest
   production deploy failed within the last hour, it alerts once and retries after the hour.
   Avoid `vercel redeploy`/`deploy` from the CLI on a busy day; push or promote instead.
