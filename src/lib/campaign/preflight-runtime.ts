@@ -12,6 +12,7 @@ import { checkWebsiteReach } from "@/lib/campaign/website-reach";
 import { getConnectionStatus, withMetaConnection, type AuthorizedBusiness } from "@/lib/meta/connection-access";
 import { draftRecordFromRow } from "@/lib/campaign/draft-store";
 import { whatsappNumberForBusiness } from "@/lib/meta/whatsapp-bindings";
+import { SmokeFenceError, type SmokeFence } from "@/lib/security/smoke-fence";
 import type { PreflightLoaders } from "@/lib/campaign/preflight-service";
 import type { createClient } from "@/lib/supabase/server";
 import { resolveDraftTargeting } from "./draft-targeting";
@@ -24,7 +25,10 @@ export type CampaignSupabase = Awaited<ReturnType<typeof createClient>>;
 export function buildCampaignPreflightLoaders(
   supabase: CampaignSupabase,
   authorizedBusiness: AuthorizedBusiness,
+  /** #2861: under the draft-only smoke fence the loaders read only: no redraw, no number binding, no reauth marking. */
+  options: { fence?: SmokeFence | null } = {},
 ): PreflightLoaders {
+  const fenced = Boolean(options.fence);
   // #366: one connection read per preflight; four loaders used to read it separately.
   let connectionStatus: ReturnType<typeof getConnectionStatus> | undefined;
   const status = () => (connectionStatus ??= getConnectionStatus(authorizedBusiness));
@@ -45,30 +49,37 @@ export function buildCampaignPreflightLoaders(
         .select("id, business_id, status, image_url, headline, primary_text, cta, generation, media_asset_id")
         .in("id", creativeIds)
         .eq("business_id", businessId);
-      return (data ?? []).map((creative) => ({
-        id: creative.id,
-        businessId: creative.business_id,
-        approved: creative.status === "approved",
-        imageUrl: creative.image_url,
-        headline: creative.headline,
-        primaryText: creative.primary_text,
-        description: savedCreativeDescription(creative.generation),
-        cta: creative.cta,
-        storyReady: hasStoryDesign(creative.generation),
-        asksWhatsApp: storedPictureDesign((creative.generation as { design?: unknown } | null)?.design)?.contact === "whatsapp",
-        printedPhone: storedPictureDesign((creative.generation as { design?: unknown } | null)?.design)?.phone ?? null,
-        // A library photo, a Brand product photo (`generation.ownerPhoto`, no library link), or a receipt that only names the owner-photo provider.
-        ownMedia: Boolean(creative.media_asset_id) || Boolean((creative.generation as { ownerPhoto?: unknown } | null)?.ownerPhoto) || pictureSource(creative.generation) === "yours",
-      }));
+      return (data ?? []).map((creative) => {
+        const generation = isRecord(creative.generation) ? creative.generation : {};
+        return {
+          id: creative.id,
+          businessId: creative.business_id,
+          approved: creative.status === "approved",
+          imageUrl: creative.image_url,
+          headline: creative.headline,
+          primaryText: creative.primary_text,
+          description: savedCreativeDescription(creative.generation),
+          cta: creative.cta,
+          storyReady: hasStoryDesign(creative.generation),
+          asksWhatsApp: storedPictureDesign(generation.design)?.contact === "whatsapp",
+          printedPhone: storedPictureDesign(generation.design)?.phone ?? null,
+          // A library photo, a Brand product photo (`generation.ownerPhoto`, no library link), or a receipt that only names the owner-photo provider.
+          ownMedia: Boolean(creative.media_asset_id) || Boolean(generation.ownerPhoto) || pictureSource(creative.generation) === "yours",
+          ownWords: generation.ownWords === true,
+        };
+      });
     },
-    redrawPictureNumber: (actor, creativeId, phone) => redrawPictureNumber(supabase, actor.businessId, creativeId, phone),
+    redrawPictureNumber: (actor, creativeId, phone) => {
+      if (fenced) throw new SmokeFenceError("picture_redraw");
+      return redrawPictureNumber(supabase, actor.businessId, creativeId, phone);
+    },
     findCostPerResult: (actor, destination) => getCostPerResult(actor.businessId, destination),
     findForm: async (businessId, formId) => {
       const connection = await status();
       if (connection.capabilities.canCreatePaused.state !== "available") return null;
       const form = await withMetaConnection(
         authorizedBusiness,
-        { purpose: "create_paused" },
+        { purpose: "create_paused", leaveConnectionUnchanged: fenced },
         (meta) => meta.readActiveLeadForm(formId),
       );
       return form ? { id: form.id, businessId, active: true } : null;
@@ -77,7 +88,9 @@ export function buildCampaignPreflightLoaders(
       const connection = await status();
       if (connection.capabilities.canCreatePaused.state !== "available") return null;
       // #681: a failed read throws (Review says try again); swallowing it told the owner to link a number they had linked.
-      return withMetaConnection(authorizedBusiness, { purpose: "create_paused" }, (meta) => whatsappNumberForBusiness(authorizedBusiness.businessId, meta, requested ?? null));
+      return withMetaConnection(authorizedBusiness, { purpose: "create_paused", leaveConnectionUnchanged: fenced }, (meta) => whatsappNumberForBusiness(authorizedBusiness.businessId, meta, requested ?? null, {
+        onBind: () => { if (fenced) throw new SmokeFenceError("whatsapp_binding"); },
+      }));
     },
     findWhatsAppMessage: async (actor, draft) => {
       const [{ data: business, error }, { data: creatives, error: creativesError }] = await Promise.all([
@@ -104,6 +117,21 @@ export function buildCampaignPreflightLoaders(
     findBrandFacts: async (actor) => {
       const { data } = await supabase.from("businesses").select("usps, description").eq("id", actor.businessId).maybeSingle();
       return [...(data?.usps ?? []), data?.description ?? ""].filter((fact): fact is string => typeof fact === "string" && fact.trim() !== "");
+    },
+    findOwnWordsContext: async (actor) => {
+      const { data: business, error } = await supabase
+        .from("businesses")
+        .select("name, description, target_audience, usps, offers, locations, vertical")
+        .eq("id", actor.businessId)
+        .maybeSingle();
+      if (error || !business) throw new Error("Current Brand facts could not be checked for owner-written ads.");
+      return {
+        brandFacts: [
+          business.name, business.description, business.target_audience,
+          ...(business.usps ?? []), ...(business.offers ?? []), ...(business.locations ?? []),
+        ].filter((fact): fact is string => typeof fact === "string" && fact.trim() !== ""),
+        vertical: business.vertical,
+      };
     },
     findMediaConsent: async (actor) => {
       const { data, error } = await supabase.from("businesses").select("vertical").eq("id", actor.businessId).maybeSingle();
@@ -140,7 +168,7 @@ export function buildCampaignPreflightLoaders(
       }
       return withMetaConnection(
         authorizedBusiness,
-        { purpose: "create_paused" },
+        { purpose: "create_paused", leaveConnectionUnchanged: fenced },
         async (meta) => {
           const names = draft.input.targeting.audience?.interestNames ?? [];
           // #271: geo and interest searches are independent, so they run together.

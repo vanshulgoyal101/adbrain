@@ -6,10 +6,15 @@ import { ownerError } from "@/i18n/request-locale";
 import { observeRoute } from "@/lib/observability/logger";
 import { rateLimitResponse } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
+import { refuseWhenFenced } from "@/lib/security/smoke-fence";
 
 const optionalText = (max: number) => z.string().trim().max(max).optional();
 // #798: `customer: true` logs a chat that became a customer in one tap (no details needed).
-const enquirySchema = z.strictObject({ name: optionalText(200), phone: optionalText(40), note: optionalText(2000), customer: z.literal(true).optional() });
+// #2908: `via: "call"` logs a WhatsApp call Meta never counts as a chat; `answer` is the owner's one qualifying answer.
+const enquirySchema = z.strictObject({
+  name: optionalText(200), phone: optionalText(40), note: optionalText(2000), customer: z.literal(true).optional(),
+  via: z.enum(["chat", "call"]).optional(), answer: optionalText(200),
+});
 
 /** The campaign's logged WhatsApp enquiries, its customers and its bookings (#1994: booked or customer; any source), after a change. */
 async function counts(database: Awaited<ReturnType<typeof createClient>>, campaignId: string) {
@@ -28,6 +33,8 @@ async function counts(database: Awaited<ReturnType<typeof createClient>>, campai
 export const POST = observeRoute("/api/campaigns/[id]/enquiries", "POST", async (
   request: Request, context: { params: Promise<{ id: string }> },
 ) => {
+  const fenced = refuseWhenFenced(request, "campaign_write");
+  if (fenced) return fenced;
   const database = await createClient();
   const { data: { user } } = await database.auth.getUser();
   if (!user) return NextResponse.json({ error: await ownerError("signInRequired") }, { status: 401 });
@@ -56,6 +63,8 @@ export const POST = observeRoute("/api/campaigns/[id]/enquiries", "POST", async 
     follow_up_note: input.note ?? "",
     created_time: new Date().toISOString(),
     ...(input.customer ? { workflow_status: "customer" as const } : {}),
+    ...(input.via === "call" ? { contact_kind: "call" as const } : {}),
+    ...(input.answer ? { qualified_answer: input.answer } : {}),
   }).select("id").single();
   if (error || !saved) return NextResponse.json({ error: await ownerError("enquiryNotSaved") }, { status: 503 });
   if (input.customer) recordCustomerMark({ businessId: campaign.business_id, campaignId: campaign.id, source: "whatsapp", undone: false });
@@ -69,6 +78,8 @@ export const POST = observeRoute("/api/campaigns/[id]/enquiries", "POST", async 
 export const DELETE = observeRoute("/api/campaigns/[id]/enquiries", "DELETE", async (
   request: Request, context: { params: Promise<{ id: string }> },
 ) => {
+  const fenced = refuseWhenFenced(request, "campaign_write");
+  if (fenced) return fenced;
   const database = await createClient();
   const { data: { user } } = await database.auth.getUser();
   if (!user) return NextResponse.json({ error: await ownerError("signInRequired") }, { status: 401 });
