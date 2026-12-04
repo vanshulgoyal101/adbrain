@@ -1,6 +1,5 @@
 "use client";
 
-import { LeadInboxSkeleton } from "@/components/lead-inbox-skeleton";
 import { checkLaterLine, enquiriesWaitLine, throttleActive } from "@/lib/campaign/meta-wait";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
@@ -24,7 +23,7 @@ import { isMetaTestLead } from "@/lib/leads/test-lead";
 import { isWaiting } from "@/lib/leads/waiting";
 import { leadAnswers } from "@/lib/leads/answers";
 import styles from "./lead-inbox.module.css";
-import { LeadInboxEmpty } from "@/components/lead-inbox-empty";
+import { LeadInboxEmpty, LeadInboxSkeleton } from "@/components/lead-inbox-empty";
 import { LeadSyncStatus } from "@/components/lead-sync-status";
 
 const LEADS_FRESH_MS = 15 * 60_000;

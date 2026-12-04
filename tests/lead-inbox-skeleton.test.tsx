@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { LeadInboxSkeleton } from "@/components/lead-inbox-skeleton";
+import { LeadInboxSkeleton } from "@/components/lead-inbox-empty";
 import en from "../messages/en.json";
 import hi from "../messages/hi.json";
 
