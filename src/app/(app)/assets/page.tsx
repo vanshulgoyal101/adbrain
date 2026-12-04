@@ -61,8 +61,8 @@ export default async function AssetsPage({ searchParams }: { searchParams?: Prom
   // #778 slice 3a: with uploads on, the page is the owner's photo library; a failed read shows the empty state.
   if (mediaUploadsEnabled()) {
     const client = await createClient();
-    const [media, consented, words] = await Promise.all([
-      listMedia(client, business.id).then((page) => page.items, () => []),
+    const [mediaResult, consented, words] = await Promise.all([
+      listMedia(client, business.id).then((page) => ({ items: page.items, failed: false }), () => ({ items: [], failed: true })),
       // A failed check shows the tick again; the sign route re-checks either way.
       hasCurrentMediaConsent(client, business).catch(() => false),
       requestWords("media"),
@@ -74,7 +74,7 @@ export default async function AssetsPage({ searchParams }: { searchParams?: Prom
         <PageHeader title={t(videoEnabled ? "page.videoTitle" : "page.title")} description={<p>{t(videoEnabled ? "page.videoDescription" : "page.description", { name: business.name })}</p>} />
         {params.confirm === "rights" && !consented && <MediaRightsConfirm words={words} businessId={business.id} vertical={business.vertical ?? null} />}
         <div className="mt-6">
-          <MediaLibrary words={words} business={{ id: business.id, vertical: business.vertical ?? null }} media={media} creatives={creatives}
+          <MediaLibrary words={words} business={{ id: business.id, vertical: business.vertical ?? null }} media={mediaResult.items} mediaLoadError={mediaResult.failed} creatives={creatives}
             brandAssets={brandAssets} sample={sample} consented={consented} startOpen={params.add === "1"} videoEnabled={videoEnabled} results={results} resultWords={resultWords} />
         </div>
       </div>

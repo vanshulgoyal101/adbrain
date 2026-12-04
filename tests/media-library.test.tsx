@@ -27,6 +27,12 @@ describe("<MediaLibrary> (#778 slice 3a)", () => {
     expect(screen.getByRole("dialog", { name: "Add photos" })).toBeInTheDocument();
   });
 
+  it("distinguishes a library load failure from a genuinely empty library", () => {
+    render(<MediaLibrary business={biz} media={[]} creatives={[]} brandAssets={[]} mediaLoadError />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Your photos couldn't be loaded. Refresh and try again.");
+    expect(screen.queryByText("No photos yet. Add your own work: finished jobs, your shop, your team.")).not.toBeInTheDocument();
+  });
+
   it("lists own photos with their fit line, and the ads AdBrain made, under All", () => {
     render(<MediaLibrary business={biz} media={[photo()]} creatives={[ad]} brandAssets={[logo]} />);
     expect(screen.getByRole("tab", { name: "All" })).toHaveAttribute("aria-selected", "true");

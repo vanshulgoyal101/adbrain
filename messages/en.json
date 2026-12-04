@@ -1770,6 +1770,7 @@
       "empty": "No photos yet. Add your own work: finished jobs, your shop, your team.",
       "emptyMedia": "No photos or videos yet. Add your own work: finished jobs, your shop, your team.",
       "noVideos": "No videos yet. Add a video of your work.",
+      "loadFailed": "Your photos couldn't be loaded. Refresh and try again.",
       "noAds": "No ads yet. Every ad you create is saved here.",
       "photo": "Photo",
       "video": "Video",
