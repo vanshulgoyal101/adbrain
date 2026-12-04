@@ -112,6 +112,10 @@ function autofillSummary(extracted: Partial<FieldsState>, before: FieldsState, p
     : `${found} Check the fields below, then save.`;
 }
 
+// #2980: long one-line answers wrap on a phone instead of clipping; Enter still can't add a line break.
+const ONE_LINE_CLASS = "resize-none overflow-y-auto";
+const oneLine = (value: string) => value.replace(/\s*\n\s*/g, " ");
+
 function firstLine(value: string): string {
   return value
     .split("\n")
@@ -411,10 +415,12 @@ export function BrandForm({ business, photoCount = 0, trackingCard }: {
           </Field>
           <div className="sm:col-span-2">
             <Field label="Address">
-              <Input
+              <Textarea
                 name="address"
+                rows={2}
+                className={ONE_LINE_CLASS}
                 value={fields.address}
-                onChange={(e) => set("address", e.target.value)}
+                onChange={(e) => set("address", oneLine(e.target.value))}
                 placeholder="SCO 12, Phase 3B2, Mohali 160059"
               />
             </Field>
@@ -439,10 +445,12 @@ export function BrandForm({ business, photoCount = 0, trackingCard }: {
             />
           </Field>
           <Field label="Target audience">
-            <Input
+            <Textarea
               name="target_audience"
+              rows={2}
+              className={ONE_LINE_CLASS}
               value={fields.target_audience}
-              onChange={(e) => set("target_audience", e.target.value)}
+              onChange={(e) => set("target_audience", oneLine(e.target.value))}
               placeholder="the customers you most want to reach"
             />
           </Field>
@@ -469,10 +477,12 @@ export function BrandForm({ business, photoCount = 0, trackingCard }: {
             </Field>
           </div>
           <Field label="Brand voice">
-            <Input
+            <Textarea
               name="brand_voice"
+              rows={2}
+              className={ONE_LINE_CLASS}
               value={fields.brand_voice}
-              onChange={(e) => set("brand_voice", e.target.value)}
+              onChange={(e) => set("brand_voice", oneLine(e.target.value))}
               placeholder="friendly, trustworthy, no-jargon"
             />
           </Field>
