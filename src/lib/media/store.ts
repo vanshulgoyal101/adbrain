@@ -1,32 +1,15 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import sharp from "sharp";
-import { getEnv } from "@/lib/env";
 import { readVideo, stripVideoMetadata } from "@/lib/media/mp4";
-import { mediaPilotEnabled } from "@/lib/media/pilot";
+import { mediaUploadsEnabled, mediaVideoEnabled, mediaVideosEnabledFor } from "@/lib/media/config";
+import { MediaError, videoBusyError, videoLifecycleError, videoPausedError } from "@/lib/media/video-errors";
 import {
   isMediaMime, isMediaVideoMime, MAX_AD_PHOTOS, mediaBucket, MEDIA_EXTENSION, MEDIA_MAX_BYTES, MEDIA_MAX_LONG_SIDE, MEDIA_MONTHLY_UPLOADS,
   MEDIA_MONTHLY_VIDEOS, MEDIA_VIDEO_EXTENSION, MEDIA_VIDEO_MAX_BYTES, mediaFit, videoRefusal, type MediaFit, type MediaMime,
 } from "@/lib/media/rules";
 
-/**
- * #1209 (#748): owners' own photos. The browser asks `sign` for a one-time upload URL, uploads the bytes straight
- * to the private `media` bucket, then calls `finalize`, which re-reads the stored object before it's listed.
- * Only the service role writes rows and objects; owners read their own under RLS.
- */
-export function mediaUploadsEnabled(): boolean {
-  return getEnv().MEDIA_UPLOADS_ENABLED;
-}
-
-/** #748 (#2653 = A): videos need their own flag on top of uploads (the bucket must take MP4/MOV first). */
-export function mediaVideoEnabled(): boolean {
-  const env = getEnv();
-  return env.MEDIA_UPLOADS_ENABLED && env.MEDIA_VIDEO_ENABLED;
-}
-
-function mediaVideosEnabledFor(authorizedBusinessId: string): boolean {
-  return mediaVideoEnabled() && mediaPilotEnabled(authorizedBusinessId);
-}
+export { mediaUploadsEnabled, mediaVideoEnabled };
 
 export type MediaKind = "image" | "video";
 /** A month's uploads per kind; the database holds the same numbers (20261103_media_upload_quota.sql). */
@@ -44,12 +27,7 @@ export type MediaView = {
   durationMs: number | null; fit: MediaFit | null; url: string | null; createdAt: string;
 };
 
-export class MediaError extends Error {
-  constructor(public status: number, public code: string, message: string) {
-    super(message);
-    this.name = "MediaError";
-  }
-}
+export { MediaError };
 
 const COLUMNS = "id, business_id, kind, path, name, tags, sha256, bytes, mime, width, height, duration_ms, checks, status, deleted_at, created_at, description, visible_text";
 const URL_SECONDS = 3600;
@@ -65,21 +43,6 @@ export async function monthlyUploads(admin: SupabaseClient, businessId: string, 
     .eq("business_id", businessId).eq("source", "upload").eq("kind", kind).gte("created_at", monthStartIst(now));
   if (error) throw new MediaError(503, "MEDIA_UNAVAILABLE", "Couldn't check your uploads. Try again.");
   return count ?? 0;
-}
-
-/** #2653: the database's global video budget (20261105_media_video_reclaim.sql) is full; photos still work. */
-function videoPausedError(): MediaError {
-  return new MediaError(503, "MEDIA_VIDEO_PAUSED", "Video uploads are paused. Please use photos instead.");
-}
-
-function videoBusyError(): MediaError {
-  return new MediaError(409, "MEDIA_FINALIZING", "This video can't finish yet. Try again later or use a photo.");
-}
-
-function videoLifecycleError(error: { message: string } | null): MediaError {
-  if (error?.message === "MEDIA_VIDEO_BUDGET" || error?.message === "MEDIA_VIDEO_STORAGE_UNKNOWN" || error?.message === "MEDIA_VIDEO_BUCKET_UNSAFE") return videoPausedError();
-  if (error?.message === "MEDIA_VIDEO_BUSY") return videoBusyError();
-  return new MediaError(503, "MEDIA_UNAVAILABLE", "Couldn't save the video. Try again.");
 }
 
 function quotaError(kind: MediaKind, now = new Date()): MediaError {
