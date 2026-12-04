@@ -1,14 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { ChooseAds, type ChoosableAd } from "@/components/choose-ads";
+import { type ChoosableAd } from "@/components/choose-ads";
 import { LivePicture, type PicturePreview } from "@/components/live-picture";
 import { PickerAdTile } from "@/components/picker-ad-tile";
+import { CampaignAdPickerGrid } from "@/components/campaign-ad-picker-grid";
 import { campaignsTranslator, type Words } from "@/i18n/words";
 import type { Creative } from "@/lib/types";
-
-const PHONE_PICKER_ADS = 6;
 
 export function CampaignAdPicker({ ads, selected, dailyBudgetInr, videoAssetIds, words, editingAdId, adPicture, hasPlacedError, hasPilotLimitError, onSelectionChange, onEditAd }: {
   ads: Creative[];
@@ -24,8 +21,6 @@ export function CampaignAdPicker({ ads, selected, dailyBudgetInr, videoAssetIds,
   onEditAd: (id: string) => void;
 }) {
   const t = campaignsTranslator(words);
-  const [showAllAds, setShowAllAds] = useState(false);
-  const selectedIds = new Set(selected);
   const adsById = new Map(ads.map((ad) => [ad.id, ad]));
   const chooserAds: ChoosableAd[] = ads.map((ad) => ({
     id: ad.id,
@@ -41,15 +36,11 @@ export function CampaignAdPicker({ ads, selected, dailyBudgetInr, videoAssetIds,
   return (
     <>
       <div id="campaign-ad-picker" className="mt-2">
-        <ChooseAds
+        <CampaignAdPickerGrid
           ads={chooserAds}
           selected={selected}
-          maxAds={null}
           dailyBudgetInr={dailyBudgetInr}
           words={words}
-          onSelectionChange={onSelectionChange}
-          itemClassName={(_ad, isSelected, index) =>
-            !showAllAds && index >= PHONE_PICKER_ADS && !isSelected ? "max-sm:hidden" : undefined}
           renderAd={(choice, isSelected, onToggle) => {
             const ad = adsById.get(choice.id);
             if (!ad) return null;
@@ -70,13 +61,9 @@ export function CampaignAdPicker({ ads, selected, dailyBudgetInr, videoAssetIds,
               onEdit={() => onEditAd(ad.id)}
             />;
           }}
+          onSelectionChange={onSelectionChange}
         />
       </div>
-      {!showAllAds && ads.some((ad, index) => index >= PHONE_PICKER_ADS && !selectedIds.has(ad.id)) && (
-        <Button type="button" size="sm" variant="ghost" onClick={() => setShowAllAds(true)} className="mt-2 h-11 w-full sm:hidden">
-          Show all {ads.length} ads
-        </Button>
-      )}
     </>
   );
 }
