@@ -47,11 +47,19 @@ begin
   from public.owner_alert_prefs
   where phone_e164 = p_phone and verified_at is not null and opted_out_at is null;
   if prefs.matches <> 1 then return null; end if;
-  return (select jsonb_build_object(
+  return (with latest as (
+      select distinct on (r.campaign_id) r.spend, r.conversations
+      from public.campaign_results r join public.campaigns c on c.id = r.campaign_id
+      where c.business_id = prefs.business_id order by r.campaign_id, r.fetched_at desc)
+    select jsonb_build_object(
     'language', prefs.language,
     'total', count(*),
     'real', count(*) filter (where workflow_status in ('qualified', 'booked', 'customer')),
-    'booked', count(*) filter (where workflow_status in ('booked', 'customer')))
+    'booked', count(*) filter (where workflow_status in ('booked', 'customer')),
+    -- #2967: the campaigns' totals so far (each one's latest Meta read, as the results card shows) and every enquiry marked real.
+    'spend', (select coalesce(sum(spend), 0) from latest),
+    'chats', (select coalesce(sum(conversations), 0) from latest),
+    'real_all', (select count(*) from public.leads where business_id = prefs.business_id and workflow_status in ('qualified', 'booked', 'customer')))
   from public.leads where business_id = prefs.business_id and coalesce(created_time, created_at) >= now() - interval '7 days');
 end;
 $$;
