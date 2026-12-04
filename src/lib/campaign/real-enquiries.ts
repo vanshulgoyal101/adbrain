@@ -24,6 +24,13 @@ export function attachRealEnquiries(
   return Object.fromEntries(Object.entries(results).map(([id, result]) => [id, { ...result, real_enquiries: real.get(id) ?? 0, customers: customers.get(id) ?? 0, booked: booked.get(id) ?? 0 }]));
 }
 
+/** #2906: adds each campaign's logged enquiries that were calls (Meta counts none of them as chats). */
+export function attachCalls(results: Record<string, CampaignResult>, rows: { campaign_id: string | null }[]): Record<string, CampaignResult> {
+  const calls = new Map<string, number>();
+  for (const { campaign_id: id } of rows) if (id) calls.set(id, (calls.get(id) ?? 0) + 1);
+  return Object.fromEntries(Object.entries(results).map(([id, result]) => [id, { ...result, calls: calls.get(id) ?? 0 }]));
+}
+
 const BOOKED: Record<"en" | "hi", Record<string, [one: string, many: string]>> = {
   en: { interiors: ["consultation booked", "consultations booked"], solar: ["site visit booked", "site visits booked"], ielts: ["demo class booked", "demo classes booked"], other: ["booked", "booked"] },
   hi: { interiors: ["कंसल्टेशन बुक हुआ", "कंसल्टेशन बुक हुए"], solar: ["साइट विज़िट बुक हुई", "साइट विज़िट बुक हुईं"], ielts: ["डेमो क्लास बुक हुई", "डेमो क्लास बुक हुईं"], other: ["बुक हुआ", "बुक हुए"] },
