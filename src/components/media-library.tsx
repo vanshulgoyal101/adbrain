@@ -112,13 +112,15 @@ function Grid({ children }: { children: React.ReactNode }) {
  * #778 slice 3a (#744 phase 1): "Photos & videos", the owner's own uploads beside the ads AdBrain made. Shown when
  * MEDIA_UPLOADS_ENABLED is on; the older Assets page stays otherwise. Words are the CPO's (#1868 on #744).
  */
-export function MediaLibrary({ words, business, media: initialMedia, creatives, brandAssets, sample = false, consented = false, startOpen = false, videoEnabled = false, deps, codec, videoReader, results, resultWords }: {
+export function MediaLibrary({ words, business, media: initialMedia, creatives, brandAssets, mediaLoadError = false, sample = false, consented = false, startOpen = false, videoEnabled = false, deps, codec, videoReader, results, resultWords }: {
   /** The owner's language (`media`, #778 walk 1); English when none are passed. */
   words?: Words<"media">;
   business: { id: string; vertical: string | null };
   media: MediaView[];
   creatives: CreativePreview[];
   brandAssets: BrandAsset[];
+  /** The initial library read failed; do not present that failure as an empty library. */
+  mediaLoadError?: boolean;
   /** #1317: a prospect's sample ads have no Download, Copy link or Open; the owner's own photos keep theirs. */
   sample?: boolean;
   /** The business has confirmed the current rights terms (#784); otherwise the sheet shows the tick. */
@@ -241,7 +243,14 @@ export function MediaLibrary({ words, business, media: initialMedia, creatives, 
     );
   };
 
-  const own = shownMedia.length + shownBrandAssets.length === 0 ? (
+  const own = mediaLoadError ? (
+    <Card>
+      <CardContent className="flex flex-col items-start gap-4 p-4 text-sm text-slate-600 sm:p-6" role="alert">
+        <p>{t("library.loadFailed")}</p>
+        {addButton}
+      </CardContent>
+    </Card>
+  ) : shownMedia.length + shownBrandAssets.length === 0 ? (
     <Card>
       <CardContent className="flex flex-col items-start gap-4 p-6 text-sm text-slate-600">
         <p>{t(tab === "videos" ? "library.noVideos" : videoEnabled && tab === "all" ? "library.emptyMedia" : "library.empty")}</p>
@@ -316,7 +325,9 @@ export function MediaLibrary({ words, business, media: initialMedia, creatives, 
         </div>
       )}
       {uploads.progress && !sheetOpen && (
-        <p role="status" className="text-sm text-slate-700">{uploads.progress} <span className="text-slate-500">{t("upload.keepOpen")}</span></p>
+        <p role="status" aria-live="polite" className="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+          {uploads.progress} <span className="text-slate-500">{t("upload.keepOpen")}</span>
+        </p>
       )}
       <MediaUploadSheet t={t} open={sheetOpen} onOpenChange={setSheetOpen} uploads={uploads} businessId={business.id} vertical={business.vertical}
         consented={rightsDone} onConsented={() => setRightsDone(true)} videoEnabled={videoEnabled} />
