@@ -1498,6 +1498,13 @@
       "contactedIn": "Contacted in {time}",
       "contactedAfter": "{days, plural, one {Contacted after {days} day} other {Contacted after {days} days}}"
     },
+    "erase": {
+      "this": "This enquiry",
+      "backTo": "{who} is back to {status}.",
+      "notInterested": "{who} is marked not interested.",
+      "customer": "{who} became a customer.",
+      "undo": "Undo"
+    },
     "arrival": {
       "title": "No enquiries yet",
       "ready": "Enquiries from your ads show up here: form enquiries on their own, WhatsApp chats when you add them. Reply fast: people often pick the first business that answers.",
