@@ -4,7 +4,7 @@ import launch from "./fixtures/meta/launch-validate.json";
 import website from "./fixtures/meta/launch-validate-website.json";
 import noReels from "./fixtures/meta/no-facebook-reels-validate.json";
 import adEdit from "./fixtures/meta/ad-edit.json";
-import { CREATIVE_FEATURES_OPT_OUT, CREATIVE_OPT_OUT_FORM } from "@/lib/meta/client";
+import { CREATIVE_FEATURES_OPT_OUT, CREATIVE_OPT_OUT_FORM, creativeFeaturesForm } from "@/lib/meta/client";
 
 // #1932 (Analyst #1912, CTO): every creative AdBrain builds opts out of Meta's picture/video/text-changing enhancements
 // explicitly, instead of relying on the API default. The read-back is a live creative's spec (read-only GET, Oct 29).
@@ -28,6 +28,15 @@ describe("core: explicit OPT_OUT of Advantage+ creative enhancements (#1932)", (
     const spec = JSON.parse(CREATIVE_OPT_OUT_FORM.degrees_of_freedom_spec) as { creative_features_spec: Record<string, { enroll_status: string }> };
     expect(Object.keys(spec.creative_features_spec).sort()).toEqual([...CREATIVE_FEATURES_OPT_OUT].sort());
     expect(Object.values(spec.creative_features_spec).every((value) => value.enroll_status === "OPT_OUT")).toBe(true);
+  });
+
+  it("#2974 opts into only Meta's image animation when the pilot choice is enabled", () => {
+    const spec = JSON.parse(creativeFeaturesForm(true).degrees_of_freedom_spec) as { creative_features_spec: Record<string, { enroll_status: string }> };
+    expect(spec.creative_features_spec.image_animation).toEqual({ enroll_status: "OPT_IN" });
+    expect(Object.entries(spec.creative_features_spec)
+      .filter(([feature]) => feature !== "image_animation")
+      .every(([, value]) => value.enroll_status === "OPT_OUT")).toBe(true);
+    expect(creativeFeaturesForm().degrees_of_freedom_spec).toBe(CREATIVE_OPT_OUT_FORM.degrees_of_freedom_spec);
   });
 
   type Tape = { creativeReadbacks: { destination: string; status: number; body: { degrees_of_freedom_spec?: { creative_features_spec: Record<string, { enroll_status: string }> } } }[]; tape: { kind: string; form: Record<string, string>; status: number }[] };

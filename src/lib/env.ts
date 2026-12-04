@@ -105,6 +105,8 @@ const schema = z.object({
   MEDIA_PILOT_BUSINESS_IDS: z.string().optional().default(""),
   // #748 (#2653 = A): owners' MP4/MOV videos too. Off until the bucket takes video; needs MEDIA_UPLOADS_ENABLED.
   MEDIA_VIDEO_ENABLED: z.string().optional().default("false").transform((v) => v === "true" || v === "1"),
+  // #2974: Meta image animation pilot; off until the validate_only tape is accepted.
+  META_IMAGE_ANIMATION_ENABLED: z.string().optional().default("false").transform((v) => v === "true" || v === "1"),
   META_PARENT_BUSINESS_ID: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^\d+$/).optional()),
   META_PARENT_SYSTEM_TOKEN: z.string().optional().default(""),
 

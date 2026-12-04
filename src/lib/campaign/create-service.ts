@@ -22,6 +22,7 @@ import { campaignWhatsAppMessage } from "./campaign-whatsapp-message";
 import { draftAreaNames } from "./draft-targeting";
 import { normalizeWebsite } from "@/lib/brand/validation";
 import { websiteGoalObjective } from "./website-review";
+import { getEnv } from "@/lib/env";
 import { checkPlan, planCheckEvent } from "./plan-check";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildLaunchSnapshot, readCreativeMedia, saveLaunchSnapshot } from "./learnings";
@@ -163,6 +164,7 @@ export async function executeReviewedCampaign(input: {
               label: band.label, ageMin: band.ageMin, ageMax: band.ageMax, location, excludedLocation,
             })) : undefined,
             excludeFacebookReels: draft.input.excludeFacebookReels === true,
+            animateImage: draft.input.animateImage === true && getEnv().META_IMAGE_ANIMATION_ENABLED,
             onCheckpoint,
             onStoryFallback: storyFallback,
             // #419 item 2(a): the exact payloads sent, checked against Meta's new-advertiser guidance.

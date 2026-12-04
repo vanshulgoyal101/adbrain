@@ -87,6 +87,8 @@ export const draftInputSchema = z
     abTest: z.boolean(),
     /** #2273 (#680 placement test): leave Facebook Reels out. Internal-only control; absent means automatic. */
     excludeFacebookReels: z.boolean().optional(),
+    /** #2974: internal pilot choice; server flag also gates the Meta opt-in. */
+    animateImage: z.boolean().optional(),
   })
   .strict()
   .refine(validWebsiteGoal, { message: "Website goals require the website destination.", path: ["websiteGoal"] })
