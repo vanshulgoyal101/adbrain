@@ -1,7 +1,7 @@
 name: Deploy train
 on:
   # PRs merge into `next` (no Vercel deploy). This promotes `next` to `main` (one production
-  # deploy) at most every 15 minutes, only when `next` is green (#461; #2609: at most 96 a day, under Hobby's 100).
+  # deploy) at most every 60 minutes, only when `next` is green (#461; #2899: at most 24 a day, to save Vercel CPU on the post-deploy smoke).
   push:
     branches: [next]
   schedule:
@@ -40,7 +40,7 @@ jobs:
         shell: bash
     env:
       GH_TOKEN: ${{ github.token }}
-      GAP_MINUTES: "15"
+      GAP_MINUTES: "60"
     steps:
       - name: Promote next to main
         timeout-minutes: 93

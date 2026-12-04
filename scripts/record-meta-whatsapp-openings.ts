@@ -11,7 +11,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { whatsappWelcomeMessage, type WhatsAppOpening } from "@/lib/meta/client";
 
-const GRAPH = "https://graph.facebook.com/v26.0/";
+const GRAPH = "https://graph.facebook.com/v27.0/";
 const token = process.env.META_SYSTEM_USER_TOKEN!;
 const account = `act_${process.env.META_AD_ACCOUNT_ID!.replace(/^act_/, "")}`;
 const adId = process.argv[2];

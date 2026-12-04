@@ -9,9 +9,9 @@ it here and in its source in the same PR. How connecting works:
 
 | Fact | Value | Source |
 | --- | --- | --- |
-| Graph API version | `v26.0` | `GRAPH_VERSION` in `src/lib/meta/graph-version.ts` |
-| Recorders | Pin `v26.0` themselves; bump them with the app | `scripts/record-meta-*.ts` |
-| OAuth dialog | `https://www.facebook.com/v26.0/dialog/oauth` | `src/lib/meta/oauth.ts` |
+| Graph API version | `v27.0` | `GRAPH_VERSION` in `src/lib/meta/graph-version.ts` |
+| Recorders | Pin `v27.0` themselves; bump them with the app | `scripts/record-meta-*.ts` |
+| OAuth dialog | `https://www.facebook.com/v27.0/dialog/oauth` | `src/lib/meta/oauth.ts` |
 
 ## Access and App Review
 
