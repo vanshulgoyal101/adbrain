@@ -10,16 +10,15 @@ import { Alert } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
-import { ColorField } from "@/components/ui/color-field";
 import { PhoneField } from "@/components/ui/phone-field";
 import { TokenField } from "@/components/ui/token-field";
 import { Spinner } from "@/components/ui/spinner";
-import { BRAND_FONTS, brandFontId } from "@/lib/brand/fonts";
 import { normalizeWebsite, validateBrandFields } from "@/lib/brand/validation";
 import type { Business } from "@/lib/types";
 import type { BrandExtraction } from "@/lib/templates/ads";
 import { BrandSaveBar, type BrandSaveState } from "@/components/brand-save-bar";
+import { Field } from "@/components/brand-field";
+import { BrandLookFields } from "@/components/brand-look-fields";
 import { keepFocusedFieldVisible } from "@/components/brand-form-mobile";
 
 /** Common ad languages — a shortcut, not a limit; any value is allowed. */
@@ -468,14 +467,6 @@ export function BrandForm({ business, photoCount = 0, trackingCard }: {
               />
             </Field>
           </div>
-          <Field label="Brand voice">
-            <Input
-              name="brand_voice"
-              value={fields.brand_voice}
-              onChange={(e) => set("brand_voice", e.target.value)}
-              placeholder="friendly, trustworthy, no-jargon"
-            />
-          </Field>
           <Field label="Languages">
             <TokenField
               name="languages"
@@ -485,45 +476,7 @@ export function BrandForm({ business, photoCount = 0, trackingCard }: {
               placeholder="Type a language and press Enter"
             />
           </Field>
-          <Field label="Primary color">
-            <ColorField
-              name="primary_color"
-              value={fields.primary_color}
-              onChange={(v) => set("primary_color", v)}
-              placeholder="#2563EB"
-            />
-          </Field>
-          <Field label="Secondary color">
-            <ColorField
-              name="secondary_color"
-              value={fields.secondary_color}
-              onChange={(v) => set("secondary_color", v)}
-              placeholder="#F59E0B"
-            />
-          </Field>
-          <Field label="Font" hint="used on generated posters">
-            <Select
-              name="font"
-              value={brandFontId(fields.font)}
-              onChange={(e) => set("font", e.target.value)}
-            >
-              {BRAND_FONTS.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label={OWNER_WORDS.logoUrl} error={errors.logo_url}>
-            <Input
-              name="logo_url"
-              type="url"
-              value={fields.logo_url}
-              onChange={(e) => set("logo_url", e.target.value)}
-              placeholder="https://…/logo.png"
-              aria-invalid={errors.logo_url ? true : undefined}
-            />
-          </Field>
+          <BrandLookFields fields={fields} set={set} errors={errors} />
         </CardContent>
       </Card>
       </div>
@@ -533,31 +486,5 @@ export function BrandForm({ business, photoCount = 0, trackingCard }: {
 
       <BrandSaveBar state={state} revision={revision} pending={pending} autofilling={autofilling} data-product-event="brand.save" />
     </form>
-  );
-}
-
-function Field({
-  label,
-  hint,
-  required,
-  error,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  required?: boolean;
-  error?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Label className="flex flex-col gap-1.5">
-      <span>
-        {label}
-        {required && <span className="text-red-500"> *</span>}
-        {hint && <span className="ml-1 font-normal text-slate-400">({hint})</span>}
-      </span>
-      {children}
-      {error && <span className="text-xs font-normal text-red-600">{error}</span>}
-    </Label>
   );
 }
