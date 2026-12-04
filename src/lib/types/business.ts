@@ -138,6 +138,7 @@ export type BusinessFunctions = {
   owner_alert_start_verification: { Args: { p_business_id: string }; Returns: string };
   owner_alert_confirm: { Args: { p_code: string; p_phone: string }; Returns: string | null };
   owner_alert_stop: { Args: { p_phone: string }; Returns: number };
+  owner_alert_reply: { Args: { p_phone: string; p_reply_to: string; p_choice: string }; Returns: string };
   change_declared_preferences: {
     Args: { p_business_id: string; p_operation: "enable" | "pause" | "save" | "forget" | "clear";
       p_expected_epoch: number; p_category?: string | null; p_value?: string | null };
