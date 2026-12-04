@@ -806,7 +806,7 @@ describe("wake on the world (#2473)", () => {
 });
 
 describe("start-up summary is capped and actionable-first (#2927)", () => {
-  const item = (number, ...labels) => ({ number, labels: labels.map((name) => ({ name })) });
+  const item = (number: number, ...labels: string[]) => ({ number, labels: labels.map((name) => ({ name })) });
   it("prints at most 8 actionable items and counts the held ones", () => {
     const items = [item(1, "blocked"), item(2, "parked"), item(3, "waiting-owner"), ...Array.from({ length: 12 }, (_, k) => item(10 + k, "owner:cto"))];
     const { shown, line } = startupView(items);
