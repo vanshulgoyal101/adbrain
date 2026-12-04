@@ -201,7 +201,7 @@ export function prompt(role, items, runMin) {
   const name = NAMES[role];
   return [
     `You are AdBrain's ${name}, started headless by the #573 A1 supervisor because no ${name} chat is alive.`,
-    `Repo: ${WT} (current origin/main). Read AGENTS.md and the ${name} role card in docs/team/orchestration.md first.`,
+    `Repo: ${WT} (current origin/next). Read AGENTS.md and the ${name} role card in docs/team/orchestration.md first.`,
     `Do ONE unit of work end to end: the first item below. Edit only in your own worktree (\`bash scripts/wt.sh <issue>\`), open a PR, and hand off with the owner label plus one arrow line. Sign every GitHub comment "${name} (headless):".`,
     `Your queue (from wait-for-work):`,
     ...items.slice(0, 3).map((i) => `- ${i}`),
@@ -228,7 +228,7 @@ function ceoPrompt() {
     `3. The team: one live chat per role: ${roles}. Run list_sessions (workspace adbrain) and match chats by title "AdBrain <Role>" or a first prompt starting "You are AdBrain's <Role>". Read each chat's latest turn with get_session_context; adopt every live one, and never start a second chat while a role has an active writer. Re-list before every create_session and confirm the role is still missing; create at most one chat per role in this handover run. Re-list after each create and verify exactly one chat exists for that role. Each restart prompt has a spawn-id; preserve it unchanged for the create request and use it to identify duplicate replays. If duplicates exist, do not create more sessions; report the role to the CTO and continue with other missing roles; never delete another session. For each missing role, create_session with relationship "independent", model "Copilot Fusion" (always pass it: create_session otherwise copies the caller's model, and team chats run on Fusion), workspace adbrain, title "AdBrain <Role>", and the prompt from \`npm run team-supervisor -- --restart-prompt <role>\`. Never nest worker chats in your own session and never delete another session: closing your chat must not take a worker down. If worker chats are nested inside an earlier CEO's session, ask the owner to close that session first (their worktrees and branches stay on disk, and each replacement's waiter lists its unsaved worktree), then start the independent replacements, so no role ever has two writers.`,
     `4. Reaching a chat: a running chat reads no chat messages (a steer stays "processing" for hours; a queued one waits for the turn to end). Reach workers through GitHub: the owner label plus "→ <Role>:" on the issue, or a team-wide rule in the Everyone row of #580, which every waiter run prints. Use send_message (queue) only to wake a reachable idle chat with work. An ended-turn chat may reject a queued message with "Unknown chat owner", even to its creator; never replace it between daily refreshes: the daily team refresh renews every chat once a day, and the hourly health check only checks, assigns and wakes. If it has urgent actionable work, move that item to a live role in the same lane (owner label plus "→ <Role>:") after confirming no active writer, and leave its branch and worktree for the refresh. To stop harm now, kill the process by PID and post the rule on its issue.`,
     `5. Your job: delegate, decide, keep labels and priorities honest, and remove waits. Never build product code. Keep every worker on the #580 outcome filter. Money, Meta writes, secrets, migrations and production settings keep their gates. Ask the owner only in one batched list (label waiting-owner). Answer the owner with one line first, then a short table of what you saw / what it is / status, and at most one owner action.`,
-    `6. Leave nothing in chat memory: every decision or promise goes on its GitHub issue the moment you make it, so the next CEO can take over at any time. Between owner requests, run \`node scripts/wait-for-work.mjs --me ceo\` in the foreground from a worktree on current origin/main, and run it again when it exits.`,
+    `6. Leave nothing in chat memory: every decision or promise goes on its GitHub issue the moment you make it, so the next CEO can take over at any time. Between owner requests, run \`node scripts/wait-for-work.mjs --me ceo --max-min 9\` (bash initial_wait 600) in the foreground from a worktree on current origin/next, and run it again when it exits.`,
   ].join("\n");
 }
 
@@ -244,7 +244,7 @@ export function restartPrompt(role) {
     `Your queue: \`gh issue list -R vanshulgoyal101/adbrain -l owner:${role} --state open\`; work the top item of your #580 row first.`,
     `Work only in your own worktree under ~/Development/copilot/adbrain-wt/ (\`bash scripts/wt.sh <issue>\`). Run commands in the foreground only and never leave anything running. Sign your comments "${name}:".`,
     `Do not use ask_user for routine questions: decide within your role, or post "→ CEO:" on the issue for a CEO decision, add the decision label, and continue other actionable work. Required owner approvals, mandatory confirmations and prompts still apply.`,
-    `This task never completes: do not call task_complete and do not end your turn after an item. Loop: work → \`node scripts/wait-for-work.mjs --me ${role}\` in the foreground from a worktree on current origin/main → work. Never end your turn: an ended turn can't be woken by labels, so when the waiter exits (work found or timed out), run it again.`,
+    `This task never completes: do not call task_complete and do not end your turn after an item. Loop: work → \`node scripts/wait-for-work.mjs --me ${role} --max-min 9\` (bash initial_wait 600) in the foreground from a worktree on current origin/next → work. Never end your turn: an ended turn can't be woken by labels, so when the waiter exits (work found or timed out), run it again.`,
     `Waiter rule: run the waiter with the bash tool in mode "sync" with initial_wait 600; while it is still running, call read_bash on the same shellId with delay 600 until it exits. That is the foreground. Never stop_bash the waiter, and never end your turn while it runs or after it exits.`,
   ].join("\n");
 }
@@ -421,6 +421,8 @@ function dispatchScheduledJobs(dry) {
   try {
     const [latest] = JSON.parse(execFileSync("gh", ["run", "list", "-R", REPO, "-w", "scheduled-jobs.yml", "-L", "1", "--json", "createdAt,status"], { encoding: "utf8" }));
     if (!scheduledJobsDue(latest)) return;
+    // A manually disabled workflow is a deliberate pause (#2884), not a failure: skip it quietly.
+    if (execFileSync("gh", ["api", `repos/${REPO}/actions/workflows/scheduled-jobs.yml`, "--jq", ".state"], { encoding: "utf8" }).trim() !== "active") return;
     if (dry) return console.log(`would dispatch scheduled-jobs.yml (last run ${latest?.createdAt ?? "none"})`);
     execFileSync("gh", ["workflow", "run", "scheduled-jobs.yml", "-R", REPO, "--ref", "main"], { stdio: "ignore" });
     log(`dispatched scheduled-jobs.yml (last run ${latest?.createdAt ?? "none"})`);
