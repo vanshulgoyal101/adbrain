@@ -100,6 +100,7 @@ const ROUTES: Record<string, Entry> = {
   "meta/managed/provision": { kind: "owner", methods: ["POST"] },
   "meta/oauth/callback": { kind: "owner", methods: ["GET"] },
   "meta/oauth/start": { kind: "public", methods: ["GET"], why: "stub: redirects to Settings (contextual connect); reads and writes nothing" },
+  "meta/tracking": { kind: "owner", methods: ["GET"] },
   "meta/whatsapp": { kind: "owner", methods: ["GET"] },
   "payments/customer-balance": { kind: "owner", methods: ["GET", "POST"] },
   "payments/live/operator": { kind: "delegated", methods: ["GET", "POST"] },
@@ -160,6 +161,18 @@ describe("core: every /api route is classified and calls its guard (#1729)", () 
 
   it("each route's handlers match, and its file calls its class's guard", () => {
     expect(files.map((path) => routeProblem(routeOf(path), readFileSync(path, "utf8"), ROUTES[routeOf(path)])).filter(Boolean)).toEqual([]);
+  });
+
+  it("every cron route keeps its own bearer check when the proxy skips cron paths", () => {
+    const cronRoutes = Object.entries(ROUTES).filter(([, entry]) => entry.kind === "cron");
+    expect(cronRoutes.length).toBeGreaterThan(0);
+    for (const [route] of cronRoutes) {
+      const source = readFileSync(join(API, route, "route.ts"), "utf8");
+      expect(source, route).toMatch(/CRON_SECRET/);
+      expect(source, route).toMatch(/request\.headers\.get\(["']authorization["']\)/);
+      const adminCall = source.indexOf("createAdminClient()");
+      if (adminCall >= 0) expect(source.indexOf("authorization"), `${route} checks auth before admin work`).toBeLessThan(adminCall);
+    }
   });
 
   it("the delegated payment handlers check ownership and webhook signatures themselves", () => {

@@ -168,7 +168,7 @@ function replay(...recorded: Exchange[][]) {
     url.searchParams.delete("appsecret_proof");
     body.delete("appsecret_proof");
     const method = init?.method ?? "GET";
-    const path = url.pathname.replace("/v26.0/", "") + url.search;
+    const path = url.pathname.replace("/v27.0/", "") + url.search;
     graph.sent.push({ method, path, form: Object.fromEntries(body), access });
     const index = graph.pending.findIndex(exchange => exchange.method === method && exchange.path === path);
     if (index < 0) {

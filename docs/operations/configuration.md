@@ -156,6 +156,7 @@ decrypt old tokens; rotation requires a reviewed migration. See
 | Variable | Default / bounds | Meaning |
 | --- | --- | --- |
 | `CRON_SECRET` | Empty disables cron routes with 404 | Scheduled request Bearer secret |
+| `CPU_SAVER` | `1` makes non-core crons return 204 at once (#2899; [scheduled jobs](scheduled-jobs.md#cpu-saver-cpu_saver1-2899)) | Unset |
 | `GITHUB_DISPATCH_TOKEN` | Empty makes `/api/cron/dispatch-workflows` a 503 | Fine-grained token, Actions read and write on this repo only (#2593); Vercel only, never in the database |
 | `CAMPAIGN_EXECUTION_MODE` | Unset/`inline` for compatibility; `worker` opts in | Web enqueue vs synchronous creation; unknown nonempty values block creation |
 | `CAMPAIGN_WORKER_TARGET` | Required by standalone worker | Exact Supabase URL origin, explicitly confirms worker target |
