@@ -11,6 +11,7 @@ import {
 import { MEDIA_MIME_TYPES, MEDIA_VIDEO_MAX_BYTES, MEDIA_VIDEO_MAX_SECONDS, MEDIA_VIDEO_MIME_TYPES, mediaFitWords } from "@/lib/media/rules";
 import type { MediaView } from "@/lib/media/store";
 import { createClient } from "@/lib/supabase/client";
+import { tusUpload } from "@/lib/media/tus-upload";
 
 type ItemStatus = "checking" | "ready" | "refused" | "queued" | "uploading" | "added" | "duplicate" | "failed";
 export type UploadItem = { key: string; name: string; status: ItemStatus; message: string | null; prepared?: Prepared; thumb?: string };
@@ -34,8 +35,10 @@ const errorText = (t: MediaT, error: unknown, fallback: "upload.format" | "uploa
 
 const defaultDeps = (): UploadDeps => ({
   fetch: (...args) => fetch(...args),
-  // TODO(#2820): resume interrupted videos after signed-token TUS is proven.
-  uploadToSignedUrl: (bucket, path, token, blob, mime) => createClient().storage.from(bucket).uploadToSignedUrl(path, token, blob, { contentType: mime }),
+  // #2820: videos resume an interrupted transfer (TUS on the signed route); photos stay one small request.
+  uploadToSignedUrl: (bucket, path, token, blob, mime) => (MEDIA_VIDEO_MIME_TYPES as readonly string[]).includes(mime)
+    ? tusUpload({ storageUrl: `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1`, bucket, path, token, mime }, blob).then(() => ({ error: null }), (error: unknown) => ({ error }))
+    : createClient().storage.from(bucket).uploadToSignedUrl(path, token, blob, { contentType: mime }),
 });
 
 /**
