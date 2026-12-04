@@ -194,6 +194,17 @@ describe("<BrandForm> prefill", () => {
     expect(preview).toHaveTextContent("VoiceWarm, plain-spoken.");
   });
 
+  // #2980: these answers wrap on a phone (textarea) but stay one line.
+  it("wraps long audience, voice and address answers without allowing line breaks", () => {
+    render(<BrandForm business={business()} />);
+    for (const label of ["Target audience", "Brand voice", "Address"]) {
+      const field = screen.getByLabelText(label) as HTMLTextAreaElement;
+      expect(field.tagName).toBe("TEXTAREA");
+      fireEvent.change(field, { target: { value: "first part\nsecond part" } });
+      expect(field.value).toBe("first part second part");
+    }
+  });
+
   it("updates brand readiness as missing context is supplied", () => {
     render(<BrandForm business={business({ offers: [], usps: [] })} />);
     const preview = screen.getByRole("region", { name: "Preview" });

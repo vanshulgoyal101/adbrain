@@ -1,8 +1,8 @@
 "use client";
 
-import { Field } from "@/components/brand-field";
+import { Field, ONE_LINE_CLASS, oneLine } from "@/components/brand-field";
 import { ColorField } from "@/components/ui/color-field";
-import { Input } from "@/components/ui/input";
+import { Input, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { OWNER_WORDS } from "@/lib/copy/owner-words";
 import { BRAND_FONTS, brandFontId } from "@/lib/brand/fonts";
@@ -28,10 +28,12 @@ export function BrandLookFields({ fields, set, errors }: {
       </summary>
       <div className="mt-2 grid gap-4 sm:grid-cols-2">
           <Field label="Brand voice">
-            <Input
+            <Textarea
               name="brand_voice"
+              rows={2}
+              className={ONE_LINE_CLASS}
               value={fields.brand_voice}
-              onChange={(e) => set("brand_voice", e.target.value)}
+              onChange={(e) => set("brand_voice", oneLine(e.target.value))}
               placeholder="friendly, trustworthy, no-jargon"
             />
           </Field>
