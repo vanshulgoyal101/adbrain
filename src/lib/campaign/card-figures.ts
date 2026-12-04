@@ -2,6 +2,9 @@ import { formatMoney, formatNumber } from "@/lib/format";
 import { outcomeDefinition, type CampaignDestination } from "@/lib/campaign/outcomes";
 import type { CampaignResult } from "@/lib/types";
 
+/** #783 (CPO): "Best so far" needs at least this many results. */
+export const BEST_AD_MIN_RESULTS = 5;
+
 type Figures = Pick<CampaignResult, "spend" | "leads" | "cpl" | "conversations" | "cost_per_conversation" | "landing_page_views" | "link_clicks">;
 type FigureKey = "figures.chats" | "figures.leads" | "figures.visits" | "figures.unavailable";
 type CostKey = "figures.costChat" | "figures.costLead" | "figures.costVisit" | "figures.costResult";
