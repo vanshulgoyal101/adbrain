@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { actionableOwned, commentsSince, HANDOFF_LOOKBACK_MS, missedHandoffs, backlogReads, dueWake, lastWordOn, scanBacklog, startupView, scheduledRead, OWNS_WORK, createGitHubApi, readyPool, redShared, myPulls, failedOnMine, mainArrival, TRAIN_RULE, BORROWS_DEV, boardRow, systemicFailures, snoozedUntil, latestWord, linkedIssues, lowQueues, matchers, nextItem, freshComments, offTrack, rateBackoffMs, roleCard, unsavedWork, waitingOnMe } from "../scripts/wait-for-work.mjs";
+import { actionableOwned, commentsSince, HANDOFF_LOOKBACK_MS, missedHandoffs, backlogReads, dueWake, lastWordOn, scanBacklog, startupView, scheduledRead, OWNS_WORK, createGitHubApi, readyPool, redShared, myPulls, failedOnMine, conflictLine, mainArrival, TRAIN_RULE, BORROWS_DEV, boardRow, systemicFailures, snoozedUntil, latestWord, linkedIssues, lowQueues, matchers, nextItem, freshComments, offTrack, rateBackoffMs, roleCard, unsavedWork, waitingOnMe } from "../scripts/wait-for-work.mjs";
 
 describe("PR reviews count as the latest word (#423)", () => {
   it("picks a review posted after the last comment, and ignores empty approvals", () => {
@@ -817,5 +817,17 @@ describe("start-up summary is capped and actionable-first (#2927)", () => {
   });
   it("prints no held line when everything fits", () => {
     expect(startupView([item(5), item(6)]).line).toBeNull();
+  });
+});
+
+describe("your conflicting PR wakes you once per head (#2844)", () => {
+  it("reports a conflict once per head commit and ignores clean or still-computing PRs", () => {
+    const seen = new Set<string>();
+    const pr = { number: 2844, title: "#2716 Read website conversions", mergeable: false, head: { sha: "abc" }, html_url: "u" };
+    expect(conflictLine(pr, seen)).toMatch(/^Your PR #2844 conflicts with its base: rebase it now/);
+    expect(conflictLine(pr, seen)).toBeNull();
+    expect(conflictLine({ ...pr, head: { sha: "def" } }, seen)).toMatch(/#2844/);
+    expect(conflictLine({ ...pr, mergeable: null, head: { sha: "x" } }, seen)).toBeNull();
+    expect(conflictLine({ ...pr, mergeable: true, head: { sha: "y" } }, seen)).toBeNull();
   });
 });
