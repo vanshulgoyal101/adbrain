@@ -84,6 +84,8 @@ export function ChooseAds({ ads, initial = [], selected, dailyBudgetInr = 300, m
         <p className="text-sm text-slate-500">{t("picker.choose.description")}</p>
       </div>
       <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{budgetAdvice(dailyBudgetInr, words)}</p>
+      <details>
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-slate-600">{t("picker.choose.filter")}</summary>
       <div role="tablist" aria-label={t("picker.choose.filter")} className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
         {TABS.map((item) => (
           <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} onClick={() => setTab(item.id)}
@@ -92,6 +94,7 @@ export function ChooseAds({ ads, initial = [], selected, dailyBudgetInr = 300, m
           </button>
         ))}
       </div>
+      </details>
       {shown.length === 0 ? (
         <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">{tab === "adbrain" ? t("picker.choose.emptyAdbrain") : t("picker.choose.emptyYours")}</p>
       ) : (
