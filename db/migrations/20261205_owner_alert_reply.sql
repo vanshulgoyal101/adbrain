@@ -33,4 +33,29 @@ $$;
 revoke all on function public.owner_alert_reply(text, text, text) from public, anon, authenticated;
 grant execute on function public.owner_alert_reply(text, text, text) to service_role;
 
+-- Service only: "results" from p_phone. The last 7 days of the enquiries the verified, opted-in number's business
+-- holds, counted from the database (no Meta call). Null for an unknown, unverified or opted-out number.
+-- "Real" = qualified, booked or customer; a Meta form lead counts once the owner has marked it so.
+create or replace function public.owner_alert_results(p_phone text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  prefs record;
+begin
+  if coalesce(p_phone, '') !~ '^\+[1-9][0-9]{6,14}$' then return null; end if;
+  select business_id, language into prefs from public.owner_alert_prefs
+  where phone_e164 = p_phone and verified_at is not null and opted_out_at is null
+  order by verified_at desc limit 1;
+  if not found then return null; end if;
+  return (select jsonb_build_object(
+    'language', prefs.language,
+    'total', count(*),
+    'real', count(*) filter (where workflow_status in ('qualified', 'booked', 'customer')),
+    'booked', count(*) filter (where workflow_status in ('booked', 'customer')))
+  from public.leads where business_id = prefs.business_id and coalesce(created_time, created_at) >= now() - interval '7 days');
+end;
+$$;
+
+revoke all on function public.owner_alert_results(text) from public, anon, authenticated;
+grant execute on function public.owner_alert_results(text) to service_role;
+
 commit;

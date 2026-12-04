@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { inboundTexts, replyChoice } from "@/lib/alerts/owner-alerts";
-import { replyConfirmation } from "@/lib/alerts/reply-text";
+import { alertCommand, inboundTexts, replyChoice } from "@/lib/alerts/owner-alerts";
+import { replyConfirmation, resultsText } from "@/lib/alerts/reply-text";
 import { sendText } from "@/lib/alerts/sender";
 
 const env = vi.hoisted(() => ({ META_APP_SECRET: "app-secret", WHATSAPP_WEBHOOK_VERIFY_TOKEN: "v", ALERTS_WHATSAPP: "+91 98000 00000" }));
@@ -88,5 +88,33 @@ describe("owner replies to a lead alert (#2908)", () => {
   it("sendText throws on a refused send", async () => {
     const refused = vi.fn().mockResolvedValue(new Response("{}", { status: 400 }));
     await expect(sendText({ phoneNumberId: "1", token: "t" }, { to: "+911", text: "hi" }, refused)).rejects.toThrow();
+  });
+
+  it("#2908: 'results' replies with the last 7 days from stored enquiries, no reply to an unknown number", async () => {
+    expect(alertCommand(" Results! ")).toEqual({ kind: "results" });
+    expect(alertCommand("नतीजे")).toEqual({ kind: "results" });
+    expect(alertCommand("results please")).toBeNull();
+    vi.stubEnv("OWNER_ALERTS_ENABLED", "true");
+    vi.stubEnv("ALERTS_WHATSAPP_PHONE_ID", "123456");
+    vi.stubEnv("ALERTS_WHATSAPP_TOKEN", "tok");
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    rpc.mockResolvedValueOnce({ data: { language: "en", total: 5, real: 3, booked: 1 }, error: null });
+    const { POST } = await import("@/app/api/whatsapp/webhook/route");
+    expect((await POST(post(delivery([reply("results")])))).status).toBe(200);
+    expect(rpc).toHaveBeenCalledWith("owner_alert_results", { p_phone: "+919811112222" });
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body)).text.body).toBe("Last 7 days: 5 enquiries, 3 real, 1 booked or customer. Full details are in AdBrain.");
+    rpc.mockResolvedValueOnce({ data: null, error: null });
+    expect((await POST(post(delivery([reply("results")])))).status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    rpc.mockResolvedValueOnce({ data: null, error: { code: "57014" } });
+    expect((await POST(post(delivery([reply("results")])))).status).toBe(503);
+  });
+
+  it("words the week in Hindi and refuses malformed counts", () => {
+    expect(resultsText({ language: "hi", total: 0, real: 0, booked: 0 })).toContain("कोई पूछताछ");
+    expect(resultsText({ language: "en", total: 1, real: 0, booked: 0 })).toContain("1 enquiry,");
+    expect(resultsText({ language: "en", total: -1, real: 0, booked: 0 })).toBeNull();
+    expect(resultsText(null)).toBeNull();
   });
 });

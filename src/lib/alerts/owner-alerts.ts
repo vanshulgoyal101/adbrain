@@ -4,15 +4,19 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  * #701: owner WhatsApp alerts, opt-in side. An owner confirms their number by sending
  * "START <code>" to AdBrain's alerts number; "STOP" (or बंद) turns both alerts off.
  */
-export type AlertCommand = { kind: "start"; code: string } | { kind: "stop" };
+export type AlertCommand = { kind: "start"; code: string } | { kind: "stop" } | { kind: "results" };
 
 const START = /^\s*start\s+([a-f0-9]{10})\s*[.!]?\s*$/i;
 const STOP = /^\s*(stop|unsubscribe|बंद|band|ਬੰਦ)\s*[.!]?\s*$/i;
 
+/** #2908: "results" (or "नतीजे") asks for the last 7 days of enquiries as a free reply. */
+const RESULTS = /^\s*(results?|नतीजे|नतीजा)\s*[.!?]?\s*$/i;
+
 export function alertCommand(text: string): AlertCommand | null {
   const start = START.exec(text);
   if (start) return { kind: "start", code: start[1].toUpperCase() };
-  return STOP.test(text) ? { kind: "stop" } : null;
+  if (STOP.test(text)) return { kind: "stop" };
+  return RESULTS.test(text) ? { kind: "results" } : null;
 }
 
 /** #2908: "1" (a real enquiry) or "2" (not real), sent as a reply to a lead alert. Anything else is not an answer. */

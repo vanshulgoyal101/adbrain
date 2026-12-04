@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { alertCommand, inboundTexts, replyChoice, validWebhookSignature } from "@/lib/alerts/owner-alerts";
 import { supabaseAlertStore } from "@/lib/alerts/alert-store";
 import { ownerAlertsConfig, recategorisedTemplates, sendText } from "@/lib/alerts/sender";
-import { replyConfirmation } from "@/lib/alerts/reply-text";
+import { replyConfirmation, resultsText } from "@/lib/alerts/reply-text";
 
 export const runtime = "nodejs";
 
@@ -51,6 +51,15 @@ export const POST = observeRoute("/api/whatsapp/webhook", "POST", async (request
     }
     const command = alertCommand(message.text);
     if (!command) continue;
+    if (command.kind === "results") {
+      // #2908: a reply to the owner's own message, from stored enquiries only (no Meta call, ₹0 inside the window).
+      const { data, error } = await admin.rpc("owner_alert_results", { p_phone: message.from });
+      if (error) return NextResponse.json({ error: "Results could not be read." }, { status: 503 });
+      const config = ownerAlertsConfig();
+      const text = resultsText(data);
+      if (config && text) await sendText(config, { to: message.from, text }).catch(() => undefined);
+      continue;
+    }
     const { error } = command.kind === "start"
       ? await admin.rpc("owner_alert_confirm", { p_code: command.code, p_phone: message.from })
       : await admin.rpc("owner_alert_stop", { p_phone: message.from });
