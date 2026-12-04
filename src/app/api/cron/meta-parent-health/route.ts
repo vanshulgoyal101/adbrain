@@ -1,4 +1,3 @@
-import { cpuSaverResponse } from "@/lib/cron-cpu-saver";
 import { NextResponse } from "next/server";
 import { getEnv } from "@/lib/env";
 import { checkParentAccess } from "@/lib/meta/parent";
@@ -18,8 +17,6 @@ async function handleGET(request: Request) {
   if (request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const saved = cpuSaverResponse();
-  if (saved) return saved;
   const access = await checkParentAccess();
   if (!access.configured) return NextResponse.json({ ok: true, ...access });
   return NextResponse.json(access, { status: access.ok ? 200 : 503 });

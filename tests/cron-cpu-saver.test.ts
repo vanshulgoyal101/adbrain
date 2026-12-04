@@ -1,7 +1,10 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const SECRET = "cron-secret-value";
-const NON_CORE = ["pilot-readiness", "llm-credit", "managed-health", "meta-parent-health", "core-scoreboard", "owner-daily-results"];
+const CRITICAL = ["enforce-spend", "sync-leads", "refresh-results", "campaign-reconciliation", "payment-health", "access-requests", "scheduler-health", "meta-parent-health", "keepalive", "dispatch-workflows"];
+const NON_CORE = ["pilot-readiness", "llm-credit", "managed-health", "core-scoreboard", "owner-daily-results"];
 
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => { throw new Error("database must not be touched in CPU saver mode"); },
@@ -30,5 +33,10 @@ describe("CPU_SAVER=1 (#2899)", () => {
 
   it.each(NON_CORE)("%s still rejects a wrong bearer token", async (route) => {
     expect((await call(route, "Bearer nope")).status).toBe(401);
+  });
+
+  it.each(CRITICAL)("%s never consults the saver switch", (route) => {
+    const source = readFileSync(join(process.cwd(), "src/app/api/cron", route, "route.ts"), "utf8");
+    expect(source).not.toMatch(/cpuSaverResponse|CPU_SAVER/);
   });
 });

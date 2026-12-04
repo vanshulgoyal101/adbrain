@@ -61,7 +61,7 @@ describe("source checks C1–C6 (#2071, #2337, #1438)", () => {
 
   it("C1: Graph URLs only in Meta's adapter (and the CSP)", () => {
     expect(rules("src/lib/alerts/x.ts", graphCall)).toContain("C1-graph-urls-in-meta graph.facebook.com");
-    expect(rules("src/app/api/x/route.ts", 'fetch("https://graph.facebook.com/v26.0/me")')).toContain("C1-graph-urls-in-meta graph.facebook.com");
+    expect(rules("src/app/api/x/route.ts", 'fetch("https://graph.facebook.com/v27.0/me")')).toContain("C1-graph-urls-in-meta graph.facebook.com");
     expect(rules("src/lib/meta/x.ts", graphCall + "appSecretProof(t)")).toEqual([]);
     expect(rules("src/channels/meta/x.ts", graphCall + "appSecretProof(t)")).toEqual([]);
     expect(rules("src/lib/security/headers.ts", '"connect-src https://graph.facebook.com"')).toEqual([]);

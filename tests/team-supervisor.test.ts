@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { activeRun, agentArgs, didWork, firstPrompt, lastWakes, lastWords, liveRoles, pickRole, prompt, restartPrompt, roleFromPrompt, runsToday, scheduledJobsDue, exportDue, exportsToPrune, encryptExport, loadSkip, machineLoad, plist, awakePlist, WORKER_ROLES } from "../scripts/team-supervisor.mjs";
+import { activeRun, agentArgs, didWork, endedRoleChats, firstPrompt, lastWakes, lastWords, liveRoles, pickRole, prompt, restartPrompt, roleFromPrompt, runsToday, scheduledJobsDue, exportDue, exportsToPrune, encryptExport, loadSkip, machineLoad, plist, watchdogPlist, awakePlist, WATCHDOG_OFF, WORKER_ROLES } from "../scripts/team-supervisor.mjs";
 
 const dir = mkdtempSync(join(tmpdir(), "supervisor-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -72,6 +72,12 @@ describe("team-supervisor (#573 A1)", () => {
     expect(chats.has("other")).toBe(false);
   });
 
+  it("finds recently ended role chats without treating old shutdowns as failures", () => {
+    session("shutdown", "You are AdBrain's CTO. Continue the queue.", 3, ["assistant.turn_end", "session.shutdown"]);
+    session("old-shutdown", "You are AdBrain's QA. Continue the queue.", 30, ["assistant.turn_end", "session.shutdown"]);
+    expect(endedRoleChats(dir, 10)).toEqual(new Map([["cto", ["shutdown"]]]));
+  });
+
   it("wakes the first role in order with work and no live chat", () => {
     const statuses = {
       devops: { state: "waiting", items: [] },
@@ -97,14 +103,14 @@ describe("team-supervisor (#573 A1)", () => {
     const statuses = {
       devops: { state: "has-work", items: ["#884 backup"] },
       qa: { state: "has-work", items: ["#952 verdict"] },
-      analyst: { state: "has-work", items: ["#750 research"] },
+      cpo: { state: "has-work", items: ["#750 research"] },
     };
     const now = Date.parse("2026-10-27T10:00:00Z");
-    const last = { devops: "2026-10-27T09:40:00Z", qa: "2026-10-27T08:30:00Z", analyst: "2026-10-27T07:00:00Z" };
-    expect(pickRole(statuses, new Set(), undefined, { last, now })?.role).toBe("analyst");
+    const last = { devops: "2026-10-27T09:40:00Z", qa: "2026-10-27T08:30:00Z", cpo: "2026-10-27T07:00:00Z" };
+    expect(pickRole(statuses, new Set(), undefined, { last, now })?.role).toBe("cpo");
     expect(pickRole(statuses, new Set(), undefined, { last: { devops: "2026-10-27T09:40:00Z" }, now })?.role).toBe("qa");
-    expect(pickRole(statuses, new Set(), undefined, { last, now, capped: true })?.role).toBe("analyst");
-    const fresh = { devops: "2026-10-27T09:40:00Z", qa: "2026-10-27T09:30:00Z", analyst: "2026-10-27T09:20:00Z" };
+    expect(pickRole(statuses, new Set(), undefined, { last, now, capped: true })?.role).toBe("cpo");
+    const fresh = { devops: "2026-10-27T09:40:00Z", qa: "2026-10-27T09:30:00Z", cpo: "2026-10-27T09:20:00Z" };
     expect(pickRole(statuses, new Set(), undefined, { last: fresh, now })).toEqual({ role: "devops", items: ["#884 backup"], overdue: false });
     expect(pickRole(statuses, new Set(), undefined, { last: fresh, now, capped: true })).toBeNull();
     expect(lastWakes({ runs: [{ role: "qa", start: "2026-10-27T08:00:00Z" }, { role: "qa", start: "2026-10-27T09:00:00Z" }] })).toEqual({ qa: "2026-10-27T09:00:00Z" });
@@ -154,6 +160,7 @@ describe("team-supervisor (#573 A1)", () => {
   });
 
   it("routes routine role questions through the CEO without interrupting other work", () => {
+    expect(WORKER_ROLES).toEqual(["devops", "qa", "reviewer", "dev3", "dev2", "dev4", "dev5", "speed", "cpo"]);
     expect(WORKER_ROLES.length).toBeGreaterThan(0);
     for (const role of WORKER_ROLES) {
       const text = restartPrompt(role);
@@ -182,7 +189,7 @@ describe("team-supervisor (#573 A1)", () => {
     expect(text).toContain("never delete another session");
     expect(text).toContain("--restart-prompt <role>");
     expect(text).toContain("wait-for-work.mjs --me ceo");
-    for (const r of ["dev", "dev4", "qa2", "reviewer", "devops", "cto", "docs"]) expect(text).toContain(`(${r})`);
+    for (const r of ["dev2", "dev4", "qa", "reviewer", "devops", "cpo"]) expect(text).toContain(`(${r})`);
     expect(text).toContain("ask the owner to close that session first");
     expect(text).toMatch(/re-list before every create_session/i);
     expect(text).toMatch(/re-list after each create/i);
@@ -194,14 +201,15 @@ describe("team-supervisor (#573 A1)", () => {
 
 describe("scheduled-jobs dispatch (#692)", () => {
   const now = Date.parse("2026-10-26T12:00:00Z");
-  it("dispatches when GitHub's schedule has lapsed over 9 min, or there is no run yet", () => {
+  it("dispatches when GitHub's schedule has lapsed over 59 min, or there is no run yet", () => {
     expect(scheduledJobsDue({ createdAt: "2026-10-26T07:01:50Z", status: "completed" }, now)).toBe(true);
-    expect(scheduledJobsDue({ createdAt: "2026-10-26T11:45:00Z", status: "completed" }, now)).toBe(true);
+    expect(scheduledJobsDue({ createdAt: "2026-10-26T10:50:00Z", status: "completed" }, now)).toBe(true);
     expect(scheduledJobsDue(undefined, now)).toBe(true);
   });
   it("waits while a recent run exists or one is queued or running", () => {
-    expect(scheduledJobsDue({ createdAt: "2026-10-26T11:52:00Z", status: "completed" }, now)).toBe(false);
-    expect(scheduledJobsDue({ createdAt: "2026-10-26T11:50:00Z", status: "completed" }, now)).toBe(true);
+    expect(scheduledJobsDue({ createdAt: "2026-10-26T11:10:00Z", status: "completed" }, now)).toBe(false);
+    expect(scheduledJobsDue({ createdAt: "2026-10-26T11:01:00Z", status: "completed" }, now)).toBe(false);
+    expect(scheduledJobsDue({ createdAt: "2026-10-26T10:59:00Z", status: "completed" }, now)).toBe(true);
     expect(scheduledJobsDue({ createdAt: "2026-10-26T07:00:00Z", status: "in_progress" }, now)).toBe(false);
     expect(scheduledJobsDue({ createdAt: "2026-10-26T07:00:00Z", status: "queued" }, now)).toBe(false);
   });
@@ -382,6 +390,15 @@ describe("LaunchAgent plists (#766)", () => {
     const text = plist(null);
     expect(text).toContain("&amp;&amp; exec");
     expect(text).not.toMatch(rawAmpersand);
+  });
+  it("installs a separate short-interval chat watchdog", () => {
+    const text = watchdogPlist();
+    expect(text).toContain("scripts/team-supervisor.mjs --watchdog");
+    expect(text).toContain("<key>StartInterval</key><integer>300</integer>");
+    expect(text).not.toMatch(rawAmpersand);
+  });
+  it("uses a watchdog-specific kill switch so OFF can remain set for role runs", () => {
+    expect(WATCHDOG_OFF).toMatch(/\.adbrain-supervisor\/WATCHDOG_OFF$/);
   });
   it("keeps the Mac awake on the charger only, without sudo", () => {
     const text = awakePlist();

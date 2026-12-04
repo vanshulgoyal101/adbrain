@@ -25,14 +25,16 @@ import { probe } from "./team-status.mjs";
 const CALL_TIMEOUT_MS = 120_000;
 const execFileSync = (cmd, args, opts = {}) => rawExecFileSync(cmd, args, { timeout: CALL_TIMEOUT_MS, killSignal: "SIGKILL", ...opts });
 
-/** Handoff bottlenecks first (reviews, releases), then builders. CTO/CEO coordinate through chat tools, so they're excluded. */
-export const ORDER = ["devops", "devops2", "devops3", "qa", "reviewer", "qa2", "dev3", "dev", "dev2", "dev4", "dev5", "dev6", "dev7", "dev8", "speed", "janitor", "scout", "cpo", "analyst", "designer", "docs"];
+/** Active worker roster: handoff bottlenecks first, then builders. CTO/CEO coordinate separately. */
+export const ORDER = ["devops", "qa", "reviewer", "dev3", "dev2", "dev4", "dev5", "speed", "cpo"];
 export const LABEL = "in.adbrain.team-supervisor";
 // #766: with `pmset sleep 1` the Mac slept between ticks and the alert dispatch lapsed for ~2 h at a time.
 // `caffeinate -s` holds off system sleep on the charger only (no sudo; on battery the Mac still sleeps).
 export const AWAKE_LABEL = "in.adbrain.keep-awake";
+export const WATCHDOG_LABEL = "in.adbrain.chat-watchdog";
 const HOME = homedir();
 export const STATE_DIR = join(HOME, ".adbrain-supervisor");
+export const WATCHDOG_OFF = join(STATE_DIR, "WATCHDOG_OFF");
 const SESSIONS = join(HOME, ".copilot", "session-state");
 const WT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // ADBRAIN_SUPERVISOR_CLI (JSON array) swaps the CLI for a stub in the detach smoke test; never set it in the LaunchAgent.
@@ -105,6 +107,30 @@ export function liveRoleChats(dir = SESSIONS, idleMin = 20, now = Date.now()) {
       roleChats.push(id);
       chats.set(role, roleChats);
     }
+  }
+  return chats;
+}
+
+/** Recently shut-down role chats, so an external LaunchAgent can recover them without a live chat (#2936). */
+export function endedRoleChats(dir = SESSIONS, idleMin = 10, now = Date.now()) {
+  const chats = new Map();
+  let entries = [];
+  try { entries = readdirSync(dir); } catch { return chats; }
+  for (const id of entries) {
+    const file = join(dir, id, "events.jsonl");
+    let stat;
+    try { stat = statSync(file); } catch { continue; }
+    if (now - stat.mtimeMs > idleMin * 60_000) continue;
+    const fd = openSync(file, "r");
+    const head = Buffer.alloc(65_536);
+    const n = readSync(fd, head, 0, head.length, 0);
+    const tailSize = Math.min(16_384, stat.size);
+    const tail = Buffer.alloc(tailSize);
+    readSync(fd, tail, 0, tailSize, stat.size - tailSize);
+    closeSync(fd);
+    if (lastEventType(tail.toString("utf8")) !== "session.shutdown") continue;
+    const role = roleFromPrompt(firstPrompt(head.subarray(0, n).toString("utf8")));
+    if (role) chats.set(role, [...(chats.get(role) ?? []), id]);
   }
   return chats;
 }
@@ -185,7 +211,7 @@ export function prompt(role, items, runMin) {
 }
 
 /** Worker roles a CEO keeps one live chat for (everyone but the CEO). */
-export const WORKER_ROLES = Object.keys(NAMES).filter((r) => r !== "ceo");
+export const WORKER_ROLES = [...ORDER];
 
 /**
  * #2476: the owner rotates CEO chats often and closes the old one. The new CEO inherits everything from GitHub and
@@ -222,8 +248,8 @@ export function restartPrompt(role) {
   ].join("\n");
 }
 
-/** GitHub runs scheduled-jobs.yml every 2–5 h instead of every 15 min (#692): dispatch when its latest run started over `staleMin` minutes ago (9: every 10-minute tick) and none is waiting or running. */
-export function scheduledJobsDue(latest, now = Date.now(), staleMin = 9) {
+/** GitHub runs scheduled-jobs.yml every 2–5 h instead of hourly (#692): dispatch when its latest run started over `staleMin` minutes ago (59, matching the hourly cron; #2884) and none is waiting or running. */
+export function scheduledJobsDue(latest, now = Date.now(), staleMin = 59) {
   if (!latest) return true;
   if (latest.status && latest.status !== "completed") return false;
   const started = Date.parse(latest.createdAt);
@@ -492,6 +518,50 @@ export function plist(roles) {
 `;
 }
 
+export function watchdogPlist() {
+  const path = [dirname(process.execPath), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"].join(":");
+  const cmd = `cd '${WT}' && exec '${process.execPath}' scripts/team-supervisor.mjs --watchdog`;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>${WATCHDOG_LABEL}</string>
+  <key>ProgramArguments</key><array><string>/bin/sh</string><string>-c</string><string>${xml(cmd)}</string></array>
+  <key>EnvironmentVariables</key><dict><key>PATH</key><string>${path}</string></dict>
+  <key>StartInterval</key><integer>300</integer>
+  <key>RunAtLoad</key><true/>
+</dict></plist>
+`;
+}
+
+function watchdogTick({ dry = false, runMin = 40, credits = "150", idleMin = 10 } = {}) {
+  if (existsSync(WATCHDOG_OFF)) return dry ? console.log("chat watchdog: WATCHDOG_OFF switch") : log("chat watchdog: WATCHDOG_OFF switch");
+  const ended = endedRoleChats(SESSIONS, idleMin);
+  const [role, chats] = ended.entries().next().value ?? [];
+  if (!role) return dry ? console.log("chat watchdog: no recent shutdowns") : log("chat watchdog: no recent shutdowns");
+  const state = readState();
+  const busy = activeRun(state);
+  if (busy) return dry ? console.log(`chat watchdog: ${busy.role} run still going`) : log(`chat watchdog: ${busy.role} run still going`);
+  const overloaded = loadSkip(machineLoad(), {
+    maxLoadPerCore: Number(process.env.ADBRAIN_SUPERVISOR_MAX_LOAD ?? 1.5),
+    minFreeGb: Number(process.env.ADBRAIN_SUPERVISOR_MIN_FREE_GB ?? 2),
+  });
+  if (overloaded) return dry ? console.log(`chat watchdog: Mac overloaded (${overloaded})`) : log(`chat watchdog: skipped ${role} (${overloaded})`);
+  const start = new Date().toISOString();
+  const item = `Recover role chat ${chats[0]} after session.shutdown; inspect the queue and continue the oldest actionable item.`;
+  if (dry) return console.log(`would recover ${NAMES[role]} from ${chats[0]}`);
+  const run = { role, item, items: [item], start, recovery: true, session: chats[0] };
+  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), "--run-role", role, "--run-start", start, "--run-min", String(runMin), "--credits", String(credits)], {
+    cwd: WT,
+    detached: true,
+    stdio: "ignore",
+  });
+  child.unref();
+  run.pid = child.pid;
+  state.runs = [...(state.runs ?? []), run];
+  writeState(state);
+  log(`chat watchdog recovered ${role} from ${chats[0]} (pid ${child.pid})`);
+}
+
 async function main() {
   const { values } = parseArgs({
     options: {
@@ -509,6 +579,7 @@ async function main() {
       credits: { type: "string", default: "150" },
       "run-role": { type: "string" },
       "run-start": { type: "string" },
+      watchdog: { type: "boolean", default: false },
     },
   });
   const roles = values.roles ? values.roles.split(",").map((r) => r.trim()).filter((r) => ORDER.includes(r)) : ORDER;
@@ -522,18 +593,20 @@ async function main() {
   }
   if (values.install || values.uninstall) {
     const awakeFile = join(HOME, "Library", "LaunchAgents", `${AWAKE_LABEL}.plist`);
-    for (const file of [agentFile, awakeFile]) {
+    const watchdogFile = join(HOME, "Library", "LaunchAgents", `${WATCHDOG_LABEL}.plist`);
+    for (const file of [agentFile, awakeFile, watchdogFile]) {
       try { execFileSync("launchctl", ["bootout", domain, file], { stdio: "ignore" }); } catch { /* not loaded */ }
     }
     if (values.uninstall) {
-      for (const file of [agentFile, awakeFile]) rmSync(file, { force: true });
-      return console.log(`removed ${LABEL} and ${AWAKE_LABEL}`);
+      for (const file of [agentFile, awakeFile, watchdogFile]) rmSync(file, { force: true });
+      return console.log(`removed ${LABEL}, ${WATCHDOG_LABEL} and ${AWAKE_LABEL}`);
     }
     mkdirSync(STATE_DIR, { recursive: true });
     writeFileSync(agentFile, plist(values.roles ? roles : null));
     writeFileSync(awakeFile, awakePlist());
-    for (const file of [agentFile, awakeFile]) execFileSync("launchctl", ["bootstrap", domain, file]);
-    return console.log(`installed ${LABEL}: every 10 min from ${WT} for ${roles.join(",")}; ${AWAKE_LABEL} keeps the Mac awake on the charger`);
+    writeFileSync(watchdogFile, watchdogPlist());
+    for (const file of [agentFile, awakeFile, watchdogFile]) execFileSync("launchctl", ["bootstrap", domain, file]);
+    return console.log(`installed ${LABEL}: every 10 min; ${WATCHDOG_LABEL}: every 5 min; ${AWAKE_LABEL} keeps the Mac awake on the charger`);
   }
 
   mkdirSync(STATE_DIR, { recursive: true });
@@ -542,6 +615,7 @@ async function main() {
     const result = await runCli(["-p", "Reply with exactly the word: ok", "-C", WT, "--no-ask-user", "--max-ai-credits", "30", "-s"], 5, out);
     return console.log(`${result}: ${readFileSync(out, "utf8").trim().split("\n").pop()}`);
   }
+  if (values.watchdog) return watchdogTick({ dry: values["dry-run"], runMin, credits: values.credits });
   // OFF stops only the headless role runs (#1525): production's scheduled jobs and the nightly backup depend on these dispatches.
   dispatchScheduledJobs(values["dry-run"]);
   dispatchBackup(values["dry-run"]);

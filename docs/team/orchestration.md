@@ -29,27 +29,15 @@ label it for the owner instead of doing it.
 | --- | --- | --- |
 | **CEO** | Priorities and target dates, money and budgets, decisions (`decision`), the owner's steps (Meta, Razorpay, sign-ins), this dispatch. Turns owner requests into issues. Checks weekly that skills are used | Building anything: implementation goes to the CTO or a worker |
 | **CTO** | Technical direction and designs, assigning and briefing issues, the worker table, labels, CI and production health, design calls and Meta-credential reviews, publishing `Lesson:` lines | Feature building (assign it); priority and money (CEO) |
-| **Dev** | Create: the assistant, interview, generation and its tests (`ad-assistant.tsx`, `interview.ts`), plus issues assigned to you | Migrations, config, money releases (DevOps); priority (CEO) |
 | **Dev 2** | Editing ads and image rendering, Meta App Review (#156), plus issues assigned to you | Same as Dev |
 | **Dev 3** | WhatsApp-first, first impression (homepage, sign-up), the live-run engineering (#157), plus issues assigned to you | Same as Dev |
-| **QA** | Independent review of high-risk changes (money, migration, tenant/auth), red tests (live checks go to QA 2) | Fixing product code (send it to the owner Dev); routine low-risk PRs need no QA |
-| **QA 2** | Live checks: live-run reads and final reports (#157, #499), production smoke follow-up, phone and desktop walks, 2-Tier acceptance walks (#527) | Same as QA |
+| **QA** | Independent review of high-risk changes (money, migration, tenant/auth), red tests, live checks and production walks | Fixing product code (send it to the owner Dev); routine low-risk PRs need no QA |
 | **Reviewer** | High-risk code review (money, migration, tenant/auth); when no review is waiting, pick your own audit of a failing #681 row and file findings into the pool (the CTO doesn't refill this row): `gh pr review <n> --comment --body "Reviewer review of <sha>: **approved**. …"`, accepted by `release.mjs` where the CTO's is; reviews in parallel with QA, within an hour | Design and priority calls (CTO, CEO); fixing code (the author) |
-| **DevOps** | Releases and gates: migrations, money/tenant/config releases, secrets and production settings, rollback and the production guard. The only role that applies migrations or changes production; hands scheduler work to DevOps 2 and production fixes to DevOps 3 | Feature work; priority (CEO) |
-| **DevOps 2** | Scheduler, alerts and CI: scheduled jobs that don't fire or fail (#2593, #2607, #766), the nightly export (#2537), CI speed and the deploy train; when idle, ops hygiene (advisors, slow queries, costs) | Applying migrations, secrets, production settings, rollback (DevOps); priority (CEO) |
-| **DevOps 3** | Production fixes: smoke and test sign-in (#2574), Create failures seen in production (#2444, #2378), and any `owner:devops` bug that needs code rather than a release; ships a PR, then hands its release step to DevOps | Same as DevOps 2 |
+| **DevOps** | Releases and gates: migrations, money/tenant/config releases, secrets and production settings, rollback, production fixes and the production guard. The only role that applies migrations or changes production | Feature work; priority (CEO) |
 | **Dev 4** | The pre-launch Review step (#681): every rejection says in plain words what to fix, with a one-tap path to fix it, plus issues assigned to you | Same as Dev |
 | **Dev 5** | Create reliability (#2444, #2457, #2378): every Create batch saves 3 of 3 ads on free models; plus issues assigned to you | Same as Dev |
-| **Dev 6** | Pilot blockers (#679, #1221) and the Launch → Manage loop in production; plus issues assigned to you | Same as Dev |
-| **Dev 7** | Upload your own ads (#744): owners' photos and videos from upload to launch and results; plus issues assigned to you | Same as Dev |
-| **Dev 8** | Upload your own ads (#744), the Meta side: owners' media to Meta (#749), spec checks (#751), mixed-media launch (#781); plus issues assigned to you | Same as Dev |
 | **Speed** | Speed a customer feels on the core loop: how long Create, Review and Go live take in production (from receipts, aggregates only); finds the slowest step with evidence and fixes it or briefs its owner. Team tooling only when it blocks a core or pilot PR; labelled `owner:speed` | Product code another worker owns (brief them); production settings and secrets (DevOps) |
-| **Janitor** | Fix forward anything red: `next` or `main` CI on any check, failed scheduled jobs and smokes, flaky tests, stale branches and worktrees; a small fix PR on top, no author ping (AGENTS.md "Fix forward"); a core break in production still rolls back first via DevOps | Root-cause redesigns (file to the area owner); rollback (DevOps) |
-| **Scout** | Turns production failures on the core loop and pilots (top error codes per route, failed smokes, Create saved/expected) into briefed `ready` issues with a target and evidence, only when a real failure exists; no lane quotas; labelled `owner:scout` | Ranking (CPO); building (the lane) |
 | **CPO** | Product: research and the ranked roadmap (#703), feature proposals with evidence, cost and the smallest test (#694), labelled `owner:cpo` | Building (CTO assigns); priority and money (CEO) |
-| **Analyst** | Market and competitor research (#750), evidence-backed lessons filed as `later` issues for the CPO to rank; picks its own research when empty, labelled `owner:analyst` | Product ranking (CPO); building (CTO assigns); priority and money (CEO) |
-| **Designer** | The product's look and feel (#847): screen audits, one type/colour/spacing system, design slices built and shipped as small UI PRs with QA's 390/1440 check; labelled `owner:designer` | Feature logic and Meta/money code (the step owner); priority (CEO) |
-| **Docs** | The product's documentation (#1851): the layered `docs/` tree and its indexes, `docs:check` rules, module READMEs and the ADR index; reviews merged PRs' doc changes daily and fixes drift; labelled `owner:docs` / `lane:docs` | Code changes (the area owner); authors still update the matching doc in their own PR; private business data goes to vbrain-private |
 
 Every worker: build, test, ship and smoke your own slice end to end (low-risk PRs
 auto-merge); hand off with the label and one `→ Role:` line.
@@ -148,12 +136,16 @@ parallel per-item polling.
 
 ### Supervisor: waking idle and stuck chats (#573 A1)
 
-**No chat needs to stay alive.** A LaunchAgent (`in.adbrain.team-supervisor`) runs
-`npm run team-supervisor` every 10 minutes from `adbrain-wt/supervisor` (on `origin/main`).
+**No chat needs to stay alive.** LaunchAgent `in.adbrain.team-supervisor` runs
+`npm run team-supervisor` every 10 minutes from `adbrain-wt/supervisor` (on `origin/main`);
+`in.adbrain.chat-watchdog` independently scans session logs every 5 minutes and starts one
+bounded headless recovery when a role ends with `session.shutdown` (#2936).
+The role-run `OFF` switch does not disable this recovery; touch
+`~/.adbrain-supervisor/WATCHDOG_OFF` to pause the watchdog itself.
 Each tick:
 1. A role is **live** if its waiter runs or its chat (a `~/.copilot/session-state` log whose
    first prompt is "You are AdBrain's <Role>…") changed in the last 20 min.
-2. For the first role in order DevOps, QA, Reviewer, QA 2, Dev 3, Dev, Dev 2 that has work
+2. For the first active role in supervisor order (DevOps, QA, Reviewer, Dev 3, Dev 2, Dev 4, Dev 5, Speed, CPO) that has work
    (`wait-for-work --probe`) and isn't live, it starts **one** headless Copilot CLI run: the
    role card, the first queue item, the hard limits (no money, Meta writes, secrets,
    production settings or force-push), signed "<Role> (headless):". One run at a time, detached from the tick
