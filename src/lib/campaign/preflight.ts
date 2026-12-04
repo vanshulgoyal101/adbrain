@@ -137,6 +137,7 @@ export interface CanonicalReviewPayload {
   pixelId?: string | null;
   dailyBudgetRupees: number;
   abTest: boolean;
+  animateImage?: true;
   mediaPilot?: true;
   excludeFacebookReels?: true;
   targeting: DraftInput["targeting"];
@@ -184,6 +185,7 @@ export function buildCanonicalReviewPayload(
       ? { whatsappOpening: input.whatsappMessage.opening } : {}),
     dailyBudgetRupees: input.draft.dailyBudgetRupees,
     abTest: input.draft.abTest,
+    ...(input.draft.animateImage ? { animateImage: true as const } : {}),
     ...(input.mediaPilotEnabled ? { mediaPilot: true as const } : {}),
     // #2273: only when on, so plans reviewed before this field keep their hash.
     ...(input.draft.excludeFacebookReels ? { excludeFacebookReels: true as const } : {}),
