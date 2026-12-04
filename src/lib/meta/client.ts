@@ -156,7 +156,6 @@ export type AudienceChanges = {
 };
 export type AudienceEdit = { mode: "patch" | "rebuild"; validated: boolean; adSetId: string; adIds: string[]; retiredAdSetId: string | null };
 /** #765 (b): a running ad set's PAUSED copy was switched on and the old ad set retired. */
-export type AdSetSwitch = { fromAdSetId: string; adSetId: string; adIds: string[] };
 /** #774: an ad set's budget as Meta reports it, in paise. A capped run has a lifetime budget and an end time. */
 export type AdSetBudget = {
   adSetId: string; status: string; dailyBudgetPaise: number; lifetimeBudgetPaise: number; remainingPaise: number; endTime: string | null;
@@ -385,7 +384,6 @@ function writeDefinitelyRefused(error: unknown): boolean {
 
 export class CampaignDeliveryError extends MetaError {}
 /** The switch failed after the old ad set was paused and it couldn't be turned back on: reconcile in Meta. */
-export class AdSetSwitchStuckError extends CampaignDeliveryError {}
 
 /** #721: Meta deleted or archived the campaign, so it has no ad sets left to read. */
 export class CampaignGoneError extends MetaError {
@@ -1149,7 +1147,7 @@ export class MetaClient {
   }
 
   /** #2712: whether the ad account's pixel saw Lead/Purchase events in the last 7 days (read-only). */
-  trackingStatus(options: { pixelId?: string; need?: TrackingEvent; now?: Date } = {}): Promise<TrackingStatus> {
+  trackingStatus(options: { pixelId?: string; need?: TrackingEvent; now?: Date; propagateReauth?: boolean } = {}): Promise<TrackingStatus> {
     return readTrackingStatus((path, opts) => this.graph(path, opts), this.creds.adAccountId, options);
   }
 
@@ -1958,7 +1956,7 @@ export class MetaClient {
   async editAdSetTargeting(
     campaignId: string,
     input: { adSetId: string; adIds: string[]; changes: AudienceChanges },
-    options: { validateOnly?: boolean; copyOnly?: boolean } = {},
+    options: { validateOnly?: boolean } = {},
   ): Promise<AudienceEdit> {
     const { adSetId, adIds, changes } = input;
     const validAge = !changes.age || (Number.isInteger(changes.age.min) && Number.isInteger(changes.age.max)
@@ -1990,10 +1988,7 @@ export class MetaClient {
       throw new TargetingExclusionsMissingError("The new area is also excluded, so the ads would reach no one. Nothing changed.");
     }
     const rebuild = needsRebuild(source);
-    // #765: a running ad set is only changed in place; a rebuild would leave the old one delivering, unless it
-    // builds a PAUSED copy for the owner to switch to (copyOnly: the old ad set is left exactly as it is).
-    if (rebuild && source.status !== "PAUSED" && !options.copyOnly) throw new CampaignDeliveryError("Pause the ad set before changing its audience.");
-    if (options.copyOnly && !rebuild) throw new MetaError("Only an ad set Meta can't change in place is copied.");
+    if (rebuild && source.status !== "PAUSED") throw new CampaignDeliveryError("Pause the ad set before changing its audience.");
     const validate: Record<string, string> = options.validateOnly ? { execution_options: JSON.stringify(["validate_only"]) } : {};
     if (!rebuild) {
       const patched = await this.graph<{ success?: boolean }>(encodeURIComponent(adSetId), {
@@ -2054,7 +2049,6 @@ export class MetaClient {
         || ads.data.some(ad => !copied.includes(ad.id) || ad.status !== "PAUSED" || ad.adset_id !== newAdSetId)) {
         throw new CampaignDeliveryError("Meta did not confirm the new ad set.");
       }
-      if (options.copyOnly) return { mode: "rebuild", validated: false, adSetId: newAdSetId, adIds: copied, retiredAdSetId: null };
       await this.writeStatus(adSetId, "ARCHIVED");
       return { mode: "rebuild", validated: false, adSetId: newAdSetId, adIds: copied, retiredAdSetId: adSetId };
     } catch (error) {
@@ -2064,121 +2058,6 @@ export class MetaClient {
     }
   }
 
-  /**
-   * #765 (b): turns a running ad set's PAUSED copy on in its place. Never two ACTIVE: Meta first checks the
-   * copy's activation (validate_only), then the old ad set is paused, the copy takes the old one's budget as it is
-   * now (a capped copy only what is left; its end date too), the copy's ads (except ones the owner paused, #1146)
-   * and then the copy go ACTIVE, and both are read back. If anything fails
-   * after the pause, the copy is paused again and the old ad set resumed. The old ad set is archived last.
-   * `running` is the campaign's intended state: on a paused campaign nothing is turned on, the copy just takes
-   * the old ad set's place. Safe to retry: a switch Meta already finished is completed, and one cut off after
-   * the pause carries on from where it stopped.
-   */
-  async switchAdSet(campaignId: string, input: { fromAdSetId: string; toAdSetId: string; toAdIds: string[]; running: boolean; keepPausedAdIds?: string[] }): Promise<AdSetSwitch> {
-    const { fromAdSetId, toAdSetId, toAdIds, running } = input;
-    if (fromAdSetId === toAdSetId || !toAdIds.length || new Set(toAdIds).size !== toAdIds.length) throw new MetaError("Invalid ad set switch.");
-    // #1146: copies of ads the owner paused from the card stay PAUSED; the rest go ACTIVE.
-    const keptPaused = new Set(input.keepPausedAdIds ?? []);
-    if ([...keptPaused].some(adId => !toAdIds.includes(adId))) throw new MetaError("Invalid ad set switch.");
-    const turnOn = toAdIds.filter(adId => !keptPaused.has(adId));
-    if (running && !turnOn.length) throw new CampaignDeliveryError("Every ad in this audience is paused. Turn one on before switching. Nothing changed.");
-    const expected = (ad: { id: string; status?: string }) => ad.status === (keptPaused.has(ad.id) ? "PAUSED" : "ACTIVE");
-    type AdSetRead = { id?: string; campaign_id?: string; status?: string; lifetime_budget?: string; budget_remaining?: string; daily_budget?: string; end_time?: string };
-    const read = (id: string) => this.graph<AdSetRead>(`${encodeURIComponent(id)}?fields=id,campaign_id,status,lifetime_budget,budget_remaining,daily_budget,end_time`);
-    const readAds = (id: string) => this.graph<{ data?: Array<{ id: string; status?: string; adset_id?: string }>; paging?: { next?: string } }>(`${encodeURIComponent(id)}/ads?fields=id,status,adset_id&limit=100`);
-    const [from, to, ads] = await Promise.all([read(fromAdSetId), read(toAdSetId), readAds(toAdSetId)]);
-    const sameAds = (list: typeof ads) => Array.isArray(list.data) && !list.paging?.next && list.data.length === toAdIds.length
-      && list.data.every(ad => toAdIds.includes(ad.id) && ad.adset_id === toAdSetId);
-    if (from.id !== fromAdSetId || from.campaign_id !== campaignId || to.id !== toAdSetId || to.campaign_id !== campaignId || !sameAds(ads)) {
-      throw new CampaignDeliveryError("The new audience's ad set could not be verified. Nothing changed.");
-    }
-    const done = { fromAdSetId, adSetId: toAdSetId, adIds: toAdIds };
-    const oldStopped = from.status === "PAUSED" || from.status === "ARCHIVED";
-    // A retry after Meta finished: the copy delivers (or, on a paused campaign, has taken the old one's place).
-    if (running && to.status === "ACTIVE" && ads.data!.every(expected) && oldStopped) {
-      if (from.status === "PAUSED") await this.writeStatus(fromAdSetId, "ARCHIVED").catch(() => undefined);
-      return done;
-    }
-    if (!running && to.status === "PAUSED" && from.status === "ARCHIVED") return done;
-    if (to.status !== "PAUSED" || !["ACTIVE", "PAUSED", "ARCHIVED"].includes(from.status ?? "")) {
-      throw new CampaignDeliveryError("The old ad set or the new one is in an unexpected state. Nothing changed; check the campaign in Meta.");
-    }
-    const capped = Number(from.lifetime_budget ?? 0) > 0;
-    /**
-     * The copy takes the old ad set's money as it is now (#1146): a capped run only what is left of its total
-     * (the old one kept spending while the copy waited), an uncapped one its current daily budget, and either
-     * its current end date, so a budget or end change made while the copy waited isn't lost.
-     */
-    const matchOld = async () => {
-      const left = capped ? await read(fromAdSetId) : from;
-      if (capped && (left.status === "ACTIVE" || !/^[1-9]\d*$/.test(left.budget_remaining ?? ""))) throw new CampaignDeliveryError("This capped run has spent its total. Start a new run instead.");
-      const form: Record<string, string> = {};
-      if (capped && to.lifetime_budget !== left.budget_remaining) form.lifetime_budget = left.budget_remaining!;
-      if (!capped && /^[1-9]\d*$/.test(left.daily_budget ?? "") && to.daily_budget !== left.daily_budget) form.daily_budget = left.daily_budget!;
-      if (left.end_time && to.end_time !== left.end_time) form.end_time = left.end_time;
-      if (!Object.keys(form).length) return;
-      await this.graph(encodeURIComponent(toAdSetId), { method: "POST", form });
-      const after = await read(toAdSetId);
-      if (Object.entries(form).some(([key, value]) => key === "end_time" ? Date.parse(after.end_time ?? "") !== Date.parse(value) : after[key as keyof AdSetRead] !== value)) {
-        throw new CampaignDeliveryError("Meta did not confirm the new ad set's budget.");
-      }
-    };
-    if (!running) {
-      if (from.status === "ACTIVE") await this.writeStatus(fromAdSetId, "PAUSED");
-      await matchOld();
-      await this.writeStatus(fromAdSetId, "ARCHIVED");
-      return done;
-    }
-    const activation = await this.graph<{ success?: boolean }>(encodeURIComponent(toAdSetId), {
-      method: "POST", form: { status: "ACTIVE", execution_options: JSON.stringify(["validate_only"]) },
-    });
-    if (activation.success !== true) throw new CampaignDeliveryError("Meta would not turn the new audience on. Nothing changed.");
-
-    // An attempt cut off after the pause (old PAUSED) or after the archive carries on from here.
-    if (from.status === "ACTIVE") await this.writeStatus(fromAdSetId, "PAUSED");
-    try {
-      await matchOld();
-      for (const adId of turnOn) await this.writeStatus(adId, "ACTIVE");
-      await this.writeStatus(toAdSetId, "ACTIVE");
-      const [oldAfter, newAfter, adsAfter] = await Promise.all([read(fromAdSetId), read(toAdSetId), readAds(toAdSetId)]);
-      if (oldAfter.status === "ACTIVE" || newAfter.status !== "ACTIVE" || !sameAds(adsAfter) || !adsAfter.data!.every(expected)) {
-        throw new CampaignDeliveryError("Meta did not confirm the switch.");
-      }
-    } catch (error) {
-      const message = error instanceof MetaError ? error.message.replace(/\.?$/, ".") : "Meta refused the switch.";
-      const restored = await this.writeStatus(toAdSetId, "PAUSED")
-        .then(() => from.status === "ARCHIVED" ? false : this.writeStatus(fromAdSetId, "ACTIVE").then(() => true))
-        .catch(() => false);
-      if (!restored) throw new AdSetSwitchStuckError(`${message} The old audience could not be turned back on. Try again, or check the campaign in Meta.`);
-      throw new CampaignDeliveryError(`${message} The old audience is running again.`);
-    }
-    // Delivery has moved; a failed archive only leaves a PAUSED ad set behind, finished on a retry.
-    if (from.status !== "ARCHIVED") await this.writeStatus(fromAdSetId, "ARCHIVED").catch(() => undefined);
-    return done;
-  }
-
-  /** #765 (b): deletes a PAUSED copy that was never switched on. Only that ad set is written. */
-  async deleteAdSetCopy(campaignId: string, adSetId: string, options: { runningAdSetId?: string } = {}): Promise<void> {
-    const node = encodeURIComponent(adSetId);
-    // On a running campaign, a switch cut off after its pause leaves the old ad set paused: deleting the copy then
-    // would leave nothing delivering. That ad set is only read here, never written.
-    if (options.runningAdSetId) {
-      const running = await this.graph<{ id?: string; campaign_id?: string; status?: string }>(`${encodeURIComponent(options.runningAdSetId)}?fields=id,campaign_id,status`);
-      if (running.id !== options.runningAdSetId || running.campaign_id !== campaignId || running.status !== "ACTIVE") {
-        throw new CampaignDeliveryError("The current audience isn't running, so the new one can't be cancelled. Turn the new audience on to finish.");
-      }
-    }
-    const copy = await this.graph<{ id?: string; campaign_id?: string; status?: string }>(`${node}?fields=id,campaign_id,status`);
-    // A retry after Meta already deleted it.
-    if (copy.id === adSetId && copy.campaign_id === campaignId && copy.status === "DELETED") return;
-    if (copy.id !== adSetId || copy.campaign_id !== campaignId || copy.status !== "PAUSED") {
-      throw new CampaignDeliveryError("The new audience's ad set isn't a paused copy in this campaign. Nothing was deleted.");
-    }
-    const deleted = await this.graph<{ success?: boolean }>(node, { method: "DELETE" });
-    if (deleted.success !== true) throw new CampaignDeliveryError("Meta did not delete the copy. Try again.");
-  }
-
-  /** #774: an ad set's budget and end time, verified to belong to the campaign and the bound Page. */
   async readAdSetBudget(campaignId: string, adSetId: string): Promise<AdSetBudget> {
     const adSet = await this.graph<{
       id?: string; campaign_id?: string; status?: string; promoted_object?: { page_id?: string };

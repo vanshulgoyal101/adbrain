@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { activeRun, agentArgs, didWork, firstPrompt, lastWakes, lastWords, liveRoles, pickRole, prompt, restartPrompt, roleFromPrompt, runsToday, scheduledJobsDue, exportDue, exportsToPrune, encryptExport, loadSkip, machineLoad, plist, awakePlist, WORKER_ROLES } from "../scripts/team-supervisor.mjs";
+import { activeRun, agentArgs, didWork, endedRoleChats, firstPrompt, lastWakes, lastWords, liveRoles, pickRole, prompt, restartPrompt, resumeArgs, roleFromPrompt, runsToday, scheduledJobsDue, exportDue, exportsToPrune, encryptExport, loadSkip, machineLoad, plist, watchdogPlist, awakePlist, WATCHDOG_OFF, WORKER_ROLES } from "../scripts/team-supervisor.mjs";
 
 const dir = mkdtempSync(join(tmpdir(), "supervisor-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -70,6 +70,12 @@ describe("team-supervisor (#573 A1)", () => {
     const chats = liveRoleChats?.(roleDir) ?? new Map();
     expect(chats.get("dev2")).toEqual(["dev2-one", "dev2-two"]);
     expect(chats.has("other")).toBe(false);
+  });
+
+  it("finds ended role chats without an age window", () => {
+    session("shutdown", "You are AdBrain's CTO. Continue the queue.", 3, ["assistant.turn_end", "session.shutdown"]);
+    session("old-shutdown", "You are AdBrain's QA. Continue the queue.", 30, ["assistant.turn_end", "session.shutdown"]);
+    expect(endedRoleChats(dir, 10)).toEqual(new Map([["cto", ["shutdown"]], ["qa", ["old-shutdown"]]]));
   });
 
   it("wakes the first role in order with work and no live chat", () => {
@@ -384,6 +390,19 @@ describe("LaunchAgent plists (#766)", () => {
     const text = plist(null);
     expect(text).toContain("&amp;&amp; exec");
     expect(text).not.toMatch(rawAmpersand);
+  });
+  it("installs a separate short-interval chat watchdog", () => {
+    const text = watchdogPlist();
+    expect(text).toContain("scripts/team-supervisor.mjs --watchdog");
+    expect(text).toContain("<key>StartInterval</key><integer>300</integer>");
+    expect(text).not.toMatch(rawAmpersand);
+  });
+  it("uses a watchdog-specific kill switch so OFF can remain set for role runs", () => {
+    expect(WATCHDOG_OFF).toMatch(/\.adbrain-supervisor\/WATCHDOG_OFF$/);
+  });
+  it("resumes the existing session with the headless safety and workspace flags", () => {
+    const args = resumeArgs("session-id", "resume", 300);
+    expect(args).toEqual(expect.arrayContaining(["--resume", "session-id", "--add-dir", "/tmp", "--deny-tool", "shell(launchctl)"]));
   });
   it("keeps the Mac awake on the charger only, without sudo", () => {
     const text = awakePlist();

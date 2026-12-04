@@ -1141,20 +1141,6 @@
       "save": "Save and send to review",
       "saved": "New words saved. {backToReview}"
     },
-    "audienceSwitch": {
-      "title": "New audience ready",
-      "running": "Your current audience keeps running until you turn the new one on.",
-      "paused": "It takes the current audience's place when you use it; nothing starts running. Use or cancel it before you resume the campaign.",
-      "cancel": "Cancel new audience",
-      "turnOn": "Turn it on",
-      "use": "Use the new audience",
-      "lastTry": "Last try: {error}",
-      "failed": "Couldn't reach Meta. Nothing changed; try again.",
-      "offline": "No connection. Nothing changed; try again.",
-      "switchedRunning": "New audience is on and the old one is stopped. Meta reviews the ads again and learning restarts.",
-      "switchedPaused": "New audience is in place. The campaign stays paused until you resume it.",
-      "cancelled": "New audience cancelled. The current one keeps running."
-    },
     "audienceEdit": {
       "title": "Edit audience",
       "description": "{name}. Leave anything blank to keep it as it is.",
@@ -1941,6 +1927,7 @@
     "moreIdeas": "Ideas for more ads",
     "yourPhotos": "Your photos ({n})",
     "photosNote": "Each photo becomes one ad’s picture. The words come from your business details and what the photo shows.",
-    "removePhoto": "Remove photo {n}"
+    "removePhoto": "Remove photo {n}",
+    "videosNotSupported": "Videos aren't supported in Create yet. Choose photos instead."
   }
 }

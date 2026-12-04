@@ -31,9 +31,12 @@ export const LABEL = "in.adbrain.team-supervisor";
 // #766: with `pmset sleep 1` the Mac slept between ticks and the alert dispatch lapsed for ~2 h at a time.
 // `caffeinate -s` holds off system sleep on the charger only (no sudo; on battery the Mac still sleeps).
 export const AWAKE_LABEL = "in.adbrain.keep-awake";
+export const WATCHDOG_LABEL = "in.adbrain.chat-watchdog";
 const HOME = homedir();
 export const STATE_DIR = join(HOME, ".adbrain-supervisor");
+export const WATCHDOG_OFF = join(STATE_DIR, "WATCHDOG_OFF");
 const SESSIONS = join(HOME, ".copilot", "session-state");
+const ROSTER = join(STATE_DIR, "roster.json");
 const WT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // ADBRAIN_SUPERVISOR_CLI (JSON array) swaps the CLI for a stub in the detach smoke test; never set it in the LaunchAgent.
 const CLI = process.env.ADBRAIN_SUPERVISOR_CLI ? JSON.parse(process.env.ADBRAIN_SUPERVISOR_CLI) : ["-y", "@github/copilot@1.0.103"];
@@ -106,6 +109,30 @@ export function liveRoleChats(dir = SESSIONS, idleMin = 20, now = Date.now()) {
       chats.set(role, roleChats);
     }
   }
+  return chats;
+}
+
+/** Recently shut-down role chats, so an external LaunchAgent can recover them without a live chat (#2936). */
+export function endedRoleChats(dir = SESSIONS, _idleMin = 10, _now = Date.now()) {
+  const chats = new Map();
+  let entries = [];
+  try { entries = readdirSync(dir); } catch { return chats; }
+  for (const id of entries) {
+    const file = join(dir, id, "events.jsonl");
+    let stat;
+    try { stat = statSync(file); } catch { continue; }
+    const fd = openSync(file, "r");
+    const head = Buffer.alloc(65_536);
+    const n = readSync(fd, head, 0, head.length, 0);
+    const tailSize = Math.min(16_384, stat.size);
+    const tail = Buffer.alloc(tailSize);
+    readSync(fd, tail, 0, tailSize, stat.size - tailSize);
+    closeSync(fd);
+    if (lastEventType(tail.toString("utf8")) !== "session.shutdown") continue;
+    const role = roleFromPrompt(firstPrompt(head.subarray(0, n).toString("utf8")));
+    if (role) chats.set(role, [...(chats.get(role) ?? []), { id, mtimeMs: stat.mtimeMs }]);
+  }
+  for (const [role, entriesForRole] of chats) chats.set(role, entriesForRole.sort((a, b) => b.mtimeMs - a.mtimeMs).map(({ id }) => id));
   return chats;
 }
 
@@ -462,6 +489,18 @@ export const agentArgs = (text, credits, wt = WT) => [
   "--max-ai-credits", String(credits), "-s",
 ];
 
+export const resumeArgs = (sessionId, text, credits, wt = WT) => [
+  "--resume", sessionId, "-p", text, "--model", "auto", "-C", wt,
+  "--autopilot", "--no-ask-user", "--allow-all-tools",
+  "--add-dir", join(HOME, "Development", "copilot", "adbrain-wt"),
+  "--add-dir", join(HOME, "Development", "copilot", "adbrain.worktrees"),
+  "--add-dir", join(HOME, "Development", "copilot", "adbrain"),
+  "--add-dir", STATE_DIR, "--add-dir", "/tmp",
+  "--deny-tool", "shell(launchctl)", "--deny-tool", "shell(vercel)", "--deny-tool", "shell(supabase)",
+  "--deny-tool", "shell(gh auth)", "--deny-tool", "shell(gh secret)", "--deny-tool", "shell(gh variable)",
+  "--max-ai-credits", String(credits), "-s",
+];
+
 const xml = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export const awakePlist = () => `<?xml version="1.0" encoding="UTF-8"?>
@@ -492,11 +531,102 @@ export function plist(roles) {
 `;
 }
 
+export function watchdogPlist() {
+  const path = [dirname(process.execPath), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"].join(":");
+  const cmd = `cd '${WT}' && exec '${process.execPath}' scripts/team-supervisor.mjs --watchdog`;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>${WATCHDOG_LABEL}</string>
+  <key>ProgramArguments</key><array><string>/bin/sh</string><string>-c</string><string>${xml(cmd)}</string></array>
+  <key>EnvironmentVariables</key><dict><key>PATH</key><string>${path}</string></dict>
+  <key>StartInterval</key><integer>300</integer>
+  <key>RunAtLoad</key><true/>
+</dict></plist>
+`;
+}
+
+function activeRoster() {
+  try {
+    const data = JSON.parse(readFileSync(ROSTER, "utf8"));
+    return new Map((data.roles ?? []).filter((entry) => entry.active).map((entry) => {
+      const role = Object.entries(NAMES).find(([, name]) => name.toLowerCase() === String(entry.role).toLowerCase())?.[0];
+      return role ? [role, entry] : null;
+    }).filter(Boolean));
+  } catch (error) {
+    log(`chat watchdog: roster read failed (${String(error?.message ?? error).split("\n")[0]})`);
+    return new Map();
+  }
+}
+
+function sessionPrompt(id) {
+  try { return firstPrompt(readFileSync(join(SESSIONS, id, "events.jsonl"), "utf8").slice(0, 65_536)) ?? ""; } catch { return ""; }
+}
+
+async function finishResume(role, session, start, runMin, credits) {
+  const outFile = join(STATE_DIR, "recovery", `${role}-${start.replace(/[:.]/g, "-")}.log`);
+  mkdirSync(dirname(outFile), { recursive: true });
+  const result = await runCli(resumeArgs(session, `Resume this existing ${NAMES[role]} chat in place. Inspect the queue and continue the oldest actionable item. Do not create a new chat.`, credits), runMin, outFile);
+  const state = readState();
+  const run = (state.runs ?? []).findLast((entry) => entry.recovery && entry.role === role && entry.session === session && entry.start === start);
+  if (run) Object.assign(run, { end: new Date().toISOString(), result });
+  writeState(state);
+  log(`chat watchdog recovery finished ${role} session ${session}: ${result}`);
+}
+
+function watchdogTick({ dry = false, runMin = 40, credits = "150" } = {}) {
+  if (existsSync(WATCHDOG_OFF)) return dry ? console.log("chat watchdog: WATCHDOG_OFF switch") : log("chat watchdog: WATCHDOG_OFF switch");
+  const roster = activeRoster();
+  const ended = endedRoleChats(SESSIONS);
+  const state = readState();
+  const now = Date.now();
+  const day = new Date(now).toISOString().slice(0, 10);
+  const recoveriesToday = (state.runs ?? []).filter((run) => run.recovery && String(run.start).startsWith(day)).length;
+  const live = liveRoles(SESSIONS);
+  const candidates = [];
+  for (const [role, entry] of roster) {
+    const session = ended.get(role)?.find((id) => {
+      const prompt = sessionPrompt(id);
+      return prompt.match(/spawn-id:\s*([^\s]+)/i)?.[1] === entry.spawnId || entry.session?.includes(id);
+    });
+    if (!session || live.has(role)) continue;
+    const recent = (state.runs ?? []).some((run) => run.recovery && run.role === role && run.session === session
+      && !run.end && pidAlive(run.pid));
+    const cooldown = (state.runs ?? []).some((run) => run.recovery && run.role === role && run.session === session
+      && now - Date.parse(run.start) < 30 * 60_000);
+    if (!recent && !cooldown) candidates.push({ role, session });
+  }
+  if (!candidates.length) return dry ? console.log("chat watchdog: no eligible shutdowns") : log("chat watchdog: no eligible shutdowns");
+  const overloaded = loadSkip(machineLoad(), {
+    maxLoadPerCore: Number(process.env.ADBRAIN_SUPERVISOR_MAX_LOAD ?? 1.5),
+    minFreeGb: Number(process.env.ADBRAIN_SUPERVISOR_MIN_FREE_GB ?? 2),
+  });
+  if (overloaded) return dry ? console.log(`chat watchdog: Mac overloaded (${overloaded})`) : log(`chat watchdog: skipped recoveries (${overloaded})`);
+  const room = Math.max(0, 12 - recoveriesToday);
+  for (const { role, session } of candidates.slice(0, room)) {
+    const start = new Date().toISOString();
+    if (dry) {
+      console.log(`would resume ${NAMES[role]} session ${session}`);
+      continue;
+    }
+    const run = { role, start, recovery: true, session };
+    const child = spawn(process.execPath, [fileURLToPath(import.meta.url), "--resume-role", role, "--resume-session", session, "--run-start", start, "--run-min", String(runMin), "--credits", String(credits)], {
+      cwd: WT, detached: true, stdio: "ignore",
+    });
+    child.unref();
+    run.pid = child.pid;
+    state.runs = [...(state.runs ?? []), run];
+    log(`chat watchdog resumed ${role} session ${session} (pid ${child.pid})`);
+  }
+  writeState(state);
+}
+
 async function main() {
   const { values } = parseArgs({
     options: {
       "dry-run": { type: "boolean", default: false },
       install: { type: "boolean", default: false },
+      "install-watchdog": { type: "boolean", default: false },
       uninstall: { type: "boolean", default: false },
       smoke: { type: "boolean", default: false },
       "restart-prompt": { type: "string" },
@@ -508,7 +638,10 @@ async function main() {
       "overdue-min": { type: "string", default: "60" },
       credits: { type: "string", default: "150" },
       "run-role": { type: "string" },
+      "resume-role": { type: "string" },
+      "resume-session": { type: "string" },
       "run-start": { type: "string" },
+      watchdog: { type: "boolean", default: false },
     },
   });
   const roles = values.roles ? values.roles.split(",").map((r) => r.trim()).filter((r) => ORDER.includes(r)) : ORDER;
@@ -520,20 +653,30 @@ async function main() {
     const which = values["restart-prompt"] === "all" ? WORKER_ROLES : [values["restart-prompt"]];
     return console.log(which.map((r) => `## ${NAMES[r]}\n${restartPrompt(r)}`).join("\n\n"));
   }
+  const watchdogFile = join(HOME, "Library", "LaunchAgents", `${WATCHDOG_LABEL}.plist`);
+  if (values["install-watchdog"]) {
+    try { execFileSync("launchctl", ["bootout", domain, watchdogFile], { stdio: "ignore" }); } catch { /* not loaded */ }
+    mkdirSync(STATE_DIR, { recursive: true });
+    writeFileSync(watchdogFile, watchdogPlist());
+    execFileSync("launchctl", ["bootstrap", domain, watchdogFile]);
+    return console.log(`installed ${WATCHDOG_LABEL}: every 5 min`);
+  }
   if (values.install || values.uninstall) {
     const awakeFile = join(HOME, "Library", "LaunchAgents", `${AWAKE_LABEL}.plist`);
-    for (const file of [agentFile, awakeFile]) {
+    const watchdogFile = join(HOME, "Library", "LaunchAgents", `${WATCHDOG_LABEL}.plist`);
+    for (const file of [agentFile, awakeFile, watchdogFile]) {
       try { execFileSync("launchctl", ["bootout", domain, file], { stdio: "ignore" }); } catch { /* not loaded */ }
     }
     if (values.uninstall) {
-      for (const file of [agentFile, awakeFile]) rmSync(file, { force: true });
-      return console.log(`removed ${LABEL} and ${AWAKE_LABEL}`);
+      for (const file of [agentFile, awakeFile, watchdogFile]) rmSync(file, { force: true });
+      return console.log(`removed ${LABEL}, ${WATCHDOG_LABEL} and ${AWAKE_LABEL}`);
     }
     mkdirSync(STATE_DIR, { recursive: true });
     writeFileSync(agentFile, plist(values.roles ? roles : null));
     writeFileSync(awakeFile, awakePlist());
-    for (const file of [agentFile, awakeFile]) execFileSync("launchctl", ["bootstrap", domain, file]);
-    return console.log(`installed ${LABEL}: every 10 min from ${WT} for ${roles.join(",")}; ${AWAKE_LABEL} keeps the Mac awake on the charger`);
+    writeFileSync(watchdogFile, watchdogPlist());
+    for (const file of [agentFile, awakeFile, watchdogFile]) execFileSync("launchctl", ["bootstrap", domain, file]);
+    return console.log(`installed ${LABEL}: every 10 min; ${WATCHDOG_LABEL}: every 5 min; ${AWAKE_LABEL} keeps the Mac awake on the charger`);
   }
 
   mkdirSync(STATE_DIR, { recursive: true });
@@ -542,6 +685,7 @@ async function main() {
     const result = await runCli(["-p", "Reply with exactly the word: ok", "-C", WT, "--no-ask-user", "--max-ai-credits", "30", "-s"], 5, out);
     return console.log(`${result}: ${readFileSync(out, "utf8").trim().split("\n").pop()}`);
   }
+  if (values.watchdog) return watchdogTick({ dry: values["dry-run"], runMin, credits: values.credits });
   // OFF stops only the headless role runs (#1525): production's scheduled jobs and the nightly backup depend on these dispatches.
   dispatchScheduledJobs(values["dry-run"]);
   dispatchBackup(values["dry-run"]);
@@ -551,6 +695,7 @@ async function main() {
   dailyUsageCheck(values["dry-run"]);
   // A detached run (#766) finishes the run it was given and records it; the tick that started it has long returned.
   if (values["run-role"]) return finishRun(values["run-role"], values["run-start"], runMin, values.credits);
+  if (values["resume-role"]) return finishResume(values["resume-role"], values["resume-session"], values["run-start"], runMin, values.credits);
   if (existsSync(join(STATE_DIR, "OFF"))) return values["dry-run"] ? console.log("no role runs: OFF switch") : log("tick: no role runs (OFF switch)");
   // #1513: runs share this worktree; edits left here (this script included) would be what the next run executes.
   if (!fresh) return log("tick: no role runs: the supervisor worktree has local edits; clean it to resume");

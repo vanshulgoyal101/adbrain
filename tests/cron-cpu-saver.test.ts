@@ -3,8 +3,8 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const SECRET = "cron-secret-value";
-const CRITICAL = ["enforce-spend", "sync-leads", "refresh-results", "campaign-reconciliation", "payment-health", "access-requests", "scheduler-health", "keepalive", "dispatch-workflows"];
-const NON_CORE = ["pilot-readiness", "llm-credit", "managed-health", "meta-parent-health", "core-scoreboard", "owner-daily-results"];
+const CRITICAL = ["enforce-spend", "sync-leads", "refresh-results", "campaign-reconciliation", "payment-health", "access-requests", "scheduler-health", "meta-parent-health", "keepalive", "dispatch-workflows"];
+const NON_CORE = ["pilot-readiness", "llm-credit", "managed-health", "core-scoreboard", "owner-daily-results"];
 
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => { throw new Error("database must not be touched in CPU saver mode"); },

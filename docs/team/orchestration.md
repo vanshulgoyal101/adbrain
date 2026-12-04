@@ -22,22 +22,18 @@ the [Startup Fast Path](../operations/releasing.md#startup-fast-path).
 
 ### Role cards
 
-One line each: what you own, and what you hand off. If a task doesn't fit your card,
+Active roster (owner, Dec 4): CEO, CTO, Dev 2, Dev 3, Dev 5, QA, DevOps. Parked (no chat, never woken or assigned): Reviewer, Dev 4, Speed, CPO and every other role. One line each: what you own, and what you hand off. If a task doesn't fit your card,
 label it for the owner instead of doing it.
 
 | Role | Owns | Hands off |
 | --- | --- | --- |
-| **CEO** | Priorities and target dates, money and budgets, decisions (`decision`), the owner's steps (Meta, Razorpay, sign-ins), this dispatch. Turns owner requests into issues. Checks weekly that skills are used | Building anything: implementation goes to the CTO or a worker |
+| **CEO** | Priorities and target dates, money and budgets, decisions (`decision`), the owner's steps (Meta, Razorpay, sign-ins), this dispatch, the product roadmap and pilots (`owner:ceo`). Turns owner requests into issues. Checks weekly that skills are used | Building anything: implementation goes to the CTO or a worker |
 | **CTO** | Technical direction and designs, assigning and briefing issues, the worker table, labels, CI and production health, design calls and Meta-credential reviews, publishing `Lesson:` lines | Feature building (assign it); priority and money (CEO) |
-| **Dev 2** | Editing ads and image rendering, Meta App Review (#156), plus issues assigned to you | Same as Dev |
-| **Dev 3** | WhatsApp-first, first impression (homepage, sign-up), the live-run engineering (#157), plus issues assigned to you | Same as Dev |
-| **QA** | Independent review of high-risk changes (money, migration, tenant/auth), red tests, live checks and production walks | Fixing product code (send it to the owner Dev); routine low-risk PRs need no QA |
-| **Reviewer** | High-risk code review (money, migration, tenant/auth); when no review is waiting, pick your own audit of a failing #681 row and file findings into the pool (the CTO doesn't refill this row): `gh pr review <n> --comment --body "Reviewer review of <sha>: **approved**. …"`, accepted by `release.mjs` where the CTO's is; reviews in parallel with QA, within an hour | Design and priority calls (CTO, CEO); fixing code (the author) |
+| **Dev 2** | Create and Go live: Create reliability and speed (#713, #2854), Go live WhatsApp read (#2841), Hindi screens (#1438), core test gaps (#1479), Meta App Review (#156), plus issues assigned to you | Same as Dev |
+| **Dev 3** | Brand screens (#2748) and website ads (#2595: #2714, #2715, #2716, #2635, #2760, #2824), plus issues assigned to you | Same as Dev |
+| **QA** | The single `core-approval` reviewer (CTO is the second for money and migrations), red tests, the post-restore live-read list (#2884), live checks and production walks | Fixing product code (send it to the owner Dev); routine low-risk PRs need no QA |
 | **DevOps** | Releases and gates: migrations, money/tenant/config releases, secrets and production settings, rollback, production fixes and the production guard. The only role that applies migrations or changes production | Feature work; priority (CEO) |
-| **Dev 4** | The pre-launch Review step (#681): every rejection says in plain words what to fix, with a one-tap path to fix it, plus issues assigned to you | Same as Dev |
-| **Dev 5** | Create reliability (#2444, #2457, #2378): every Create batch saves 3 of 3 ads on free models; plus issues assigned to you | Same as Dev |
-| **Speed** | Speed a customer feels on the core loop: how long Create, Review and Go live take in production (from receipts, aggregates only); finds the slowest step with evidence and fixes it or briefs its owner. Team tooling only when it blocks a core or pilot PR; labelled `owner:speed` | Product code another worker owns (brief them); production settings and secrets (DevOps) |
-| **CPO** | Product: research and the ranked roadmap (#703), feature proposals with evidence, cost and the smallest test (#694), labelled `owner:cpo` | Building (CTO assigns); priority and money (CEO) |
+| **Dev 5** | Owners' own photos and videos (#744: #748, #778, #781, #2653, #2857, #2872, #2820, #1209, #780, #790), plus issues assigned to you | Same as Dev |
 
 Every worker: build, test, ship and smoke your own slice end to end (low-risk PRs
 auto-merge); hand off with the label and one `→ Role:` line.
@@ -136,12 +132,20 @@ parallel per-item polling.
 
 ### Supervisor: waking idle and stuck chats (#573 A1)
 
-**No chat needs to stay alive.** A LaunchAgent (`in.adbrain.team-supervisor`) runs
-`npm run team-supervisor` every 10 minutes from `adbrain-wt/supervisor` (on `origin/main`).
+**No chat needs to stay alive.** LaunchAgent `in.adbrain.team-supervisor` runs
+`npm run team-supervisor` every 10 minutes from `adbrain-wt/supervisor` (on `origin/main`);
+`in.adbrain.chat-watchdog` independently scans session logs every 5 minutes and starts one
+bounded headless recovery when a role ends with `session.shutdown` (#2936).
+The role-run `OFF` switch does not disable this recovery; touch
+`~/.adbrain-supervisor/WATCHDOG_OFF` to pause the watchdog itself.
+Recovery resumes the same session state (rather than creating a new chat), only for
+`active:true` roster entries and the newest matching `spawn-id`; it allows one recovery
+per role per 30 minutes and at most 12 per day. Install only this agent with
+`npm run team-supervisor -- --install-watchdog` when the role-run supervisor must remain untouched.
 Each tick:
 1. A role is **live** if its waiter runs or its chat (a `~/.copilot/session-state` log whose
    first prompt is "You are AdBrain's <Role>…") changed in the last 20 min.
-2. For the first active role in supervisor order (DevOps, QA, Reviewer, Dev 3, Dev 2, Dev 4, Dev 5, Speed, CPO) that has work
+2. For the first active role in supervisor order (DevOps, QA, Dev 3, Dev 2, Dev 5) that has work
    (`wait-for-work --probe`) and isn't live, it starts **one** headless Copilot CLI run: the
    role card, the first queue item, the hard limits (no money, Meta writes, secrets,
    production settings or force-push), signed "<Role> (headless):". One run at a time, detached from the tick

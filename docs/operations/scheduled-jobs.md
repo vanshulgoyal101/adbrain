@@ -5,9 +5,13 @@ Part of [Operations](README.md).
 ### Scheduled Jobs
 
 **Supabase `pg_cron` runs the jobs on time** (#274,
-[migration](../../db/migrations/20261024_scheduler_pg_cron.sql)): `adbrain-enforce-spend`
-every 15 minutes, `adbrain-sync-leads` at :05/:20/:35/:50 and `adbrain-refresh-results`
-at :10/:25/:40/:55 (UTC; the route refreshes each active campaign on every run, at most every 14 minutes, so results are ≤ 15 minutes old; #992). Each job runs `private.call_cron_route(path)`, which sends the
+[migration](../../db/migrations/20261024_scheduler_pg_cron.sql), with the
+[30-minute CPU-saving update](../../db/migrations/20261203_scheduler_pg_cron_30m.sql)):
+`adbrain-enforce-spend` every 30 minutes, `adbrain-sync-leads` at :05/:35 and
+`adbrain-refresh-results` hourly at :10 (UTC; the route refreshes each active campaign
+on every run, so results are ≤ 60 minutes old; #992). `adbrain-dispatch-workflows`
+runs at :12/:42 and calls `/api/cron/dispatch-workflows`, which dispatches an
+allowlisted workflow on `main` only when GitHub missed its slot (#2593). Each job runs `private.call_cron_route(path)`, which sends the
 GET through `pg_net` with the secret from Supabase Vault (`adbrain_cron_secret`, equal
 to the production `CRON_SECRET`); without that Vault secret every job is a no-op.
 `adbrain-cron-history-cleanup` keeps 7 days of `cron.job_run_details`. Inspect with
@@ -38,7 +42,7 @@ the `CRON_SECRET` secret of the **`production-secrets`** environment (deployment
 red on any non-200 and opens one `Scheduled jobs failed twice in a row` `core` bug on
 two consecutive failures. The read-only parent-token check retries once after a curl timeout
 (10-second retry); HTTP errors and a second timeout remain failures, and the retry is logged.
-The workflow launches hourly (#2899); pg_cron stays the 15-minute primary for the core jobs.
+The workflow launches hourly (#2899); pg_cron stays the 30-minute primary for the core jobs.
 Pilot readiness, LLM credit/key health, managed accounts and the 2-Tier parent token are advisory
 checks, sampled once per six workflow launches (about every 6 hours). Owner daily results
 are only called in their 09:00–12:00 IST window (03:00–06:59Z launches). Spend enforcement,
@@ -51,10 +55,10 @@ check run on every launch. The kick workflow only dispatches a launch when the l
 Vercel Hobby pauses the project when Fluid Active CPU passes its monthly allowance (4 h). Setting the
 production env var `CPU_SAVER=1` (a deliberate owner/DevOps change, then redeploy) makes the
 non-core crons return `204` right after the bearer check, with no database, Meta or AI work:
-`pilot-readiness`, `llm-credit`, `managed-health`, `meta-parent-health`, `core-scoreboard`,
+`pilot-readiness`, `llm-credit`, `managed-health`, `core-scoreboard`,
 `owner-daily-results`. The workflow treats 204 as a skip. Core jobs (`enforce-spend`, `sync-leads`,
 `refresh-results`, `campaign-reconciliation`, `payment-health`, `access-requests`,
-`scheduler-health`, `keepalive`, `dispatch-workflows`) are never affected. Unset it to resume.
+`scheduler-health`, `meta-parent-health` (the token check stays sampled 1 in 6 launches), `keepalive`, `dispatch-workflows`) are never affected. Unset it to resume.
 
 #### Call volume per day (nominal, from the cron expressions; not measured CPU)
 
@@ -62,11 +66,11 @@ non-core crons return `204` right after the bearer check, with no database, Meta
 | --- | --- | --- |
 | `scheduled-jobs.yml` launches | 96 | 24 |
 | Vercel calls from those launches (12 per launch, plus the daily scoreboard) | 1,153 | 189 |
-| pg_cron: enforce-spend, sync-leads, refresh-results, dispatch-workflows | 384 | 384 |
+| pg_cron: enforce-spend, sync-leads, refresh-results, dispatch-workflows | 384 | 168 |
 | `create-smoke.yml` scheduled runs | 8 | 4 |
-| **Cron-origin Vercel calls** | **1,537** | **573** (-63%) |
+| **Cron-origin Vercel calls** | **1,537** | **357** (-77%) |
 
-Moving the three pg_cron jobs to 30 minutes would take another 144 calls a day but needs a migration (DevOps).
+enforce-spend, sync-leads and dispatch-workflows run every 30 minutes (48 calls a day each) and refresh-results hourly (24).
 Pause it with `gh workflow disable scheduled-jobs.yml`; resume
 with `gh workflow enable scheduled-jobs.yml`; run once with `gh workflow run scheduled-jobs.yml`.
 Each run also scans issue/PR bodies and comments since the previous run for customer data
@@ -89,7 +93,7 @@ for a mismatch. Do not log the header or paste it into support evidence.
 | `/api/cron/pilot-readiness` | Pilot settings (#1875): names and states of production settings a pilot needs that are missing or switched off (AI keys, Cloudflare pictures, Meta app and rollout, support and alerts WhatsApp, results per ad), never values. The scheduled step adds `VERCEL_TOKEN` if the Actions secret is empty and opens one `core`/`owner:devops` issue "Pilot settings missing in production" while anything is missing. The list lives in `src/lib/config/pilot-readiness.ts` |
 | `/api/cron/refresh-results` | Read-only on Meta (#258, #992): every run (at most every 14 min) per active bound campaign, reads insights and ad review, saves one `campaign_results` row and `raw.health` flags: `rejected` (an ad `DISAPPROVED` or `WITH_ISSUES`, with Meta's reason), `not_delivering` (0 impressions after 6 h active) and `ended` (capped end time passed). Never pauses. Campaigns and Home show **Needs attention** with the reason. For each problem first seen in the last 24 h the workflow opens one (once per key, so a late GitHub run still alerts) `Campaign needs attention: <kind> (<key>)` `core` bug for Dev 3, with no identifiers; find the campaign with `select id, business_id from campaigns where raw->'health'->'flags' @> '[{"key":"<key>"}]'`. Paused bound campaigns (#1003): results only, at AdBrain's pause + 1 d and + 7 d, then final; one lifetime read for one with no row (imported); a pause made in Ads Manager has no anchor and keeps its last read; counted as `pausedReads`. #1592: a campaign Meta reports DELETED/ARCHIVED (`CampaignGoneError`) is ended (`status: completed`, `raw.metaStatus`, `raw.metaGoneAt`), listed in `ended` and raised once as an `ended` alert (#1600; the card and, for a week, Home say so in the CPO's #1601 words); one whose ad account/Page no longer matches the business's connection (CONFLICT), or that Meta won't load (Graph 100/33: gone *or* no permission, #1678), is listed in `unbound` and stays as it is, so enforce-spend keeps guarding it; neither fails the run. #1903: the insights read also reads the campaign's and ad sets' status and budgets. An active campaign Meta reports PAUSED stays active in AdBrain (enforce-spend keeps guarding it) with `raw.metaPausedAt`: the card and Home say **Paused in Meta**, and health is skipped. A daily budget changed in Ads Manager is mirrored into `daily_budget` (as Sync does, #671) with `raw.metaBudgetChange` `{wasRupees, nowRupees, at}`, dropped once it returns to the original; the card and, for 7 days, Home say so. The capped ad set's end date changed in Ads Manager (#2290) is mirrored into `raw.cap.endTime` (and `cap.days`) with `raw.metaEndTimeChange` `{was, now, at}`, dropped once it returns to the original or AdBrain edits the run; the card says so. A raise is alerted once as `budget_raised`, key = first 12 hex of sha256(`<campaign id>:budget_raised:<seen at ISO>`). Others fail it and are listed in `failures: [{key, code}]`, with key = first 12 hex of sha256(`refresh:<campaign id>`) (find it with `select id from campaigns where left(encode(sha256(('refresh:'||id)::bytea),'hex'),12) = '<key>'`). 503 when any campaign could not be refreshed Meta throttling (#1838) skips that business for the run and stops it on the app-wide limit; listed under `throttled`, the run stays green; later runs skip until Meta's estimate is over (`20261029_meta_throttle.sql`) |
 | `/api/cron/scheduler-health` | Read-only watchdog (#274): for each pg_cron job, minutes since its last run and last successful run (any scheduler), from logged `http.request` events; `overdue` after twice its interval without a success. Triage an overdue job: `cron.job` active, recent `cron.job_run_details`, `net._http_response` status (401 means the Vault secret differs from `CRON_SECRET`), then the route itself |
-| `/api/cron/dispatch-workflows` | GitHub drops scheduled runs (#2593): dispatches `create-smoke.yml` (mode `auto`, chosen like a schedule), `db-backup.yml` and `production-guard.yml` on `main`, and only those, when the newest run of any event is older than its interval (4 h, 24 h, 24 h) plus 150 min, so a late slot GitHub does fire is not doubled. pg_cron calls it every 15 min once DevOps' migration lands. Uses `GITHUB_DISPATCH_TOKEN` (Vercel only); 503 when unset or when GitHub refuses, with only the HTTP status per workflow |
+| `/api/cron/dispatch-workflows` | GitHub drops scheduled runs (#2593): dispatches `create-smoke.yml` (mode `create`, the only scheduled mode, #2899), `db-backup.yml` and `production-guard.yml` on `main`, and only those, when the newest run of any event is older than its interval (24 h each) plus 150 min, so a late slot GitHub does fire is not doubled. pg_cron calls it every 30 min once DevOps' migration lands. Uses `GITHUB_DISPATCH_TOKEN` (Vercel only); 503 when unset or when GitHub refuses, with only the HTTP status per workflow |
 | `/api/cron/meta-parent-health` | Read-only check of the 2-Tier parent's system-user token (#520), run by every scheduled-jobs run (moved from the guard, #1893); a refused token fails that run, and two in a row open the usual alert (no rollback). **Rotate:** the owner generates a new token for the 'AdBrain provisioning' system user in Solaride Business Settings (same app and permissions) and pastes it only into Vercel production as `META_PARENT_SYSTEM_TOKEN` (Sensitive); the next deploy picks it up and the next scheduled-jobs run confirms it, then revoke the old token. Never put it in chat, issues or CLI arguments (#413) |
 | `/api/cron/managed-health` | Read-only 2-Tier provisioning watchdog (#527): managed accounts by state, and each one in a non-final state (`failed` included) for over 30 min. The scheduled workflow opens one `Managed account stuck: <state> (<key>)` `core` `2tier` bug for Dev 2 per key, with no identifiers. Find it by listing the stuck rows: `select business_id, state, last_error, updated_at from managed_meta_accounts where state not in ('ready','offboarded') and updated_at < now() - interval '30 minutes'` (the issue gives the state and minutes), then read its `managed_meta_account_events`. `npm run stats` shows the counts by state. The near-cap spend alert follows #534 |
 | `/api/cron/campaign-reconciliation` | Read-only Launch watchdog (#734): each campaign operation in `needs_reconciliation` (a launch whose Meta outcome is unknown, so Meta may hold a campaign AdBrain doesn't track) for over 30 min. The scheduled workflow opens one `Launch needs reconciliation (<key>)` `core` bug for Dev 3 per key while none is open. Reconcile: `node scripts/reconcile-operation.mjs --key <key>` reads the row and each external id in Meta (GET only, the owner's system-user token, so only accounts it can see) plus campaigns created in the operation's window, and prints a verdict: `active` (pause it in Ads Manager first), `paused` (import or delete the tree, then rerun), `unreadable` (reconcile with the business's own connection) or `nothing_live`, where `--apply` closes the row as `failed` with the outcome |
@@ -125,12 +129,13 @@ dispatched (team supervisor, pushes) or run by pg_cron.
 
 | Source | Schedule | What runs |
 | --- | --- | --- |
-| pg_cron `adbrain-enforce-spend` | `*/15 * * * *` | `/api/cron/enforce-spend` |
-| pg_cron `adbrain-sync-leads` | `5,20,35,50 * * * *` | `/api/cron/sync-leads` |
-| pg_cron `adbrain-refresh-results` | `10,25,40,55 * * * *` | `/api/cron/refresh-results` |
+| pg_cron `adbrain-enforce-spend` | `*/30 * * * *` | `/api/cron/enforce-spend` |
+| pg_cron `adbrain-sync-leads` | `5,35 * * * *` | `/api/cron/sync-leads` |
+| pg_cron `adbrain-refresh-results` | `10 * * * *` | `/api/cron/refresh-results` |
 | pg_cron `adbrain-cron-history-cleanup` | `40 3 * * *` | Deletes `cron.job_run_details` older than 7 days |
+| pg_cron `adbrain-dispatch-workflows` | `12,42 * * * *` | `/api/cron/dispatch-workflows`: dispatches overdue allowlisted workflows (#2593) |
 | Workflow `scheduled-jobs.yml` | `7 * * * *` (hourly, #2899) | The backup scheduler and alerts above |
-| Workflow `create-smoke.yml` | `17 */12 * * *`, `47 8 * * *`, `37 3 * * *` | Picture smoke every 12 hours (#2899: Vercel CPU; #2405: saves Cloudflare's ~57 free pictures a day for customers), a daily `--prepare` smoke and a daily 3-ad `--create` smoke, all $0 (#2145, #2230). A dropped 03:37Z cron is made up by that day's next picture run (#2545) |
+| Workflow `create-smoke.yml` | `37 3 * * *` | Daily 3-ad `--create` smoke, all $0 (#2145, #2899). Picture and Prepare remain manual dispatch modes while CPU usage is measured; the dispatch fallback is Create-only |
 | Workflow `production-guard.yml` | `30 3 * * *` | Daily read-only core smoke ([Production guard](releasing-recovery.md#production-guard)) |
 | Workflow `production-drift.yml` | `*/15 * * * *` | Fails when main HEAD isn't live 15 minutes after it landed (also on every main push) |
 | Workflow `deploy-train.yml` | `11,41 * * * *` | Promotes a green `next` to `main` (#461; also on every `next` push) |
