@@ -127,11 +127,6 @@
     },
     {
       "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/[id]/audience/switch/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
       "from": "src/app/api/campaigns/[id]/budget/route.ts",
       "to": "src/lib/meta/connection-access.ts"
     },
@@ -752,12 +747,6 @@
       "from": "src/components/targeting-controls.tsx",
       "to": "> 400 lines",
       "lines": 551
-    },
-    {
-      "rule": "C4-file-size",
-      "from": "src/lib/campaign/edit-service.ts",
-      "to": "> 400 lines",
-      "lines": 475
     },
     {
       "rule": "C4-file-size",

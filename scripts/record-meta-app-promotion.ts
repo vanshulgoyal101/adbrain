@@ -12,7 +12,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { metaScrubber } from "./lib/scrub-meta";
 
-const GRAPH = "https://graph.facebook.com/v26.0/";
+const GRAPH = "https://graph.facebook.com/v27.0/";
 const token = process.env.META_SYSTEM_USER_TOKEN!;
 const account = `act_${process.env.META_AD_ACCOUNT_ID!.replace(/^act_/, "")}`;
 const pageId = process.env.META_PAGE_ID!;
