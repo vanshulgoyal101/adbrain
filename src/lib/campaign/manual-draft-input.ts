@@ -45,6 +45,8 @@ export function buildManualDraftInput(fields: {
   abTest: boolean;
   /** #2273: the internal-only no-Reels test. */
   excludeFacebookReels?: boolean;
+  /** #2974: internal image-animation pilot choice. */
+  animateImage?: boolean;
 }): DraftInput {
   const { destination, whatsappNumber, whatsappLanguage, whatsappMessage } = fields;
   return {
@@ -66,5 +68,6 @@ export function buildManualDraftInput(fields: {
     targeting: fields.targeting,
     abTest: fields.abTest,
     ...(fields.excludeFacebookReels ? { excludeFacebookReels: true } : {}),
+    ...(fields.animateImage ? { animateImage: true } : {}),
   };
 }

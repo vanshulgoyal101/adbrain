@@ -15,3 +15,14 @@ export const CREATIVE_OPT_OUT_FORM = {
     creative_features_spec: Object.fromEntries(CREATIVE_FEATURES_OPT_OUT.map((feature) => [feature, { enroll_status: "OPT_OUT" }])),
   }),
 };
+
+/** #2974: opt into Meta's free image animation only for an explicitly enabled campaign. */
+export function creativeFeaturesForm(animateImage = false): { degrees_of_freedom_spec: string } {
+  const creative_features_spec = Object.fromEntries(
+    CREATIVE_FEATURES_OPT_OUT.map((feature) => [
+      feature,
+      { enroll_status: feature === "image_animation" && animateImage ? "OPT_IN" : "OPT_OUT" },
+    ]),
+  );
+  return { degrees_of_freedom_spec: JSON.stringify({ creative_features_spec }) };
+}

@@ -27,8 +27,8 @@ export type { MetaLeadPage } from "./lead-pages";
 import { buildGeoLocations, clampRadiusKm, geoLabel, hasGeo, pickBestGeoMatch } from "./geo";
 import { campaignObjective, destinationCTA, destinationPlan, destinationProblem, hasPlacementCreative, leavesAudienceNetworkOut, promotedObject, websiteUrlTags, type AdDestination, type WebsiteGoal } from "./destinations";
 export { destinationCTA, destinationPlan, websiteUrlTags, type AdDestination, type DestinationPlan } from "./destinations";
-import { CREATIVE_OPT_OUT_FORM } from "./creative-opt-out";
-export { CREATIVE_FEATURES_OPT_OUT, CREATIVE_OPT_OUT_FORM } from "./creative-opt-out";
+import { creativeFeaturesForm, CREATIVE_OPT_OUT_FORM } from "./creative-opt-out";
+export { CREATIVE_FEATURES_OPT_OUT, CREATIVE_OPT_OUT_FORM, creativeFeaturesForm } from "./creative-opt-out";
 export { buildGeoLocations, geoItemsToTargeting, hasGeo, pickBestGeoMatch } from "./geo";
 export { splitAgeRange } from "@/lib/campaign/ad-count";
 export type { AdResult, CampaignInsights, MetaCampaignState } from "./insights";
@@ -1216,6 +1216,8 @@ export class MetaClient {
     onStoryFallback?: (stage: "instagram" | "upload" | "creative" | "ad", errorCode: string) => void;
     /** #419: the ad set forms sent and, per ad, the creative form it runs on, for the plan check. */
     onPlanned?: (plan: { adSets: Record<string, string>[]; creatives: Record<string, string>[] }) => void;
+    /** #2974: Meta's free image animation pilot; absent is explicitly OPT_OUT. */
+    animateImage?: boolean;
   }): Promise<CreateCampaignResult> {
     const locations = params.variants?.length
       ? params.variants.map((variant) => variant.location ?? params.location)
@@ -1453,7 +1455,7 @@ export class MetaClient {
             },
           }),
           ...(destination === "website" ? { url_tags: websiteUrlTags(campaign.id) } : {}),
-          ...CREATIVE_OPT_OUT_FORM,
+          ...creativeFeaturesForm(params.animateImage === true),
         };
         const postCreative = async (form: Record<string, string>) => {
           const created = await this.graph<{ id: string }>(`${acct}/adcreatives`, { method: "POST", form });
@@ -1466,7 +1468,7 @@ export class MetaClient {
             name: singleImageForm.name,
             object_story_spec: JSON.stringify(placement.object_story_spec),
             asset_feed_spec: JSON.stringify(placement.asset_feed_spec),
-            ...CREATIVE_OPT_OUT_FORM,
+            ...creativeFeaturesForm(params.animateImage === true),
           }).catch((error: unknown) => {
             params.onStoryFallback?.("creative", metaErrorCode(error));
             return postCreative(singleImageForm);
