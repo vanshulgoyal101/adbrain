@@ -48,6 +48,9 @@ export function CampaignLaunchReview({
     audience !== "Choose an area" &&
     !weeklyCap?.exceeds;
 
+  const where = destination === "whatsapp" ? t("launchReview.whereWhatsapp") : destination === "website" ? t("launchReview.whereWebsite") : t("launchReview.whereForm");
+  const showSummary = selectedCount > 0 && budget > 0;
+
   return (
     <section aria-labelledby="launch-review-title" className="flex min-w-0 flex-col gap-4">
       {/* #847 T6: a plain summary, not a tinted box with an icon tile; the words carry the "paused" promise. */}
@@ -56,6 +59,9 @@ export function CampaignLaunchReview({
           <LockKeyhole className={cn("h-4 w-4 flex-none", isReady ? "text-emerald-700" : "text-slate-500")} aria-hidden="true" />
           {isReady ? t("launchReview.readyTitle") : t("launchReview.reviewTitle")}
         </p>
+        {showSummary && <p className="mt-1 text-base font-medium text-slate-950">
+          {t("launchReview.summary", { n: selectedCount, where, money: formatMoney(budget) })}
+        </p>}
         <p className="mt-0.5 text-sm text-slate-600">
           {isReady ? t("launchReview.readyBody") : t("launchReview.pausedBody")}
         </p>
