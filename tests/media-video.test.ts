@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { readVideo, stripVideoMetadata } from "@/lib/media/mp4";
+import { readVideo, stripVideoMetadata, UnsafeVideoError } from "@/lib/media/mp4";
 import { MEDIA_MONTHLY_VIDEOS, MEDIA_VIDEO_MAX_BYTES, mediaFit, videoRefusal, videoTrimSeconds } from "@/lib/media/rules";
 import { deleteMedia, finalizeUpload, monthStartIst, signUpload, type MediaRow } from "@/lib/media/store";
 import { fakeSupabase } from "./helpers/media-fake";
@@ -87,7 +87,7 @@ describe("MP4/MOV reader (#748)", () => {
     const stco = broken.lastIndexOf(Buffer.from("stco"));
     broken.writeUInt32BE(0xffffffff, stco + 8);
     broken.writeUInt32BE(0x7fffffff, stco + 12);
-    expect(() => stripVideoMetadata(broken)).not.toThrow();
+    expect(() => stripVideoMetadata(broken)).toThrow(UnsafeVideoError);
   });
 });
 
@@ -194,7 +194,7 @@ describe("video uploads (#748)", () => {
     release();
     await first;
 
-    expect(second).toMatchObject({ status: "rejected", error: { code: "MEDIA_FINALIZING" } });
+    expect(second).toMatchObject({ status: "rejected", error: { code: "MEDIA_RECONCILIATION_REQUIRED" } });
     expect(db.storageCalls.filter((call) => call.op === "upload")).toHaveLength(1);
   });
 
@@ -281,26 +281,28 @@ describe("video uploads (#748)", () => {
     expect(uploadStillPresent).toBe(true);
   });
 
-  it("keeps an ambiguous final write fenced even when a retry sees the upload again", async () => {
+  it("reconciles an ambiguous final write instead of writing a second copy", async () => {
     const row = { ...await uploaded(tall) };
     db.hooks.uploadError = () => ({ message: "response lost after storage accepted the copy" });
-    await expect(finalizeUpload(db.client, row)).rejects.toMatchObject({ status: 503, code: "MEDIA_UNAVAILABLE" });
+    await expect(finalizeUpload(db.client, row)).resolves.toMatchObject({ kind: "video" });
     db.hooks.uploadError = undefined;
 
-    await expect(finalizeUpload(db.client, row)).rejects.toMatchObject({ status: 409, code: "MEDIA_FINALIZING" });
+    await expect(finalizeUpload(db.client, { ...row })).resolves.toMatchObject({ kind: "video" });
     expect(db.storageCalls.filter((call) => call.op === "upload")).toHaveLength(1);
-    expect(db.videoSlots.find((slot) => slot.slot === "final")).toMatchObject({ state: "writing", reservedBytes: 50 * MB });
+    expect(db.videoSlots.find((slot) => slot.slot === "final")).toMatchObject({ state: "verified" });
   });
 
-  it("keeps the final copy and its reservation when saving the ready row fails", async () => {
+  it("keeps the final copy and its reservation until the ready row can be saved", async () => {
     const row = { ...await uploaded(tall) };
-    db.updateErrors.push({ message: "database unavailable" });
-    await expect(finalizeUpload(db.client, row)).rejects.toMatchObject({ status: 503, code: "MEDIA_UNAVAILABLE" });
+    db.rpcErrors.set("media_video_finalize_complete", { message: "database unavailable" });
+    await expect(finalizeUpload(db.client, row)).rejects.toMatchObject({ status: 409, code: "MEDIA_RECONCILIATION_REQUIRED" });
     const final = db.videoSlots.find((slot) => slot.slot === "final")!;
     expect(final).toMatchObject({ state: "writing", reservedBytes: 50 * MB });
     expect(final.path && db.objects.has(final.path)).toBe(true);
     expect(db.objects.has(row.path)).toBe(true);
-    await expect(finalizeUpload(db.client, row)).rejects.toMatchObject({ status: 409, code: "MEDIA_FINALIZING" });
+    db.rpcErrors.delete("media_video_finalize_complete");
+    await expect(finalizeUpload(db.client, { ...row })).resolves.toMatchObject({ kind: "video" });
+    expect(db.storageCalls.filter((call) => call.op === "upload")).toHaveLength(1);
   });
 
   it("retains both reservations after logical deletion when physical cleanup is unproved", async () => {

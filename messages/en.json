@@ -1112,6 +1112,8 @@
       "noEnd": "no end date",
       "accepted": "{changes}. Meta accepted it; budget changes don't go back to review.",
       "needsConfirmation": "This spends more, or faster, than you approved before, so it needs your confirmation.",
+      "learningNotice": "This is a big budget change, so it may restart Meta's learning; results can be slower for 2–3 days.",
+      "fasterPaceNotice": "Meta will spend about {money} a day to use the total by the end date.",
       "changed": "Budget changed in Meta.",
       "failed": "Couldn't change the budget. Nothing changed.",
       "offline": "No connection. Nothing changed; try again.",
