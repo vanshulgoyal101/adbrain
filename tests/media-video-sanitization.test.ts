@@ -281,7 +281,7 @@ describe("video metadata sanitation", () => {
     const db = fakeSupabase();
     const admin = Object.assign({}, db.client, {
       rpc: async (name: string, args: Record<string, unknown>) => name === "media_video_finalize_state"
-        ? { data: { status: "reserved" }, error: null } : (db.client.rpc as (n: string, a: unknown) => Promise<unknown>)(name, args),
+        ? { data: { status: "reserved" }, error: null } : (db.client.rpc as unknown as (n: string, a: unknown) => Promise<unknown>)(name, args),
     }) as unknown as SupabaseClient;
     const signed = await signUpload(admin, {
       businessId, userId: "u", mime: "video/mp4", bytes: bytes.length,
@@ -301,7 +301,7 @@ describe("video metadata sanitation", () => {
     const db = fakeSupabase();
     const admin = Object.assign({}, db.client, {
       rpc: async (name: string, args: Record<string, unknown>) => name === "media_video_finalize_state"
-        ? { data: { status: "reserved" }, error: null } : (db.client.rpc as (n: string, a: unknown) => Promise<unknown>)(name, args),
+        ? { data: { status: "reserved" }, error: null } : (db.client.rpc as unknown as (n: string, a: unknown) => Promise<unknown>)(name, args),
     }) as unknown as SupabaseClient;
     const signed = await signUpload(admin, {
       businessId, userId: "u", mime: "video/mp4", bytes: bytes.length,
