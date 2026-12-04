@@ -955,6 +955,8 @@
       "updated": "{age} अपडेट हुआ",
       "customersLabel": "बुकिंग और ग्राहक",
       "customers": "{n, plural, other {ग्राहक}}",
+      "perRealEnquiry": "प्रति असली पूछताछ",
+      "notEnoughMarked": "अभी काफ़ी चुनी हुई पूछताछ नहीं",
       "perCustomer": "प्रति ग्राहक",
       "fromMarked": "पूछताछ में आपके चुने ग्राहकों से।",
       "paused": "रुका हुआ — कोई खर्च नहीं हुआ।",

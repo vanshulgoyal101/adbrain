@@ -8,7 +8,7 @@ describe("real WhatsApp enquiries on campaign results (#335)", () => {
   it("adds each campaign's logged enquiries to its latest result, and zero to the rest", () => {
     const results = { a: result(140), b: result(30) };
     const rows = [{ campaign_id: "a" }, { campaign_id: "a" }, { campaign_id: "x" }, { campaign_id: null }];
-    expect(attachRealEnquiries(results, rows)).toEqual({ a: { ...results.a, real_enquiries: 2, customers: 0, booked: 0 }, b: { ...results.b, real_enquiries: 0, customers: 0, booked: 0 } });
+    expect(attachRealEnquiries(results, rows)).toEqual({ a: { ...results.a, real_enquiries: 2, customers: 0, booked: 0, marked_real: 0 }, b: { ...results.b, real_enquiries: 0, customers: 0, booked: 0, marked_real: 0 } });
     expect(results.a).not.toHaveProperty("real_enquiries");
   });
 
@@ -29,9 +29,16 @@ describe("real WhatsApp enquiries on campaign results (#335)", () => {
       { campaign_id: "b", source: "meta_form", workflow_status: "booked" },
     ];
     expect(attachRealEnquiries(results, rows)).toEqual({
-      a: { ...results.a, real_enquiries: 2, customers: 2, booked: 2 },
-      b: { ...results.b, real_enquiries: 0, customers: 0, booked: 1 },
+      a: { ...results.a, real_enquiries: 2, customers: 2, booked: 2, marked_real: 2 },
+      b: { ...results.b, real_enquiries: 0, customers: 0, booked: 1, marked_real: 1 },
     });
+  });
+
+  // #2965: qualified, booked and customer are real; new, contacted, closed and Meta test leads are not.
+  it("counts marked-real enquiries from any source, without test leads", () => {
+    const rows = ["qualified", "booked", "customer", "new", "contacted", "closed"].map((workflow_status) => ({ campaign_id: "a", source: "meta_form", workflow_status }))
+      .concat([{ campaign_id: "a", source: "meta_form", workflow_status: "qualified", full_name: "<test lead: dummy data for x>" } as never]);
+    expect(attachRealEnquiries({ a: result(900) }, rows).a.marked_real).toBe(3);
   });
 
   it("divides spend by customers, and has no cost before the first one", () => {

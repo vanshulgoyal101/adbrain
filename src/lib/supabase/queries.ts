@@ -200,8 +200,8 @@ export async function getLatestResultsWithEnquiries(campaignIds: string[]): Prom
   if (!ids.length) return results;
   const supabase = await createClient();
   // #798/#1994: one read for logged WhatsApp enquiries and enquiries (any source) that were booked or became customers.
-  const { data, error } = await supabase.from("leads").select("campaign_id, source, workflow_status")
-    .in("campaign_id", ids).or("source.eq.whatsapp_manual,workflow_status.eq.booked,workflow_status.eq.customer").limit(10_000);
+  const { data, error } = await supabase.from("leads").select("campaign_id, source, workflow_status, full_name")
+    .in("campaign_id", ids).or("source.eq.whatsapp_manual,workflow_status.eq.qualified,workflow_status.eq.booked,workflow_status.eq.customer").limit(10_000);
   const counted = error || !data ? results : attachRealEnquiries(results, data);
   // #2906: separate read, so a database without the contact_kind column yet still returns the counts above.
   const { data: calls, error: callsError } = await supabase.from("leads").select("campaign_id")
