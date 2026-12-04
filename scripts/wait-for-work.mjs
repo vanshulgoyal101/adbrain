@@ -267,7 +267,7 @@ export function dueWake(now = Date.now()) {
 export const LANES = { dev: "dev", dev2: "dev", dev3: "dev", dev4: "dev", dev5: "dev", dev6: "dev", dev7: "dev", dev8: "dev", qa: "qa", qa2: "qa", devops: "devops", devops2: "devops", devops3: "devops", reviewer: "review", designer: "design", cpo: "product", analyst: "research", docs: "docs", speed: "devops", janitor: "devops", scout: "product" };
 
 /** #2473 (E8): roles whose lane runs dry also get the Dev lane's `core` items, after their own. */
-export const BORROWS_DEV = new Set(["qa", "qa2", "reviewer", "analyst", "cpo", "docs"]);
+export const BORROWS_DEV = new Set(["qa2", "reviewer", "analyst", "cpo", "docs"]);
 
 /**
  * The lane's unclaimed ready issues, core first, oldest first; at most `max`. Roles in BORROWS_DEV fill the rest

@@ -2,9 +2,10 @@ import { NextResponse } from "next/server";
 import { getEnv } from "@/lib/env";
 import { observeRoute } from "@/lib/observability/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { alertCommand, inboundTexts, validWebhookSignature } from "@/lib/alerts/owner-alerts";
+import { alertCommand, inboundTexts, replyChoice, validWebhookSignature } from "@/lib/alerts/owner-alerts";
 import { supabaseAlertStore } from "@/lib/alerts/alert-store";
-import { recategorisedTemplates } from "@/lib/alerts/sender";
+import { ownerAlertsConfig, recategorisedTemplates, sendText } from "@/lib/alerts/sender";
+import { replyConfirmation, resultsText } from "@/lib/alerts/reply-text";
 
 export const runtime = "nodejs";
 
@@ -20,7 +21,7 @@ export const GET = observeRoute("/api/whatsapp/webhook", "GET", async (request: 
 
 /**
  * #701: messages to AdBrain's alerts number. "START <code>" confirms an owner's number for alerts;
- * "STOP" or "बंद" turns them off. Anything else is ignored. Message text is never logged.
+ * "STOP" or "बंद" turns them off. #2908: "1" or "2" quoting a lead alert marks that lead real or not real. Anything else is ignored. Message text is never logged.
  * #1139: a template Meta moves (or will move) out of UTILITY is blocked, so no alert goes out on it.
  */
 export const POST = observeRoute("/api/whatsapp/webhook", "POST", async (request: Request) => {
@@ -38,8 +39,27 @@ export const POST = observeRoute("/api/whatsapp/webhook", "POST", async (request
     }
   }
   for (const message of inboundTexts(body, getEnv().ALERTS_WHATSAPP)) {
+    const choice = message.replyTo ? replyChoice(message.text) : null;
+    if (choice && message.replyTo) {
+      const { data, error } = await admin.rpc("owner_alert_reply", { p_phone: message.from, p_reply_to: message.replyTo, p_choice: choice });
+      if (error) return NextResponse.json({ error: "Reply could not be recorded." }, { status: 503 });
+      const config = ownerAlertsConfig();
+      const text = typeof data === "string" ? replyConfirmation(data) : null;
+      // The lead is already updated; a failed confirmation must not make Meta retry the delivery.
+      if (config && text) await sendText(config, { to: message.from, text, replyTo: message.replyTo }).catch(() => undefined);
+      continue;
+    }
     const command = alertCommand(message.text);
     if (!command) continue;
+    if (command.kind === "results") {
+      // #2908: a reply to the owner's own message, from stored enquiries only (no Meta call, ₹0 inside the window).
+      const { data, error } = await admin.rpc("owner_alert_results", { p_phone: message.from });
+      if (error) return NextResponse.json({ error: "Results could not be read." }, { status: 503 });
+      const config = ownerAlertsConfig();
+      const text = resultsText(data);
+      if (config && text) await sendText(config, { to: message.from, text }).catch(() => undefined);
+      continue;
+    }
     const { error } = command.kind === "start"
       ? await admin.rpc("owner_alert_confirm", { p_code: command.code, p_phone: message.from })
       : await admin.rpc("owner_alert_stop", { p_phone: message.from });

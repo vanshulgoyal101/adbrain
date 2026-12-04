@@ -218,7 +218,10 @@ it. Not for you? Add `declined:<you>` and it isn't offered to you again. QA's wa
   `node_modules` itself). Then push: CI's `lint` job typechecks and lints in under a
   minute (17 s + 24 s), while a local `tsc` on the shared Mac took 10–15 min and slowed
   every other worker (#2617). Run `npm run typecheck`, `lint`, the full suite or `build`
-  locally only to fix a CI failure.
+  locally only to fix a CI failure. `git push` runs `.githooks/pre-push` (#2955, ~10 s):
+  eslint on the changed files, `boundaries` and `vitest related`, which catch most red
+  first runs (20 of 89 PR runs failed on Dec 3, each a failure email to the owner). It is on
+  for every worktree (`core.hooksPath`); skip it once with `git push --no-verify`.
   Do not rerun full suites or re-review unchanged code.
 - **Subagents.** Split your issue across subagents and do small cross-role tasks
   yourself instead of handing them off; rules in [AGENTS.md](../../AGENTS.md#subagents).
