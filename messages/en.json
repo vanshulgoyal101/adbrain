@@ -2136,6 +2136,33 @@
       "showFullScreen": "Show full screen",
       "letAiDecide": "Let AI decide",
       "surpriseMe": "Surprise me"
+    },
+    "brandTexts": {
+      "basics": "Basics",
+      "autofillHint": "Instagram bio, Google listing or catalogue text",
+      "brandAssets": "Brand assets",
+      "assetType": "Type",
+      "imageFile": "Image file",
+      "deleteAsset": "Delete asset",
+      "contactDetails": "Contact details",
+      "brandDetails": "Brand details",
+      "saved": "Saved",
+      "previewIntro": "What every ad will use. It updates as you type.",
+      "jumpToSave": "Jump to Save your business",
+      "countryCode": "Country calling code",
+      "pickColour": "Pick colour",
+      "closeDialog": "Close connection dialog",
+      "checkingConnection": "Checking connection",
+      "continueInTab": "Continue in this tab",
+      "sections": "Business sections",
+      "whatsappMessage": "WhatsApp message",
+      "adInstructions": "Ad instructions",
+      "statusLoading": "Checking the saved connection.",
+      "statusDisconnected": "Connect an existing Meta business to continue.",
+      "statusSelection": "Choose the verified account and Page for this workspace.",
+      "statusRecovery": "Your draft is preserved while this connection is recovered.",
+      "statusConnected": "Connection readiness is separate from campaign spending readiness.",
+      "popupDidntOpen": "Popup didn't open?"
     }
   },
   "enquiries": {

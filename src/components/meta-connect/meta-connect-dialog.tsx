@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
-import { useNotices } from "@/i18n/notices";
+import { useNotices, useNoticeGroup } from "@/i18n/notices";
 import type { AttemptDTO, ConnectIntent, ConnectionDTO } from "@/lib/meta/connect-contracts";
 import {
   createMetaConnectClient,
@@ -44,6 +44,7 @@ export function MetaConnectDialog({
   initialAttempt,
   client = defaultClient,
 }: MetaConnectDialogProps) {
+  const tx = useNoticeGroup("brandTexts");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const tn = useNotices();
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -350,13 +351,13 @@ export function MetaConnectDialog({
     >
       <DialogHeader view={view} title={title} onClose={close} />
       <div className="space-y-5 px-6 py-5">
-        {view === "loading" && <Loader2 className="h-5 w-5 animate-spin text-blue-600" aria-label="Checking connection" />}
+        {view === "loading" && <Loader2 className="h-5 w-5 animate-spin text-blue-600" aria-label={tx("checkingConnection")} />}
         {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">{error}</p>}
         {inTabUrl && (view === "loading" || view === "recovery") && (
           <p className="text-sm text-slate-700">
-            Popup didn&apos;t open?{" "}
+            {tx("popupDidntOpen")}{" "}
             <button type="button" onClick={continueInThisTab} className="font-medium text-blue-700 underline underline-offset-4">
-              Continue in this tab
+              {tx("continueInTab")}
             </button>
           </p>
         )}

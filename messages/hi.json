@@ -2136,6 +2136,33 @@
       "showFullScreen": "पूरी स्क्रीन पर दिखाएँ",
       "letAiDecide": "AI तय करे",
       "surpriseMe": "मुझे चौंकाओ"
+    },
+    "brandTexts": {
+      "basics": "बुनियादी जानकारी",
+      "autofillHint": "Instagram बायो, Google लिस्टिंग या कैटलॉग का टेक्स्ट",
+      "brandAssets": "ब्रांड की फ़ाइलें",
+      "assetType": "प्रकार",
+      "imageFile": "तस्वीर की फ़ाइल",
+      "deleteAsset": "फ़ाइल हटाएँ",
+      "contactDetails": "संपर्क की जानकारी",
+      "brandDetails": "ब्रांड की जानकारी",
+      "saved": "सेव हो गया",
+      "previewIntro": "हर विज्ञापन यही इस्तेमाल करेगा। आप लिखते हैं तो यह बदलता जाता है।",
+      "jumpToSave": "\"अपना बिज़नेस सेव करें\" पर जाएँ",
+      "countryCode": "देश का कोड",
+      "pickColour": "रंग चुनें",
+      "closeDialog": "कनेक्शन विंडो बंद करें",
+      "checkingConnection": "कनेक्शन जाँचा जा रहा है",
+      "continueInTab": "इसी टैब में आगे बढ़ें",
+      "sections": "बिज़नेस के हिस्से",
+      "whatsappMessage": "WhatsApp संदेश",
+      "adInstructions": "विज्ञापन के निर्देश",
+      "statusLoading": "सेव किया हुआ कनेक्शन जाँचा जा रहा है।",
+      "statusDisconnected": "आगे बढ़ने के लिए अपना मौजूदा Meta बिज़नेस जोड़ें।",
+      "statusSelection": "इस वर्कस्पेस के लिए सत्यापित खाता और पेज चुनें।",
+      "statusRecovery": "कनेक्शन ठीक होने तक आपका ड्राफ़्ट सुरक्षित है।",
+      "statusConnected": "कनेक्शन की तैयारी और कैंपेन पर खर्च की तैयारी अलग-अलग बातें हैं।",
+      "popupDidntOpen": "पॉपअप नहीं खुला?"
     }
   },
   "enquiries": {
