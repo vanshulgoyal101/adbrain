@@ -147,7 +147,7 @@ describe("team-supervisor (#573 A1)", () => {
     expect(spawnId(restartPrompt("dev2"))).not.toBe(spawnId(text));
     expect(text).toContain("-l owner:dev2");
     expect(text).toContain("wait-for-work.mjs --me dev2 --max-min 9");
-    expect(text).toContain("current origin/next");
+    expect(text).toContain("tracks origin/next");
     expect(text).not.toContain("origin/main");
     expect(text).toMatch(/never completes: do not call task_complete/);
     expect(text).toMatch(/Never end your turn/);
