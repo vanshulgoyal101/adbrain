@@ -13,7 +13,7 @@ import { useWords } from "@/i18n/client-words";
  * #701: Settings → WhatsApp alerts. Each new enquiry within a minute and one daily results line,
  * on the owner's own WhatsApp, only after they confirm the number by sending START. STOP ends both.
  */
-export function WhatsAppAlerts({ businessId, initial, locale = "en" }: { businessId: string; initial: AlertSettings; locale?: AppLocale }) {
+export function WhatsAppAlerts({ businessId, initial, locale = "en", preview }: { businessId: string; initial: AlertSettings; locale?: AppLocale; preview?: Record<"en" | "hi", string> }) {
   const t = useWords(locale, "settings");
   const [settings, setSettings] = useState(initial);
   // #1720 (CPO): before the first save, both on and in the app's language; nothing sends until the number sends START.
@@ -65,6 +65,9 @@ export function WhatsAppAlerts({ businessId, initial, locale = "en" }: { busines
         <input type="checkbox" checked={draft.dailyResults} onChange={(event) => { setDraft({ ...draft, dailyResults: event.target.checked }); setMessage(null); }} className="mt-0.5 h-4 w-4 accent-blue-600" />
         <span><span className="font-medium">{t("alertsDaily")}</span><span className="block text-xs text-slate-500">{t("alertsDailyDetail")}</span></span>
       </label>
+      {preview && draft.dailyResults && <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-700" data-testid="daily-preview">
+        <span className="block text-xs text-slate-500">{t("alertsPreviewLabel")}</span>{preview[draft.language]}
+      </p>}
       <label className="flex items-start gap-3 text-sm text-slate-800">
         <input type="checkbox" checked={draft.leadAlerts} onChange={(event) => { setDraft({ ...draft, leadAlerts: event.target.checked }); setMessage(null); }} className="mt-0.5 h-4 w-4 accent-blue-600" />
         <span><span className="font-medium">{t("alertsForm")}</span><span className="block text-xs text-slate-500">{t("alertsFormDetail")}</span></span>

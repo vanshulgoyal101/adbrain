@@ -341,6 +341,7 @@
     "alertsIntro": "जब किसी चीज़ पर आपकी ज़रूरत हो, AdBrain से एक छोटा WhatsApp मैसेज। आपके विज्ञापनों से आई चैट पहले से आपके WhatsApp Business ऐप में आती हैं।",
     "alertsDaily": "कल के नतीजे, सुबह 9 बजे",
     "alertsDailyDetail": "एक लाइन: कितना खर्च हुआ, कितने लोगों ने मैसेज किया या फ़ॉर्म भरा, और हर एक कितने का पड़ा।",
+    "alertsPreviewLabel": "कल की लाइन का उदाहरण (आपके आँकड़े नहीं):",
     "alertsForm": "फ़ॉर्म से नई पूछताछ",
     "alertsFormDetail": "सिर्फ़ फ़ॉर्म वाले विज्ञापनों के लिए: नाम, फ़ोन और कौन-सा विज्ञापन, कॉल करने के लिए एक टैप।",
     "alertsTitle": "WhatsApp अलर्ट",
@@ -2805,6 +2806,8 @@
     "ownSavePending": "आपके विज्ञापन अभी सेव हो रहे हैं। थोड़ा इंतज़ार करके फिर कोशिश करें।"
   },
   "alerts": {
+    "exampleBusiness": "आपका बिज़नेस",
+    "dailyLine": "{business}, {date}: ₹{spent} खर्च, {people}, {each}। सबसे अच्छा विज्ञापन: {best}",
     "notGiven": "नहीं दिया",
     "unnamedAd": "बिना नाम का विज्ञापन",
     "person": "{n} {count, plural, =1 {व्यक्ति} other {लोग}}",

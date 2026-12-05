@@ -11,6 +11,7 @@ import { fundingMode } from "@/lib/payments/operator-funding";
 import { SpendGuardrails } from "@/components/spend-guardrails";
 import { PreferenceSettings } from "@/components/preference-settings";
 import { PrivacyRequests } from "@/components/privacy-requests";
+import { dailyResultsPreview } from "@/lib/alerts/daily-results-preview";
 import { WhatsAppAlerts } from "@/components/whatsapp-alerts";
 import { AppLanguage } from "@/components/app-language";
 import { namespaceMessages, translator, type AppLocale } from "@/i18n/locale";
@@ -142,7 +143,8 @@ async function PreferenceAndPrivacySettings({ businessId }: { businessId: string
     {/* #1438: Home follows this choice; other screens follow screen by screen. */}
     <AppLanguage initial={locale} labels={{ language: t("language"), hint: t("languageHint"), saveFailed: t("saveFailed") }} />
     {/* #701: shown once AdBrain's alerts number is set (ALERTS_WHATSAPP). */}
-    {alerts && <WhatsAppAlerts businessId={businessId} initial={alerts} locale={locale} />}
+    {alerts && <WhatsAppAlerts businessId={businessId} initial={alerts} locale={locale}
+      preview={{ en: dailyResultsPreview(new Date(), "en"), hi: dailyResultsPreview(new Date(), "hi") }} />}
     <PreferenceSettings key={businessId} businessId={businessId} initialState={preferences} words={words} />
     <PrivacyRequests initialRequests={requests} initialOperatorAvailable={operator} words={words} />
   </>;

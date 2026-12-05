@@ -341,6 +341,7 @@
     "alertsIntro": "A short WhatsApp message from AdBrain when something needs you. Customer chats from your ads already arrive in your WhatsApp Business app.",
     "alertsDaily": "Yesterday's results, 9 am",
     "alertsDailyDetail": "One line: what you spent, how many people messaged you or filled a form, and the cost of each.",
+    "alertsPreviewLabel": "Example of tomorrow's line (not your figures):",
     "alertsForm": "New form enquiry",
     "alertsFormDetail": "Only for ads with a form: name, phone and which ad, with a tap to call.",
     "alertsTitle": "WhatsApp alerts",
@@ -2805,6 +2806,8 @@
     "ownSavePending": "Your ads are still being saved. Wait a moment, then try again."
   },
   "alerts": {
+    "exampleBusiness": "Your business",
+    "dailyLine": "{business}, {date}: ₹{spent} spent, {people}, {each}. Best ad: {best}",
     "notGiven": "not given",
     "unnamedAd": "Unnamed ad",
     "person": "{n} {count, plural, =1 {person} other {people}}",
