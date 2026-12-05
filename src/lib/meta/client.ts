@@ -9,14 +9,18 @@ import { destinationFromAdSets, type CampaignDestination } from "@/lib/campaign/
 import type { ConversionGoal } from "@/lib/campaign/website-tracking";
 import type { CampaignSkipReason } from "@/lib/campaign/sync-skips";
 import { minCampaignSpendCapPaise, type SpendCapMinimumAccount } from "@/lib/campaign/spend-cap-minimum";
-import { conversionGoalFromAdSets, conversionHistoryMatches, decodeAdResults, decodeCampaignInsights, decodeLifetimeSpendPaise, type AdResult, type CampaignInsights, type MetaCampaignState } from "./insights";
+import { conversionGoalFromAdSets, type AdResult, type CampaignInsights, type MetaCampaignState } from "./insights";
 import { type WhatsAppNumberSource } from "./whatsapp-status-shared";
 import { normalizeWhatsAppNumber, readBusinessWhatsAppNumbers } from "./whatsapp-numbers";
 import { resolveWhatsAppNumberCandidate } from "./whatsapp-number-selection";
 import { graphEndpoint, graphEntity, graphErrorCode, graphOutcome } from "./graph-event";
 import { recordProductEvent } from "@/lib/observability/logger";
 import { ConnectionAccessError } from "./connection-access-error";
-import { MetaError, MetaThrottledError, isMetaReadInterruption, isThrottleCode, metaErrorCode, throttleWaitMs } from "./errors";
+import { CampaignDeliveryError, CampaignGoneError, MetaError, MetaThrottledError, isThrottleCode, metaErrorCode, throttleWaitMs, transientReadFailure } from "./errors";
+import { getAdResults, getCampaignInsights, readAdReview, readCampaignDelivery, readLifetimeSpendPaise, type ReadContext } from "./client/reads";
+import type { AdReview } from "./client/ad-review";
+export { adReviewState, type AdReview, type AdReviewFeedback, type AdReviewState } from "./client/ad-review";
+export { CampaignDeliveryError, CampaignGoneError } from "./errors";
 export { MetaError, MetaThrottledError, isMetaReauthError, isMetaReadInterruption, isThrottleCode, metaErrorCode, optionalAdResultsFailure, throttleWaitMs, type MetaErrorDetails } from "./errors";
 import { EXCLUDABLE_CITIES, INDIA_REGION_KEYS, mergeExclusions, serviceAreaExclusions, TargetingExclusionsMissingError, type IncludedPlace } from "./service-area";
 import { AD_LANGUAGE_KEYS, storedLocales } from "./locales";
@@ -330,16 +334,7 @@ function writeDefinitelyRefused(error: unknown): boolean {
   return error instanceof MetaError && error.status !== undefined && error.status >= 400 && error.status < 500;
 }
 
-export class CampaignDeliveryError extends MetaError {}
 /** The switch failed after the old ad set was paused and it couldn't be turned back on: reconcile in Meta. */
-
-/** #721: Meta deleted or archived the campaign, so it has no ad sets left to read. */
-export class CampaignGoneError extends MetaError {
-  constructor(readonly metaStatus: "DELETED" | "ARCHIVED") {
-    super(`This campaign was ${metaStatus === "DELETED" ? "deleted" : "archived"} in Meta, so it has no new results.`);
-    this.name = "CampaignGoneError";
-  }
-}
 
 export type PausedCampaignTree = {
   confirmed: boolean;
@@ -355,36 +350,6 @@ export type CappedActivation = {
   adSet: { id: string; status: "ACTIVE"; effectiveStatus: string | null; lifetimeBudgetPaise: number; budgetRemainingPaise: number; endTime: string };
   ads: Array<{ id: string; status: "ACTIVE"; effectiveStatus: string | null }>;
 };
-
-export type AdReviewState = "in_review" | "approved" | "rejected" | "issues" | "unknown";
-/** #1305: Meta's policy key (e.g. "Personal Attributes") with its message; null policy for `issues_info`. */
-export type AdReviewFeedback = { policy: string | null; message: string };
-export type AdReview = { adId: string; state: AdReviewState; effectiveStatus: string | null; reasons: string[]; feedback: AdReviewFeedback[] };
-
-/** Meta's review outcome for one ad, from `effective_status`, `ad_review_feedback` and `issues_info`. */
-export function adReviewState(ad: { id: string; effective_status?: string; ad_review_feedback?: unknown; issues_info?: unknown }): AdReview {
-  const status = ad.effective_status ?? null;
-  // `{ global: { "Personal Attributes": "…" }, placement_specific: {…} }`: the inner keys are the policies (#1305).
-  const feedback: AdReviewFeedback[] = ad.ad_review_feedback && typeof ad.ad_review_feedback === "object"
-    ? Object.values(ad.ad_review_feedback as Record<string, unknown>).flatMap((group): AdReviewFeedback[] =>
-      group && typeof group === "object"
-        ? Object.entries(group as Record<string, unknown>).map(([policy, message]) => ({ policy: policy.trim() || null, message: typeof message === "string" ? message.trim() : "" }))
-        : [{ policy: null, message: typeof group === "string" ? group.trim() : "" }])
-      .filter((item) => item.message)
-    : [];
-  const issues: AdReviewFeedback[] = Array.isArray(ad.issues_info)
-    ? ad.issues_info.map(issue => (issue as { error_message?: unknown }).error_message)
-      .filter((reason): reason is string => typeof reason === "string" && reason.trim() !== "")
-      .map((message) => ({ policy: null, message: message.trim() }))
-    : [];
-  const state: AdReviewState = status === "DISAPPROVED" ? "rejected"
-    : status === "WITH_ISSUES" ? "issues"
-    : status === "IN_PROCESS" || status === "PENDING_REVIEW" ? "in_review"
-    : status && ["ACTIVE", "PAUSED", "CAMPAIGN_PAUSED", "ADSET_PAUSED", "PREAPPROVED"].includes(status) ? "approved"
-    : "unknown";
-  const all = [...feedback, ...issues];
-  return { adId: ad.id, state, effectiveStatus: status, reasons: all.map((item) => item.message), feedback: all };
-}
 
 /** Graph allows about one status write per object per 30 s (error 613). */
 const STATUS_RATE_LIMIT_WAIT_MS = 30_000;
@@ -536,9 +501,6 @@ export function adSetTargeting(params: {
   };
 }
 
-/** #783: every ad status Meta will list for a campaign's ads; DELETED can't be requested (1815001). */
-const LISTED_AD_STATUSES = ["ACTIVE", "PAUSED", "ARCHIVED", "CAMPAIGN_PAUSED", "ADSET_PAUSED", "IN_PROCESS", "WITH_ISSUES", "PENDING_REVIEW", "DISAPPROVED", "PREAPPROVED", "PENDING_BILLING_INFO"];
-
 /** #906/#680: a WhatsApp or lead-form ad set's targeting names its platforms without Audience Network. */
 export function withoutAudienceNetwork(targeting: Record<string, unknown>, options: { noFacebookReels?: boolean } = {}): Record<string, unknown> {
   const platforms = Array.isArray(targeting.publisher_platforms) ? (targeting.publisher_platforms as unknown[]).filter(item => item !== "audience_network") : [];
@@ -556,12 +518,6 @@ export function withoutAudienceNetwork(targeting: Record<string, unknown>, optio
 const ADVANTAGE_AUDIENCE = true;
 
 const GET_RETRY_DELAY_MS = 500;
-
-/** #1199: a failure a repeat of the same read can cure: our 15 s timeout, a dropped connection, or a Meta 5xx. */
-function transientReadFailure(error: unknown): boolean {
-  if (error instanceof MetaError) return error.status !== undefined && error.status >= 500;
-  return error instanceof TypeError || (error instanceof Error && error.name === "TimeoutError");
-}
 
 /**
  * Meta answered and refused the request (a 4xx with a Meta subcode, e.g. 100/1772103). Timeouts,
@@ -1599,90 +1555,44 @@ export class MetaClient {
     return { destination, conversionGoal: destination === "website" ? conversionGoalFromAdSets(adSets.data) : null, state };
   }
 
-  private async conversionHistoryMatches(campaignId: string, goal: ConversionGoal): Promise<boolean> {
-    const filtering = encodeURIComponent(JSON.stringify([{ field: "effective_status", operator: "IN", value: ["DELETED", "ARCHIVED", "PAUSED", "ACTIVE"] }]));
-    try {
-      const history = await this.graph<unknown>(
-        `${encodeURIComponent(campaignId)}/adsets?fields=id,status,effective_status,promoted_object,destination_type&limit=100&filtering=${filtering}`,
-      );
-      return conversionHistoryMatches(history, goal, this.creds.pageId);
-    } catch (error) {
-      if (this.executionSignal?.aborted || isMetaReadInterruption(error)) throw error;
-      if (error instanceof MetaError || error instanceof TypeError || (error instanceof DOMException && ["AbortError", "TimeoutError"].includes(error.name))) return false;
-      throw error;
-    }
+  private get reads(): ReadContext {
+    return {
+      creds: this.creds,
+      executionSignal: this.executionSignal,
+      graph: <T>(path: string) => this.graph<T>(path),
+      readCampaignBinding: (campaignId, withState) => this.readCampaignBinding(campaignId, withState),
+      verifyCampaignBinding: (campaignId) => this.verifyCampaignBinding(campaignId),
+    };
   }
 
-  private async readInsights(path: (includeValues: boolean) => string, goal: ConversionGoal | null) {
-    try {
-      return { data: await this.graph<unknown>(path(Boolean(goal))), valuesAvailable: true };
-    } catch (error) {
-      const rejectedField = error instanceof MetaError && error.status === 400 && error.code === 100;
-      const timedOutWithoutDeadline = error instanceof Error && error.name === "TimeoutError" && !this.executionSignal;
-      if (!goal || this.executionSignal?.aborted || timedOutWithoutDeadline || error instanceof MetaThrottledError || !(rejectedField || transientReadFailure(error))) throw error;
-      return { data: await this.graph<unknown>(path(false)), valuesAvailable: false };
-    }
+  getCampaignInsights(campaignId: string, options?: { weekly?: boolean; onOptionalReadFailure?: () => void }): Promise<CampaignInsights> {
+    return getCampaignInsights(this.reads, campaignId, options);
+  }
+
+  /** #783: each ad's lifetime results (#1022: or one day's); see client/reads. */
+  getAdResults(campaignId: string, options?: { day?: string }): Promise<AdResult[]> {
+    return getAdResults(this.reads, campaignId, options);
+  }
+
+  /** Read-only lifetime spend (account currency, exact paise) for customer cost evidence (#216). */
+  readLifetimeSpendPaise(campaignId: string): Promise<number> {
+    return readLifetimeSpendPaise(this.reads, campaignId);
+  }
+
+  readCampaignDelivery(
+    campaignId: string,
+    expected: { dailyBudgetRupees: number; status: string; adSetIds: string[]; adIds: string[]; cappedAdSetIds?: string[] },
+  ): Promise<CampaignDeliverySnapshot> {
+    return readCampaignDelivery(this.reads, campaignId, expected);
+  }
+
+  /** Meta's review state for every ad in the campaign, with its reasons in English. */
+  readAdReview(campaignId: string): Promise<AdReview[]> {
+    return readAdReview(this.reads, campaignId);
   }
 
   async getCampaignState(campaignId: string): Promise<MetaCampaignState | null> {
     return (await this.readCampaignBinding(campaignId, true)).state;
-  }
-
-  async getCampaignInsights(campaignId: string, options?: { weekly?: boolean; onOptionalReadFailure?: () => void }): Promise<CampaignInsights> {
-    const binding = await this.readCampaignBinding(campaignId, true);
-    const { destination, state } = binding;
-    // The weekly spend check needs spend only, so it never asks for conversions.
-    const conversionGoal = options?.weekly ? null : binding.conversionGoal;
-    // #404: without a preset Meta reads last_30d, which leaves out today, so a new campaign read ₹0. Results are lifetime.
-    const node = encodeURIComponent(campaignId);
-    const [read, history] = await Promise.all([
-      this.readInsights(includeValues => `${node}/insights?fields=impressions,clicks,spend,actions,${includeValues ? "action_values," : ""}date_start,date_stop&date_preset=${options?.weekly ? "this_week_mon_today" : "maximum"}`, conversionGoal),
-      (conversionGoal ? this.conversionHistoryMatches(campaignId, conversionGoal) : Promise.resolve(true))
-        .then(matches => ({ matches }), (error: unknown) => ({ error })),
-    ]);
-    if ("error" in history) {
-      decodeCampaignInsights(read.data, destination, { requireSpend: options?.weekly });
-      options?.onOptionalReadFailure?.();
-      throw history.error;
-    }
-    const verifiedGoal = history.matches ? conversionGoal : null;
-    const usableGoal = read.valuesAvailable ? verifiedGoal : null;
-    const insights = decodeCampaignInsights(read.data, destination, { requireSpend: options?.weekly, conversionGoal: usableGoal });
-    return {
-      ...insights,
-      ...(conversionGoal && !usableGoal ? { ...(verifiedGoal ? { conversionGoal: verifiedGoal } : {}), conversionsUnavailable: true as const } : {}),
-      ...(state ? { metaState: state } : {}),
-    };
-  }
-
-  /**
-   * #783: each ad's lifetime results; ads Meta hasn't delivered are listed with zeros (#789). Read-only.
-   * #1022: `day` (YYYY-MM-DD, the ad account's own calendar day) reads that one day instead.
-   */
-  async getAdResults(campaignId: string, options?: { day?: string }): Promise<AdResult[]> {
-    if (options?.day !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(options.day)) throw new MetaError("Invalid results day.");
-    const { destination, conversionGoal } = await this.readCampaignBinding(campaignId, false);
-    const node = encodeURIComponent(campaignId);
-    const period = options?.day ? `time_range=${encodeURIComponent(JSON.stringify({ since: options.day, until: options.day }))}` : "date_preset=maximum";
-    const [ads, read, historyMatches] = await Promise.all([
-      // Meta's default listing leaves out ARCHIVED ads (an audience rebuild archives them) and refuses DELETED (1815001).
-      this.graph<unknown>(`${node}/ads?fields=id,name,effective_status,creative{id}&limit=100&effective_status=${encodeURIComponent(JSON.stringify(LISTED_AD_STATUSES))}`),
-      this.readInsights(includeValues => `${node}/insights?level=ad&fields=ad_id,impressions,clicks,spend,actions${includeValues ? ",action_values" : ""}&${period}&limit=100`, conversionGoal),
-      conversionGoal ? this.conversionHistoryMatches(campaignId, conversionGoal) : Promise.resolve(true),
-    ]);
-    const usableGoal = historyMatches && read.valuesAvailable ? conversionGoal : null;
-    const results = decodeAdResults(ads, read.data, destination, usableGoal);
-    return conversionGoal && !usableGoal ? results.map(ad => ({ ...ad, conversionsUnavailable: true as const })) : results;
-  }
-
-  /** Read-only lifetime spend (account currency, exact paise) for customer cost evidence (#216). */
-  async readLifetimeSpendPaise(campaignId: string): Promise<number> {
-    const node = encodeURIComponent(campaignId);
-    const campaign = await this.graph<{ id?: string; account_id?: string }>(`${node}?fields=id,account_id`);
-    if (campaign.id !== campaignId || campaign.account_id !== this.creds.adAccountId.replace(/^act_/, "")) {
-      throw new MetaError("Campaign does not match the connected ad account.");
-    }
-    return decodeLifetimeSpendPaise(await this.graph<unknown>(`${node}/insights?fields=spend&date_preset=maximum`));
   }
 
   /** #1799: Meta's smallest campaign spend_cap for this INR account (paise), or null; see campaign/spend-cap-minimum. */
@@ -1778,68 +1688,6 @@ export class MetaClient {
   async deleteObject(id: string): Promise<void> {
     await this.verifyCampaignBinding(id);
     await this.graph(encodeURIComponent(id), { method: "DELETE" });
-  }
-
-  async readCampaignDelivery(
-    campaignId: string,
-    expected: { dailyBudgetRupees: number; status: string; adSetIds: string[]; adIds: string[]; cappedAdSetIds?: string[] },
-  ): Promise<CampaignDeliverySnapshot> {
-    const [campaign, adSets, ads] = await Promise.all([
-      this.graph<{ id: string; account_id: string; status: string; effective_status?: string; daily_budget?: string; lifetime_budget?: string }>(
-        `${campaignId}?fields=id,account_id,status,effective_status,daily_budget,lifetime_budget`,
-      ),
-      this.graph<{ data?: Array<{ id: string; status: string; effective_status?: string; daily_budget?: string; lifetime_budget?: string; promoted_object?: { page_id?: string }; destination_type?: string; targeting?: unknown }>; paging?: { next?: string } }>(
-        `${campaignId}/adsets?fields=id,status,effective_status,daily_budget,lifetime_budget,promoted_object,destination_type,targeting&limit=100`,
-      ),
-      this.graph<{ data?: Array<{ id: string; status: string; effective_status?: string; adset_id: string; creative?: { id?: string } }>; paging?: { next?: string } }>(
-        `${campaignId}/ads?fields=id,status,effective_status,adset_id,creative{id}&limit=100`,
-      ),
-    ]);
-    const minorUnits = (value: string | undefined): number => {
-      if (value === undefined) return 0;
-      if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))) return Number.NaN;
-      return Number(value);
-    };
-    if (campaign.id !== campaignId || campaign.account_id !== this.creds.adAccountId.replace(/^act_/, "")
-      || campaign.status !== expected.status.toUpperCase() || minorUnits(campaign.lifetime_budget) !== 0
-      || !Array.isArray(adSets.data) || !Array.isArray(ads.data) || adSets.paging?.next || ads.paging?.next
-      || !expected.adSetIds.length || !expected.adIds.length
-      || new Set(expected.adSetIds).size !== expected.adSetIds.length || new Set(expected.adIds).size !== expected.adIds.length
-      || adSets.data.length !== expected.adSetIds.length || ads.data.length !== expected.adIds.length
-      || adSets.data.some(adSet => !expected.adSetIds.includes(adSet.id))
-      || ads.data.some(ad => !expected.adIds.includes(ad.id) || !expected.adSetIds.includes(ad.adset_id))) {
-      throw new CampaignDeliveryError("Campaign children changed or could not be verified. Reconcile the intended ads in Meta before reviewing again.");
-    }
-    const cappedAdSetIds = expected.cappedAdSetIds ?? [];
-    let adSetBudget = 0;
-    for (const adSet of adSets.data) {
-      const capped = cappedAdSetIds.includes(adSet.id);
-      if (!["ACTIVE", "PAUSED"].includes(adSet.status) || adSet.promoted_object?.page_id !== this.creds.pageId || !adSet.targeting
-        || (capped ? minorUnits(adSet.daily_budget) !== 0 || !(minorUnits(adSet.lifetime_budget) > 0) : minorUnits(adSet.lifetime_budget) !== 0)) {
-        throw new CampaignDeliveryError("Campaign Page or ad-set delivery settings changed. Review the intended children in Meta before activation.");
-      }
-      if (!capped) adSetBudget += minorUnits(adSet.daily_budget);
-    }
-    if (ads.data.some(ad => !["ACTIVE", "PAUSED"].includes(ad.status) || !ad.creative?.id)) {
-      throw new CampaignDeliveryError("An intended ad has missing or changed delivery settings. Review it in Meta before activation.");
-    }
-    const campaignBudget = minorUnits(campaign.daily_budget);
-    const total = campaignBudget > 0 && adSetBudget === 0 ? campaignBudget : campaignBudget === 0 ? adSetBudget : Number.NaN;
-    if (!Number.isSafeInteger(total) || total <= 0 || total !== Math.round(expected.dailyBudgetRupees * 100)) {
-      throw new CampaignDeliveryError("Campaign budget changed in Meta. Refresh and review the budget before activation.");
-    }
-    return {
-      campaign: { id: campaign.id, status: campaign.status, effectiveStatus: campaign.effective_status ?? null },
-      adSets: adSets.data.map(adSet => ({
-        id: adSet.id, status: adSet.status, effectiveStatus: adSet.effective_status ?? null,
-        dailyBudgetPaise: minorUnits(adSet.daily_budget), pageId: adSet.promoted_object!.page_id!,
-        destinationType: adSet.destination_type ?? null, targeting: adSet.targeting ?? null,
-      })).sort((left, right) => left.id.localeCompare(right.id)),
-      ads: ads.data.map(ad => ({
-        id: ad.id, status: ad.status, effectiveStatus: ad.effective_status ?? null,
-        adSetId: ad.adset_id, creativeId: ad.creative!.id!,
-      })).sort((left, right) => left.id.localeCompare(right.id)),
-    };
   }
 
   async verifyCampaignActivation(
@@ -2258,16 +2106,5 @@ export class MetaClient {
       },
       ads: after.ads.map(ad => ({ id: ad.id, status: "ACTIVE", effectiveStatus: ad.effective_status ?? null })),
     };
-  }
-
-  /** Meta's review state for every ad in the campaign, with its reasons in English. */
-  async readAdReview(campaignId: string): Promise<AdReview[]> {
-    await this.verifyCampaignBinding(campaignId);
-    // ad_review_feedback follows the token user's Facebook language unless a locale is given (#635).
-    const ads = await this.graph<{ data?: Array<{ id: string; effective_status?: string; ad_review_feedback?: unknown; issues_info?: unknown }>; paging?: { next?: string } }>(
-      `${encodeURIComponent(campaignId)}/ads?fields=id,status,effective_status,configured_status,ad_review_feedback,issues_info&limit=100&locale=en_US`,
-    );
-    if (!Array.isArray(ads.data) || ads.paging?.next) throw new MetaError("Ad review status could not be read completely.");
-    return ads.data.map(adReviewState);
   }
 }
