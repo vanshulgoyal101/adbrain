@@ -4,19 +4,20 @@ import { createAdsTranslator, type Words } from "@/i18n/words";
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
-import { applyCreateLine, CreateProgress, orderBySlots, readCreateResponse, type LiveAd } from "@/components/create-progress";
+import { CreateProgress, type LiveAd } from "@/components/create-progress";
 import { AssistantFooter } from "@/components/ad-assistant/footer";
 import { QuickBrief } from "@/components/ad-assistant/quick-brief";
 import { AssistantStart } from "@/components/ad-assistant/start";
 import { ResultCard } from "@/components/ad-assistant/result-card";
 import { useConversationScroll, useDraftPersistence } from "@/components/ad-assistant/use-assistant-effects";
-import { pickEditable, withEditedCopy, withResult, withStatus, withoutProgress } from "@/components/ad-assistant/turn-updates";
-import { isTypedAnswer, requestStep, sourceFactsFrom } from "@/components/ad-assistant/requests";
+import { withEditedCopy, withResult, withStatus, applyLiveEdits } from "@/components/ad-assistant/turn-updates";
+import { isTypedAnswer, requestStep } from "@/components/ad-assistant/requests";
 import { restoreDraft, type LastAction } from "@/components/ad-assistant/restore";
+import { runGenerate } from "@/components/ad-assistant/generate";
 import { recoverGeneration } from "@/components/ad-assistant/recover";
 import { TurnView } from "@/components/ad-assistant/turn-view";
 import type { Question } from "@/components/ad-assistant/turn";
-import { FULL_BATCH, clearDraft, isCreateLanguage, writeDraft, type PreparedBrief, type Turn } from "@/lib/creative/assistant-draft";
+import { FULL_BATCH, clearDraft, isCreateLanguage, type PreparedBrief, type Turn } from "@/lib/creative/assistant-draft";
 import { useMounted } from "@/lib/use-mounted";
 import type { InterviewAnswer } from "@/lib/creative/interview";
 import { isWriteYourOwnOption } from "@/lib/creative/interview-options";
@@ -91,11 +92,7 @@ export function AdAssistant({ business, opening = null, occasions = [], onFlowSt
   const setResultStatus = (id: string, status: "draft" | "approved") => setTurns((t) => withStatus(t, id, status));
 
   // Edits made on a card while the rest of the batch is still generating (#280).
-  const withLiveEdits = (creatives: Creative[]) =>
-    creatives.map((c) => {
-      const edited = liveEditsRef.current.get(c.id);
-      return edited ? { ...c, ...pickEditable(edited) } : c;
-    });
+  const withLiveEdits = (creatives: Creative[]) => applyLiveEdits(creatives, liveEditsRef.current);
 
   const setResultCopy = (edited: Creative) => setTurns((t) => withEditedCopy(t, edited));
 
@@ -147,106 +144,11 @@ export function AdAssistant({ business, opening = null, occasions = [], onFlowSt
     setPhase("done");
   }
 
-  async function generate(brief: string, language?: string, count = FULL_BATCH, fresh = false) {
-    if (inFlightRef.current) return;
-    const ownsLock = !inFlightRef.current;
-    if (ownsLock) inFlightRef.current = true;
-    setPhase("generating");
-    setError(null);
-    setLastAction({ type: "generate", brief, language, count });
-    if (generationId && !fresh) {
-      try {
-        const recovered = await recoverPersistedGeneration(generationId, count, brief, language);
-        if (!recovered) {
-          setError(tn("assistant.noSavedYet"));
-          setPhase("chat");
-        }
-      } finally {
-        setTurns(withoutProgress);
-        if (ownsLock) inFlightRef.current = false;
-      }
-      return;
-    }
-    const newGenerationId = crypto.randomUUID();
-    setGenerationId(newGenerationId);
-    setGenerationCount(count);
-    writeDraft(business.id, { goal, started, turns, answers, phase: "chat", prepared: { ...prepared, brief, language }, recentGoals, generationId: newGenerationId, generationCount: count, referenceBrief, language: isCreateLanguage(language) ? language : undefined, languagePicked });
-    setTurns((t) => [
-      ...withoutProgress(t),
-      { role: "assistant", progress: true, text: "Creating your campaign images and copy. This can take a few minutes. Keep this page open; nothing will be published." },
-    ]);
-    let slots: LiveAd[] = Array.from({ length: count }, () => ({ stage: "starting" as const }));
-    setLive(slots);
-    movedOnRef.current = false;
-    useSavedRef.current = () => {
-      const saved = slots.map((ad) => ad.creative).filter((c): c is Creative => Boolean(c));
-      if (movedOnRef.current || saved.length < 2) return;
-      showResult(withLiveEdits(orderBySlots(slots, saved)), count, brief, language, false);
-      movedOnRef.current = true;
-      setStillMaking(count - saved.length);
-      setLive(null);
-    };
-    try {
-      const res = await fetch("/api/creatives/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
-        body: JSON.stringify({
-          businessId: business.id, brief, count, language, generationId: newGenerationId, ...(mediaIds.length && count === FULL_BATCH ? { mediaIds } : {}), // #780: a refill can't aim photos at its missing ads yet, so it uses Brand photos
-          sourceFacts: sourceFactsFrom(goal, answers),
-        }),
-      });
-      const { status, data: body } = await readCreateResponse(res, (line) => {
-        if (line.type === "topUp") {
-          setMakingMore(line.missing);
-          setMakingMorePictures(line.kind === "picture");
-        }
-        slots = applyCreateLine(slots, line);
-        if (!movedOnRef.current) setLive(slots);
-      });
-      const data = (body ?? {}) as {
-        creatives?: Creative[];
-        error?: string;
-      };
-      // The owner already moved on with the saved ads: add any new ones, never raise an error over them.
-      if (movedOnRef.current && (status < 200 || status >= 300 || !data.creatives?.length)) return;
-      if (status < 200 || status >= 300) {
-        if (status >= 500 || status === 408) {
-          const recovered = await recoverPersistedGeneration(newGenerationId, count, brief, language);
-          if (recovered) return;
-          setError(tn("assistant.cantConfirmSaved"));
-          setPhase("chat");
-          return;
-        }
-        setGenerationId(null);
-        setError(data.error ?? tn("assistant.makeFailed"));
-        setPhase("chat");
-        return;
-      }
-      if (!data.creatives?.length) {
-        const recovered = await recoverPersistedGeneration(newGenerationId, count, brief, language);
-        if (recovered) return;
-        setError(tn("assistant.noneCameBack"));
-        setPhase("chat");
-        return;
-      }
-      showResult(withLiveEdits(orderBySlots(slots, data.creatives!)), count, brief, language);
-    } catch {
-      if (movedOnRef.current) return;
-      const recovered = await recoverPersistedGeneration(newGenerationId, count, brief, language);
-      if (!recovered) {
-        setError(tn("assistant.stillMaking"));
-        setPhase("chat");
-      }
-    } finally {
-      movedOnRef.current = false;
-      useSavedRef.current = null;
-      setStillMaking(0);
-      setMakingMore(0);
-      setLive(null);
-      setTurns(withoutProgress);
-      if (ownsLock) inFlightRef.current = false;
-    }
-  }
+  const generate = (brief: string, language?: string, count = FULL_BATCH, fresh = false) => runGenerate({
+    business, tn, goal, started, turns, answers, prepared, recentGoals, referenceBrief, languagePicked, mediaIds, generationId,
+    inFlightRef, movedOnRef, useSavedRef, setPhase, setError, setLastAction, setTurns, setGenerationId, setGenerationCount, setLive,
+    setStillMaking, setMakingMore, setMakingMorePictures, showResult, withLiveEdits, recoverPersistedGeneration,
+  }, brief, language, count, fresh);
 
   const recoverPersistedGeneration = (id: string, count: number, brief: string, language?: string) => recoverGeneration(
     { businessId: business.id, tn, setPhase, setError, setGenerationId, showResult, withLiveEdits }, id, count, brief, language);
