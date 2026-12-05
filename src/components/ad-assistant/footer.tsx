@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/input";
 import { createAdsTranslator } from "@/i18n/words";
 import { creativeFollowUps } from "@/lib/creative/recommendations";
 import type { PreparedBrief } from "@/lib/creative/assistant-draft";
+import { clipGraphemes } from "@/lib/text/graphemes";
 import type { CreateLanguageId } from "@/lib/languages";
 
 type Phase = "chat" | "review" | "generating" | "done";
@@ -39,7 +40,7 @@ export function AssistantFooter({ t, lang, phase, loading, prepared, setPrepared
       {phase === "review" && prepared && (
         <section aria-label={t("reviewBrief")} className="min-w-0 border-t border-slate-200 pt-4">
           <label htmlFor="prepared-brief" lang={lang} className="text-sm font-semibold text-slate-900">{t("creativeBrief")}</label>
-          <Textarea id="prepared-brief" value={prepared.brief} onChange={(event) => setPrepared({ ...prepared, brief: event.target.value, recommendations: undefined })} maxLength={2000} rows={7} className="mt-3 w-full" />
+          <Textarea id="prepared-brief" value={prepared.brief} onChange={(event) => setPrepared({ ...prepared, brief: clipGraphemes(event.target.value, 2000), recommendations: undefined })} rows={7} className="mt-3 w-full" />
           <div className="mt-3">
             <AdLanguagePicker value={language} onChange={pickLanguage} disabled={loading} label={t("adLanguage")} lang={lang} />
           </div>

@@ -8,6 +8,7 @@ import { logEvent } from "@/lib/audit";
 import { fieldList, fieldStr } from "@/lib/brand/fields";
 import { BRAND_FACTS, type BrandFact } from "@/lib/brand/meter";
 import { brandUsable } from "@/lib/brand/usable";
+import { clipGraphemes, nfc } from "@/lib/text/graphemes";
 import { SETUP_FIELDS, SETUP_FIELD_LIMITS, setupFieldErrors, setupFieldsFrom, setupLocations, setupPhone, type SetupBusinessFields } from "@/lib/brand/setup-fields";
 import { normalizeWebsite, validateBrandFields } from "@/lib/brand/validation";
 import { BRAND_LANGUAGE_NAME, CREATE_LANGUAGES } from "@/lib/languages";
@@ -132,14 +133,14 @@ export async function saveSetupBusiness(id: string | null, input: SetupBusinessF
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return { ok: false, error: "Not authenticated." };
-    const fields = Object.fromEntries(SETUP_FIELDS.map((key) => [key, String(input?.[key] ?? "").slice(0, SETUP_FIELD_LIMITS[key])])) as SetupBusinessFields;
+    const fields = Object.fromEntries(SETUP_FIELDS.map((key) => [key, clipGraphemes(nfc(String(input?.[key] ?? "")), SETUP_FIELD_LIMITS[key])])) as SetupBusinessFields;
     const usp = String(input?.usp ?? "").trim();
     const uspError = setupFieldErrors({ ...fields, usp }).usp;
     if (uspError) return { ok: false, error: uspError };
     const name = fields.name.trim();
     const phone = setupPhone(fields.phone) ? fields.phone.trim() : undefined;
     const destination = input?.destination === "website" || input?.destination === "whatsapp" ? input.destination : undefined;
-    const typedWebsite = typeof input?.website === "string" ? input.website.slice(0, SETUP_FIELD_LIMITS.website).trim() : undefined;
+    const typedWebsite = typeof input?.website === "string" ? clipGraphemes(nfc(input.website), SETUP_FIELD_LIMITS.website).trim() : undefined;
     // Blank clears it, a valid link is stored in full (#470), a half-typed one waits.
     const website = typedWebsite === undefined ? undefined : typedWebsite ? normalizeWebsite(typedWebsite) ?? undefined : null;
     const reach = { ...(destination ? { default_destination: destination } : {}), ...(website !== undefined ? { website } : {}) };
