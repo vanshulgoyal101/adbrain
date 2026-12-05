@@ -24,3 +24,16 @@ export function writeDefinitelyRefused(error: unknown): boolean {
   if (typeof cause?.code === "string" && NOT_SENT_CODES.has(cause.code)) return true;
   return error instanceof MetaError && error.status !== undefined && error.status >= 400 && error.status < 500;
 }
+
+/**
+ * #735: a create that failed after Meta made the campaign but before any ad set, where AdBrain then
+ * deleted that empty PAUSED campaign and Meta confirmed it. Nothing is left in Meta.
+ */
+export class MetaCreateRolledBackError extends MetaError {
+  constructor(readonly campaignId: string, readonly original: unknown) {
+    super(`${original instanceof Error ? original.message : "Campaign creation failed"} (the empty paused campaign ${campaignId} was deleted; nothing is left in Meta)`,
+      original instanceof MetaError ? original.status : undefined, original instanceof MetaError ? original.code : undefined,
+      original instanceof MetaError ? original.subcode : undefined, original instanceof MetaError ? original.details : undefined);
+    this.name = "MetaCreateRolledBackError";
+  }
+}
