@@ -1,7 +1,7 @@
 import { observeRoute } from "@/lib/observability/logger";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { requireOwnedBusiness } from "@/services/meta-connection";
+import { ConnectionAccessError, requireOwnedBusiness } from "@/services/meta-connection";
 import { z } from "zod";
 import { ownerError } from "@/i18n/request-locale";
 
@@ -30,8 +30,12 @@ async function handlePOST(request: NextRequest) {
   }
   const { businessId, adAccountId, pageId } = body.data;
 
-  const business = await requireOwnedBusiness(businessId);
-  void business;
+  try {
+    await requireOwnedBusiness(businessId);
+  } catch (error) {
+    if (!(error instanceof ConnectionAccessError)) throw error;
+    return NextResponse.json({ error: error.message }, { status: error.code === "FORBIDDEN" ? 403 : error.code === "NOT_FOUND" ? 404 : 503 });
+  }
   void adAccountId;
   void pageId;
   return NextResponse.json(
