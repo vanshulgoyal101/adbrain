@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getConnectionAttempt } from "@/services/meta-connections";
 import { retryConnectionDiscovery } from "@/lib/meta/retry-discovery";
-import { canUseMetaConnect } from "@/lib/meta/pilot-access";
+import { canUseMetaConnect } from "@/services/meta-access";
 
 export const runtime = "nodejs";
 

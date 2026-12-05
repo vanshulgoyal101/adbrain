@@ -6,7 +6,7 @@ import { replyLanguage } from "@/lib/leads/first-reply";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
-import { getMetaConnection } from "@/lib/meta/credentials";
+import { getMetaConnection } from "@/services/meta-access";
 import { getCampaigns, getLatestResultsWithEnquiries, getPrimaryBusiness, hasOwnPhoto } from "@/lib/supabase/queries";
 import { segmentForCategory } from "@/lib/segments";
 import { EnquiriesSections } from "@/components/enquiries-sections";

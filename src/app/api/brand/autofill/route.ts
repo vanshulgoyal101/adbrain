@@ -4,7 +4,7 @@ import { observeIdentity } from "@/lib/observability/context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { BRAND_EXTRACTION, extractPhone, extractSiteName, extractWebsiteText, nameInText, PASTED_TEXT_MAX, pastedBrandText, phoneInText, verifiedAreas } from "@/lib/brand/autofill";
-import { metaClientForBusiness } from "@/lib/meta/credentials";
+import { metaClientForBusiness } from "@/services/meta-access";
 import { completeJSON, NoLLMKeysError } from "@/lib/llm";
 import { persistLLMUsage } from "@/lib/llm/persist";
 import type { CompletionResult, ProviderAttempt } from "@/lib/llm/types";

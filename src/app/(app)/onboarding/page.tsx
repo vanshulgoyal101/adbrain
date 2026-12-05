@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { ManagedOnboardingLive } from "@/components/managed/managed-onboarding-live";
 import { managedAccountsEnabledFor } from "@/lib/meta/managed-account";
-import { canUseMetaConnect } from "@/lib/meta/pilot-access";
+import { canUseMetaConnect } from "@/services/meta-access";
 import { createClient } from "@/lib/supabase/server";
 import { getPrimaryBusiness } from "@/lib/supabase/queries";
 

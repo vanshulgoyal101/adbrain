@@ -23,7 +23,7 @@ import {
   verifyState,
 } from "@/lib/meta/oauth";
 import { createClient } from "@/lib/supabase/server";
-import { canUseMetaConnect } from "@/lib/meta/pilot-access";
+import { canUseMetaConnect } from "@/services/meta-access";
 
 export const runtime = "nodejs";
 

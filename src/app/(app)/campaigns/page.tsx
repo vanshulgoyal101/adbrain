@@ -19,7 +19,7 @@ import { setupPhone } from "@/lib/brand/setup-fields";
 import { brandDestination } from "@/lib/brand/usable";
 import { maskWhatsAppNumber } from "@/lib/meta/whatsapp-status-shared";
 import { fundingMode } from "@/lib/payments/operator-funding";
-import { canUseMetaConnect, metaAppReviewPending } from "@/lib/meta/pilot-access";
+import { canUseMetaConnect, metaAppReviewPending } from "@/services/meta-access";
 import { adResultsEnabled } from "@/lib/campaign/ad-results-store";
 import { ledgerTotals } from "@/lib/campaign/ledger";
 import { draftDtoSchema, type DraftDTO } from "@/lib/campaign/connect-contracts";
@@ -34,7 +34,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import {
   getMetaConnection,
-} from "@/lib/meta/credentials";
+} from "@/services/meta-access";
 import {
   getActiveCampaignBudgets,
   getApprovedCreatives,
