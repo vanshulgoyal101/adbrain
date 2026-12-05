@@ -114,6 +114,7 @@ import { activationWarnings, QUOTED_ASK_WITH_QUESTIONS, WHATSAPP_PICTURE_ON_FORM
 import { lastCampaignComparison } from "@/lib/campaign/card-verdict";
 import { WAITING_COLUMNS, WAITING_DAYS, waitingByCampaign, type WaitingLeadRow } from "@/lib/leads/waiting";
 import { CampaignConnectPrompt, CampaignRecoveryNotice } from "@/components/campaign-review-notices";
+import { CampaignLeadFormSelect } from "@/components/campaign-lead-form-select";
 import { CardResults } from "@/components/campaign-card-results";
 import { InstantFormVerdict } from "@/components/campaign-instant-form-verdict";
 import { ageText, campaignsTranslator, verdictTranslator, type Words } from "@/i18n/words";
@@ -2024,27 +2025,14 @@ function BusinessCampaigns({
                     onChange={(value) => { setBudget(value); if (placedError?.at === "budget") setPlacedError(null); }}
                     onPreset={(amount) => { setBudget(amount); if (!unresolvedRecovery()) setPrepareReview(null); }}
                   />
-                  {destination === "instant_form" && <div className="flex min-w-0 flex-col gap-1.5">
-                    <Label htmlFor="leadform">Lead form</Label>
-                    <select
-                      id="leadform"
-                      value={leadFormId}
-                      onChange={(e) => { setLeadFormId(e.target.value); if (placedError?.at === "leadform") setPlacedError(null); }}
-                      aria-invalid={placedError?.at === "leadform" || undefined}
-                      aria-describedby={placedError?.at === "leadform" ? "leadform-error" : undefined}
-                      className="h-11 w-full min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-3 text-sm outline-none"
-                    >
-                      <option value="">{connectedForDraft ? "Choose a lead form" : "Connect Meta to choose a form"}</option>
-                      {availableForms.map((f) => (
-                        <option key={f.id} value={f.id}>
-                          {f.name}
-                        </option>
-                      ))}
-                    </select>
-                    {placedError?.at === "leadform" && <p id="leadform-error" role="alert" className="text-sm font-medium text-red-800">{placedError.message}</p>}
-                    {/* #1004: from Create, choosing the form is the last step before Review opens. */}
-                    {autoReviewPending && !leadFormId && !formsLoading && availableForms.length > 1 && <p role="status" className="text-sm text-slate-600">Choose the form for these enquiries, and Review opens.</p>}
-                  </div>}
+                  {destination === "instant_form" && (
+                    <CampaignLeadFormSelect
+                      value={leadFormId} forms={availableForms} error={placedError?.at === "leadform" ? placedError.message : undefined}
+                      onChange={(id) => { setLeadFormId(id); if (placedError?.at === "leadform") setPlacedError(null); }}
+                      placeholder={connectedForDraft ? "Choose a lead form" : "Connect Meta to choose a form"}
+                      hint={autoReviewPending && !leadFormId && !formsLoading && availableForms.length > 1 ? "Choose the form for these enquiries, and Review opens." : undefined}
+                    />
+                  )}
                   {destination === "whatsapp" && <WhatsAppNumberPicker
                     options={whatsappOptions} selected={whatsappSelection.selectedChoice} wanted={whatsappSelection.wantedMask}
                     businessUnavailable={whatsappStatus?.state === "ready" && whatsappStatus.businessUnavailable === true}
