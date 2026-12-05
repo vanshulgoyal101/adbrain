@@ -1,6 +1,7 @@
 import { Loader2, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CampaignReviewSummary } from "@/components/campaign-review-summary";
+import { LaunchPlanLines } from "@/components/campaigns/launch-plan-lines";
 import { WeeklyCapLine } from "@/components/weekly-cap-line";
 import { formatMoney, formatMoneyExact } from "@/lib/format";
 import { committedWords, freeRoomPaise, type AccountFunding } from "@/lib/campaign/funding-check";
@@ -80,6 +81,7 @@ export function ActivationReviewPanel({
             : ready
               ? <p className="mt-2">{tc("activation.readyToRun")}</p>
               : <p className="mt-2">{tc("activation.mixedState")}</p>}
+        <LaunchPlanLines tc={tc} locale={locale} delivery={delivery} dailyBudget={campaign.daily_budget ?? 0} days={capped ? capDays : null} />
         <WeeklyCapLine notice={cap} className="mt-2 text-amber-900" />
         {learningWarnings.length ? (
           <ul className="mt-2 space-y-1" aria-label={tc("activation.beforeYouActivate")}>

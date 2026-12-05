@@ -1445,6 +1445,21 @@
       "refresh": "रिव्यू रिफ़्रेश करें",
       "approveTotal": "कुल रकम मंज़ूर करें और चालू करें",
       "requestActivation": "चालू करने का अनुरोध करें",
+      "plan": {
+        "title": "आपका प्लान",
+        "spendRun": "{daily} रोज़। {count, plural, one {# दिन} other {# दिन}} में GST मिलाकर लगभग {total}।",
+        "spendOpen": "{daily} रोज़ और GST अलग, जब तक आप रोकें नहीं।",
+        "whereWhatsapp": "विज्ञापन पर टैप करने वाले लोग आपके साथ WhatsApp चैट शुरू करते हैं।",
+        "whereWebsite": "विज्ञापन पर टैप करने वाले लोग आपकी वेबसाइट खोलते हैं।",
+        "whereForm": "विज्ञापन पर टैप करने वाले लोग Facebook पर फ़ॉर्म भरते हैं।",
+        "whereOther": "लोग कहाँ पहुँचेंगे, यह Meta में तय है।",
+        "whoAge": "{places} में, {min} से {max} साल के लोगों को दिखेगा।",
+        "whoNoAge": "{places} में दिखेगा।",
+        "whoNoPlaces": "Meta में तय इलाके में {min} से {max} साल के लोगों को दिखेगा।",
+        "whoUnknown": "किसे दिखेगा, यह Meta में तय है।",
+        "runsFor": "{count, plural, one {# दिन} other {# दिन}} चलेगा, फिर Meta इसे रोक देगा।",
+        "runsOpen": "जब तक आप रोकें नहीं, चलता रहेगा।"
+      },
       "cancel": "रद्द करें"
     }
   },
