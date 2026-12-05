@@ -62,6 +62,21 @@ export function whatsappDigits(phone: string | null | undefined): string | null 
   return /^[1-9]\d{9,14}$/.test(digits) ? digits : null;
 }
 
+/**
+ * What to look for in saved numbers when the Enquiries search box holds a phone number, or null when it holds words.
+ * A full Indian mobile becomes its 10 digits (a substring of +91…, 91…, 0… and bare forms); any other full number
+ * keeps its country code; a partial number is just its digits.
+ */
+export function phoneSearchKey(query: string): string | null {
+  const typed = query.trim().replace(/[०-९]/g, (digit) => String("०१२३४५६७८९".indexOf(digit)));
+  if (!/^\+?[\d\s().-]+$/.test(typed)) return null;
+  const digits = typed.replace(/\D/g, "");
+  if (digits.length < 3) return null;
+  const full = whatsappDigits(typed);
+  if (!full) return digits;
+  return /^91[6-9]\d{9}$/.test(full) ? full.slice(2) : full;
+}
+
 /** What the Call button dials: the full number when it reads as one, else the digits as saved (a short or landline number); null when there is nothing to dial. */
 export function telHref(phone: string | null | undefined): string | null {
   const full = whatsappDigits(phone);
