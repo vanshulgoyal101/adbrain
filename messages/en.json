@@ -179,6 +179,14 @@
     "weakAd": "One ad costs {k} times as much per {chat} as your others. Pausing it leaves more of your budget for the ones that work.",
     "weakAdNone": "One ad has spent {amount} with {none} while your others bring them. Pausing it leaves more of your budget for the ones that work.",
     "opens": " {opens} taps on the WhatsApp button.",
+    "why": {
+      "paused": "This campaign is paused, so nobody sees your ads.",
+      "in_review": "Meta is still checking your ads, so nobody has seen them yet.",
+      "young": "Your campaign is under 3 days old and Meta is still learning who to show it to.",
+      "budget": "{budget} a day is too little for Meta to learn quickly. About {needed} a day is needed.",
+      "rejected": "Meta did not approve one of your ads, so it is not being shown.",
+      "action": {"wait": "Wait a few days before changing anything.", "raise_budget": "Raise the daily budget.", "fix_ad": "Fix the ad.", "turn_on": "Turn the campaign back on."}
+    },
     "noResults": "{amount} spent, {none} yet.{opens}",
     "notShowingDay": "Your ads haven't started showing after a day. Check what Meta says.",
     "notShowing": "Meta checks your ads first. This usually takes a few hours, sometimes up to a day.",
