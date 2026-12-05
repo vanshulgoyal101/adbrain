@@ -161,7 +161,7 @@ describe("Review in the owner's language (#1438)", () => {
     render(<Campaigns business={business} approved={[creative]} initialCampaigns={[]} initialResults={{}} leadForms={[]} leadFormError={null} metaReady adAccountId="act_1" campaignWords={{ locale: "hi", messages: hi.campaigns }} />);
     await screen.findByLabelText("WhatsApp button number");
     fireEvent.click(screen.getByRole("button", { name: creative.headline! }));
-    fireEvent.click(screen.getByRole("button", { name: "Check my campaign (nothing spends)" }));
+    fireEvent.click(screen.getByRole("button", { name: hi.campaigns.composer.check }));
     const region = await screen.findByRole("region", { name: "कैंपेन रिव्यू का नतीजा" });
     expect(await within(region).findByText(/WhatsApp चैट \(नंबर की पुष्टि नहीं हुई\)/)).toBeInTheDocument();
     expect(within(region).getByText("बजट")).toBeInTheDocument();
