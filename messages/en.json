@@ -2225,7 +2225,11 @@
       "statusSelection": "Choose the verified account and Page for this workspace.",
       "statusRecovery": "Your draft is preserved while this connection is recovered.",
       "statusConnected": "Connection readiness is separate from campaign spending readiness.",
-      "popupDidntOpen": "Popup didn't open?"
+      "popupDidntOpen": "Popup didn't open?",
+      "leaveTitle": "Leave without saving?",
+      "leaveBody": "Your changes to this page are not saved yet.",
+      "leaveConfirm": "Leave",
+      "leaveStay": "Stay and keep editing"
     },
     "checkoutTexts": {
       "updateAmount": "Update amount",
