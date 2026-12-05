@@ -1,17 +1,10 @@
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { PageState } from "@/components/page-state";
+import { requestWords } from "@/i18n/request-locale";
 
-export default function NotFound() {
+export default async function NotFound() {
+  const { messages } = await requestWords("pageStates");
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
-      <p className="text-5xl font-bold text-blue-600">404</p>
-      <h1 className="text-xl font-semibold text-slate-900">Page not found</h1>
-      <p className="max-w-md text-sm text-slate-600">
-        The page you’re looking for doesn’t exist or has moved.
-      </p>
-      <Link href="/">
-        <Button variant="outline">Back home</Button>
-      </Link>
-    </div>
+    <PageState fullScreen title={messages.notFoundTitle} body={messages.notFoundBody} homeLabel={messages.backHome}
+      mark={<p className="text-5xl font-bold text-blue-600">404</p>} />
   );
 }
