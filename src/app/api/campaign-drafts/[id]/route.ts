@@ -49,7 +49,7 @@ async function authorizeDraftBusiness(
       const status = error.code === "UNAUTHENTICATED" ? 401 : error.code === "FORBIDDEN" ? 403 : error.code === "NOT_FOUND" ? 404 : 503;
       return errorResponse(requestId, status, status === 401 ? "UNAUTHENTICATED" : status === 403 ? "FORBIDDEN" : status === 404 ? "NOT_FOUND" : "UNAVAILABLE", status >= 500 ? "Draft access could not be checked." : error.message, status >= 500);
     }
-    return errorResponse(requestId, 503, "UNAVAILABLE", "Draft access could not be checked.", true);
+    return errorResponse(requestId, 503, "UNAVAILABLE", await ownerError("draftAccessUnchecked"), true);
   }
 }
 
@@ -62,15 +62,15 @@ async function handleGET(
   const requestId = currentRequestId();
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return errorResponse(requestId, 401, "UNAUTHENTICATED", "Sign in required.");
+  if (!user) return errorResponse(requestId, 401, "UNAUTHENTICATED", await ownerError("signInRequired"));
   const { id } = await params;
   const { data: row, error } = await findDraft(supabase, id, user.id);
-  if (error || !row) return errorResponse(requestId, 404, "NOT_FOUND", "Draft not found.");
+  if (error || !row) return errorResponse(requestId, 404, "NOT_FOUND", await ownerError("draftNotFound"));
   const authorization = await authorizeDraftBusiness(row.business_id, requestId);
   if (authorization instanceof Response) return authorization;
   const draft = draftRecordFromRow(row);
   if (isDraftExpired(draft.expiresAt, new Date().toISOString())) {
-    return errorResponse(requestId, 404, "NOT_FOUND", "Draft not found.");
+    return errorResponse(requestId, 404, "NOT_FOUND", await ownerError("draftNotFound"));
   }
   return NextResponse.json({ ok: true, data: draftDtoSchema.parse(draftRecordToDTO(draft)), requestId });
 }
@@ -84,9 +84,9 @@ async function handlePUT(
   const requestId = currentRequestId();
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return errorResponse(requestId, 401, "UNAUTHENTICATED", "Sign in required.");
+  if (!user) return errorResponse(requestId, 401, "UNAUTHENTICATED", await ownerError("signInRequired"));
   const body = draftUpdateRequestSchema.safeParse(await request.json().catch(() => null));
-  if (!body.success) return errorResponse(requestId, 400, "INVALID_INPUT", "Draft update is invalid.");
+  if (!body.success) return errorResponse(requestId, 400, "INVALID_INPUT", await ownerError("draftUpdateInvalid"));
   const { id } = await params;
   try {
     assertFenceOwnsDraft(smokeFence(request, user.id), id);
@@ -95,7 +95,7 @@ async function handlePUT(
     throw error;
   }
   const { data: row, error } = await findDraft(supabase, id, user.id);
-  if (error || !row) return errorResponse(requestId, 404, "NOT_FOUND", "Draft not found.");
+  if (error || !row) return errorResponse(requestId, 404, "NOT_FOUND", await ownerError("draftNotFound"));
   try {
     assertFenceOwnsDraft(smokeFence(request, user.id), id, row.created_at);
   } catch (fenceError) {
@@ -126,7 +126,7 @@ async function handlePUT(
   });
   if (updateError) return errorResponse(requestId, 503, "UNAVAILABLE", await ownerError("draftSaveUnavailable"), true);
   const updatedRow = rows?.[0];
-  if (!updatedRow) return errorResponse(requestId, 409, "CONFLICT", "Draft changed in another tab. Reload before saving.", true);
+  if (!updatedRow) return errorResponse(requestId, 409, "CONFLICT", await ownerError("draftChangedReloadSave"), true);
   const draft = draftRecordFromRow(updatedRow);
   return NextResponse.json({ ok: true, data: draftDtoSchema.parse(draftRecordToDTO(draft)), requestId });
 }
@@ -140,9 +140,9 @@ async function handleDELETE(
   const requestId = currentRequestId();
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return errorResponse(requestId, 401, "UNAUTHENTICATED", "Sign in required.");
+  if (!user) return errorResponse(requestId, 401, "UNAUTHENTICATED", await ownerError("signInRequired"));
   const expectedVersion = Number(new URL(request.url).searchParams.get("version"));
-  if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1) return errorResponse(requestId, 400, "INVALID_INPUT", "A valid draft version is required.");
+  if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1) return errorResponse(requestId, 400, "INVALID_INPUT", await ownerError("draftVersionRequired"));
   const { id } = await params;
   try {
     assertFenceOwnsDraft(smokeFence(request, user.id), id);
@@ -151,7 +151,7 @@ async function handleDELETE(
     throw error;
   }
   const { data: row, error } = await findDraft(supabase, id, user.id);
-  if (error || !row) return errorResponse(requestId, 404, "NOT_FOUND", "Draft not found.");
+  if (error || !row) return errorResponse(requestId, 404, "NOT_FOUND", await ownerError("draftNotFound"));
   try {
     assertFenceOwnsDraft(smokeFence(request, user.id), id, row.created_at);
   } catch (fenceError) {
@@ -165,8 +165,8 @@ async function handleDELETE(
   });
   // The draft is referenced by a campaign operation (ON DELETE RESTRICT). PostgreSQL 18 reports this
   // as 23001 restrict_violation; earlier versions report 23503 foreign_key_violation.
-  if (deleteError?.code === "23503" || deleteError?.code === "23001") return errorResponse(requestId, 409, "CONFLICT", "This draft has a campaign operation and must be retained for recovery.");
-  if (deleteError) return errorResponse(requestId, 503, "UNAVAILABLE", "The draft is still here. Try again in a minute.", true);
-  if (!removed?.length) return errorResponse(requestId, 409, "CONFLICT", "Draft changed in another tab. Reload before removing it.", true);
+  if (deleteError?.code === "23503" || deleteError?.code === "23001") return errorResponse(requestId, 409, "CONFLICT", await ownerError("draftKeptForRecovery"));
+  if (deleteError) return errorResponse(requestId, 503, "UNAVAILABLE", await ownerError("draftStillHere"), true);
+  if (!removed?.length) return errorResponse(requestId, 409, "CONFLICT", await ownerError("draftChangedReloadRemove"), true);
   return NextResponse.json({ ok: true, data: { deleted: true }, requestId });
 }

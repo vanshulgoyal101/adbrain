@@ -1451,7 +1451,21 @@
     "createAlreadyRunning": "यह कैंपेन अभी बन रहा है।",
     "reviewBlockersFirst": "कैंपेन अभी नहीं बन सकता। बनाने से पहले जाँच में बताई गई दिक्कतें ठीक करें।",
     "reviewChangedBeforeCreate": "जाँच के बाद कैंपेन में कुछ बदल गया। बनाने से पहले फिर से जाँचें।",
-    "campaignQueueUnavailable": "कैंपेन की कतार अभी उपलब्ध नहीं है। Meta को कुछ नहीं भेजा गया।"
+    "campaignQueueUnavailable": "कैंपेन की कतार अभी उपलब्ध नहीं है। Meta को कुछ नहीं भेजा गया।",
+    "draftAccessUnchecked": "ड्राफ़्ट का एक्सेस जाँचा नहीं जा सका।",
+    "draftNotFound": "ड्राफ़्ट नहीं मिला।",
+    "draftUpdateInvalid": "ड्राफ़्ट का बदलाव सही नहीं है।",
+    "draftChangedReloadSave": "ड्राफ़्ट किसी दूसरे टैब में बदल गया। सेव करने से पहले पेज रीलोड करें।",
+    "draftVersionRequired": "ड्राफ़्ट का सही वर्शन ज़रूरी है।",
+    "draftKeptForRecovery": "इस ड्राफ़्ट से जुड़ा कैंपेन ऑपरेशन है, इसलिए रिकवरी के लिए इसे रखना ज़रूरी है।",
+    "draftStillHere": "ड्राफ़्ट अभी भी मौजूद है। एक मिनट बाद फिर से कोशिश करें।",
+    "draftChangedReloadRemove": "ड्राफ़्ट किसी दूसरे टैब में बदल गया। हटाने से पहले पेज रीलोड करें।",
+    "generationIdReused": "यह जनरेशन ID पहले किसी दूसरी जानकारी के लिए इस्तेमाल हो चुकी है।",
+    "creativeMigrationNeeded": "विज्ञापन बनाने के लिए डेटाबेस अपडेट ज़रूरी है।",
+    "viewedTimeInvalid": "देखने का समय सही नहीं है।",
+    "syncRequestInvalid": "सही syncId दें या खाली रिक्वेस्ट भेजें।",
+    "businessInvalid": "बिज़नेस सही नहीं है।",
+    "preferenceRequestInvalid": "पसंद की रिक्वेस्ट सही नहीं है।"
   },
   "notices": {
     "studio": {
