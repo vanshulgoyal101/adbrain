@@ -8,7 +8,6 @@ import type { CampaignDeliverySnapshot } from "./types";
 import { destinationFromAdSets, type CampaignDestination } from "@/lib/campaign/outcomes";
 import type { ConversionGoal } from "@/lib/campaign/website-tracking";
 import type { CampaignSkipReason } from "@/lib/campaign/sync-skips";
-import { minCampaignSpendCapPaise, type SpendCapMinimumAccount } from "@/lib/campaign/spend-cap-minimum";
 import { conversionGoalFromAdSets, type AdResult, type CampaignInsights, type MetaCampaignState } from "./insights";
 import { type WhatsAppNumberSource } from "./whatsapp-status-shared";
 import { normalizeWhatsAppNumber } from "./whatsapp-numbers";
@@ -24,6 +23,8 @@ import * as setupReads from "./client/setup-reads";
 import * as geoReads from "./client/geo-reads";
 import type { SetupReadContext } from "./client/setup-reads";
 import type { GeoContext } from "./client/geo-reads";
+import * as accountCap from "./client/account-cap";
+import type { AccountContext } from "./client/account-cap";
 import type { StatusContext } from "./client/status";
 import * as adSets from "./client/ad-sets";
 import type { AdSetContext, AdSetBudget, AdSetBudgetChange } from "./client/ad-sets";
@@ -208,8 +209,6 @@ export type PausedCampaignTree = {
 };
 
 export type CappedAdSet = { adSetId: string; adIds: string[]; lifetimeBudgetPaise: number; endTime: string };
-/** #1058/#1094: ad set states that can still spend their budget; over-counting is the safe side for money. */
-const SPENDING_AD_SET_STATUSES = ["ACTIVE", "IN_PROCESS", "WITH_ISSUES"];
 export type AccountFunding = { spendCapPaise: number; amountSpentPaise: number; roomPaise: number; prepay: boolean };
 export type CappedActivation = {
   campaign: { id: string; status: "ACTIVE"; effectiveStatus: string | null };
@@ -1331,70 +1330,31 @@ export class MetaClient {
     return (await this.readCampaignBinding(campaignId, true)).state;
   }
 
-  /** #1799: Meta's smallest campaign spend_cap for this INR account (paise), or null; see campaign/spend-cap-minimum. */
-  async readMinCampaignSpendCapPaise(): Promise<number | null> {
-    return minCampaignSpendCapPaise(await this.graph<SpendCapMinimumAccount>(`${encodeURIComponent(this.creds.adAccountId)}?fields=id,currency,min_campaign_group_spend_cap`), this.creds.adAccountId);
-  }
-
-  /** Live ad account funding (#245): Meta's account spending limit and amount spent, both media paise excluding GST. */
-  async readAccountFunding(): Promise<AccountFunding> {
-    const account = await this.graph<{ id?: string; currency?: string; spend_cap?: string; amount_spent?: string; is_prepay_account?: boolean }>(`${encodeURIComponent(this.creds.adAccountId)}?fields=id,spend_cap,amount_spent,is_prepay_account,currency`);
-    const paise = /^\d{1,15}$/;
-    if (account.id !== this.creds.adAccountId || account.currency !== "INR"
-      || !paise.test(account.spend_cap ?? "0") || !paise.test(account.amount_spent ?? "")) {
-      throw new MetaError("Meta ad account funding could not be verified.");
-    }
-    const spendCapPaise = Number(account.spend_cap ?? 0);
-    const amountSpentPaise = Number(account.amount_spent);
-    return { spendCapPaise, amountSpentPaise, roomPaise: Math.max(0, spendCapPaise - amountSpentPaise), prepay: account.is_prepay_account === true };
-  }
-
-  /**
-   * #1058: the lifetime budget still to spend on this ad account's running capped runs. Meta's account
-   * room counts only what was spent, so each ACTIVE lifetime-budget ad set's `budget_remaining` is already
-   * promised. #1094: `exclude` leaves out the ad sets being edited, and daily-budget ad sets are reported
-   * (not counted: they have no total). Ad sets Meta is still processing or flags keep their budget, so they
-   * count too (QA on #1083). Read-only; an incomplete or unreadable listing fails closed.
-   */
-  async readLiveCappedRuns(exclude: string[] = []): Promise<{ runs: number; remainingPaise: number; uncapped: { adSets: number; dailyPaise: number } }> {
-    const listing = await this.graph<{ data?: Array<{ id?: string; effective_status?: string; lifetime_budget?: string; budget_remaining?: string; daily_budget?: string }>; paging?: { next?: string } }>(
-      `${encodeURIComponent(this.creds.adAccountId)}/adsets?fields=id,effective_status,lifetime_budget,budget_remaining,daily_budget&limit=100&effective_status=${encodeURIComponent(JSON.stringify(SPENDING_AD_SET_STATUSES))}`,
-    );
-    const paise = /^\d{1,15}$/;
-    if (!Array.isArray(listing.data) || listing.paging?.next || listing.data.some(adSet => !adSet.id
-      || !paise.test(adSet.lifetime_budget ?? "0") || !paise.test(adSet.budget_remaining ?? "0") || !paise.test(adSet.daily_budget ?? "0"))) {
-      throw new MetaError("Meta ad account funding could not be verified.");
-    }
-    const others = listing.data.filter(adSet => !exclude.includes(adSet.id!) && SPENDING_AD_SET_STATUSES.includes(adSet.effective_status ?? ""));
-    const capped = others.filter(adSet => Number(adSet.lifetime_budget ?? 0) > 0);
-    const daily = others.filter(adSet => Number(adSet.lifetime_budget ?? 0) <= 0 && Number(adSet.daily_budget ?? 0) > 0);
+  private get accountOps(): AccountContext {
     return {
-      runs: capped.length,
-      remainingPaise: capped.reduce((sum, adSet) => sum + Number(adSet.budget_remaining ?? 0), 0),
-      uncapped: { adSets: daily.length, dailyPaise: daily.reduce((sum, adSet) => sum + Number(adSet.daily_budget ?? 0), 0) },
+      creds: this.creds,
+      graph: <T>(path: string, opts?: { method?: string; form?: Record<string, string> }) => this.graph<T>(path, opts),
     };
   }
 
-  /**
-   * Sets the ad account's spending limit (#522, managed child accounts) and reads it back. Meta takes
-   * the limit in rupees and reports it in paise; 0 would mean no limit, so it is refused, and no
-   * `spend_cap_action` (reset or delete) is ever sent. If writing the limit restarted Meta's spent
-   * counter, the room read back exceeds `maxRoomPaise` and this fails closed (new spend only shrinks it).
-   */
-  async setAccountSpendCap(capPaise: number, maxRoomPaise: number): Promise<AccountFunding> {
-    if (!Number.isSafeInteger(capPaise) || capPaise <= 0 || !Number.isSafeInteger(maxRoomPaise) || maxRoomPaise < 0) {
-      throw new MetaError("Invalid ad account spending limit.");
-    }
-    const updated = await this.graph<{ success?: boolean }>(encodeURIComponent(this.creds.adAccountId), {
-      method: "POST", form: { spend_cap: (capPaise / 100).toFixed(2) },
-    });
-    if (updated.success !== true) throw new MetaError("Ad account spending limit is unconfirmed. Keep its campaigns paused.");
-    const funding = await this.readAccountFunding();
-    if (funding.spendCapPaise !== capPaise) throw new MetaError("Ad account spending limit changed. Keep its campaigns paused.");
-    if (funding.roomPaise > maxRoomPaise) {
-      throw new MetaError("Meta allows more than the customer has left on this ad account. Keep its campaigns paused.");
-    }
-    return funding;
+  /** #1799: Meta's smallest campaign spend_cap for this INR account (paise), or null; see campaign/spend-cap-minimum. */
+  readMinCampaignSpendCapPaise(): Promise<number | null> {
+    return accountCap.readMinCampaignSpendCapPaise(this.accountOps);
+  }
+
+  /** Live ad account funding (#245): Meta's account spending limit and amount spent, both media paise excluding GST. */
+  readAccountFunding(): Promise<AccountFunding> {
+    return accountCap.readAccountFunding(this.accountOps);
+  }
+
+  /** #1058: the lifetime budget still to spend on this ad account's running capped runs; `exclude` leaves out ad sets being edited. Read-only, fails closed. */
+  readLiveCappedRuns(exclude: string[] = []): Promise<{ runs: number; remainingPaise: number; uncapped: { adSets: number; dailyPaise: number } }> {
+    return accountCap.readLiveCappedRuns(this.accountOps, exclude);
+  }
+
+  /** Sets the ad account's spending limit (#522) and reads it back; fails closed if Meta allows more room than `maxRoomPaise`. */
+  setAccountSpendCap(capPaise: number, maxRoomPaise: number): Promise<AccountFunding> {
+    return accountCap.setAccountSpendCap(this.accountOps, capPaise, maxRoomPaise);
   }
 
   private get adSetOps(): AdSetContext {
