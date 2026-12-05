@@ -11,6 +11,7 @@ import { BrandSaveBar, type BrandSaveState } from "@/components/brand-save-bar";
 import { BrandBasicsCard } from "@/components/brand-basics-card";
 import { BrandContactAndDetailsCards } from "@/components/brand-details-cards";
 import { type FieldsState, fromBusiness, autofillSummary, firstLine } from "@/lib/brand/form-fields";
+import { useLeaveGuard } from "@/components/brand-leave-guard";
 import { keepFocusedFieldVisible } from "@/components/brand-form-mobile";
 import { useNotices, useNoticeGroup } from "@/i18n/notices";
 
@@ -36,6 +37,11 @@ export function BrandForm({ business, photoCount = 0, trackingCard }: { business
   );
   const [autofilling, setAutofilling] = useState(false);
   const [confirm, confirmDialog] = useConfirm();
+  useLeaveGuard(
+    revision > 0 && !(state.ok && state.submittedRevision === revision),
+    confirm,
+    { title: tx("leaveTitle"), description: tx("leaveBody"), confirmLabel: tx("leaveConfirm"), cancelLabel: tx("leaveStay") },
+  );
   const [autofillError, setAutofillError] = useState<string | null>(null);
   const [autofillNote, setAutofillNote] = useState<string | null>(null);
   const websiteRevision = useRef(0);
