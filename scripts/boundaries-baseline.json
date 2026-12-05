@@ -683,7 +683,7 @@
       "rule": "C4-file-size",
       "from": "src/components/meta-connect/meta-connect-dialog.tsx",
       "to": "> 400 lines",
-      "lines": 504
+      "lines": 502
     },
     {
       "rule": "C4-file-size",
@@ -783,21 +783,9 @@
     },
     {
       "rule": "C6-english-fallbacks",
-      "from": "src/components/managed-page-step.tsx",
-      "to": "English fallback texts",
-      "lines": 6
-    },
-    {
-      "rule": "C6-english-fallbacks",
       "from": "src/components/managed/managed-onboarding-live.tsx",
       "to": "English fallback texts",
       "lines": 8
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/meta-connect/meta-connect-dialog.tsx",
-      "to": "English fallback texts",
-      "lines": 9
     },
     {
       "rule": "C6-english-fallbacks",

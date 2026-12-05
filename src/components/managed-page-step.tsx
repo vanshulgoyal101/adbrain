@@ -3,14 +3,15 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, ExternalLink, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useNotices } from "@/i18n/notices";
 
 type PageOption = { id: string; name: string };
 type Data = { pages: PageOption[]; createUrl: string; linked: { pageId: string; state: string } | null };
 
-async function fetchPages(attemptId: string): Promise<Data> {
+async function fetchPages(attemptId: string, fallback: string): Promise<Data> {
   const response = await fetch(`/api/meta/managed/page?attemptId=${encodeURIComponent(attemptId)}`, { cache: "no-store" });
   const body = await response.json().catch(() => null);
-  if (!response.ok || !body?.ok) throw new Error(body?.error?.message ?? "Your Pages couldn't be loaded.");
+  if (!response.ok || !body?.ok) throw new Error(body?.error?.message ?? fallback);
   return body.data as Data;
 }
 
@@ -19,13 +20,14 @@ async function fetchPages(attemptId: string): Promise<Data> {
  * connection attempt; without one, opens Meta's Page creator and checks again. #526 mounts it.
  */
 export function ManagedPageStep({ attemptId, onLinked }: { attemptId: string; onLinked?: (pageId: string) => void }) {
+  const tn = useNotices();
   const [data, setData] = useState<Data | null>(null);
   const [busy, setBusy] = useState<"load" | "check" | string | null>("load");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
-    fetchPages(attemptId)
+    fetchPages(attemptId, tn("managedPage.loadFailed"))
       .then((loaded) => { if (live) setData(loaded); })
       .catch((reason: Error) => { if (live) setError(reason.message); })
       .finally(() => { if (live) setBusy(null); });
@@ -40,10 +42,10 @@ export function ManagedPageStep({ attemptId, onLinked }: { attemptId: string; on
       const retry = await fetch(`/api/meta/connections/attempts/${attemptId}/retry`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ revision: attempt?.data?.revision }),
       });
-      if (!retry.ok) throw new Error("Facebook didn't answer yet. Try Check again in a moment.");
-      setData(await fetchPages(attemptId));
+      if (!retry.ok) throw new Error(tn("managedPage.notAnsweredRetry"));
+      setData(await fetchPages(attemptId, tn("managedPage.loadFailed")));
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Facebook didn't answer yet.");
+      setError(reason instanceof Error ? reason.message : tn("managedPage.notAnswered"));
     } finally {
       setBusy(null);
     }
@@ -57,11 +59,11 @@ export function ManagedPageStep({ attemptId, onLinked }: { attemptId: string; on
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ attemptId, pageId: page.id }),
       });
       const body = await response.json().catch(() => null);
-      if (!response.ok || !body?.ok) throw new Error(body?.error?.message ?? "Your Page couldn't be saved. Try again.");
+      if (!response.ok || !body?.ok) throw new Error(body?.error?.message ?? tn("managedPage.saveFailed"));
       setData((current) => current && { ...current, linked: { pageId: page.id, state: body.data.state } });
       onLinked?.(page.id);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Your Page couldn't be saved. Try again.");
+      setError(reason instanceof Error ? reason.message : tn("managedPage.saveFailed"));
     } finally {
       setBusy(null);
     }
@@ -74,7 +76,7 @@ export function ManagedPageStep({ attemptId, onLinked }: { attemptId: string; on
     <section aria-label="Your Facebook Page" className="flex flex-col gap-3">
       {data?.linked ? (
         <p role="status" className="flex items-center gap-2 text-sm font-medium text-green-800">
-          <CheckCircle2 className="h-5 w-5" aria-hidden="true" />{linkedPage?.name ?? "Your Page"} is linked. Your ads will run from it.
+          <CheckCircle2 className="h-5 w-5" aria-hidden="true" />{linkedPage?.name ?? tn("managedPage.yourPage")} is linked. Your ads will run from it.
         </p>
       ) : data?.pages.length ? (
         <>

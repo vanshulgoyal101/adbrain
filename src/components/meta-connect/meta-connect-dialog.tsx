@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, ExternalLink, Loader2, RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useNotices } from "@/i18n/notices";
 import type { AttemptDTO, ConnectIntent, ConnectionDTO } from "@/lib/meta/connect-contracts";
 import {
   createMetaConnectClient,
@@ -42,6 +43,7 @@ export function MetaConnectDialog({
   client = defaultClient,
 }: MetaConnectDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const tn = useNotices();
   const triggerRef = useRef<HTMLElement | null>(null);
   const popupRef = useRef<Window | null>(null);
   const requestRef = useRef<AbortController | null>(null);
@@ -91,7 +93,7 @@ export function MetaConnectDialog({
           : next.state === "selection_required" ? "selection" : "recovery");
       }).catch(() => {
         if (!controller.signal.aborted) {
-          setError("We could not check this connection. Return to AdBrain and try again.");
+          setError(tn("metaConnect.checkFailed"));
           setView("recovery");
         }
       });
@@ -110,7 +112,7 @@ export function MetaConnectDialog({
       })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) {
-          setError(reason instanceof Error ? reason.message : "We could not check Meta.");
+          setError(reason instanceof Error ? reason.message : tn("metaConnect.checkMeta"));
           setView("recovery");
         }
       });
@@ -204,7 +206,7 @@ export function MetaConnectDialog({
       return next;
     } catch (reason: unknown) {
       if (!controller.signal.aborted) {
-        setError(reason instanceof Error ? reason.message : "We could not finish checking Meta.");
+        setError(reason instanceof Error ? reason.message : tn("metaConnect.finishCheck"));
         setView("recovery");
       }
       return null;
@@ -241,7 +243,7 @@ export function MetaConnectDialog({
       });
     }
     if (attemptRef.current === attemptId && !requestRef.current?.signal.aborted) {
-      setError("Meta has not finished yet. Complete the Meta window, then check again. Your draft is saved.");
+      setError(tn("metaConnect.notFinished"));
       setView("recovery");
     }
   }
@@ -275,11 +277,7 @@ export function MetaConnectDialog({
       await pollAttempt(started.attemptId);
     } catch (reason: unknown) {
       popup?.close();
-      setError(
-        reason instanceof MetaConnectClientError
-          ? reason.message
-          : "We could not start the Meta connection.",
-      );
+      setError(reason instanceof MetaConnectClientError ? reason.message : tn("metaConnect.startFailed"));
       setView("recovery");
     }
   }
@@ -302,7 +300,7 @@ export function MetaConnectDialog({
       setView(next.state === "selection_required" ? "selection" : "recovery");
     } catch (reason: unknown) {
       setAttempt(null);
-      setError(reason instanceof Error ? reason.message : "We could not load your Meta Pages and ad accounts.");
+      setError(reason instanceof Error ? reason.message : tn("metaConnect.loadAccounts"));
       setView("recovery");
     }
   }
@@ -342,14 +340,14 @@ export function MetaConnectDialog({
         onConnectedRef.current(next.connection);
       }
     } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : "We could not save that selection.");
+      setError(reason instanceof Error ? reason.message : tn("metaConnect.saveSelection"));
       setView("recovery");
     }
   }
 
   async function retryAttempt() {
     if (!attemptRef.current || !attempt) {
-      setError("This connection attempt cannot be retried yet.");
+      setError(tn("metaConnect.retryNotYet"));
       return;
     }
     setError(null);
@@ -368,7 +366,7 @@ export function MetaConnectDialog({
       await pollAttempt(next.attemptId);
     } catch (reason: unknown) {
       if (!controller.signal.aborted) {
-        setError(reason instanceof Error ? reason.message : "We could not retry this connection.");
+        setError(reason instanceof Error ? reason.message : tn("metaConnect.retryFailed"));
         setView("recovery");
       }
     }
