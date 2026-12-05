@@ -25,7 +25,7 @@ export function FollowUpEditor({ lead, t, dirty, saving, saved, saveError, draft
         <label>{t("editor.note")}<textarea rows={4} maxLength={2000} value={draftNote} disabled={saving} onChange={event => { setDraftNote(event.target.value); setSaved(false); }} /></label>
         <div className={styles.editorActions}><span>{draftNote.length}/2000</span><Button type="submit" data-product-event="lead.follow_up" size="sm" disabled={saving}>{saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}{t("editor.save")}</Button></div>
         {saveError && <Alert variant="error">{saveError}</Alert>}
-        {saved && <Alert variant="success">{t("editor.saved")}</Alert>}
+        <div role="status">{saved && <Alert variant="success">{t("editor.saved")}</Alert>}</div>
       </form>
   );
 }
