@@ -2,7 +2,7 @@ import { observeRoute } from "@/lib/observability/logger";
 import { NextResponse } from "next/server";
 import { logEvent } from "@/lib/audit";
 import { getEnv } from "@/lib/env";
-import { metaClientForBusiness } from "@/lib/meta/credentials";
+import { metaClientForBusiness } from "@/services/meta-access";
 import { rateLimitResponse } from "@/lib/security/rate-limit";
 import { getPrimaryBusiness } from "@/lib/supabase/queries";
 import { createClient } from "@/lib/supabase/server";

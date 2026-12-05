@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getPrimaryBusiness } from "@/lib/supabase/queries";
-import { canUseMetaConnect } from "@/lib/meta/pilot-access";
+import { canUseMetaConnect } from "@/services/meta-access";
 import { getConnectionStatus, requireOwnedBusiness } from "@/lib/meta/connection-access";
 import { MetaConnectPilot } from "@/components/meta-connect/meta-connect-pilot";
 

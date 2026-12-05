@@ -10,7 +10,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MetaConnectDialog } from "@/components/meta-connect/meta-connect-dialog";
-import type { MetaConnection } from "@/lib/meta/credentials";
+import type { MetaConnection } from "@/services/meta-access";
 import type { FundingMode } from "@/lib/payments/operator-funding";
 
 export function MetaConnectionPanel({

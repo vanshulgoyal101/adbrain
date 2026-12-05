@@ -1,7 +1,7 @@
 import { WalletCards } from "lucide-react";
 import { PauseAllAds } from "@/components/pause-all-ads";
 import { translator, type AppLocale } from "@/i18n/locale";
-import type { MetaConnection } from "@/lib/meta/credentials";
+import type { MetaConnection } from "@/services/meta-access";
 import { TestCheckout } from "@/components/test-checkout";
 import { ProductionCheckout } from "@/components/production-checkout";
 import { CustomerBalance } from "@/components/customer-balance";

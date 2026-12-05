@@ -20,7 +20,7 @@ import { WhatsAppStatusSection } from "@/components/whatsapp-status-section";
 import { MetaSetupChecklist } from "@/components/meta-setup-checklist";
 import { setupChecklistEnabled } from "@/lib/meta/setup-checklist";
 import { readSetupChecklist } from "@/lib/meta/setup-status";
-import { getMetaConnection } from "@/lib/meta/credentials";
+import { getMetaConnection } from "@/services/meta-access";
 import { metaOAuthConfigured } from "@/lib/meta/oauth";
 import { createClient } from "@/lib/supabase/server";
 import { getApprovedCreatives, getCampaigns, getPrimaryBusiness, getSpendEvaluation } from "@/lib/supabase/queries";
