@@ -1094,6 +1094,13 @@
       }
     },
     "card": {
+      "status": {
+        "needs_action": "ध्यान दें",
+        "running": "चल रहा है",
+        "in_review": "रिव्यू में",
+        "paused": "रुका हुआ",
+        "ended": "खत्म"
+      },
       "attention": "ध्यान दें",
       "perDay": "{money} रोज़",
       "noResults": "नतीजे अभी नहीं आए। Meta के नए आंकड़े देखने के लिए रिफ़्रेश करें।",

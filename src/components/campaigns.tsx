@@ -52,6 +52,7 @@ import { LaunchNextSteps } from "@/components/campaigns/launch-next-steps";
 import { useNotices } from "@/i18n/notices";
 import { CampaignSyncNotice } from "@/components/campaign-sync-notice";
 import { recoveryStorageKey, type CampaignRecovery } from "@/lib/meta-connect-ui/recovery";
+import { orderCampaigns } from "@/lib/campaign/list-order";
 import { goneInMeta } from "@/lib/campaign/gone-in-meta";
 
 const subscribeNever = () => () => {};
@@ -367,7 +368,7 @@ function BusinessCampaigns({
             <CampaignEditDialogs business={business} approved={approved} campaignWords={campaignWords} audienceEdit={audienceEdit} setAudienceEdit={setAudienceEdit}
               budgetEdit={budgetEdit} setBudgetEdit={setBudgetEdit} adEdit={adEdit} setAdEdit={setAdEdit} adEditHint={adEditHint} setAdEditHint={setAdEditHint}
               setCampaigns={setCampaigns} setCardNotice={setCardNotice} />
-            {[liveCampaigns, goneCampaigns].map((list, folded) => {
+            {[orderCampaigns(liveCampaigns, { reviews }), goneCampaigns].map((list, folded) => {
             const cards = list.map((c) => (
               <CampaignCard key={c.id} c={c} folded={Boolean(folded)} tc={tc} business={business} results={results} setResults={setResults} campaigns={campaigns}
                 reviews={reviews} summaries={summaries} verdictWords={verdictWords} adResults={adResults} metaWaitUntil={metaWaitUntil} mounted={mounted}
