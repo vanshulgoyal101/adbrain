@@ -8,9 +8,10 @@ import en from "../messages/en.json";
 import hi from "../messages/hi.json";
 import type { Business } from "@/lib/types";
 
-const h = vi.hoisted(() => ({ saveBusiness: vi.fn(), push: vi.fn() }));
+const h = vi.hoisted(() => ({ saveBusiness: vi.fn() }));
+const opened = vi.fn();
 vi.mock("@/app/(app)/brand/actions", () => ({ saveBusiness: h.saveBusiness }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: h.push }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({}) }));
 
 const business = {
@@ -21,11 +22,11 @@ const business = {
 
 describe.each([["en", en], ["hi", hi]] as const)("Brand by keyboard only (#3241, %s)", (locale, words) => {
   const m = words.notices.brandTexts;
-  beforeEach(() => { h.saveBusiness.mockReset(); h.push.mockReset(); h.saveBusiness.mockResolvedValue({ ok: true }); });
+  beforeEach(() => { h.saveBusiness.mockReset(); opened.mockReset(); h.saveBusiness.mockResolvedValue({ ok: true }); });
   const view = () => render(
     <NoticesProvider words={{ locale, messages: words.notices } as never}>
       <BrandForm business={business} />
-      <a href="/create">Create</a>
+      <a href="/create" onClick={event => { if (!event.defaultPrevented) { opened(); event.preventDefault(); } }}>Create</a>
     </NoticesProvider>,
   );
 
@@ -52,6 +53,8 @@ describe.each([["en", en], ["hi", hi]] as const)("Brand by keyboard only (#3241,
     const link = screen.getByRole("link", { name: "Create" });
     await user.click(link);
     expect(screen.queryByText(m.leaveTitle)).toBeNull();
+    expect(opened).toHaveBeenCalledOnce();
+    opened.mockClear();
 
     const name = screen.getByDisplayValue("Solaride");
     await user.type(name, "x");
@@ -59,16 +62,16 @@ describe.each([["en", en], ["hi", hi]] as const)("Brand by keyboard only (#3241,
     await user.keyboard("{Enter}");
     const dialog = await screen.findByRole("alertdialog").catch(() => screen.findByRole("dialog"));
     expect(dialog).toHaveTextContent(m.leaveTitle);
-    expect(h.push).not.toHaveBeenCalled();
+    expect(opened).not.toHaveBeenCalled();
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByText(m.leaveTitle)).toBeNull());
-    expect(h.push).not.toHaveBeenCalled();
+    expect(opened).not.toHaveBeenCalled();
 
     link.focus();
     await user.keyboard("{Enter}");
     await screen.findByText(m.leaveTitle);
     await user.click(screen.getByRole("button", { name: m.leaveConfirm }));
-    await waitFor(() => expect(h.push).toHaveBeenCalledWith("/create"));
+    await waitFor(() => expect(opened).toHaveBeenCalledOnce());
   });
 
   it("does not ask once the edits are saved", async () => {
