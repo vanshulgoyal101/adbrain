@@ -144,7 +144,7 @@ export function CampaignCard({
     {budgetChange ? (
       <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 border-l-2 pl-3", budgetChange.raised ? "border-warning" : "border-slate-300")}>
         <p className="text-sm text-slate-700">{OUTSIDE_LINES.budget(formatMoney(budgetChange.nowRupees), formatMoney(budgetChange.wasRupees))}</p>
-        {budgetEditable && <Button variant="outline" data-product-event="campaign.edit_budget" onClick={() => onEditBudget(c)}>Change budget</Button>}
+        {budgetEditable && <Button variant="outline" data-product-event="campaign.edit_budget" onClick={() => onEditBudget(c)}>{tc("card.changeBudget")}</Button>}
       </div>
     ) : null}
     {endTimeChangedInMeta(c) ? <p className="border-l-2 border-slate-300 pl-3 text-sm text-slate-700">{OUTSIDE_LINES.endTime(formatDay(endTimeChangedInMeta(c)!.now))}</p> : null}
@@ -180,7 +180,7 @@ export function CampaignCard({
     {r && outcome === "instant_form" && (
       <InstantFormVerdict
         result={r} status={c.status} pausedElsewhere={pausedInMeta(c)} resumeElsewhere={resumeElsewhere}
-        nextStepLabel="Next step:" tc={tc}
+        nextStepLabel={tc("card.nextStep")} tc={tc}
       />
     )}
     {summaries[c.id] && !(r && outcome === "instant_form" && !(r.spend > 0)) && (
