@@ -2,6 +2,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ManagedPageStep } from "@/components/managed-page-step";
+import { NoticesProvider } from "@/i18n/notices";
+import hi from "../messages/hi.json";
 
 // #523: the customer's Page step for 2-Tier onboarding (#526 mounts it).
 const attemptId = "11111111-1111-4111-8111-111111111111";
@@ -53,5 +55,11 @@ describe("<ManagedPageStep> (#523)", () => {
     render(<ManagedPageStep attemptId={attemptId} />);
     expect(await screen.findByText(/Solaride Mohali is linked/)).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("button", { name: /^Use / })).toBeNull());
+  });
+
+  it("shows the load failure in the owner's language when Meta sends no message", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ ok: false }, { status: 500 })));
+    render(<NoticesProvider words={{ locale: "hi", messages: hi.notices }}><ManagedPageStep attemptId={attemptId} /></NoticesProvider>);
+    expect(await screen.findByText(hi.notices.managedPage.loadFailed)).toBeInTheDocument();
   });
 });

@@ -1635,6 +1635,24 @@
     "privacyQueue": {
       "loadFailed": "Could not load the operator queue.",
       "updateFailed": "Could not update request status."
+    },
+    "metaConnect": {
+      "checkFailed": "We could not check this connection. Return to AdBrain and try again.",
+      "checkMeta": "We could not check Meta.",
+      "finishCheck": "We could not finish checking Meta.",
+      "notFinished": "Meta has not finished yet. Complete the Meta window, then check again. Your draft is saved.",
+      "loadAccounts": "We could not load your Meta Pages and ad accounts.",
+      "saveSelection": "We could not save that selection.",
+      "retryNotYet": "This connection attempt cannot be retried yet.",
+      "retryFailed": "We could not retry this connection.",
+      "startFailed": "We could not start the Meta connection."
+    },
+    "managedPage": {
+      "loadFailed": "Your Pages couldn't be loaded.",
+      "notAnsweredRetry": "Facebook didn't answer yet. Try Check again in a moment.",
+      "notAnswered": "Facebook didn't answer yet.",
+      "saveFailed": "Your Page couldn't be saved. Try again.",
+      "yourPage": "Your Page"
     }
   },
   "enquiries": {
