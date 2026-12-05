@@ -675,12 +675,6 @@
     },
     {
       "rule": "C4-file-size",
-      "from": "src/app/api/creatives/generate/route.ts",
-      "to": "> 400 lines",
-      "lines": 436
-    },
-    {
-      "rule": "C4-file-size",
       "from": "src/components/ad-assistant.tsx",
       "to": "> 400 lines",
       "lines": 692
@@ -701,7 +695,7 @@
       "rule": "C4-file-size",
       "from": "src/components/lead-inbox.tsx",
       "to": "> 400 lines",
-      "lines": 582
+      "lines": 556
     },
     {
       "rule": "C4-file-size",
@@ -726,12 +720,6 @@
       "from": "src/lib/creative/generate.ts",
       "to": "> 400 lines",
       "lines": 435
-    },
-    {
-      "rule": "C4-file-size",
-      "from": "src/lib/creative/interview.ts",
-      "to": "> 400 lines",
-      "lines": 443
     },
     {
       "rule": "C4-file-size",
@@ -821,7 +809,7 @@
       "rule": "C5-english-errors",
       "from": "src/app/api/creatives/generate/route.ts",
       "to": "English error literals",
-      "lines": 7
+      "lines": 4
     },
     {
       "rule": "C5-english-errors",
