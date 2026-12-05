@@ -56,7 +56,7 @@ export function CreativePreview({
                   <p className="text-xs text-slate-500">{tx("sponsored")}</p>
                 </div>
                 <Status tone={creative.status === "approved" ? "live" : "review"} className="text-sm text-slate-600">
-                  {creative.status === "approved" ? "Approved" : "Needs review"}
+                  {creative.status === "approved" ? tx("approved") : tx("needsReview")}
                 </Status>
               </div>
             </div>

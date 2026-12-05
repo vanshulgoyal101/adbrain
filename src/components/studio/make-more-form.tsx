@@ -36,10 +36,9 @@ export function MakeMoreForm({ open, brief, onBrief, count, onCount, language, o
           <form onSubmit={onSubmit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <div>
-                <Label htmlFor="brief">What are we advertising?</Label>
+                <Label htmlFor="brief">{tx("whatAdvertising")}</Label>
                 <p className="mt-1 text-sm text-slate-500">
-                  Give the campaign a goal, offer, audience, or moment to build
-                  around.
+                  {tx("briefHint")}
                 </p>
               </div>
               <Textarea
@@ -47,7 +46,7 @@ export function MakeMoreForm({ open, brief, onBrief, count, onCount, language, o
                 rows={3}
                 value={brief}
                 onChange={(e) => onBrief(e.target.value)}
-                placeholder="e.g. Festive-season offer for customers in Pune. Emphasise the savings and a free consultation."
+                placeholder={tx("briefPlaceholder")}
               />
             </div>
             <div className="flex flex-wrap items-end gap-4">
@@ -84,15 +83,15 @@ export function MakeMoreForm({ open, brief, onBrief, count, onCount, language, o
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="format">{tx("placement")}</Label>
                 <select id="format" value={format} onChange={(event) => onFormat(event.target.value)} className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none">
-                  <option value="portrait">Feed 4:5</option>
-                  <option value="square">Square 1:1</option>
-                  <option value="story">Story 9:16</option>
-                  <option value="landscape">Landscape 1.91:1</option>
+                  <option value="portrait">{tx("placementPortrait")}</option>
+                  <option value="square">{tx("placementSquare")}</option>
+                  <option value="story">{tx("placementStory")}</option>
+                  <option value="landscape">{tx("placementLandscape")}</option>
                 </select>
               </div>
               <Button type="submit" data-product-event="creative.generate" disabled={generating}>
                 {generating ? <Spinner /> : pending ? <RefreshCw className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
-                {generating ? "Working..." : pending ? "Check saved results" : "Generate ads"}
+                {generating ? tx("working") : pending ? tx("checkSavedResults") : tx("generateAds")}
               </Button>
             </div>
           </form>

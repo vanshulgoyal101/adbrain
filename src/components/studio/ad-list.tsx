@@ -2,7 +2,7 @@
 
 import { ImageIcon } from "lucide-react";
 import { Status } from "@/components/ui/status";
-import { useNotices } from "@/i18n/notices";
+import { useNotices, useNoticeGroup } from "@/i18n/notices";
 import { creativeThumbnailUrl } from "@/lib/creative/thumbnail";
 import type { Creative } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -10,10 +10,11 @@ import { cn } from "@/lib/utils";
 /** One strip (a phone) or grid (wide screens) of ad tiles; tapping one inspects it. */
 export function AdList({ list, selectedId, boardImages, onInspect }: { list: Creative[]; selectedId: string | undefined; boardImages: boolean; onInspect: (id: string) => void }) {
   const tn = useNotices();
+  const tx = useNoticeGroup("studioTexts");
   return (
     <ul className="flex snap-x gap-3 overflow-x-auto p-1 lg:grid lg:grid-cols-2">
       {list.map((creative) => {
-        const statusLabel = creative.status === "approved" ? "Approved" : "Needs review";
+        const statusLabel = creative.status === "approved" ? tx("approved") : tx("needsReview");
         return (
           <li key={creative.id} className="w-[calc(50%-0.375rem)] min-w-0 shrink-0 snap-start sm:w-40 lg:w-auto">
             <button

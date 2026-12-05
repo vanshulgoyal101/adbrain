@@ -1,5 +1,5 @@
 "use client";
-import { useNotices } from "@/i18n/notices";
+import { useNotices, useNoticeGroup } from "@/i18n/notices";
 
 import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -12,15 +12,16 @@ export function AdFilters({ filter, onFilter, search, onSearch, total, reviewCou
   total: number; reviewCount: number; approvedCount: number;
 }) {
   const tn = useNotices();
+  const tx = useNoticeGroup("studioTexts");
   return (
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <fieldset className="flex min-w-0 flex-wrap gap-1">
             <legend className="sr-only">{tn("labels.adStatus")}</legend>
             {(
               [
-                ["all", "All", total],
-                ["draft", "Needs review", reviewCount],
-                ["approved", "Approved", approvedCount],
+                ["all", tx("all"), total],
+                ["draft", tx("needsReview"), reviewCount],
+                ["approved", tx("approved"), approvedCount],
               ] as const
             ).map(([value, label, count]) => (
               <label

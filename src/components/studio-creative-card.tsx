@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { CheckCircle2, Eye, ImageIcon, Pencil, RefreshCw, RotateCcw, Trash2 } from "lucide-react";
 import { useNotices, useNoticeGroup } from "@/i18n/notices";
 import { PictureSourceBadge } from "@/components/picture-source-badge";
@@ -45,6 +45,13 @@ export function CreativeCard({
   const [regenerating, setRegenerating] = useState(false);
   const [confirmingRegen, setConfirmingRegen] = useState(false);
   const [editing, setEditing] = useState(false);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const wasEditing = useRef(false);
+  // The Edit button is gone while the editor is open, so closing hands focus back to it.
+  useEffect(() => {
+    if (wasEditing.current && !editing) editButton.current?.focus();
+    wasEditing.current = editing;
+  }, [editing]);
   const [editNotes, setEditNotes] = useState<CopyEditNotes | null>(null);
   // The owner's unsaved words, shown in the card as they type (#387).
   const [draft, setDraft] = useState<AdText | null>(null);
@@ -173,7 +180,7 @@ export function CreativeCard({
       <CardContent className="flex flex-1 flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <Status tone={approved ? "live" : "review"} className="text-sm text-slate-600">
-            {approved ? "Approved" : "Needs review"}
+            {approved ? tx("approved") : tx("needsReview")}
           </Status>
         </div>
         {unsaved && <UnsavedPreviewBadge />}
@@ -183,12 +190,12 @@ export function CreativeCard({
         </p>
         {shown.description && (
           <p className="break-words text-sm text-slate-600">
-            <span className="font-medium">Description: </span>{shown.description}
+            <span className="font-medium">{tx("description")}: </span>{shown.description}
           </p>
         )}
-        {shown.cta && <p className="text-sm text-slate-500">Button: {shown.cta}</p>}
+        {shown.cta && <p className="text-sm text-slate-500">{tx("button")}: {shown.cta}</p>}
         {editing ? (
-          <div className="mt-2 border-t border-slate-100 pt-3">
+          <div className="mt-2 border-t border-slate-100 pt-3" onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); setEditing(false); } }}>
             <CreativeEditor
               creative={creative}
               brand={business}
@@ -220,6 +227,7 @@ export function CreativeCard({
             <Eye className="h-4 w-4" />
           </Button>
           <Button
+            ref={editButton}
             size="sm"
             variant="outline"
             onClick={() => {
