@@ -58,14 +58,14 @@ describe("#1081: When they tap shows the rate and the note", () => {
 
   it("speaks the owner's Hindi on Campaigns' review (#1438)", () => {
     const words = { locale: "hi" as const, messages: hi.whatsappMessage };
-    expect(handoffLine({ opens: 1200, messages: 30 }, whatsappMessageTranslator(words))).toBe("आपके पिछले WhatsApp ऐड: WhatsApp बटन पर 1,200 टैप, 30 ने मैसेज भेजा (3%)।");
+    expect(handoffLine({ opens: 1200, messages: 30 }, whatsappMessageTranslator(words))).toBe("आपके पिछले WhatsApp विज्ञापन: WhatsApp बटन पर 1,200 टैप, 30 ने मैसेज भेजा (3%)।");
     const onEdit = vi.fn();
     render(<WhenTheyTap message={{ ...message, language: "hi" }} businessName="Solaride" adsLanguage="en" onEdit={onEdit} handoff={{ opens: 28, messages: 1 }} offers={offers} words={words} />);
     expect(screen.getByRole("region", { name: "टैप करने पर" })).toBeInTheDocument();
     expect(screen.getByText("· AdBrain का सुझाव")).toBeInTheDocument();
-    expect(screen.getByText("आपके पिछले WhatsApp ऐड: WhatsApp बटन पर 28 टैप, 1 ने मैसेज भेजा (4%)।")).toBeInTheDocument();
+    expect(screen.getByText("आपके पिछले WhatsApp विज्ञापन: WhatsApp बटन पर 28 टैप, 1 ने मैसेज भेजा (4%)।")).toBeInTheDocument();
     expect(screen.getByText(/बहुत आम है।/)).toBeInTheDocument();
-    expect(screen.getByText(/आपके ऐड अंग्रेज़ी में हैं; आपका WhatsApp मैसेज हिंदी में है।/)).toBeInTheDocument();
+    expect(screen.getByText(/आपके विज्ञापन अंग्रेज़ी में हैं; आपका WhatsApp मैसेज हिंदी में है।/)).toBeInTheDocument();
     screen.getByRole("button", { name: "बदलें" }).click();
     expect(onEdit).toHaveBeenCalled();
   });
