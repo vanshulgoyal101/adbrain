@@ -1,7 +1,6 @@
 import {
   buildAdDesign,
   formatDimensions,
-  type AdDesignSpec,
   type AdFormat,
 } from "@/lib/creative/design";
 import {
@@ -20,7 +19,6 @@ import { batchPictures } from "./batch-reuse";
 import { repairMessages } from "./concept-repair";
 import { complete, parseJSON } from "@/lib/llm";
 import { LLMError } from "@/lib/llm/types";
-import type { LLMFailureCode, TokenUsage } from "@/lib/llm";
 import { getEnv } from "@/lib/env";
 import {
   AD_ANGLES,
