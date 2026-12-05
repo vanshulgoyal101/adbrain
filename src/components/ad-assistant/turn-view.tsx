@@ -1,6 +1,6 @@
 "use client";
 
-import { useNotices } from "@/i18n/notices";import { useRef } from "react";
+import { useNotices, useNoticeGroup } from "@/i18n/notices";import { useRef } from "react";
 import { Bot, RotateCcw, Send, Shuffle, Wand2 } from "lucide-react";
 import { ResultCard } from "@/components/ad-assistant/result-card";
 import { AI_ANSWER, RANDOM_ANSWER, type Question } from "@/components/ad-assistant/turn";
@@ -32,6 +32,7 @@ export function TurnView({
   onMakeMissing?: () => void;
   brand: Business;
 }) {
+  const tx = useNoticeGroup("studioTexts");
   const tn = useNotices();
   const inputRef = useRef<HTMLInputElement>(null);
   if (turn.role === "user") {
@@ -117,7 +118,7 @@ export function TurnView({
                   onClick={() => onAnswer(q, AI_ANSWER, "Let AI decide")}
                   className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-50"
                 >
-                  <Wand2 className="h-3.5 w-3.5" /> Let AI decide
+                  <Wand2 className="h-3.5 w-3.5" /> {tx("letAiDecide")}
                 </button>
               )}
               {q.allowRandom && (
@@ -127,7 +128,7 @@ export function TurnView({
                   onClick={() => onAnswer(q, RANDOM_ANSWER, "Surprise me")}
                   className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:border-blue-400 hover:text-blue-700 disabled:opacity-50"
                 >
-                  <Shuffle className="h-3.5 w-3.5" /> Surprise me
+                  <Shuffle className="h-3.5 w-3.5" /> {tx("surpriseMe")}
                 </button>
               )}
             </div>

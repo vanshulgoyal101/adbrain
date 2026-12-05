@@ -1,6 +1,6 @@
 "use client";
 
-import { useNotices } from "@/i18n/notices";
+import { useNotices, useNoticeGroup } from "@/i18n/notices";
 import { setupTranslator, type SetupWords } from "@/i18n/setup-words";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { preload } from "react-dom";
@@ -45,6 +45,7 @@ export function SetupAdsStep({ business, initialAds, sample = false, earlier = f
   /** #1407: a sales prospect's account takes its picks away as the marked sample pack, without Review or Go live. */
   sample?: boolean;
 }) {
+  const tx = useNoticeGroup("studioTexts");
   // #1681: Brand language first, else the segment's default (solar → Hinglish); the chips before a tapped batch change it.
   const t = setupTranslator(words);
   const tn = useNotices();
@@ -258,7 +259,7 @@ export function SetupAdsStep({ business, initialAds, sample = false, earlier = f
           {sample && (
             <Button id="sample-full-screen" type="button" variant="outline" className="mt-4 w-full sm:w-auto" disabled={!ids.length || coming > 0}
               onClick={() => setViewing(true)}>
-              <Maximize2 className="h-4 w-4" aria-hidden="true" /> Show full screen
+              <Maximize2 className="h-4 w-4" aria-hidden="true" /> {tx("showFullScreen")}
             </Button>
           )}
           {viewing && <SampleViewer ads={ads.filter((ad) => picked.has(ad.id))} onClose={closeViewer} />}

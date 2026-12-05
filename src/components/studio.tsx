@@ -10,7 +10,7 @@ import { ShortfallNotice } from "@/components/studio/shortfall-notice";
 import { useBatchShortfall } from "@/components/studio/use-batch-shortfall";
 import { CreativeCard } from "@/components/studio-creative-card";
 import { CreativePreview } from "@/components/studio-creative-preview";
-import { useNotices } from "@/i18n/notices";
+import { useNotices, useNoticeGroup } from "@/i18n/notices";
 import type { AppLocale } from "@/i18n/locale";
 import { AD_FLOW, Stepper } from "@/components/ui/stepper";
 
@@ -43,6 +43,7 @@ export function Studio({
   initialFilter?: "all" | "draft" | "approved";
   initialCreativeId?: string | null;
 }) {
+  const tx = useNoticeGroup("studioTexts");
   const tn = useNotices();
   const [items, setItems] = useState<Creative[]>(initialCreatives);
   // Survives a tab change so a long brief isn't retyped. Kept after generating,
@@ -163,7 +164,7 @@ export function Studio({
         <AdsHeader shown={items.length - setAsideCount} approvedIds={items.filter((i) => i.status === "approved").map((i) => i.id)} exporting={exporting} onExport={exportApproved} />
       )}
 
-      {exportOk && <Alert variant="success">Ad pack downloaded.</Alert>}
+      {exportOk && <Alert variant="success">{tx("packDownloaded")}</Alert>}
 
       {items.length > 0 && (
         <AdFilters filter={filter} onFilter={setFilter} search={search} onSearch={setSearch} total={items.length - setAsideCount} reviewCount={reviewCount} approvedCount={approvedCount} />
@@ -216,9 +217,9 @@ export function Studio({
       ) : (
         <div className="flex max-w-xl flex-col items-start gap-2 py-6">
           <h3 className="text-[17px] font-semibold leading-6 text-slate-900">
-            No matching creatives
+            {tx("noMatching")}
           </h3>
-          <p className="text-[15px] leading-[22px] text-slate-600">Try another word, or show all ads.</p>
+          <p className="text-[15px] leading-[22px] text-slate-600">{tx("tryAnotherWord")}</p>
           <Button
             className="mt-2"
             variant="outline"
@@ -227,7 +228,7 @@ export function Studio({
               setSearch("");
             }}
           >
-            Clear filters
+            {tx("clearFilters")}
           </Button>
         </div>
       )}

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Label, Textarea } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { AD_LANGUAGES } from "@/lib/languages";
+import { useNoticeGroup } from "@/i18n/notices";
 
 export interface MakeMoreFormProps {
   open: boolean;
@@ -24,11 +25,12 @@ export interface MakeMoreFormProps {
 
 /** The "Make more ads" brief, variants, language and placement form. */
 export function MakeMoreForm({ open, brief, onBrief, count, onCount, language, onLanguage, format, onFormat, generating, pending, onSubmit }: MakeMoreFormProps) {
+  const tx = useNoticeGroup("studioTexts");
   return (
       <details open={open} className="group">
         <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1 text-sm font-medium text-blue-700 [&::-webkit-details-marker]:hidden">
           <ChevronRight size={16} aria-hidden="true" className="transition-transform group-open:rotate-90" />
-          Make more ads
+          {tx("makeMoreAds")}
         </summary>
         <div className="pt-4">
           <form onSubmit={onSubmit} className="flex flex-col gap-4">
@@ -50,7 +52,7 @@ export function MakeMoreForm({ open, brief, onBrief, count, onCount, language, o
             </div>
             <div className="flex flex-wrap items-end gap-4">
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="count">Variants</Label>
+                <Label htmlFor="count">{tx("variants")}</Label>
                 <select
                   id="count"
                   value={count}
@@ -65,7 +67,7 @@ export function MakeMoreForm({ open, brief, onBrief, count, onCount, language, o
                 </select>
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="language">Language</Label>
+                <Label htmlFor="language">{tx("language")}</Label>
                 <select
                   id="language"
                   value={language}
@@ -80,7 +82,7 @@ export function MakeMoreForm({ open, brief, onBrief, count, onCount, language, o
                 </select>
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="format">Placement</Label>
+                <Label htmlFor="format">{tx("placement")}</Label>
                 <select id="format" value={format} onChange={(event) => onFormat(event.target.value)} className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none">
                   <option value="portrait">Feed 4:5</option>
                   <option value="square">Square 1:1</option>

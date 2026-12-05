@@ -21,12 +21,6 @@
     },
     {
       "rule": "C6-english-fallbacks",
-      "from": "src/components/creative-background-editor.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
       "from": "src/components/customer-balance.tsx",
       "to": "English fallback texts",
       "lines": 2
@@ -81,18 +75,6 @@
     },
     {
       "rule": "C7-english-jsx-text",
-      "from": "src/components/ad-assistant/result-card.tsx",
-      "to": "English JSX texts",
-      "lines": 1
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/ad-assistant/turn-view.tsx",
-      "to": "English JSX texts",
-      "lines": 2
-    },
-    {
-      "rule": "C7-english-jsx-text",
       "from": "src/components/adbrain-cycle.tsx",
       "to": "English JSX texts",
       "lines": 16
@@ -141,24 +123,6 @@
     },
     {
       "rule": "C7-english-jsx-text",
-      "from": "src/components/create-progress.tsx",
-      "to": "English JSX texts",
-      "lines": 1
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/creative-background-editor.tsx",
-      "to": "English JSX texts",
-      "lines": 2
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/creative-copy-editor.tsx",
-      "to": "English JSX texts",
-      "lines": 13
-    },
-    {
-      "rule": "C7-english-jsx-text",
       "from": "src/components/customer-balance.tsx",
       "to": "English JSX texts",
       "lines": 4
@@ -166,18 +130,6 @@
     {
       "rule": "C7-english-jsx-text",
       "from": "src/components/demo-llm-usage.tsx",
-      "to": "English JSX texts",
-      "lines": 1
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/generation-details.tsx",
-      "to": "English JSX texts",
-      "lines": 6
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/make-one-like-this.tsx",
       "to": "English JSX texts",
       "lines": 1
     },
@@ -195,63 +147,15 @@
     },
     {
       "rule": "C7-english-jsx-text",
-      "from": "src/components/photo-fit-sheet.tsx",
-      "to": "English JSX texts",
-      "lines": 3
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/placement-preview.tsx",
-      "to": "English JSX texts",
-      "lines": 1
-    },
-    {
-      "rule": "C7-english-jsx-text",
       "from": "src/components/production-checkout.tsx",
       "to": "English JSX texts",
       "lines": 18
     },
     {
       "rule": "C7-english-jsx-text",
-      "from": "src/components/setup-ads-step.tsx",
-      "to": "English JSX texts",
-      "lines": 1
-    },
-    {
-      "rule": "C7-english-jsx-text",
       "from": "src/components/setup-go-live.tsx",
       "to": "English JSX texts",
       "lines": 1
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/share-creative-button.tsx",
-      "to": "English JSX texts",
-      "lines": 1
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/studio-creative-card.tsx",
-      "to": "English JSX texts",
-      "lines": 6
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/studio-creative-preview.tsx",
-      "to": "English JSX texts",
-      "lines": 7
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/studio.tsx",
-      "to": "English JSX texts",
-      "lines": 4
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/studio/make-more-form.tsx",
-      "to": "English JSX texts",
-      "lines": 4
     },
     {
       "rule": "C7-english-jsx-text",
