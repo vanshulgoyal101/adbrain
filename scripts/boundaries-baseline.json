@@ -132,6 +132,16 @@
     },
     {
       "rule": "R1-ui-no-channels",
+      "from": "src/app/api/campaigns/[id]/delete-campaign.ts",
+      "to": "src/lib/meta/client.ts"
+    },
+    {
+      "rule": "R1-ui-no-channels",
+      "from": "src/app/api/campaigns/[id]/delete-campaign.ts",
+      "to": "src/lib/meta/connection-access.ts"
+    },
+    {
+      "rule": "R1-ui-no-channels",
       "from": "src/app/api/campaigns/[id]/refresh/route.ts",
       "to": "src/lib/meta/client.ts"
     },
@@ -666,12 +676,6 @@
       "rule": "C2-adapter-own-data",
       "from": "src/lib/meta/reauth.ts",
       "to": "table:campaigns"
-    },
-    {
-      "rule": "C4-file-size",
-      "from": "src/app/api/campaigns/[id]/route.ts",
-      "to": "> 400 lines",
-      "lines": 454
     },
     {
       "rule": "C4-file-size",
