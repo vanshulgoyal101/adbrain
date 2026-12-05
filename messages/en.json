@@ -1668,7 +1668,15 @@
       "notAnsweredRetry": "Facebook didn't answer yet. Try Check again in a moment.",
       "notAnswered": "Facebook didn't answer yet.",
       "saveFailed": "Your Page couldn't be saved. Try again.",
-      "yourPage": "Your Page"
+      "yourPage": "Your Page",
+      "finding": "Finding your Facebook Pages…",
+      "section": "Your Facebook Page",
+      "linked": "{name} is linked. Your ads will run from it.",
+      "choose": "Choose the Page your ads should come from.",
+      "use": "Use {name}",
+      "needPage": "Your ads need a Facebook Page for your business. Create one on Facebook (about 2 minutes), then come back and check again.",
+      "create": "Create a Page on Facebook",
+      "checkAgain": "Check again"
     }
   },
   "enquiries": {
