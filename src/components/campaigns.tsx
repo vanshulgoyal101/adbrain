@@ -136,7 +136,7 @@ import { refreshIfStale, staleCampaignIds } from "@/lib/campaign/results-freshne
 import { GONE_LINES, OUTSIDE_LINES, budgetChangedInMeta, endTimeChangedInMeta, goneInMeta, madeOutsideAdBrain, pausedInMeta } from "@/lib/campaign/gone-in-meta";
 import { CampaignTestOptions } from "@/components/campaign-test-options";
 import { formatDate, formatDay, formatMoney, formatMoneyExact } from "@/lib/format";
-import { formatDay, formatMoney, formatMoneyExact, formatPerDay } from "@/lib/format";
+import { audiencePlanKey, keptLeadForm, readLeadFormMemory, readSyncTime, refreshNotice, saveLeadFormMemory, saveSyncTime } from "@/lib/campaign/campaigns-memory";
 
 const subscribeNever = () => () => {};
 
