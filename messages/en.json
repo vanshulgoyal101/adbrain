@@ -1461,7 +1461,8 @@
       "finishedWhileReconnecting": "Some ads finished while we reconnected. See them in Review; no duplicate ads were started.",
       "attemptFailed": "No ads were saved. This attempt failed. You can try again.",
       "heldForCheck": "No ads were saved yet; this attempt is held for a check. Look in Review later, and don't start another one yet.",
-      "choiceNotSaved": "Your choice wasn't saved. Tap it again."
+      "choiceNotSaved": "Your choice wasn't saved. Tap it again.",
+      "adCreativeAlt": "Ad creative"
     },
     "editor": {
       "saveFailed": "Couldn't save your changes. Try again.",

@@ -75,7 +75,7 @@ export function ResultCard({
         {creative.image_url && !errored ? (
           <img
             src={creativeThumbnailUrl(creative.image_url)}
-            alt={creative.headline ?? "Ad creative"}
+            alt={creative.headline ?? tn("assistant.adCreativeAlt")}
             className="h-full w-full object-cover"
             loading="lazy"
             onError={(event) => {

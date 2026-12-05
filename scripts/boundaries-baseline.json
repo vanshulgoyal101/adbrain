@@ -951,12 +951,6 @@
     },
     {
       "rule": "C6-english-fallbacks",
-      "from": "src/components/ad-assistant/result-card.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
       "from": "src/components/assets-library.tsx",
       "to": "English fallback texts",
       "lines": 4
