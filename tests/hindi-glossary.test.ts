@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+import hi from "../messages/hi.json";
+
+// One Hindi form per core term. "avoid" lists spellings we replaced; Meta
+// product names such as "ऐड अकाउंट" and "ऐड सेट" stay as Meta shows them.
+const GLOSSARY: { term: string; use: string; avoid: RegExp[] }[] = [
+  { term: "ad", use: "विज्ञापन", avoid: [/ऐड(?! (अकाउंट|सेट))/u] },
+  { term: "campaign", use: "कैंपेन", avoid: [/अभियान/u, /कैम्पेन/u, /\bcampaigns?\b/u] },
+  { term: "enquiry", use: "पूछताछ", avoid: [/इन्क्वायरी|इंक्वायरी|एन्क्वायरी/u] },
+  { term: "budget", use: "बजट", avoid: [/बजेट/u] },
+  { term: "results", use: "नतीजे", avoid: [/परिणाम|रिज़ल्ट|रिजल्ट/u] },
+  { term: "launch", use: "लॉन्च", avoid: [/लांच/u] },
+  { term: "pause", use: "रोकें", avoid: [/पॉज़?|पाउज़/u] },
+  { term: "review", use: "रिव्यू", avoid: [/समीक्षा/u, /जांच/u] },
+  { term: "WhatsApp", use: "WhatsApp", avoid: [/व्हाट्स(ऐप|एप|अप)|वॉट्स(ऐप|एप)/u] },
+  { term: "Meta", use: "Meta", avoid: [/मेटा/u] },
+];
+
+const strings: { path: string; text: string }[] = [];
+(function walk(node: unknown, path: string) {
+  if (typeof node === "string") strings.push({ path, text: node });
+  else if (node && typeof node === "object") {
+    for (const [k, v] of Object.entries(node)) walk(v, path ? `${path}.${k}` : k);
+  }
+})(hi, "");
+
+describe("Hindi glossary", () => {
+  for (const { term, use, avoid } of GLOSSARY) {
+    it(`uses ${use} for "${term}"`, () => {
+      const hits = strings
+        .filter((s) => avoid.some((re) => re.test(s.text)))
+        .map((s) => s.path);
+      expect(hits).toEqual([]);
+    });
+  }
+});
