@@ -28,20 +28,23 @@ export function yesterdaySummary(
   return { spend, enquiries, each: perEnquiry(spend, enquiries) };
 }
 
+/** One campaign's stored snapshots for the last `count` IST days, plus one before them as the baseline; throws when a read fails. */
+export async function readSnapshots(database: Pick<SupabaseClient, "from">, campaignId: string, now: Date, count: number): Promise<DaySnapshot[]> {
+  const since = windowStart(now, count);
+  const [inside, baseline] = await Promise.all([
+    database.from("campaign_results").select(COLUMNS).eq("campaign_id", campaignId).gte("fetched_at", since).order("fetched_at").limit(1000),
+    database.from("campaign_results").select(COLUMNS).eq("campaign_id", campaignId).lt("fetched_at", since).order("fetched_at", { ascending: false }).limit(1),
+  ]);
+  if (inside.error || baseline.error) throw new Error("Results could not be read.");
+  return [...(baseline.data ?? []), ...(inside.data ?? [])] as DaySnapshot[];
+}
+
 /** Reads the snapshots with the owner's own client (RLS); throws when a read fails, so Home leaves the line out. */
 export async function loadYesterday(
   database: Pick<SupabaseClient, "from">,
   campaigns: Pick<Campaign, "id" | "destination" | "objective">[],
   now = new Date(),
 ): Promise<YesterdaySummary | null> {
-  const since = windowStart(now);
-  const perCampaign = await Promise.all(campaigns.map(async (campaign) => {
-    const [inside, baseline] = await Promise.all([
-      database.from("campaign_results").select(COLUMNS).eq("campaign_id", campaign.id).gte("fetched_at", since).order("fetched_at").limit(1000),
-      database.from("campaign_results").select(COLUMNS).eq("campaign_id", campaign.id).lt("fetched_at", since).order("fetched_at", { ascending: false }).limit(1),
-    ]);
-    if (inside.error || baseline.error) throw new Error("Results could not be read.");
-    return [...(baseline.data ?? []), ...(inside.data ?? [])] as DaySnapshot[];
-  }));
+  const perCampaign = await Promise.all(campaigns.map((campaign) => readSnapshots(database, campaign.id, now, 7)));
   return yesterdaySummary(campaigns, perCampaign, now);
 }
