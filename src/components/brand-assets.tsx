@@ -16,7 +16,6 @@ import {
 } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { createClient } from "@/lib/supabase/client";
 import type { BrandAsset, BrandAssetType } from "@/lib/types";
 
 const BUCKET = "brand-assets";
@@ -35,6 +34,9 @@ function sanitize(name: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+// The browser database client is only needed once the owner uploads or deletes: its own chunk, loaded on demand.
+const loadSupabase = () => import("@/lib/supabase/client").then(({ createClient }) => createClient());
+
 export function BrandAssets({
   businessId,
   initialAssets,
@@ -44,7 +46,6 @@ export function BrandAssets({
 }) {
   const tx = useNoticeGroup("brandTexts");
   const tn = useNotices();
-  const supabase = createClient();
   const router = useRouter();
   const [assets, setAssets] = useState<BrandAsset[]>(initialAssets);
   const [type, setType] = useState<BrandAssetType>("logo");
@@ -75,6 +76,7 @@ export function BrandAssets({
 
     setUploading(true);
     try {
+      const supabase = await loadSupabase();
       const path = `${businessId}/${type}/${crypto.randomUUID()}-${sanitize(file.name)}`;
       const { error: upErr } = await supabase.storage
         .from(BUCKET)
@@ -134,6 +136,7 @@ export function BrandAssets({
     setError(null);
     setDeleting(true);
     try {
+      const supabase = await loadSupabase();
       const prefix = `/storage/v1/object/public/${BUCKET}/`;
       const pathname = new URL(asset.url).pathname;
       const path = pathname.startsWith(prefix) ? decodeURIComponent(pathname.slice(prefix.length)) : "";

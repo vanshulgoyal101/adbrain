@@ -2,6 +2,7 @@
 
 import { enquiriesWaitLine, throttleActive } from "@/lib/campaign/meta-wait";
 import { useMemo, useRef, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Loader2, ChevronDown } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
@@ -18,9 +19,11 @@ import { isMetaTestLead } from "@/lib/leads/test-lead";
 import { isWaiting } from "@/lib/leads/waiting";
 import { leadAnswers } from "@/lib/leads/answers";
 import styles from "./lead-inbox.module.css";
+
+// Opens on a tap on Reply: its dialog code loads then, not with the list.
+const LeadReplyDialog = dynamic(() => import("@/components/lead-inbox/reply-dialog").then((m) => m.LeadReplyDialog), { ssr: false });
 import { LeadInboxEmpty, LeadInboxSkeleton } from "@/components/lead-inbox-empty";
 import { LeadDetailPane } from "@/components/lead-inbox/detail-pane";
-import { LeadReplyDialog } from "@/components/lead-inbox/reply-dialog";
 import { useWide, initials } from "@/components/lead-inbox/use-wide";
 import { LeadToolbar } from "@/components/lead-inbox/toolbar";
 import { FollowUpEditor } from "@/components/lead-inbox/follow-up-editor";
@@ -289,7 +292,7 @@ export function LeadInbox({
           whatsappAction={(className, content) => whatsappAction(selectedLead, detail, className, content)} markContacted={markContacted} setCustomer={setCustomer} deleteLead={deleteLead} />}
         </div>
       )}
-      <LeadReplyDialog lead={replyLead} info={replyInfo} t={t} onContacted={markContacted} onClose={() => setReplyLeadId(null)} />
+      {replyInfo && <LeadReplyDialog lead={replyLead} info={replyInfo} t={t} onContacted={markContacted} onClose={() => setReplyLeadId(null)} />}
       {page.nextCursor && <Button variant="outline" disabled={page.loading} onClick={page.loadMore}>{page.loading ? <Loader2 size={16} className="animate-spin" /> : <ChevronDown size={16} />}{t("list.loadMore")}</Button>}
     </div>
   );

@@ -16,7 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import en from "../../messages/en.json";
+import type en from "../../messages/en.json";
 
 /** #1877: the menu and app-bar words in the owner's language (`shell` in messages/); English by default. */
 export type ShellLabels = typeof en.shell;
@@ -72,12 +72,12 @@ function NavItem({ href, label, icon, active, unseenCount = 0, lang }: {
 export function Nav({
   orientation = "vertical",
   unseenCount = 0,
-  labels = en.shell,
+  labels,
   lang,
 }: {
   orientation?: "vertical" | "horizontal";
   unseenCount?: number;
-  labels?: ShellLabels;
+  labels: ShellLabels;
   lang?: string;
 }) {
   const pathname = usePathname();
