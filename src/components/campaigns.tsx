@@ -2354,7 +2354,7 @@ function BusinessCampaigns({
                     )}
                     {r && mounted && <ResultsAge fetchedAt={r.fetched_at} updating={updatingIds.includes(c.id)} tc={tc} words={verdictWords} />}
                     {r && mounted && c.meta_campaign_id && throttleActive(metaWaitUntil) && <p className="text-xs text-slate-600">{resultsWaitLine(Date.now() - new Date(r.fetched_at).getTime())}</p>}
-                    {adResults && r && c.meta_campaign_id && <AdResults campaignId={c.id} destination={outcome} words={verdictWords} offerPause={!weakAdCards.includes(c.id)} onRunAgain={() => void runAgain(c)} runAgainBusy={rerunBusy === c.id} runAgainError={rerunError?.id === c.id ? rerunError.message : null} />}
+                    {adResults && r && c.meta_campaign_id && <AdResults campaignId={c.id} destination={outcome} websiteGoal={outcome === "website" && (c.objective === "leads" || c.objective === "sales") ? c.objective : undefined} words={verdictWords} offerPause={!weakAdCards.includes(c.id)} onRunAgain={() => void runAgain(c)} runAgainBusy={rerunBusy === c.id} runAgainError={rerunError?.id === c.id ? rerunError.message : null} />}
                     {r && <CampaignMarkedFigures result={r} vertical={business.vertical} tc={tc} />}
                     {/* #847: a stopped card with no chats, enquiries or customers has nothing to log. A running one always can:
                         Meta's chat count lags and under-counts (#1003, #499). */}
