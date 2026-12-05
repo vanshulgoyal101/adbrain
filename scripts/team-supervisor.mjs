@@ -446,7 +446,7 @@ function writeState(state) {
   writeFileSync(join(STATE_DIR, "state.json"), JSON.stringify(state, null, 2));
 }
 
-/** Keep this worktree on origin/main so each tick runs current code; false (no refresh) if anyone left edits here. */
+/** Keep this worktree on origin/next so each tick runs current team code (main lags while releases wait); false (no refresh) if anyone left edits here. */
 function refresh() {
   const dirty = execFileSync("git", ["-C", WT, "status", "--porcelain"], { encoding: "utf8" }).trim();
   if (dirty) {
@@ -455,8 +455,8 @@ function refresh() {
   }
   // stdio ignored: a killed git can leave git-remote-https holding a pipe, and the call would wait on it.
   try {
-    execFileSync("git", ["-C", WT, "fetch", "-q", "origin", "main"], { stdio: "ignore" });
-    execFileSync("git", ["-C", WT, "checkout", "-q", "--detach", "origin/main"], { stdio: "ignore" });
+    execFileSync("git", ["-C", WT, "fetch", "-q", "origin", "next"], { stdio: "ignore" });
+    execFileSync("git", ["-C", WT, "reset", "-q", "--hard", "origin/next"], { stdio: "ignore" });
   } catch (error) {
     log(`refresh failed, running the current checkout: ${String(error?.message ?? error).split("\n")[0].slice(0, 160)}`);
   }

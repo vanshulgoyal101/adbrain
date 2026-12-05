@@ -134,7 +134,7 @@ parallel per-item polling.
 ### Supervisor: waking idle and stuck chats (#573 A1)
 
 **No chat needs to stay alive.** LaunchAgent `in.adbrain.team-supervisor` runs
-`npm run team-supervisor` every 10 minutes from `adbrain-wt/supervisor` (on `origin/main`);
+`npm run team-supervisor` every 10 minutes from `adbrain-wt/launchd-tick` (reset to `origin/next` each tick);
 `in.adbrain.chat-watchdog` independently scans session logs every 5 minutes and starts one
 bounded headless recovery when a role ends with `session.shutdown` (#2936).
 The role-run `OFF` switch does not disable this recovery; touch

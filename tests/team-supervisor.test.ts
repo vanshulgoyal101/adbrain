@@ -18,6 +18,13 @@ function session(id: string, text: string, minutesAgo: number, last: string[] = 
 }
 
 describe("team-supervisor (#573 A1)", () => {
+  it("refreshes its own worktree to origin/next, not the lagging main", () => {
+    const src = readFileSync(join(__dirname, "../scripts/team-supervisor.mjs"), "utf8");
+    const body = src.slice(src.indexOf("function refresh()"), src.indexOf("export function activeRun"));
+    expect(body).toContain('"origin/next"');
+    expect(body).not.toContain("origin/main");
+  });
+
   it("maps a chat's first prompt to its role, longest name first", () => {
     expect(roleFromPrompt("You are AdBrain's Dev 2. Your old chat…")).toBe("dev2");
     expect(roleFromPrompt("> You are AdBrain's DEV. Your old chat broke")).toBe("dev");
