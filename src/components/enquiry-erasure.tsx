@@ -13,15 +13,17 @@ export function leadName(lead: Pick<Lead, "full_name">): string | null {
   return isMetaTestLead(lead) ? "Test enquiry from Meta" : lead.full_name;
 }
 
-export function CampaignEnquiryFeedback({ error, notice, adsManagerUrl, adsManagerLabel = "Open in Ads Manager" }: {
-  error?: { message: string; adsManager?: boolean };
+export function CampaignEnquiryFeedback({ error, notice, adsManagerUrl, adsManagerLabel = "Open in Ads Manager", retryLabel = "Try again" }: {
+  error?: { message: string; adsManager?: boolean; retry?: () => void };
   notice?: { message: string };
   adsManagerUrl?: string;
   adsManagerLabel?: string;
+  retryLabel?: string;
 }) {
   if (error) return <p role="alert" className="text-sm font-medium text-red-800">
     {error.message}
     {error.adsManager ? <> <a href={adsManagerUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 underline underline-offset-4"><ExternalLink className="h-4 w-4" aria-hidden="true" />{adsManagerLabel}</a></> : null}
+    {error.retry ? <> <button type="button" onClick={error.retry} className="inline-flex min-h-11 items-center underline underline-offset-4">{retryLabel}</button></> : null}
   </p>;
   return notice ? <p role="status" className="text-sm text-slate-600">{notice.message}</p> : null;
 }

@@ -34,7 +34,7 @@ type AdReviews = Parameters<typeof rejectedMetaMessage>[0];
 /** Read at render time only after mount (the line is gated on `mounted`), so server and client markup agree. */
 const msSince = (iso: string) => Date.now() - new Date(iso).getTime();
 
-type CardError = { id: string; message: string; adsManager?: boolean } | null;
+type CardError = { id: string; message: string; adsManager?: boolean; retry?: () => void } | null;
 type CardNotice = { id: string; message: string } | null;
 
 /** One campaign in the list: its status, run control, menu and result cards. State and API calls stay with the list. */
@@ -150,7 +150,7 @@ export function CampaignCard({
       </div>
     ) : null}
     {endTimeChangedInMeta(c) ? <p className="border-l-2 border-slate-300 pl-3 text-sm text-slate-700">{OUTSIDE_LINES.endTime(formatDay(endTimeChangedInMeta(c)!.now))}</p> : null}
-    <CampaignEnquiryFeedback error={cardError?.id === c.id ? cardError : undefined} adsManagerUrl={cardError?.id === c.id && cardError.adsManager ? adsLink(c) : undefined} adsManagerLabel={tc("card.openAdsManager")} />
+    <CampaignEnquiryFeedback error={cardError?.id === c.id ? cardError : undefined} adsManagerUrl={cardError?.id === c.id && cardError.adsManager ? adsLink(c) : undefined} adsManagerLabel={tc("card.openAdsManager")} retryLabel={tc("notices.tryAgain")} />
     <CampaignEnquiryFeedback notice={cardNotice?.id === c.id && cardError?.id !== c.id ? cardNotice : undefined} />
 
     {/* CPO (#1255): a weak ad outranks 1-of-N rejected (it costs money; a rejected ad doesn't). */}

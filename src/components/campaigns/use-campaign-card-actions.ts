@@ -8,7 +8,7 @@ import type { Campaign, CampaignResult } from "@/lib/types";
 
 type AdReviews = Parameters<typeof rejectedMetaMessage>[0];
 
-type CardError = { id: string; message: string; adsManager?: boolean } | null;
+type CardError = { id: string; message: string; adsManager?: boolean; retry?: () => void } | null;
 type CardNotice = { id: string; message: string } | null;
 
 /** What a campaign card does on its own: refresh from Meta, delete, link to Ads Manager, and the per-card reply and weak-ad state. */
