@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHmac } from "node:crypto";
 import { GRAPH } from "@/lib/meta/graph-version";
-import { FACEBOOK_FEED_POSITIONS, FACEBOOK_POSITIONS_WITHOUT_REELS, WHATSAPP_PUBLISHER_PLATFORMS } from "@/lib/meta/placements";
+import { FACEBOOK_FEED_POSITIONS } from "@/lib/meta/placements";
 import type { SetupReads } from "@/lib/meta/setup-checklist";
 import type { CampaignDeliverySnapshot } from "./types";
 import { destinationFromAdSets, type CampaignDestination } from "@/lib/campaign/outcomes";
@@ -11,30 +11,37 @@ import type { CampaignSkipReason } from "@/lib/campaign/sync-skips";
 import { minCampaignSpendCapPaise, type SpendCapMinimumAccount } from "@/lib/campaign/spend-cap-minimum";
 import { conversionGoalFromAdSets, type AdResult, type CampaignInsights, type MetaCampaignState } from "./insights";
 import { type WhatsAppNumberSource } from "./whatsapp-status-shared";
-import { normalizeWhatsAppNumber, readBusinessWhatsAppNumbers } from "./whatsapp-numbers";
+import { normalizeWhatsAppNumber } from "./whatsapp-numbers";
 import { resolveWhatsAppNumberCandidate } from "./whatsapp-number-selection";
 import { graphEndpoint, graphEntity, graphErrorCode, graphOutcome } from "./graph-event";
 import { recordProductEvent } from "@/lib/observability/logger";
 import { ConnectionAccessError } from "./connection-access-error";
-import { CampaignDeliveryError, CampaignGoneError, MetaError, MetaThrottledError, isThrottleCode, metaErrorCode, throttleWaitMs, transientReadFailure } from "./errors";
+import { CampaignGoneError, MetaError, MetaThrottledError, isThrottleCode, metaErrorCode, throttleWaitMs, transientReadFailure } from "./errors";
 import { getAdResults, getCampaignInsights, readAdReview, readCampaignDelivery, readLifetimeSpendPaise, type ReadContext } from "./client/reads";
 import type { AdReview } from "./client/ad-review";
 import * as status from "./client/status";
+import * as setupReads from "./client/setup-reads";
+import * as geoReads from "./client/geo-reads";
+import type { SetupReadContext } from "./client/setup-reads";
+import type { GeoContext } from "./client/geo-reads";
 import type { StatusContext } from "./client/status";
+import * as adSets from "./client/ad-sets";
+import type { AdSetContext, AdSetBudget, AdSetBudgetChange } from "./client/ad-sets";
+import { ADVANTAGE_AUDIENCE_MAX_HARD_AGE_MIN, withoutAudienceNetwork, type AudienceChanges, type AudienceEdit } from "./client/audience";
+export { needsRebuild, withoutAudienceNetwork, type AudienceChanges, type AudienceEdit } from "./client/audience";
+export type { AdSetBudget, AdSetBudgetChange } from "./client/ad-sets";
 export { MetaWriteUncertainError } from "./client/write-errors";
 export { adReviewState, type AdReview, type AdReviewFeedback, type AdReviewState } from "./client/ad-review";
 export { CampaignDeliveryError, CampaignGoneError } from "./errors";
 export { MetaError, MetaThrottledError, isMetaReauthError, isMetaReadInterruption, isThrottleCode, metaErrorCode, optionalAdResultsFailure, throttleWaitMs, type MetaErrorDetails } from "./errors";
-import { EXCLUDABLE_CITIES, INDIA_REGION_KEYS, mergeExclusions, serviceAreaExclusions, TargetingExclusionsMissingError, type IncludedPlace } from "./service-area";
-import { AD_LANGUAGE_KEYS, storedLocales } from "./locales";
-import { expandPlaceAliases } from "./geo-aliases";
+import { mergeExclusions } from "./service-area";
 import {
   fetchAdImage, findAdVideoByName, readAdVideo, startAdVideo, uploadAdImageBytes, videoStorySpec, type AdVideoLookup, type AdVideoState,
 } from "./media";
 import { readTrackingStatus, type TrackingEvent, type TrackingStatus } from "./pixels";
-import { collectLeadPages, formPageSchema, leadPageSchema, parseLeadPage, type MetaLeadPage } from "./lead-pages";
+import { collectLeadPages, type MetaLeadPage } from "./lead-pages";
 export type { MetaLeadPage } from "./lead-pages";
-import { buildGeoLocations, clampRadiusKm, geoLabel, hasGeo, pickBestGeoMatch } from "./geo";
+import { buildGeoLocations, hasGeo } from "./geo";
 import { campaignObjective, destinationCTA, destinationPlan, destinationProblem, hasPlacementCreative, leavesAudienceNetworkOut, promotedObject, websiteUrlTags, type AdDestination, type WebsiteGoal } from "./destinations";
 export { destinationCTA, destinationPlan, websiteUrlTags, type AdDestination, type DestinationPlan } from "./destinations";
 import { creativeFeaturesForm, CREATIVE_OPT_OUT_FORM } from "./creative-opt-out";
@@ -157,126 +164,6 @@ export interface MetaCampaignSummary {
   created_time?: string;
 }
 
-/** #773: what an owner may change on a launched ad set's audience (the same inputs as launch). */
-export type AudienceChanges = {
-  location?: GeoTargeting;
-  excludedLocation?: GeoTargeting;
-  age?: { min: number; max: number };
-  gender?: "all" | "men" | "women";
-  /** Meta ad locale keys; an empty list removes the language limit. */
-  languages?: number[];
-};
-export type AudienceEdit = { mode: "patch" | "rebuild"; validated: boolean; adSetId: string; adIds: string[]; retiredAdSetId: string | null };
-/** #765 (b): a running ad set's PAUSED copy was switched on and the old ad set retired. */
-/** #774: an ad set's budget as Meta reports it, in paise. A capped run has a lifetime budget and an end time. */
-export type AdSetBudget = {
-  adSetId: string; status: string; dailyBudgetPaise: number; lifetimeBudgetPaise: number; remainingPaise: number; endTime: string | null;
-};
-export type AdSetBudgetChange = { dailyBudgetPaise?: number; lifetimeBudgetPaise?: number; endTime?: string };
-
-/** Interests (or other detailed targeting) make Meta refuse an in-place targeting update (100/1359202). */
-function hasInterests(targeting: Record<string, unknown>): boolean {
-  const flexible = targeting.flexible_spec;
-  return (Array.isArray(targeting.interests) && targeting.interests.length > 0)
-    || (Array.isArray(flexible) && flexible.some(spec => spec && typeof spec === "object" && Object.keys(spec).length > 0));
-}
-
-/**
- * #912: Meta refuses an in-place targeting update (100/1359202) on an ad set with interests, and on every
- * WhatsApp (click-to-WhatsApp, Advantage+ audience) ad set even without them; those are rebuilt.
- */
-export function needsRebuild(adSet: { targeting?: unknown; destination_type?: string | null }): boolean {
-  const targeting = adSet.targeting && typeof adSet.targeting === "object" ? adSet.targeting as Record<string, unknown> : {};
-  return hasInterests(targeting) || adSet.destination_type === "WHATSAPP";
-}
-
-const AUTO_EXCLUDED_REGIONS = new Set<string>(INDIA_REGION_KEYS);
-const AUTO_EXCLUDED_CITIES = new Set(EXCLUDABLE_CITIES.map(city => city.key));
-
-/**
- * #773: exclusions only grow. The ad set's existing exclusions are kept and the new ones added by key
- * (per type). The one exception: when the area itself changes, an exclusion AdBrain's own service-area
- * rule added earlier (a state or city of #741's list) that the new area no longer excludes is dropped,
- * because it may cover the new area. The owner's own exclusions are never removed.
- */
-function grownExclusions(existing: unknown, added: GeoTargeting, areaChanged: boolean): Record<string, unknown> | undefined {
-  const old = existing && typeof existing === "object" && !Array.isArray(existing) ? existing as Record<string, unknown> : {};
-  const fresh = buildGeoLocations(added, []);
-  const out: Record<string, unknown> = { ...old };
-  for (const type of ["regions", "cities"] as const) {
-    const auto = type === "regions" ? AUTO_EXCLUDED_REGIONS : AUTO_EXCLUDED_CITIES;
-    const additions = Array.isArray(fresh[type]) ? fresh[type] as Array<{ key: string }> : [];
-    const additionKeys = new Set(additions.map(item => item.key));
-    const kept = (Array.isArray(old[type]) ? old[type] as Array<{ key: string }> : [])
-      .filter(item => !areaChanged || !auto.has(String(item.key)) || additionKeys.has(item.key));
-    const merged = [...kept, ...additions.filter(item => !kept.some(have => have.key === item.key))];
-    if (merged.length) out[type] = merged; else delete out[type];
-  }
-  const countries = [...new Set([
-    ...Array.isArray(old.countries) ? old.countries as string[] : [],
-    ...Array.isArray(fresh.countries) ? fresh.countries as string[] : [],
-  ])];
-  if (countries.length) out.countries = countries; else delete out.countries;
-  return Object.keys(out).length ? out : undefined;
-}
-
-/**
- * #773: the source targeting with the owner's changes, built by launch's rules: area and exclusions hard;
- * with Advantage+ audience on, a hard age_min up to 25, age_max 65 and the owner's range as `age_range`.
- */
-function editedTargeting(source: Record<string, unknown>, changes: AudienceChanges): Record<string, unknown> {
-  const next: Record<string, unknown> = { ...source };
-  if (changes.location) next.geo_locations = { ...buildGeoLocations(changes.location, []), location_types: ["home", "recent"] };
-  if (changes.excludedLocation) {
-    const grown = grownExclusions(source.excluded_geo_locations, changes.excludedLocation, Boolean(changes.location));
-    if (grown) next.excluded_geo_locations = grown; else delete next.excluded_geo_locations;
-  }
-  if (changes.age) {
-    const advantage = (source.targeting_automation as { advantage_audience?: number } | undefined)?.advantage_audience === 1;
-    const { min, max } = changes.age;
-    if (advantage) {
-      const hardMin = Math.min(min, ADVANTAGE_AUDIENCE_MAX_HARD_AGE_MIN);
-      Object.assign(next, { age_min: hardMin, age_max: 65 });
-      if (min !== hardMin || max !== 65) next.age_range = [min, max]; else delete next.age_range;
-    } else {
-      Object.assign(next, { age_min: min, age_max: max });
-      delete next.age_range;
-    }
-  }
-  if (changes.gender) {
-    if (changes.gender === "all") delete next.genders; else next.genders = [changes.gender === "men" ? 1 : 2];
-  }
-  if (changes.languages) {
-    if (changes.languages.length) next.locales = [...changes.languages]; else delete next.locales;
-  }
-  return next;
-}
-
-/** A place (city, region or country) that is both in `geo_locations` and in `excluded_geo_locations`. */
-function excludesIncludedPlace(targeting: Record<string, unknown>): boolean {
-  const geo = (value: unknown) => (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
-  const keys = (spec: Record<string, unknown>, type: string) => new Set((Array.isArray(spec[type]) ? spec[type] as unknown[] : [])
-    .map(item => typeof item === "string" ? item : String((item as { key?: unknown }).key)));
-  const included = geo(targeting.geo_locations);
-  const excluded = geo(targeting.excluded_geo_locations);
-  return ["cities", "regions", "countries"].some(type => {
-    const out = keys(excluded, type);
-    return [...keys(included, type)].some(key => out.has(key));
-  });
-}
-
-const numbers = (value: unknown): number[] => Array.isArray(value) ? value.map(Number).filter(Number.isInteger) : [];
-
-/** Meta echoed the changed audience back (it may add defaults, so only what changed is compared). */
-function sameAudience(targeting: Record<string, unknown> | undefined, sent: Record<string, unknown>, changes: AudienceChanges): boolean {
-  if (!targeting) return false;
-  const norm = (value: unknown): string => JSON.stringify(value ?? null);
-  return (!changes.location || targeting.geo_locations !== undefined)
-    && (!changes.excludedLocation || sent.excluded_geo_locations === undefined || targeting.excluded_geo_locations !== undefined)
-    && (!changes.age || ["age_min", "age_max", "age_range"].every(key => norm(targeting[key]) === norm(sent[key])))
-    && (!changes.gender || norm(targeting.genders) === norm(sent.genders))
-    && (!changes.languages || norm(storedLocales(numbers(targeting.locales))) === norm(storedLocales(numbers(sent.locales))));
-}
 
 const THROTTLE_DEFAULT_MS = 15 * 60_000;
 
@@ -448,9 +335,6 @@ export function editedCreativeForm(creative: StoredCreative, edit: AdCopyEdit): 
   return { name, object_story_spec: JSON.stringify(story), ...urlTags, ...CREATIVE_OPT_OUT_FORM };
 }
 
-/** Meta rejects a hard minimum age above this with Advantage+ audience on (subcode 1870188). */
-const ADVANTAGE_AUDIENCE_MAX_HARD_AGE_MIN = 25;
-
 /**
  * Ad set targeting with Advantage+ audience on (#334). Area and exclusions stay hard
  * limits; Meta may go beyond the owner's age range, gender and interests, which it
@@ -478,18 +362,6 @@ export function adSetTargeting(params: {
   };
 }
 
-/** #906/#680: a WhatsApp or lead-form ad set's targeting names its platforms without Audience Network. */
-export function withoutAudienceNetwork(targeting: Record<string, unknown>, options: { noFacebookReels?: boolean } = {}): Record<string, unknown> {
-  const platforms = Array.isArray(targeting.publisher_platforms) ? (targeting.publisher_platforms as unknown[]).filter(item => item !== "audience_network") : [];
-  const { audience_network_positions: _dropped, ...rest } = targeting;
-  void _dropped;
-  return {
-    ...rest,
-    publisher_platforms: platforms.length ? platforms : [...WHATSAPP_PUBLISHER_PLATFORMS],
-    // #2273: Facebook Reels left out; every other position stays automatic.
-    ...(options.noFacebookReels ? { facebook_positions: [...FACEBOOK_POSITIONS_WITHOUT_REELS] } : {}),
-  };
-}
 
 /** #334: every ad set runs with Advantage+ audience (area and age_min hard). The learning ledger records it (#588). */
 const ADVANTAGE_AUDIENCE = true;
@@ -729,19 +601,6 @@ export class MetaClient {
   }
 
   /**
-   * The Instagram account that speaks for the Page: its linked business account, else the
-   * Page-backed one. Placement creatives must name it, or Meta refuses the ad (#333).
-   */
-  async getPageInstagramId(): Promise<string | null> {
-    const token = await this.getPageAccessToken();
-    const page = await this.graph<{ instagram_business_account?: { id?: string }; page_backed_instagram_accounts?: { data?: { id?: string }[] } }>(
-      `${this.creds.pageId}?fields=instagram_business_account,page_backed_instagram_accounts`,
-      { token },
-    );
-    return page.instagram_business_account?.id ?? page.page_backed_instagram_accounts?.data?.[0]?.id ?? null;
-  }
-
-  /**
    * The verified WhatsApp number for click-to-WhatsApp ads: the Page's linked number, or a
    * requested number on a WhatsApp Business Account owned by the ad account's own business
    * (Meta accepts those for the Page even when the Page fields are empty, #157) that is also
@@ -765,77 +624,73 @@ export class MetaClient {
     );
   }
 
-  /** WhatsApp numbers usable for this Page's ads: the Page's own, and those on the ad account business's WABAs (#235). */
-  /**
-   * #1016: the read-only reads behind Settings' setup checklist: the ad account's portfolio, currency,
-   * status and payment method; whether this login lists the Page; whether ads have a WhatsApp number.
-   */
-  async setupReads(): Promise<SetupReads> {
-    const [account, pages, whatsapp] = await Promise.all([
-      this.graph<{ account_status?: number; currency?: string; business?: { id?: string; name?: string }; funding_source_details?: { id?: string } | null }>(
-        `${this.creds.adAccountId}?fields=account_status,currency,business{id,name},funding_source_details`,
-      ),
-      this.graph<{ data?: { id?: string }[] }>("me/accounts?fields=id&limit=200"),
-      this.whatsappNumbers(),
-    ]);
+  private get setupContext(): SetupReadContext {
     return {
-      portfolio: account.business?.id ? { id: account.business.id, name: account.business.name ?? null } : null,
-      accountActive: account.account_status === 1,
-      accountStatus: account.account_status ?? null,
-      currency: account.currency ?? null,
-      paymentMethod: Boolean(account.funding_source_details?.id),
-      pageListed: Boolean(pages.data?.some((page) => page.id === this.creds.pageId)),
-      whatsapp: Boolean(whatsapp.page || whatsapp.business.length),
+      creds: this.creds,
+      graph: <T>(path: string, opts?: { token?: string }) => this.graph<T>(path, opts),
+      getPageAccessToken: () => this.getPageAccessToken(),
     };
   }
 
-  async whatsappNumbers(): Promise<{ page: string | null; business: string[]; businessUnavailable?: true; pageUnavailable?: true; pageReadError?: unknown }> {
-    const [pageResult, businessResult] = await Promise.allSettled([
-      this.pageWhatsAppNumber(), this.businessWhatsAppNumbers(),
-    ]);
-    if (businessResult.status === "rejected") throw businessResult.reason;
-    const page = pageResult.status === "fulfilled" ? pageResult.value : null;
-    const business = businessResult.value;
-    if (business instanceof MetaError) {
-      if (!page) throw business;
-      return { page, business: [], businessUnavailable: true };
-    }
-    if (pageResult.status === "rejected") {
-      if (!business.length) throw pageResult.reason;
-      return { page: null, business, pageUnavailable: true, pageReadError: pageResult.reason };
-    }
-    return { page, business: business.filter((number) => number !== page) };
+  private get geoContext(): GeoContext {
+    return {
+      graph: <T>(path: string, opts?: { signal?: AbortSignal }) => this.graph<T>(path, opts),
+      searchGeoLocations: query => this.searchGeoLocations(query),
+    };
   }
 
-  private async pageWhatsAppNumber(): Promise<string | null> {
-    const token = await this.getPageAccessToken();
-    const page = await this.graph<{ id?: string; has_whatsapp_business_number?: boolean; whatsapp_number?: string }>(
-      `${this.creds.pageId}?fields=id,has_whatsapp_business_number,whatsapp_number`,
-      { token },
-    );
-    const number = typeof page?.whatsapp_number === "string" ? normalizeWhatsAppNumber(page.whatsapp_number) : null;
-    if (!page || page.id !== this.creds.pageId
-      || typeof page.has_whatsapp_business_number !== "boolean"
-      || (page.has_whatsapp_business_number && !number)) {
-      throw new MetaError("WhatsApp Page number could not be read.");
-    }
-    return page.has_whatsapp_business_number ? number : null;
+  /**
+   * The Instagram account that speaks for the Page: its linked business account, else the
+   * Page-backed one. Placement creatives must name it, or Meta refuses the ad (#333).
+   */
+  getPageInstagramId(): Promise<string | null> {
+    return setupReads.getPageInstagramId(this.setupContext);
   }
 
-  private async businessWhatsAppNumbers(): Promise<string[] | MetaError> {
-    const account = await this.graph<{ id?: string; business?: { id?: string } | null }>(`${this.creds.adAccountId}?fields=id,business{id}`);
-    if (!account || (account.id !== this.creds.adAccountId && `act_${account.id}` !== this.creds.adAccountId)) {
-      throw new MetaError("WhatsApp ad account could not be read.");
-    }
-    if (account.business === undefined) return new MetaError("WhatsApp business could not be read.");
-    if (account.business === null) return [];
-    const businessId = account.business?.id;
-    if (typeof businessId !== "string" || !/^\d{1,64}$/.test(businessId)) throw new MetaError("WhatsApp business could not be read.");
-    return readBusinessWhatsAppNumbers(businessId, (path) => this.graph<unknown>(path)).catch((error: unknown) => {
-      // #615: a verified Page number can still be used when the WABA edge denies access.
-      if (error instanceof MetaError && error.status === 403 && (error.code === 200 || error.code === 10)) return error;
-      throw error;
-    });
+  /** #1016: the read-only reads behind Settings' setup checklist. */
+  setupReads(): Promise<SetupReads> {
+    return setupReads.setupReads(this.setupContext);
+  }
+
+  /** WhatsApp numbers usable for this Page's ads: the Page's own, and those on the ad account business's WABAs (#235). */
+  whatsappNumbers(): Promise<{ page: string | null; business: string[]; businessUnavailable?: true; pageUnavailable?: true; pageReadError?: unknown }> {
+    return setupReads.whatsappNumbers(this.setupContext);
+  }
+
+  private pageWhatsAppNumber(): Promise<string | null> {
+    return setupReads.pageWhatsAppNumber(this.setupContext);
+  }
+
+  private businessWhatsAppNumbers(): Promise<string[] | MetaError> {
+    return setupReads.businessWhatsAppNumbers(this.setupContext);
+  }
+
+  /** One active lead form on the connected Page, or null if it is archived, elsewhere or unreadable. */
+  readActiveLeadForm(formId: string): Promise<LeadForm | null> {
+    return setupReads.readActiveLeadForm(this.setupContext, formId);
+  }
+
+  listLeadFormsPage(opts: { after?: string | null } = {}): Promise<MetaLeadPage<LeadForm>> {
+    return setupReads.listLeadFormsPage(this.setupContext, opts);
+  }
+
+  listLeadsForFormPage(formId: string, opts: { limit?: number; after?: string | null } = {}): Promise<MetaLeadPage<MetaLead>> {
+    return setupReads.listLeadsForFormPage(this.setupContext, formId, opts);
+  }
+
+  /** Search Meta's location database for a place name. */
+  searchGeoLocations(query: string, opts: { types?: string[]; limit?: number; signal?: AbortSignal } = {}): Promise<GeoSearchResult[]> {
+    return geoReads.searchGeoLocations(this.geoContext, query, opts);
+  }
+
+  /** #741: the out-of-area exclusions for an ad set's included places; null for a country-wide or non-Indian area. */
+  serviceAreaExclusionsFor(location: GeoTargeting | undefined): Promise<GeoTargeting | null> {
+    return geoReads.serviceAreaExclusionsFor(this.geoContext, location);
+  }
+
+  /** Resolve human place names into a Meta geo targeting spec; names that don't resolve are reported in `unresolved`. */
+  resolveGeoTargeting(names: string[], opts: { radiusKm?: number; preferCountry?: string; cityScope?: "city_only" | "radius" } = {}): Promise<ResolvedGeo> {
+    return geoReads.resolveGeoTargeting(this.geoContext, names, opts);
   }
 
   /** Active instant lead forms on the page. */
@@ -844,166 +699,12 @@ export class MetaClient {
     return forms.filter(form => form.status === "ACTIVE");
   }
 
-  /** One active lead form on the connected Page, or null if it is archived, elsewhere or unreadable. */
-  async readActiveLeadForm(formId: string): Promise<LeadForm | null> {
-    if (!/^\d+$/.test(formId)) return null;
-    const pageToken = await this.getPageAccessToken();
-    let form: { id?: string; name?: string; status?: string; page?: { id?: string } };
-    try {
-      form = await this.graph(`${formId}?fields=id,name,status,page`, { token: pageToken });
-    } catch (error) {
-      if (error instanceof MetaError && error.code === 100) return null;
-      throw error;
-    }
-    return form.id === formId && form.page?.id === this.creds.pageId && form.status === "ACTIVE"
-      ? { id: form.id, name: form.name ?? "", status: form.status } : null;
-  }
-
-  async listLeadFormsPage(opts: { after?: string | null } = {}): Promise<MetaLeadPage<LeadForm>> {
-    const pageToken = await this.getPageAccessToken();
-    const params = new URLSearchParams({ fields: "id,name,status", limit: "200" });
-    if (opts.after) params.set("after", opts.after);
-    const data = await this.graph<unknown>(
-      `${encodeURIComponent(this.creds.pageId)}/leadgen_forms?${params}`,
-      { token: pageToken },
-    );
-    return parseLeadPage(data, formPageSchema, opts.after);
-  }
-
   /** Instant-form leads for a given lead form (newest first). */
   async listLeadsForForm(
     formId: string,
     opts: { limit?: number } = {},
   ): Promise<MetaLead[]> {
     return collectLeadPages(after => this.listLeadsForFormPage(formId, { ...opts, after }));
-  }
-
-  async listLeadsForFormPage(formId: string, opts: { limit?: number; after?: string | null } = {}): Promise<MetaLeadPage<MetaLead>> {
-    const pageToken = await this.getPageAccessToken();
-    const params = new URLSearchParams({ fields: "id,created_time,field_data,campaign_id", limit: String(Math.min(200, Math.max(1, opts.limit ?? 200))) });
-    if (opts.after) params.set("after", opts.after);
-    const data = await this.graph<unknown>(
-      `${encodeURIComponent(formId)}/leads?${params}`,
-      { token: pageToken },
-    );
-    return parseLeadPage(data, leadPageSchema, opts.after);
-  }
-
-  /** Search Meta's location database for a place name. */
-  async searchGeoLocations(
-    query: string,
-    opts: { types?: string[]; limit?: number; signal?: AbortSignal } = {},
-  ): Promise<GeoSearchResult[]> {
-    const types = opts.types ?? ["city", "region", "country"];
-    const params = new URLSearchParams({
-      type: "adgeolocation",
-      q: query,
-      location_types: JSON.stringify(types),
-      limit: String(opts.limit ?? 10),
-    });
-    const data = await this.graph<{ data: GeoSearchResult[] }>(
-      `search?${params.toString()}`,
-      { signal: opts.signal },
-    );
-    return data.data ?? [];
-  }
-
-  /**
-   * #741: the out-of-area exclusions for an ad set's included places. Reads each place's region and
-   * country from Meta by key; null for a country-wide or non-Indian area. Refuses (rather than
-   * launching without exclusions) when Meta can't describe an Indian place.
-   */
-  async serviceAreaExclusionsFor(location: GeoTargeting | undefined): Promise<GeoTargeting | null> {
-    if (!location || location.countries?.length) return null;
-    const cities = location.cities ?? [];
-    const regions = location.regions ?? [];
-    if (!cities.length && !regions.length) return null;
-    const params = new URLSearchParams({ type: "adgeolocationmeta", locale: "en_US" });
-    if (cities.length) params.set("cities", JSON.stringify(cities.map((city) => city.key)));
-    if (regions.length) params.set("regions", JSON.stringify(regions.map((region) => region.key)));
-    type Meta = { key: string; region_id?: number | string; country_code?: string };
-    const data = await this.graph<{ data?: { cities?: Record<string, Meta>; regions?: Record<string, Meta> } }>(`search?${params}`)
-      .catch(() => { throw new TargetingExclusionsMissingError("Meta couldn't confirm the service area's states, so the out-of-area exclusions can't be set. Try again."); });
-    const radiusKm = (city: NonNullable<GeoTargeting["cities"]>[number]) =>
-      city.radius === undefined ? 0 : city.distance_unit === "mile" ? city.radius * 1.609 : city.radius;
-    const places: IncludedPlace[] = [
-      ...cities.map((city): IncludedPlace => {
-        const meta = data.data?.cities?.[city.key];
-        return { key: city.key, type: "city", regionKey: meta?.region_id === undefined ? null : String(meta.region_id), countryCode: meta?.country_code ?? null, radiusKm: radiusKm(city) };
-      }),
-      ...regions.map((region): IncludedPlace => {
-        const meta = data.data?.regions?.[region.key];
-        return { key: region.key, type: "region", regionKey: region.key, countryCode: meta?.country_code ?? null };
-      }),
-    ];
-    const exclusions = serviceAreaExclusions(places);
-    if (!exclusions && places.some((place) => place.countryCode === "IN")) throw new TargetingExclusionsMissingError();
-    return exclusions;
-  }
-
-  /**
-   * Resolve human place names (e.g. "Jaipur", "Rajasthan") into a Meta geo
-   * targeting spec. Cities get a search radius; regions/countries are exact.
-   * Names that don't resolve are reported in `unresolved` and skipped.
-   */
-  async resolveGeoTargeting(
-    names: string[],
-    opts: { radiusKm?: number; preferCountry?: string; cityScope?: "city_only" | "radius" } = {},
-  ): Promise<ResolvedGeo> {
-    const radius = clampRadiusKm(opts.radiusKm ?? 25);
-    const preferCountry = opts.preferCountry ?? "";
-    const cities: NonNullable<GeoTargeting["cities"]> = [];
-    const regions: NonNullable<GeoTargeting["regions"]> = [];
-    const countries: string[] = [];
-    const matched: MatchedGeo[] = [];
-    const unresolved: string[] = [];
-    const seen = new Set<string>();
-    // #271: independent searches run together; results are applied in the given order.
-    const searches = await Promise.all(expandPlaceAliases(names).map(async raw => {
-      const name = (raw ?? "").trim();
-      if (!name) return null;
-      return { name, results: await this.searchGeoLocations(name).catch(() => null) };
-    }));
-
-    for (const search of searches) {
-      if (!search) continue;
-      const { name, results } = search;
-      if (!results) {
-        unresolved.push(name);
-        continue;
-      }
-      const best = pickBestGeoMatch(results, name, preferCountry);
-      if (!best) {
-        unresolved.push(name);
-        continue;
-      }
-      const dedupe = `${best.type}:${best.key}`;
-      if (seen.has(dedupe)) continue;
-      seen.add(dedupe);
-
-      if (best.type === "city") {
-        cities.push({ key: best.key, ...(opts.cityScope === "city_only" ? {} : { radius, distance_unit: "kilometer" }) });
-      } else if (best.type === "region") {
-        regions.push({ key: best.key });
-      } else if (best.type === "country" && best.country_code) {
-        countries.push(best.country_code);
-      } else {
-        unresolved.push(name);
-        continue;
-      }
-      matched.push({
-        name,
-        type: best.type,
-        key: best.key,
-        label: geoLabel(best),
-      });
-    }
-
-    const targeting: GeoTargeting = {};
-    if (cities.length) targeting.cities = cities;
-    if (regions.length) targeting.regions = regions;
-    if (countries.length) targeting.countries = countries;
-    return { targeting, matched, unresolved };
   }
 
   /** Upload an image to the ad account and return its hash. */
@@ -1696,256 +1397,42 @@ export class MetaClient {
     return funding;
   }
 
-  /**
-   * Caps total spend on Meta's side when the amount is below the campaign spend-cap
-   * minimum (₹5,000 for INR): a new PAUSED ad set with lifetime_budget = the approved
-   * amount and an end date, holding PAUSED copies of the reviewed ads. Everything is
-   * read back; on any difference the new ad set is removed and nothing is returned.
-   * Never writes anything but PAUSED.
-   */
-  async createCappedAdSet(
-    campaignId: string,
-    input: { sourceAdSetId: string; sourceAdIds: string[]; lifetimeBudgetPaise: number; endTime: Date },
-  ): Promise<CappedAdSet> {
-    const { sourceAdSetId, sourceAdIds, lifetimeBudgetPaise, endTime } = input;
-    if (!Number.isSafeInteger(lifetimeBudgetPaise) || lifetimeBudgetPaise <= 0 || !sourceAdIds.length
-      || new Set(sourceAdIds).size !== sourceAdIds.length || !(endTime.getTime() > Date.now())) {
-      throw new MetaError("Invalid approved spending limit.");
-    }
-    await this.verifyCampaignBinding(campaignId);
-    const source = await this.graph<{
-      id?: string; campaign_id?: string; billing_event?: string; optimization_goal?: string; bid_strategy?: string;
-      destination_type?: string; promoted_object?: { page_id?: string }; targeting?: unknown;
-    }>(`${encodeURIComponent(sourceAdSetId)}?fields=id,campaign_id,billing_event,optimization_goal,bid_strategy,destination_type,promoted_object,targeting`);
-    if (source.id !== sourceAdSetId || source.campaign_id !== campaignId || source.promoted_object?.page_id !== this.creds.pageId
-      || !source.billing_event || !source.optimization_goal || !source.targeting) {
-      throw new CampaignDeliveryError("The reviewed ad set could not be verified. Keep the campaign paused.");
-    }
-    const endSeconds = Math.floor(endTime.getTime() / 1000);
-    const created = await this.graph<{ id?: string }>(`${this.creds.adAccountId}/adsets`, {
-      method: "POST",
-      form: {
-        name: `AdBrain capped ${(lifetimeBudgetPaise / 100).toFixed(2)} until ${new Date(endSeconds * 1000).toISOString().slice(0, 10)}`,
-        campaign_id: campaignId,
-        status: "PAUSED",
-        lifetime_budget: String(lifetimeBudgetPaise),
-        end_time: new Date(endSeconds * 1000).toISOString(),
-        billing_event: source.billing_event,
-        optimization_goal: source.optimization_goal,
-        bid_strategy: source.bid_strategy ?? "LOWEST_COST_WITHOUT_CAP",
-        ...(source.destination_type ? { destination_type: source.destination_type } : {}),
-        promoted_object: JSON.stringify(source.promoted_object),
-        targeting: JSON.stringify(source.targeting),
-      },
-    });
-    if (typeof created.id !== "string" || !created.id) throw new CampaignDeliveryError("Meta did not create the capped ad set. Keep the campaign paused.");
-    const adSetId = created.id;
-    try {
-      const adIds: string[] = [];
-      for (const adId of sourceAdIds) {
-        const copy = await this.graph<{ copied_ad_id?: string }>(`${encodeURIComponent(adId)}/copies`, {
-          method: "POST",
-          form: { adset_id: adSetId, status_option: "PAUSED" },
-        });
-        if (typeof copy.copied_ad_id !== "string" || !copy.copied_ad_id) throw new CampaignDeliveryError("Meta did not copy a reviewed ad.");
-        adIds.push(copy.copied_ad_id);
-      }
-      const node = encodeURIComponent(adSetId);
-      const [adSet, ads] = await Promise.all([
-        this.graph<{ id?: string; campaign_id?: string; status?: string; daily_budget?: string; lifetime_budget?: string; budget_remaining?: string; end_time?: string }>(
-          `${node}?fields=id,campaign_id,status,daily_budget,lifetime_budget,budget_remaining,end_time`,
-        ),
-        this.graph<{ data?: Array<{ id: string; status?: string; adset_id?: string }>; paging?: { next?: string } }>(
-          `${node}/ads?fields=id,status,adset_id&limit=100`,
-        ),
-      ]);
-      const paise = String(lifetimeBudgetPaise);
-      if (adSet.id !== adSetId || adSet.campaign_id !== campaignId || adSet.status !== "PAUSED"
-        || Number(adSet.daily_budget ?? 0) !== 0 || adSet.lifetime_budget !== paise || adSet.budget_remaining !== paise
-        || Math.floor(Date.parse(adSet.end_time ?? "") / 1000) !== endSeconds
-        || !Array.isArray(ads.data) || ads.paging?.next || ads.data.length !== adIds.length
-        || ads.data.some(ad => !adIds.includes(ad.id) || ad.status !== "PAUSED" || ad.adset_id !== adSetId)) {
-        throw new CampaignDeliveryError("Meta did not confirm the approved spending limit.");
-      }
-      return { adSetId, adIds, lifetimeBudgetPaise, endTime: new Date(endSeconds * 1000).toISOString() };
-    } catch (error) {
-      await this.graph(encodeURIComponent(adSetId), { method: "DELETE" }).catch(() => undefined);
-      throw error instanceof CampaignDeliveryError
-        ? new CampaignDeliveryError(`${error.message} The campaign stays paused.`)
-        : error;
-    }
+  private get adSetOps(): AdSetContext {
+    return {
+      creds: this.creds,
+      graph: <T>(path: string, opts?: { method?: string; form?: Record<string, string> }) => this.graph<T>(path, opts),
+      verifyCampaignBinding: campaignId => this.verifyCampaignBinding(campaignId),
+      writeStatus: (id, newStatus) => this.writeStatus(id, newStatus),
+    };
   }
 
   /**
-   * #773: change a launched, PAUSED ad set's audience. Meta refuses targeting updates on an Advantage+
-   * ad set with interests (100/1359202), so one with interests is rebuilt: a new PAUSED ad set with the
-   * same budget, bid and promoted object and the new targeting, the ads copied onto it PAUSED, read back,
-   * then the old ad set archived. One without interests is patched in place and read back. Only the
-   * audience fields change; interests and Advantage+ settings are kept. `validateOnly` changes nothing.
+   * Caps total spend on Meta's side when the amount is below the campaign spend-cap minimum: a new PAUSED
+   * ad set with lifetime_budget = the approved amount and an end date, holding PAUSED copies of the
+   * reviewed ads. Read back; on any difference the new ad set is removed. Never writes anything but PAUSED.
    */
-  async editAdSetTargeting(
+  createCappedAdSet(
+    campaignId: string,
+    input: { sourceAdSetId: string; sourceAdIds: string[]; lifetimeBudgetPaise: number; endTime: Date },
+  ): Promise<CappedAdSet> {
+    return adSets.createCappedAdSet(this.adSetOps, campaignId, input);
+  }
+
+  /** #773: change a launched ad set's audience (patched in place, or rebuilt when Meta refuses the patch). */
+  editAdSetTargeting(
     campaignId: string,
     input: { adSetId: string; adIds: string[]; changes: AudienceChanges },
     options: { validateOnly?: boolean } = {},
   ): Promise<AudienceEdit> {
-    const { adSetId, adIds, changes } = input;
-    const validAge = !changes.age || (Number.isInteger(changes.age.min) && Number.isInteger(changes.age.max)
-      && changes.age.min >= 18 && changes.age.max <= 65 && changes.age.min <= changes.age.max);
-    const validLanguages = !changes.languages || (changes.languages.length <= AD_LANGUAGE_KEYS.size
-      && new Set(changes.languages).size === changes.languages.length && changes.languages.every(key => AD_LANGUAGE_KEYS.has(key)));
-    if (!(changes.location || changes.excludedLocation || changes.age || changes.gender || changes.languages) || !validAge || !validLanguages
-      || !adIds.length || new Set(adIds).size !== adIds.length) {
-      throw new MetaError("Invalid audience change.");
-    }
-    await this.verifyCampaignBinding(campaignId);
-    const source = await this.graph<{
-      id?: string; campaign_id?: string; status?: string; billing_event?: string; optimization_goal?: string; bid_strategy?: string;
-      destination_type?: string; promoted_object?: { page_id?: string }; targeting?: Record<string, unknown>;
-      daily_budget?: string; lifetime_budget?: string; budget_remaining?: string; end_time?: string;
-    }>(`${encodeURIComponent(adSetId)}?fields=id,campaign_id,status,billing_event,optimization_goal,bid_strategy,destination_type,promoted_object,targeting,daily_budget,lifetime_budget,budget_remaining,end_time`);
-    if (source.id !== adSetId || source.campaign_id !== campaignId || source.promoted_object?.page_id !== this.creds.pageId
-      || !source.billing_event || !source.optimization_goal || !source.targeting || typeof source.targeting !== "object") {
-      throw new CampaignDeliveryError("The ad set could not be verified. Keep the campaign paused.");
-    }
-    if (source.status !== "PAUSED" && source.status !== "ACTIVE") throw new CampaignDeliveryError("Pause the ad set before changing its audience.");
-    // #741 (QA on #828): a new area must arrive with its own out-of-area exclusions ({} when it has none),
-    // so the old area's are replaced, and the result may never exclude a place it includes.
-    if (changes.location && !changes.excludedLocation) throw new TargetingExclusionsMissingError();
-    // #906: an edited WhatsApp ad set leaves Audience Network out, as a new one does.
-    const edited = editedTargeting(source.targeting, changes);
-    const targeting = source.destination_type === "WHATSAPP" ? withoutAudienceNetwork(edited) : edited;
-    if (excludesIncludedPlace(targeting)) {
-      throw new TargetingExclusionsMissingError("The new area is also excluded, so the ads would reach no one. Nothing changed.");
-    }
-    const rebuild = needsRebuild(source);
-    if (rebuild && source.status !== "PAUSED") throw new CampaignDeliveryError("Pause the ad set before changing its audience.");
-    const validate: Record<string, string> = options.validateOnly ? { execution_options: JSON.stringify(["validate_only"]) } : {};
-    if (!rebuild) {
-      const patched = await this.graph<{ success?: boolean }>(encodeURIComponent(adSetId), {
-        method: "POST", form: { targeting: JSON.stringify(targeting), ...validate },
-      });
-      if (patched.success !== true) throw new CampaignDeliveryError("Meta did not accept the new audience. Nothing changed.");
-      if (options.validateOnly) return { mode: "patch", validated: true, adSetId, adIds, retiredAdSetId: null };
-      const after = await this.graph<{ id?: string; status?: string; targeting?: Record<string, unknown> }>(`${encodeURIComponent(adSetId)}?fields=id,status,targeting`);
-      if (after.id !== adSetId || after.status !== source.status || !sameAudience(after.targeting, targeting, changes)) {
-        throw new CampaignDeliveryError(source.status === "PAUSED" ? "Meta did not confirm the new audience. Keep the campaign paused." : "Meta did not confirm the new audience. Check the campaign in Meta.");
-      }
-      return { mode: "patch", validated: false, adSetId, adIds, retiredAdSetId: null };
-    }
-    const capped = Number(source.lifetime_budget ?? 0) > 0;
-    // A capped run keeps only what is left of its cap, never the whole cap again.
-    const budget: Record<string, string> = capped
-      ? { lifetime_budget: source.budget_remaining ?? "", end_time: source.end_time ?? "" }
-      : { daily_budget: source.daily_budget ?? "" };
-    if (!/^[1-9]\d*$/.test(capped ? budget.lifetime_budget : budget.daily_budget)) {
-      throw new CampaignDeliveryError(capped && source.budget_remaining === "0"
-        ? "This capped run has spent its total. Start a new run instead."
-        : "The ad set's budget could not be verified. Keep the campaign paused.");
-    }
-    if (capped && !(Date.parse(budget.end_time) > Date.now())) throw new CampaignDeliveryError("This capped run has ended. Start a new run instead.");
-    const created = await this.graph<{ id?: string; success?: boolean }>(`${this.creds.adAccountId}/adsets`, {
-      method: "POST",
-      form: {
-        name: `AdBrain audience ${new Date().toISOString().slice(0, 10)}`,
-        campaign_id: campaignId, status: "PAUSED", ...budget,
-        billing_event: source.billing_event, optimization_goal: source.optimization_goal,
-        bid_strategy: source.bid_strategy ?? "LOWEST_COST_WITHOUT_CAP",
-        ...(source.destination_type ? { destination_type: source.destination_type } : {}),
-        promoted_object: JSON.stringify(source.promoted_object), targeting: JSON.stringify(targeting), ...validate,
-      },
-    });
-    if (options.validateOnly) {
-      if (created.success !== true) throw new CampaignDeliveryError("Meta did not accept the new audience. Nothing changed.");
-      return { mode: "rebuild", validated: true, adSetId, adIds, retiredAdSetId: null };
-    }
-    if (typeof created.id !== "string" || !created.id) throw new CampaignDeliveryError("Meta did not create the new ad set. Keep the campaign paused.");
-    const newAdSetId = created.id;
-    try {
-      const copied: string[] = [];
-      for (const adId of adIds) {
-        const copy = await this.graph<{ copied_ad_id?: string }>(`${encodeURIComponent(adId)}/copies`, {
-          method: "POST", form: { adset_id: newAdSetId, status_option: "PAUSED" },
-        });
-        if (typeof copy.copied_ad_id !== "string" || !copy.copied_ad_id) throw new CampaignDeliveryError("Meta did not copy an ad.");
-        copied.push(copy.copied_ad_id);
-      }
-      const node = encodeURIComponent(newAdSetId);
-      const [adSet, ads] = await Promise.all([
-        this.graph<{ id?: string; campaign_id?: string; status?: string; targeting?: Record<string, unknown> }>(`${node}?fields=id,campaign_id,status,targeting`),
-        this.graph<{ data?: Array<{ id: string; status?: string; adset_id?: string }>; paging?: { next?: string } }>(`${node}/ads?fields=id,status,adset_id&limit=100`),
-      ]);
-      if (adSet.id !== newAdSetId || adSet.campaign_id !== campaignId || adSet.status !== "PAUSED" || !sameAudience(adSet.targeting, targeting, changes)
-        || !Array.isArray(ads.data) || ads.paging?.next || ads.data.length !== copied.length
-        || ads.data.some(ad => !copied.includes(ad.id) || ad.status !== "PAUSED" || ad.adset_id !== newAdSetId)) {
-        throw new CampaignDeliveryError("Meta did not confirm the new ad set.");
-      }
-      await this.writeStatus(adSetId, "ARCHIVED");
-      return { mode: "rebuild", validated: false, adSetId: newAdSetId, adIds: copied, retiredAdSetId: adSetId };
-    } catch (error) {
-      await this.graph(encodeURIComponent(newAdSetId), { method: "DELETE" }).catch(() => undefined);
-      const unchanged = source.status === "PAUSED" ? "The old ad set is unchanged and the campaign stays paused." : "The old ad set is unchanged and keeps running.";
-      throw error instanceof CampaignDeliveryError ? new CampaignDeliveryError(`${error.message} ${unchanged}`) : error;
-    }
+    return adSets.editAdSetTargeting(this.adSetOps, campaignId, input, options);
   }
 
-  async readAdSetBudget(campaignId: string, adSetId: string): Promise<AdSetBudget> {
-    const adSet = await this.graph<{
-      id?: string; campaign_id?: string; status?: string; promoted_object?: { page_id?: string };
-      daily_budget?: string; lifetime_budget?: string; budget_remaining?: string; end_time?: string;
-    }>(`${encodeURIComponent(adSetId)}?fields=id,campaign_id,status,promoted_object,daily_budget,lifetime_budget,budget_remaining,end_time`);
-    const paise = (value: string | undefined) => value === undefined ? 0 : /^\d+$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : Number.NaN;
-    const budget = {
-      adSetId, status: adSet.status ?? "", dailyBudgetPaise: paise(adSet.daily_budget), lifetimeBudgetPaise: paise(adSet.lifetime_budget),
-      remainingPaise: paise(adSet.budget_remaining), endTime: adSet.end_time && Number.isFinite(Date.parse(adSet.end_time)) ? new Date(Date.parse(adSet.end_time)).toISOString() : null,
-    };
-    // Exactly one of a daily or a lifetime budget; a lifetime budget always has an end time.
-    if (adSet.id !== adSetId || adSet.campaign_id !== campaignId || adSet.promoted_object?.page_id !== this.creds.pageId
-      || !["ACTIVE", "PAUSED"].includes(budget.status) || ![budget.dailyBudgetPaise, budget.lifetimeBudgetPaise, budget.remainingPaise].every(Number.isSafeInteger)
-      || (budget.dailyBudgetPaise > 0) === (budget.lifetimeBudgetPaise > 0) || (budget.lifetimeBudgetPaise > 0 && !budget.endTime)) {
-      throw new CampaignDeliveryError("The ad set's budget could not be verified. Refresh the campaign and try again.");
-    }
-    return budget;
+  readAdSetBudget(campaignId: string, adSetId: string): Promise<AdSetBudget> {
+    return adSets.readAdSetBudget(this.adSetOps, campaignId, adSetId);
   }
 
-  /**
-   * #774: change a launched ad set's daily budget, lifetime budget (a capped run's total) or end time in
-   * place. Meta doesn't send budget or schedule edits back to review, so this never rebuilds and never
-   * changes status. `validateOnly` changes nothing; otherwise the ad set is read back and must match.
-   */
-  async editAdSetBudget(campaignId: string, adSetId: string, change: AdSetBudgetChange, options: { validateOnly?: boolean } = {}): Promise<AdSetBudget> {
-    const positive = (value: number | undefined) => value === undefined || (Number.isSafeInteger(value) && value > 0);
-    const endSeconds = change.endTime === undefined ? undefined : Math.floor(Date.parse(change.endTime) / 1000);
-    if ((change.dailyBudgetPaise === undefined && change.lifetimeBudgetPaise === undefined && change.endTime === undefined)
-      || !positive(change.dailyBudgetPaise) || !positive(change.lifetimeBudgetPaise)
-      || (change.dailyBudgetPaise !== undefined && change.lifetimeBudgetPaise !== undefined)
-      || (endSeconds !== undefined && !(endSeconds * 1000 > Date.now()))) {
-      throw new MetaError("Invalid budget change.");
-    }
-    await this.verifyCampaignBinding(campaignId);
-    const before = await this.readAdSetBudget(campaignId, adSetId);
-    if ((change.dailyBudgetPaise !== undefined && !before.dailyBudgetPaise) || (change.lifetimeBudgetPaise !== undefined && !before.lifetimeBudgetPaise)) {
-      throw new CampaignDeliveryError("This ad set's budget type changed in Meta. Refresh the campaign and try again.");
-    }
-    const form: Record<string, string> = {
-      ...(change.dailyBudgetPaise !== undefined ? { daily_budget: String(change.dailyBudgetPaise) } : {}),
-      ...(change.lifetimeBudgetPaise !== undefined ? { lifetime_budget: String(change.lifetimeBudgetPaise) } : {}),
-      ...(endSeconds !== undefined ? { end_time: new Date(endSeconds * 1000).toISOString() } : {}),
-      ...(options.validateOnly ? { execution_options: JSON.stringify(["validate_only"]) } : {}),
-    };
-    const written = await this.graph<{ success?: boolean }>(encodeURIComponent(adSetId), { method: "POST", form });
-    if (written.success !== true) throw new CampaignDeliveryError("Meta did not accept the new budget. Nothing changed.");
-    if (options.validateOnly) return before;
-    // Meta accepted the write: a failed read-back must never look like "nothing was sent".
-    const after = await this.readAdSetBudget(campaignId, adSetId).catch((error: unknown) => {
-      throw error instanceof CampaignDeliveryError ? error : new CampaignDeliveryError("Meta did not confirm the new budget. Check the campaign in Meta before changing it again.");
-    });
-    if (after.status !== before.status
-      || after.dailyBudgetPaise !== (change.dailyBudgetPaise ?? before.dailyBudgetPaise)
-      || after.lifetimeBudgetPaise !== (change.lifetimeBudgetPaise ?? before.lifetimeBudgetPaise)
-      || (endSeconds !== undefined && Math.floor(Date.parse(after.endTime ?? "") / 1000) !== endSeconds)) {
-      throw new CampaignDeliveryError("Meta did not confirm the new budget. Check the campaign in Meta before changing it again.");
-    }
-    return after;
+  /** #774: change a launched ad set's daily budget, lifetime budget or end time in place. */
+  editAdSetBudget(campaignId: string, adSetId: string, change: AdSetBudgetChange, options: { validateOnly?: boolean } = {}): Promise<AdSetBudget> {
+    return adSets.editAdSetBudget(this.adSetOps, campaignId, adSetId, change, options);
   }
-
 }

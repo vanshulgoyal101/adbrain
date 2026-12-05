@@ -513,11 +513,6 @@
     {
       "rule": "R1-ui-no-channels",
       "from": "src/components/campaigns.tsx",
-      "to": "src/lib/meta/client.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/components/campaigns.tsx",
       "to": "src/lib/meta/setup-checklist.ts"
     },
     {
@@ -671,13 +666,13 @@
       "rule": "C4-file-size",
       "from": "src/components/campaigns.tsx",
       "to": "> 400 lines",
-      "lines": 1986
+      "lines": 1586
     },
     {
       "rule": "C4-file-size",
       "from": "src/lib/meta/client.ts",
       "to": "> 400 lines",
-      "lines": 1951
+      "lines": 1438
     },
     {
       "rule": "C5-english-errors",
