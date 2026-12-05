@@ -8,9 +8,9 @@ import type { campaignDestination } from "@/lib/campaign/outcomes";
 import type { Campaign, CampaignResult } from "@/lib/types";
 import { cardVerdictInput } from "@/lib/campaign/card-verdict";
 import { verdict, type Comparison } from "@/lib/campaign/verdict";
-import { verdictTranslator, type Words } from "@/i18n/words";
+import { ageText, verdictTranslator, type campaignsTranslator, type Words } from "@/i18n/words";
 import { BEST_AD_MIN_RESULTS, cardFigures, cardResultCount } from "@/lib/campaign/card-figures";
-import { formatNumber } from "@/lib/format";
+import { formatDate, formatNumber } from "@/lib/format";
 
 /** A launched campaign's numbers: #1255's verdict for WhatsApp and form campaigns, with the figures under Details. */
 export function CardResults({ campaign, result: r, outcome, comparison, waiting, onRunAgain, runAgainBusy, adsManagerUrl, onEditAd, perAd, onWeakAd, metaMessage = null, words }: {
@@ -51,4 +51,16 @@ export function CardResults({ campaign, result: r, outcome, comparison, waiting,
   return <CampaignVerdict verdict={judged} words={words} destination={input.destination} results={input.results} spend={input.spend}
     details={figures} onRunAgain={onRunAgain} runAgainBusy={runAgainBusy} adsManagerUrl={adsManagerUrl} onEditAd={onEditAd}
     pauseOffer={weakAd && <PauseOffer campaignId={campaign.id} suggestion={weakAd} destination={input.destination} onKeep={clearWeakAd} words={words} />} />;
+}
+
+const DAY_MS = 24 * 60 * 60_000;
+
+/** #1003: always say how old the numbers are. #3056: after a day, say the date and that they are being refreshed, not "3 weeks ago". */
+export function ResultsAge({ fetchedAt, updating, tc, words }: { fetchedAt: string; updating: boolean; tc: ReturnType<typeof campaignsTranslator>; words?: Words<"verdict"> }) {
+  const [now] = useState(() => Date.now());
+  const old = now - Date.parse(fetchedAt) > DAY_MS;
+  const text = old
+    ? tc(updating ? "card.updatedOldRefreshing" : "card.updatedOld", { date: formatDate(fetchedAt, new Date(now), words?.locale === "hi" ? "hi" : "en") })
+    : updating ? tc("card.updating") : tc("card.updated", { age: ageText(verdictTranslator(words), fetchedAt) });
+  return <p className="min-h-4 text-xs text-slate-500" aria-live="polite">{text}</p>;
 }
