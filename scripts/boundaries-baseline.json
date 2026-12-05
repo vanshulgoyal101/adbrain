@@ -725,7 +725,7 @@
       "rule": "C4-file-size",
       "from": "src/lib/creative/concept.ts",
       "to": "> 400 lines",
-      "lines": 652
+      "lines": 518
     },
     {
       "rule": "C4-file-size",
