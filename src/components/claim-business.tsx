@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { creativeThumbnailUrl } from "@/lib/creative/thumbnail";
+import { useNotices } from "@/i18n/notices";
 import type { PendingClaim } from "@/lib/prospect/transfer-server";
 
 /**
@@ -12,6 +13,7 @@ import type { PendingClaim } from "@/lib/prospect/transfer-server";
  */
 export function ClaimBusiness({ claim, email }: { claim: PendingClaim; email: string | null }) {
   const router = useRouter();
+  const tn = useNotices();
   const [busy, setBusy] = useState<"accept" | "decline" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,11 +26,11 @@ export function ClaimBusiness({ claim, email }: { claim: PendingClaim; email: st
         body: JSON.stringify({ transferId: claim.transferId, decision }),
       });
       const body = await response.json().catch(() => null) as { error?: string } | null;
-      if (!response.ok) throw new Error(body?.error ?? "Couldn't answer. Try again.");
+      if (!response.ok) throw new Error(body?.error ?? tn("claim.answerFailed"));
       if (decision === "accept") router.replace("/dashboard?handed=1");
       router.refresh();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Couldn't answer. Try again.");
+      setError(reason instanceof Error ? reason.message : tn("claim.answerFailed"));
       setBusy(null);
     }
   }

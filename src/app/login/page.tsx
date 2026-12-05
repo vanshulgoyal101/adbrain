@@ -5,6 +5,8 @@ import { LoginExperience } from "@/components/login-experience";
 import { SupportLinkProvider } from "@/components/support-link";
 import { supportWhatsAppUrl } from "@/lib/support";
 import { safeAuthRedirect } from "@/lib/auth-redirect";
+import { NoticesProvider } from "@/i18n/notices";
+import { requestWords } from "@/i18n/request-locale";
 import styles from "./login.module.css";
 
 export const metadata = {
@@ -24,6 +26,7 @@ const PROMISES = [
 
 export default async function LoginPage({ searchParams }: { searchParams?: Promise<{ redirect?: string | string[]; error?: string | string[]; mode?: string | string[] }> }) {
   const params = await searchParams;
+  const notices = await requestWords("notices");
   const redirect = params?.redirect;
   // Only a real in-app destination counts; the default /dashboard fallback does not.
   const deepLink = typeof redirect === "string" && safeAuthRedirect(redirect) === redirect;
@@ -36,7 +39,9 @@ export default async function LoginPage({ searchParams }: { searchParams?: Promi
           <div className={styles.formInner}>
             {/* #1418: 'Help on WhatsApp' on the failed-sign-in panel, only when the support number is set (#850). */}
             <SupportLinkProvider url={supportWhatsAppUrl(process.env.SUPPORT_WHATSAPP, null)}>
-              <LoginExperience deepLink={deepLink} signIn={params?.mode === "signin"} failedSignIn={Boolean(params?.error)} />
+              <NoticesProvider words={notices}>
+                <LoginExperience deepLink={deepLink} signIn={params?.mode === "signin"} failedSignIn={Boolean(params?.error)} />
+              </NoticesProvider>
             </SupportLinkProvider>
           </div>
         </section>

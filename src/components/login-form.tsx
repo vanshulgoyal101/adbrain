@@ -13,6 +13,7 @@ import { authCode } from "@/lib/observability/auth-events";
 import { CALLBACK_ERRORS, hashCallbackError, parseCallbackError, type CallbackAction } from "@/lib/auth-callback-error";
 import { HelpOnWhatsApp } from "@/components/support-link";
 import { SIGN_IN_CHECK_WORDS, useSignInCheck } from "@/components/sign-in-check";
+import { useNotices } from "@/i18n/notices";
 
 const primaryClass = "bg-primary font-semibold text-primary-foreground shadow-xs hover:bg-primary-hover";
 const outlineLink = "inline-flex h-11 items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-900 hover:bg-slate-50";
@@ -34,6 +35,7 @@ export function LoginForm({ newVisitor = false, onSucceeded, onCallbackDismiss }
   /** #1414: the failed-sign-in panel gave way to the form (the page shows its heading again). */
   onCallbackDismiss?: () => void;
 }) {
+  const tn = useNotices();
   const searchParams = useSearchParams();
   const redirect = safeAuthRedirect(searchParams.get("redirect"));
   // #1414: why the last sign-in failed, with its one action (a new link, or Google again in this browser).
@@ -128,7 +130,7 @@ export function LoginForm({ newVisitor = false, onSucceeded, onCallbackDismiss }
       setResendIn(RESEND_AFTER_S);
       setStatus("sent");
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Could not send a sign-in link. Please try again.");
+      setError(error instanceof Error ? error.message : tn("login.linkFailed"));
       setStatus("idle");
     } finally {
       check.reset();
@@ -152,7 +154,7 @@ export function LoginForm({ newVisitor = false, onSucceeded, onCallbackDismiss }
       }
       remember();
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Could not sign in with Google. Please try again.");
+      setError(error instanceof Error ? error.message : tn("login.googleFailed"));
     } finally {
       setPending(null);
     }
@@ -181,7 +183,7 @@ export function LoginForm({ newVisitor = false, onSucceeded, onCallbackDismiss }
       remember();
       openAfterSignIn(redirect);
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Could not sign in. Please try again.");
+      setError(error instanceof Error ? error.message : tn("login.signInFailed"));
       setPending(null);
     } finally {
       check.reset();

@@ -96,6 +96,17 @@ describe("CTO on-track check", () => {
     });
     expect(result.quiet).toEqual([{ role: "dev3", minutes: null }]);
   });
+
+  it("counts a recently merged PR as activity, and never calls a merged PR stale", () => {
+    const result = offTrack({
+      now,
+      issues: [{ number: 334, labels: [{ name: "owner:dev2" }] }],
+      comments: [],
+      prs: [],
+      closedPrs: [{ number: 357, title: "#334 Advantage+", updated_at: at(20), draft: false }],
+    });
+    expect(result).toEqual({ quiet: [], stale: [] });
+  });
 });
 
 describe("CTO queue watch", () => {

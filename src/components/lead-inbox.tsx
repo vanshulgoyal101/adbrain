@@ -1,21 +1,19 @@
 "use client";
 
-import { checkLaterLine, enquiriesWaitLine, throttleActive } from "@/lib/campaign/meta-wait";
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
+import { enquiriesWaitLine, throttleActive } from "@/lib/campaign/meta-wait";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Inbox, Loader2, MessageCircle, Phone, Search, X, Save, Pencil, ChevronDown, SlidersHorizontal, UserCheck, MoreHorizontal } from "lucide-react";
+import { Loader2, ChevronDown } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { EnquiryStatusNotice, leadName, useLeadErasure } from "@/components/enquiry-erasure";
-import { Card, CardContent } from "@/components/ui/card";
-import { Status } from "@/components/ui/status";
 import { useNotices } from "@/i18n/notices";
 import { enquiriesTranslator, enquiryAge, type Words } from "@/i18n/words";
 import { formatDate } from "@/lib/format";
 import { useMounted } from "@/lib/use-mounted";
 import type { Lead } from "@/lib/types";
 import { useLeadList } from "@/lib/leads/use-lead-list";
-import { workflowStatuses, type WorkflowStatus } from "@/lib/leads/filters";
+import type { WorkflowStatus } from "@/lib/leads/filters";
 import { contactedLabel, formatReplyTime, whatsappReplyLink, type ReplyLanguage } from "@/lib/leads/first-reply";
 import { replyChoices } from "@/lib/leads/reply-choices";
 import { isMetaTestLead } from "@/lib/leads/test-lead";
@@ -26,10 +24,14 @@ import { LeadInboxEmpty, LeadInboxSkeleton } from "@/components/lead-inbox-empty
 import { LeadDetailPane } from "@/components/lead-inbox/detail-pane";
 import { LeadReplyDialog } from "@/components/lead-inbox/reply-dialog";
 import { useWide, initials } from "@/components/lead-inbox/use-wide";
+import { LeadToolbar } from "@/components/lead-inbox/toolbar";
+import { FollowUpEditor } from "@/components/lead-inbox/follow-up-editor";
+import { NoEnquiriesCard } from "@/components/lead-inbox/empty-card";
+import { LeadContactCell } from "@/components/lead-inbox/contact-cell";
+import { LeadFollowUpCell } from "@/components/lead-inbox/follow-up-cell";
+import { useLeadSync } from "@/components/lead-inbox/use-lead-sync";
 import { LeadSyncStatus } from "@/components/lead-sync-status";
-import { readSyncTime, saveSyncTime } from "@/lib/campaign/campaigns-memory";
-
-const LEADS_FRESH_MS = 15 * 60_000;
+import { readSyncTime } from "@/lib/campaign/campaigns-memory";
 
 type InboxView = "waiting" | "all" | "customers";
 
@@ -85,12 +87,7 @@ export function LeadInbox({
 }) {
   const tn = useNotices();
   const t = useMemo(() => enquiriesTranslator(words), [words]);
-  const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [warning, setWarning] = useState<string | null>(null);
-  // #1260: when this Page's last complete check finished, for the quiet 'Updated' line (null = read storage).
-  const [syncedAt, setSyncedAt] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [contactFilter, setContactFilter] = useState("all");
   const [sort, setSort] = useState("newest");
@@ -106,7 +103,6 @@ export function LeadInbox({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const [syncId, setSyncId] = useState<string | null>(null);
   const [marking, setMarking] = useState<string | null>(null);
   const [customerNotice, setCustomerNotice] = useState<{ lead: Lead; previous: WorkflowStatus; status: WorkflowStatus; undone?: boolean } | null>(null);
   const syncStorageKey = syncScope ? `lead-sync:${syncScope}` : null;
@@ -251,62 +247,7 @@ export function LeadInbox({
     }
   }
 
-  async function sync(tapped = false) {
-    if (syncing) return;
-    // #1838 (CPO #1870): Meta asked us to wait, so nothing is sent; a tap says when we'll check again.
-    if (throttleActive(metaWaitUntil)) { if (tapped) setNotice(checkLaterLine(metaWaitUntil, words)); return; }
-    setSyncing(true);
-    setError(null);
-    setNotice(null);
-    setWarning(null);
-    try {
-      const res = await fetch("/api/leads/sync", syncId ? {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ syncId }),
-      } : { method: "POST" });
-      const data = (await res.json()) as {
-        leads?: Lead[];
-        imported?: number;
-        failedForms?: { id: string; name: string }[];
-        sync?: { id: string; state: "complete" | "partial"; hasMore: boolean };
-        error?: string;
-      };
-      if ((!res.ok && !(res.status === 502 && data.sync?.hasMore)) || !Array.isArray(data.leads)) {
-        setError(data.error ?? tn("enquiries.checkFailed"));
-        return;
-      }
-      page.refresh();
-      setSyncId(data.sync?.hasMore ? data.sync.id : null);
-      if (data.failedForms?.length || data.sync?.state === "partial" || data.sync?.hasMore) {
-        const soFar = t("sync.soFar", { count: data.imported ?? 0 });
-        setWarning(data.failedForms?.length ? t("sync.unread", { forms: data.failedForms.map(form => form.name).join(", "), soFar }) :
-          t(!res.ok ? "sync.noAnswer" : "sync.stillChecking", { soFar }));
-        return;
-      }
-      if (data.sync?.state === "complete") {
-        const at = Date.now();
-        if (syncStorageKey) saveSyncTime(syncStorageKey, at);
-        setSyncedAt(at);
-      }
-      // #1260: 'Updated just now' says a quiet check found nothing; only news gets a sentence.
-      setNotice(
-        data.imported ? tn("enquiries.imported", { count: data.imported }) : data.sync?.state === "complete" ? null : tn("enquiries.someUnchecked"),
-      );
-    } catch {
-      setError(tn("enquiries.checkOffline"));
-    } finally {
-      setSyncing(false);
-    }
-  }
-
-  const syncStaleLeads = useEffectEvent(() => { void sync(); });
-  useEffect(() => {
-    if (!metaReady || !syncStorageKey) return;
-    const completedAt = readSyncTime(syncStorageKey);
-    const age = Date.now() - completedAt;
-    if (completedAt > 0 && age >= 0 && age < LEADS_FRESH_MS) return;
-    const timer = window.setTimeout(syncStaleLeads, 0);
-    return () => window.clearTimeout(timer);
-  }, [metaReady, syncStorageKey]);
+  const { syncing, notice, warning, syncedAt, syncId, sync } = useLeadSync({ metaReady, syncStorageKey, metaWaitUntil, words, t, tn, refresh: page.refresh, setError });
 
   const now = new Date();
   const lastSync = syncedAt ?? (mounted && syncStorageKey ? readSyncTime(syncStorageKey) : 0);
@@ -390,62 +331,19 @@ export function LeadInbox({
       <p aria-live="polite" className={warning || notice ? "text-sm text-slate-600" : "sr-only"}>{warning ?? notice}</p>
       {page.error && <Alert variant="error">{page.error} <button type="button" onClick={page.refresh}>{t("list.retry")}</button></Alert>}
 
-      {view === "all" && <div>
-        <div className={styles.toolbar}>
-          <div className={styles.search}>
-            <Search size={17} aria-hidden="true" />
-            <input ref={searchField} type="search" aria-label={t("list.search")} placeholder={t("list.searchPlaceholder")} value={query} onChange={event => setQuery(event.target.value)} />
-            {query && <button type="button" title={t("list.clearSearch")} aria-label={t("list.clearSearch")} onClick={() => setQuery("")}><X size={16} aria-hidden="true" /></button>}
-          </div>
-          <button type="button" className={styles.filterToggle} aria-label={activeFilters ? t("list.filterSet", { count: activeFilters }) : t("list.filter")} aria-expanded={filtersOpen} aria-controls="enquiry-filters" onClick={() => setFiltersOpen(open => !open)}>
-            <SlidersHorizontal size={16} aria-hidden="true" />{t("list.filter")}{activeFilters > 0 && <span className={styles.filterCount}>{activeFilters}</span>}
-          </button>
-          <div id="enquiry-filters" className={styles.filters} data-open={filtersOpen || undefined}>
-          <select aria-label={t("list.contact")} value={contactFilter} onChange={event => setContactFilter(event.target.value)}>
-            <option value="all">{t("list.allContacts")}</option><option value="ready">{t("list.hasContact")}</option><option value="missing">{t("list.missingContact")}</option>
-          </select>
-          <select aria-label={t("list.workflow")} value={status} onChange={event => setStatus(event.target.value)}>
-            <option value="all">{t("list.allStatuses")}</option>
-            {workflowStatuses.map(value => <option key={value} value={value}>{t(`status.${value}`)}</option>)}
-          </select>
-          <select aria-label={t("list.sort")} value={sort} onChange={event => setSort(event.target.value)}>
-            <option value="newest">{t("list.newest")}</option><option value="oldest">{t("list.oldest")}</option><option value="name">{t("list.byName")}</option>
-          </select>
-          </div>
-        </div>
-        <div className={styles.resultCount} data-quiet={hasFilters || realShown < page.total ? undefined : true}><span role="status">{page.loading ? t("list.loading") : hasFilters || realShown < page.total ? t("list.count", { shown: realShown, total: page.total }) : ""}</span>{hasFilters && leads.length > 0 && <button type="button" onClick={clearFilters}>{t("list.clearFilters")}</button>}</div>
-      </div>}
+      {view === "all" && <LeadToolbar t={t} query={query} setQuery={setQuery} contactFilter={contactFilter} setContactFilter={setContactFilter} status={status} setStatus={setStatus}
+        sort={sort} setSort={setSort} filtersOpen={filtersOpen} setFiltersOpen={setFiltersOpen} activeFilters={activeFilters} hasFilters={hasFilters} realShown={realShown}
+        total={page.total} loading={page.loading} showClear={leads.length > 0} onClear={clearFilters} searchField={searchField} />}
 
-      {selected && <form className={styles.editor} aria-label={t("editor.label")} onSubmit={saveFollowUp}>
-        <div className={styles.editorHeading}><div><h3>{t("editor.heading", { name: leadName(selected) ?? t("lead.unnamed") })}</h3>{dirty && <p role="status" className="text-xs text-amber-800">{t("editor.unsaved")}</p>}</div><button type="button" aria-label={t("editor.close")} title={t("editor.close")} disabled={saving} onClick={closeEditor}><X size={18} /></button></div>
-        <label>{t("editor.status")}<select ref={editorField} value={draftStatus} disabled={saving} onChange={event => { setDraftStatus(event.target.value as WorkflowStatus); setSaved(false); }}>
-          {workflowStatuses.map(value => <option key={value} value={value}>{t(`status.${value}`)}</option>)}
-        </select></label>
-        <label>{t("editor.note")}<textarea rows={4} maxLength={2000} value={draftNote} disabled={saving} onChange={event => { setDraftNote(event.target.value); setSaved(false); }} /></label>
-        <div className={styles.editorActions}><span>{draftNote.length}/2000</span><Button type="submit" data-product-event="lead.follow_up" size="sm" disabled={saving}>{saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}{t("editor.save")}</Button></div>
-        {saveError && <Alert variant="error">{saveError}</Alert>}
-        {saved && <Alert variant="success">{t("editor.saved")}</Alert>}
-      </form>}
+      {selected && <FollowUpEditor lead={selected} t={t} dirty={Boolean(dirty)} saving={saving} saved={saved} saveError={saveError} draftStatus={draftStatus} setDraftStatus={setDraftStatus}
+        draftNote={draftNote} setDraftNote={setDraftNote} setSaved={setSaved} editorField={editorField} onSubmit={saveFollowUp} onClose={closeEditor} />}
 
       {page.error && leads.length === 0 ? null : page.loading && leads.length === 0 ? <LeadInboxSkeleton label={t("list.loadingLabel")} /> : leads.length === 0 && view === "waiting" ? (
         <div className={styles.empty}><h3>{t("summary.nobody")}</h3><Button variant="outline" onClick={() => setView("all")}>{t("empty.seeAll")}</Button></div>
       ) : leads.length === 0 && view === "customers" ? (
         <div className={styles.empty}><h3>{t("empty.noCustomers")}</h3><p className="text-sm text-slate-500">{t("empty.customersHint")}</p></div>
       ) : leads.length === 0 && !hasFilters ? (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-2 py-12 text-center">
-            <Inbox className="h-6 w-6 text-slate-300" aria-hidden="true" />
-            <p className="max-w-sm font-medium text-slate-700">{t("empty.none")}</p>
-            <p className="max-w-sm text-sm text-slate-500">{t("empty.replyFast")}</p>
-            {/* #1260 (Designer): one action, and never one the owner can't take. */}
-            <Link href={offerAlerts ? "/settings#whatsapp-alerts-title" : "/campaigns"}
-              className={offerAlerts
-                ? "mt-2 inline-flex min-h-11 items-center gap-2 rounded-md bg-[var(--primary)] px-4 text-sm font-medium text-white"
-                : "mt-2 inline-flex min-h-11 items-center gap-2 rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-50"}>
-              {offerAlerts ? <><MessageCircle size={16} aria-hidden="true" />{t("empty.alertEach")}</> : t("arrival.campaigns")}
-            </Link>
-          </CardContent>
-        </Card>
+        <NoEnquiriesCard t={t} offerAlerts={offerAlerts} />
       ) : leads.length === 0 ? (
         <div className={styles.empty}><h3>{t("empty.noMatch")}</h3><Button variant="outline" onClick={clearFilters}>{t("list.clearFilters")}</Button></div>
       ) : (
@@ -465,7 +363,7 @@ export function LeadInbox({
             <tbody className="divide-y divide-slate-100">
               {leads.map((l) => {
                 const info = rowInfo(l);
-                const { first, contactMinutes, current, state, stateLabel, meta, name, noActions } = info;
+                const { state, stateLabel, meta, noActions } = info;
                 return (
                 <tr role="row" key={l.id} className="hover:bg-slate-50" data-lead={l.id} data-state={state} data-actions={noActions ? "none" : undefined} data-selected={selectedLead?.id === l.id || undefined}>
                   <td role="cell" className={styles.person}>
@@ -475,70 +373,15 @@ export function LeadInbox({
                     <span className={styles.rowState} data-state={state}>{stateLabel}</span>
                     {meta && <span className={styles.rowMeta}>{meta}</span>}
                   </td>
-                  <td role="cell" className={styles.contact}>
-                    {!isMetaTestLead(l) && l.phone && (
-                      <a
-                        href={`tel:${l.phone}`}
-                        className={`${styles.phoneNumber} block text-blue-700 hover:underline`}
-                      >
-                        {l.phone}
-                      </a>
-                    )}
-                    {!isMetaTestLead(l) && l.phone && (() => {
-                      const replied = contactMinutes * 60_000;
-                      return <div className={`${styles.replyActions} mt-1 flex flex-wrap items-center gap-2`}>
-                        {whatsappAction(l, info, "inline-flex min-h-11 items-center gap-1 rounded-md bg-primary px-3 text-xs font-medium text-white hover:bg-primary-hover",
-                          <><MessageCircle size={14} aria-hidden="true" />{t("lead.whatsapp")}</>)}
-                        <a href={`tel:${l.phone}`} onClick={() => markContacted(l)}
-                          className="inline-flex min-h-11 items-center gap-1 rounded-md border border-slate-300 px-3 text-xs font-medium text-slate-800 hover:bg-slate-50">
-                          <Phone size={14} aria-hidden="true" />{t("lead.call")}</a>
-                        {first && <span className={`${styles.repliedLine} block w-full text-xs text-slate-500`}>
-                          {Number.isFinite(replied) && replied >= 0 ? t("lead.repliedAfter", { time: formatReplyTime(replied / 60_000, words?.locale) }) : t("lead.replied")}
-                        </span>}
-                      </div>;
-                    })()}
-                    {!isMetaTestLead(l) && l.email && (
-                      <a href={`mailto:${l.email}`} className="block max-w-64 break-all text-blue-700 hover:underline">
-                        {l.email}
-                      </a>
-                    )}
-                    {(isMetaTestLead(l) || (!l.phone && !l.email)) && <span className={styles.blank}>—</span>}
-                  </td>
+                  <LeadContactCell lead={l} info={info} t={t} locale={words?.locale} whatsappAction={(className, content) => whatsappAction(l, info, className, content)} markContacted={markContacted} />
                   <td role="cell" className={styles.desktopOnly}><span className={styles.mobileLabel} aria-hidden="true">{t("list.columns.city")}</span>{(isMetaTestLead(l) ? null : l.city) ?? <span className={styles.blank}>—</span>}</td>
                   <td role="cell" className={styles.desktopOnly}><span className={styles.mobileLabel} aria-hidden="true">{t("list.columns.form")}</span>{l.form_name || (l.source === "whatsapp_manual" ? t("lead.whatsappAdded") : "—")}</td>
                   <td role="cell" className={`${styles.desktopOnly} text-slate-500`}>
                     <span className={styles.mobileLabel} aria-hidden="true">{t("list.columns.received")}</span>
                     {whenLabel(l.created_time) || <span className={styles.blank}>—</span>}
                   </td>
-                  <td role="cell" className={styles.followUp}><span className={styles.mobileLabel} aria-hidden="true">{t("list.columns.followUp")}</span>
-                    <div className={styles.followUpCell}>
-                      <button type="button" className={styles.followUpButton} title={t("lead.followUp", { name: leadName(l) ?? t("lead.fallback") })} aria-label={t("lead.followUpStatus", { name: leadName(l) ?? t("lead.fallback"), status: t(`status.${statusOf(l)}`) })} disabled={saving} onClick={event => editLead(l, event.currentTarget)}>
-                        <Pencil size={14} aria-hidden="true" />{statusOf(l) === "customer" ? <Status tone="live">{t("status.customer")}</Status> : t(`status.${statusOf(l)}`)}
-                      </button>
-                      {statusOf(l) !== "customer" && !isMetaTestLead(l) && (
-                        <Button type="button" size="sm" variant="outline" className="h-auto min-h-11 max-w-full shrink whitespace-normal py-1.5 text-left" data-product-event="lead.customer" disabled={!!marking || saving}
-                          aria-label={t("lead.becameCustomerLabel", { name: leadName(l) ?? t("lead.thisCapital") })} onClick={() => void setCustomer(l, "customer", statusOf(l))}>
-                          {marking === l.id ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <UserCheck size={14} aria-hidden="true" />}{t("lead.becameCustomer")}
-                        </Button>
-                      )}
-                      {/* #1260: on phones the status editor moves into ⋯ (Not interested, Edit). */}
-                      <details className={styles.more}>
-                        <summary aria-label={t("lead.moreFor", { name })} title={t("lead.more")}><MoreHorizontal size={18} aria-hidden="true" /></summary>
-                        <div className={styles.moreMenu}>
-                          {/* #1260: once someone isn't waiting, their row shows only Became a customer · ⋯, so the replies live here. */}
-                          {state !== "new" && !isMetaTestLead(l) && <>
-                            {l.phone && whatsappAction(l, info, undefined, t("lead.whatsapp"))}
-                            {l.phone && <a href={`tel:${l.phone}`} onClick={() => markContacted(l)}>{t("lead.call")}</a>}
-                            {l.email && <a href={`mailto:${l.email}`}>{t("lead.email")}</a>}
-                          </>}
-                          {current !== "closed" && current !== "customer" && !isMetaTestLead(l) && <button type="button" disabled={!!marking || saving}
-                            onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); void setCustomer(l, "closed", current); }}>{t("state.notInterested")}</button>}
-                          <button type="button" disabled={saving} onClick={event => { const menu = event.currentTarget.closest("details"); menu?.removeAttribute("open"); editLead(l, menu?.querySelector("summary") ?? event.currentTarget); }}>{t("lead.edit")}</button>
-                          <button type="button" className="text-danger" disabled={saving} onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); void deleteLead(l); }}>{t("lead.delete")}</button>
-                        </div>
-                      </details>
-                    </div>
-                  </td>
+                  <LeadFollowUpCell lead={l} info={info} current={statusOf(l)} t={t} saving={saving} marking={marking}
+                    whatsappAction={(className, content) => whatsappAction(l, info, className, content)} markContacted={markContacted} editLead={editLead} setCustomer={setCustomer} deleteLead={deleteLead} />
                 </tr>
                 );
               })}

@@ -12,7 +12,7 @@ export default async function PrivacyOperatorPage() {
   const { data: { user } } = await client.auth.getUser();
   if (!user) notFound();
   const { data: allowed, error } = await createAdminClient().rpc("privacy_request_operator_allowed", { p_user_id: user.id });
-  if (error) throw new Error("Privacy operator access is unavailable.");
+  if (error) throw new Error("operator-access-unavailable");
   if (!allowed) notFound();
 
   return <div className="max-w-4xl space-y-6">

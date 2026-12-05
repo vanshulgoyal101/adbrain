@@ -5,6 +5,7 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { isMetaTestLead } from "@/lib/leads/test-lead";
 import { enquiriesTranslator, type Words } from "@/i18n/words";
+import { useNotices } from "@/i18n/notices";
 import type { WorkflowStatus } from "@/lib/leads/filters";
 import type { Campaign, Lead } from "@/lib/types";
 
@@ -31,6 +32,8 @@ export function CampaignEnquiryDeleteItem({ campaign, askConfirm, onError, onNot
   onError: (error: { id: string; message: string } | null) => void;
   onNotice: (notice: { id: string; message: string }) => void;
 }) {
+  const tn = useNotices();
+
   async function deleteEnquiries() {
     if (!(await askConfirm({
       title: "Delete this campaign's enquiries?",
@@ -41,7 +44,7 @@ export function CampaignEnquiryDeleteItem({ campaign, askConfirm, onError, onNot
     try {
       const response = await fetch(`/api/leads?campaignId=${encodeURIComponent(campaign.id)}`, { method: "DELETE" });
       const data = (await response.json().catch(() => ({}))) as { deleted?: number; error?: string };
-      if (!response.ok) { onError({ id: campaign.id, message: data.error ?? "Couldn't delete the enquiries. Try again." }); return; }
+      if (!response.ok) { onError({ id: campaign.id, message: data.error ?? tn("enquiries.deleteCampaignFailed") }); return; }
       const n = data.deleted ?? 0;
       onNotice({ id: campaign.id, message: n ? `Deleted ${n} ${n === 1 ? "enquiry" : "enquiries"} from this campaign.` : "This campaign had no enquiries to delete." });
     } catch {
