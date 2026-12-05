@@ -3,7 +3,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { CampaignReviewSummary } from "@/components/campaign-review-summary";
+import { NoticesProvider } from "@/i18n/notices";
 import type { CampaignDeliverySnapshot } from "@/lib/meta/types";
+import hi from "../messages/hi.json";
 
 const delivery: CampaignDeliverySnapshot = {
   campaign: { id: "meta-campaign", status: "PAUSED", effectiveStatus: "CAMPAIGN_PAUSED" },
@@ -77,5 +79,13 @@ describe("Campaign activation review presentation (#2456)", () => {
     expect(screen.getByText("Existing ad set schedule in Meta")).toBeVisible();
     expect(screen.queryByText("Targeting and Meta details")).toBeNull();
     expect(screen.getByRole("button", { name: "Request activation" })).toBeDisabled();
+  });
+});
+
+describe("Campaign activation review in Hindi (#3204)", () => {
+  it("labels the state, the daily total, the duration and the details in Hindi", () => {
+    render(<NoticesProvider words={{ locale: "hi", messages: hi.notices } as never}><CampaignReviewSummary {...props}>{null}</CampaignReviewSummary></NoticesProvider>);
+    const { labels } = hi.notices;
+    for (const text of [labels.campaignState, labels.effectiveDailyTotal, labels.duration, labels.targetingAndMetaDetails, labels.chooseRunLength]) expect(screen.getByText(text)).toBeInTheDocument();
   });
 });

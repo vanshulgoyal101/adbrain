@@ -2044,7 +2044,14 @@
       "spendUsedOver": "इस हफ़्ते {cap} में से {used} तय हो चुके हैं। खर्च जारी रखने के लिए कोई कैंपेन रोकें या सीमा बढ़ाएँ।",
       "spendUsedNear": "इस हफ़्ते {cap} में से {used} तय हो चुके हैं, {left} बचे हैं।",
       "pauseThisAd": "इस विज्ञापन को रोकें",
-      "keep": "रखें"
+      "keep": "रखें",
+      "campaignState": "कैंपेन की स्थिति",
+      "effectiveDailyTotal": "रोज़ का कुल बजट",
+      "duration": "अवधि",
+      "targetingAndMetaDetails": "टारगेटिंग और Meta की जानकारी",
+      "unavailable": "उपलब्ध नहीं",
+      "chooseRunLength": "नीचे चलने की अवधि चुनें",
+      "existingMetaSchedule": "Meta में पहले से तय ऐड सेट का शेड्यूल"
     },
     "metaConnectSteps": {
       "selectionReplace": "इससे इस वर्कस्पेस का सेव किया हुआ खाता और पेज बदल जाएगा।",

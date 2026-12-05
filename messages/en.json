@@ -2044,7 +2044,14 @@
       "spendUsedOver": "{used} of {cap} committed this week. Pause a campaign or raise the cap to keep spending.",
       "spendUsedNear": "{used} of {cap} committed this week, {left} left.",
       "pauseThisAd": "Pause this ad",
-      "keep": "Keep"
+      "keep": "Keep",
+      "campaignState": "Campaign state",
+      "effectiveDailyTotal": "Effective daily total",
+      "duration": "Duration",
+      "targetingAndMetaDetails": "Targeting and Meta details",
+      "unavailable": "Unavailable",
+      "chooseRunLength": "Choose the run length below",
+      "existingMetaSchedule": "Existing ad set schedule in Meta"
     },
     "metaConnectSteps": {
       "selectionReplace": "This changes the saved account and Page for this workspace.",

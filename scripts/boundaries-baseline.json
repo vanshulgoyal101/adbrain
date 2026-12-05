@@ -141,12 +141,6 @@
     },
     {
       "rule": "C7-english-jsx-text",
-      "from": "src/components/campaign-review-summary.tsx",
-      "to": "English JSX texts",
-      "lines": 4
-    },
-    {
-      "rule": "C7-english-jsx-text",
       "from": "src/components/create-progress.tsx",
       "to": "English JSX texts",
       "lines": 1
