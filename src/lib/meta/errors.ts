@@ -80,3 +80,18 @@ export function optionalAdResultsFailure(error: unknown): null {
   recordProductEvent({ kind: "system", name: "meta.ad_results", outcome: "failed", attributes: { errorCode: metaErrorCode(error) } });
   return null;
 }
+
+export class CampaignDeliveryError extends MetaError {}
+/** #721: Meta deleted or archived the campaign, so it has no ad sets left to read. */
+export class CampaignGoneError extends MetaError {
+  constructor(readonly metaStatus: "DELETED" | "ARCHIVED") {
+    super(`This campaign was ${metaStatus === "DELETED" ? "deleted" : "archived"} in Meta, so it has no new results.`);
+    this.name = "CampaignGoneError";
+  }
+}
+
+/** #1199: a failure a repeat of the same read can cure: our 15 s timeout, a dropped connection, or a Meta 5xx. */
+export function transientReadFailure(error: unknown): boolean {
+  if (error instanceof MetaError) return error.status !== undefined && error.status >= 500;
+  return error instanceof TypeError || (error instanceof Error && error.name === "TimeoutError");
+}
