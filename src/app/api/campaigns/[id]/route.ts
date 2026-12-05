@@ -30,7 +30,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { campaignOwnedElsewhere, ownerRefusal } from "@/lib/campaign/campaign-owner";
 import { CampaignEditError } from "@/lib/campaign/edit-service";
 import { withSmokeFence } from "@/lib/security/smoke-fence";
-import { ownerWords } from "@/i18n/request-locale";
+import { ownerError, ownerWords } from "@/i18n/request-locale";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -376,7 +376,7 @@ async function handleDELETE(req: Request, { params }: { params: Promise<{ id: st
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: await ownerError("signInRequired") }, { status: 401 });
   }
   const say = await ownerWords();
 

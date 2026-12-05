@@ -1469,7 +1469,14 @@
     "viewedTimeInvalid": "Invalid viewed time.",
     "syncRequestInvalid": "Provide a valid syncId or an empty request.",
     "businessInvalid": "Invalid business.",
-    "preferenceRequestInvalid": "Invalid preference request."
+    "preferenceRequestInvalid": "Invalid preference request.",
+    "operationNotFound": "Operation not found.",
+    "operationAccessUnchecked": "Operation access could not be checked.",
+    "operationStatusUnchecked": "Operation status could not be checked.",
+    "chooseBusiness": "Choose a business.",
+    "chooseAction": "Choose an action.",
+    "resultsCardNone": "There's no results card this week.",
+    "syncCursorInvalid": "Invalid sync cursor."
   },
   "notices": {
     "studio": {
