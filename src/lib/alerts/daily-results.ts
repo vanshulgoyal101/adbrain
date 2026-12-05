@@ -63,6 +63,11 @@ function highlight(campaigns: CampaignDay[], language: AlertLanguage): string {
   return `${named(tapped.ad)} (${tapped.taps} ${unit})`;
 }
 
+/** Whole rupees per enquiry, or null with no enquiry or a cost that rounds to nothing. */
+export function perEnquiry(spend: number, enquiries: number): number | null {
+  return enquiries > 0 && Math.round(spend / enquiries) > 0 ? spend / enquiries : null;
+}
+
 export type DailyTotals = { spend: number; enquiries: number };
 
 export function dailyTotals(campaigns: CampaignDay[]): DailyTotals {
@@ -78,6 +83,7 @@ export function dailyResultsParams(input: { businessName: string; day: string; c
   const { spend, enquiries } = dailyTotals(input.campaigns);
   if (Math.round(spend) <= 0 && enquiries === 0) return null;
   const t = translator(language, "alerts");
-  const each = enquiries > 0 && Math.round(spend / enquiries) > 0 ? t("each", { amount: rupees(spend / enquiries) }) : t("noneYet");
+  const cost = perEnquiry(spend, enquiries);
+  const each = cost !== null ? t("each", { amount: rupees(cost) }) : t("noneYet");
   return [input.businessName.trim().slice(0, 60) || "your business", dayLabel(input.day, language), rupees(spend), String(enquiries), each, highlight(input.campaigns, language)];
 }
