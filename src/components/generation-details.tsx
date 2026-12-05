@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { useNotices } from "@/i18n/notices";
 
 z.config({ jitless: true });
 
@@ -16,6 +17,7 @@ const receiptSchema = z.object({
 });
 
 export function GenerationDetails({ value }: { value: unknown }) {
+  const tn = useNotices();
   const parsed = receiptSchema.safeParse(value);
   if (!parsed.success) return null;
   const receipt = parsed.data;
@@ -29,7 +31,7 @@ export function GenerationDetails({ value }: { value: unknown }) {
         <dd>
           {receipt.textModels
             .map((model) => `${model.provider}: ${model.model}`)
-            .join(", ") || "Not reported"}
+            .join(", ") || tn("generation.notReported")}
         </dd>
         <dt>Image</dt>
         <dd>
@@ -42,7 +44,7 @@ export function GenerationDetails({ value }: { value: unknown }) {
         <dt>Image cost</dt>
         <dd>
           {receipt.image.estimatedCostUsd === null
-            ? "Not reported"
+            ? tn("generation.notReported")
             : `$${receipt.image.estimatedCostUsd.toFixed(4)}`}
         </dd>
       </dl>

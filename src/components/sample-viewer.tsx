@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { SAMPLE_LABEL } from "@/lib/creative/sample-label";
 import { creativeThumbnailUrl } from "@/lib/creative/thumbnail";
+import { useNotices } from "@/i18n/notices";
 
 type SampleAd = { id: string; headline: string | null; image_url: string | null };
 
@@ -12,6 +13,7 @@ type SampleAd = { id: string; headline: string | null; image_url: string | null 
  * Every picture carries the export's sample label, and long-press saving is off, so the view never gives a clean picture.
  */
 export function SampleViewer({ ads, onClose }: { ads: SampleAd[]; onClose: () => void }) {
+  const tn = useNotices();
   const [index, setIndex] = useState(0);
   const track = useRef<HTMLDivElement>(null);
   const close = useRef<HTMLButtonElement>(null);
@@ -45,7 +47,7 @@ export function SampleViewer({ ads, onClose }: { ads: SampleAd[]; onClose: () =>
           <div key={ad.id} className="flex w-full shrink-0 snap-center items-center justify-center px-3">
             <figure className="relative max-h-full select-none [-webkit-touch-callout:none]" onContextMenu={(event) => event.preventDefault()}>
               {/* The thumbnail step 2 already loaded fills in while the full picture arrives on mobile data. */}
-              <img src={ad.image_url!} alt={ad.headline ?? "Sample ad"} draggable={false}
+              <img src={ad.image_url!} alt={ad.headline ?? tn("sample.alt")} draggable={false}
                 style={{ backgroundImage: `url("${creativeThumbnailUrl(ad.image_url!)}")` }}
                 className="pointer-events-none block max-h-[calc(100svh-8.5rem)] w-auto max-w-full bg-cover bg-center object-contain" />
               <figcaption className="absolute bottom-[4%] left-[4%] inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-950">
