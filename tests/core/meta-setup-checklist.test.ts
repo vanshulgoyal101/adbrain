@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import recorded from "./fixtures/meta/setup-checklist.json";
 import { MetaClient } from "@/lib/meta/client";
-import { setupChecklist, setupChecklistEnabled } from "@/lib/meta/setup-checklist";
+import { setupChecklist, setupChecklistEnabled } from "@/lib/meta-shared/setup-checklist";
 
 // #1016 (#795 slice 1): setup-checklist.json holds the real GET answers on the internal Solaride
 // account (scripts/record-meta-setup-checklist.ts; tokens dropped, ids replaced by stable fake ones,

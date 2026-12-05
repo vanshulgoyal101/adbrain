@@ -1,4 +1,4 @@
-import type { AdReviewFeedback } from "./client";
+import type { AdReviewFeedback } from "@/lib/meta/client";
 import { segmentForCategory } from "@/lib/segments";
 import { verdictTranslator, type Words } from "@/i18n/words";
 import type en from "../../../messages/en.json";

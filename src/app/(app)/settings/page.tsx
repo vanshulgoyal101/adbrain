@@ -18,7 +18,7 @@ import { requestLocale } from "@/i18n/request-locale";
 import { readAlertSettings } from "@/lib/alerts/settings-read";
 import { WhatsAppStatusSection } from "@/components/whatsapp-status-section";
 import { MetaSetupChecklist } from "@/components/meta-setup-checklist";
-import { setupChecklistEnabled } from "@/lib/meta/setup-checklist";
+import { setupChecklistEnabled } from "@/lib/meta-shared/setup-checklist";
 import { metaOAuthConfigured, readSetupChecklist } from "@/services/meta-setup";
 import { getMetaConnection } from "@/services/meta-access";
 import { createClient } from "@/lib/supabase/server";

@@ -1,4 +1,4 @@
-import type { SetupReads } from "@/lib/meta/setup-checklist";
+import type { SetupReads } from "@/lib/meta-shared/setup-checklist";
 import { MetaError } from "../errors";
 import { parseLeadPage, formPageSchema, leadPageSchema, type MetaLeadPage } from "../lead-pages";
 import { normalizeWhatsAppNumber, readBusinessWhatsAppNumbers } from "../whatsapp-numbers";

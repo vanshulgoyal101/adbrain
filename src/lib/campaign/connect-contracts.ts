@@ -5,7 +5,7 @@ import {
   type Blocker,
   type SelectedAssets,
 } from "@/lib/meta/connect-contracts";
-import { maskedWhatsAppNumberPattern } from "@/lib/meta/whatsapp-status-shared";
+import { maskedWhatsAppNumberPattern } from "@/lib/meta-shared/whatsapp-status-shared";
 import { whatsappTemplateSchema } from "@/lib/campaign/whatsapp-template";
 import type { WebsiteGoal } from "@/lib/types/campaign";
 

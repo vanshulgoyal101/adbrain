@@ -1,4 +1,4 @@
-import type { WhatsAppNumberSource } from "../whatsapp-status-shared";
+import type { WhatsAppNumberSource } from "@/lib/meta-shared/whatsapp-status-shared";
 import { MetaError, metaErrorCode } from "../errors";
 import { hasGeo } from "../geo";
 import { mergeExclusions } from "../service-area";

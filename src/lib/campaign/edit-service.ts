@@ -9,7 +9,7 @@ import { saveCampaignChildren, saveCampaignPreparedAudience } from "@/lib/campai
 import { CampaignDeliveryError, MetaError, friendlyMetaError, needsRebuild, type AudienceChanges, type AudienceEdit, type GeoTargeting } from "@/lib/meta/client";
 import { ConnectionAccessError, withMetaConnection, type AuthorizedBusiness } from "@/lib/meta/connection-access";
 import { mergeExclusions, TargetingExclusionsMissingError } from "@/lib/meta/service-area";
-import { AD_LANGUAGE_KEYS } from "@/lib/meta/locales";
+import { AD_LANGUAGE_KEYS } from "@/lib/meta-shared/locales";
 import { recordProductEvent } from "@/lib/observability/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";

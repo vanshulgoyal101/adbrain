@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { galleryCards } from "@/lib/campaign/verdict-gallery";
 import { verdict } from "@/lib/campaign/verdict";
-import { rejectionCopy } from "@/lib/meta/rejection-copy";
+import { rejectionCopy } from "@/lib/meta-shared/rejection-copy";
 
 // #1255 (CPO): the walk page shows every card state; if a threshold moves, an example must still land in its state.
 describe("card states gallery (#1255)", () => {

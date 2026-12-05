@@ -1,7 +1,7 @@
 import type { DraftInput, TargetingInputDTO } from "@/lib/campaign/connect-contracts";
 import type { WhatsAppLanguage } from "@/lib/campaign/whatsapp-greeting";
 import type { WhatsAppTemplate } from "@/lib/campaign/whatsapp-template";
-import { maskedWhatsAppNumberPattern } from "@/lib/meta/whatsapp-status-shared";
+import { maskedWhatsAppNumberPattern } from "@/lib/meta-shared/whatsapp-status-shared";
 import type { LeadDestination, WebsiteGoal, WhatsAppNumberChoice, WhatsAppNumberSource } from "@/lib/types/campaign";
 
 /** Keep an owner's previous choice even if the latest Meta read cannot offer it. */

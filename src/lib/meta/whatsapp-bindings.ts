@@ -1,6 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { MetaClient } from "./client";
-import { maskedWhatsAppNumberPattern, type WhatsAppNumberSource } from "./whatsapp-status-shared";
+import { maskedWhatsAppNumberPattern, type WhatsAppNumberSource } from "@/lib/meta-shared/whatsapp-status-shared";
 import { whatsappChoiceId } from "./whatsapp-choice";
 
 /**

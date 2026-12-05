@@ -1,5 +1,5 @@
 import { CampaignDeliveryError, MetaError } from "../errors";
-import { AD_LANGUAGE_KEYS } from "../locales";
+import { AD_LANGUAGE_KEYS } from "@/lib/meta-shared/locales";
 import { TargetingExclusionsMissingError } from "../service-area";
 import type { CappedAdSet } from "../client";
 import {

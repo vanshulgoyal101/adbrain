@@ -11,7 +11,7 @@ import { runPreflight } from "@/lib/campaign/preflight";
 import { GO_LIVE_META_BUSY, GO_LIVE_STALE, GO_LIVE_WHATSAPP_CHOOSE, GO_LIVE_WHATSAPP_UNREADABLE, goLive, goLiveStorageKey, type GoLiveDeps, type GoLiveInput, type GoLiveStep } from "@/lib/campaign/setup-go-live-flow";
 import { MetaClient, type CampaignDeliverySnapshot } from "@/lib/meta/client";
 import type { ConnectionDTO } from "@/lib/meta/connect-contracts";
-import { maskWhatsAppNumber } from "@/lib/meta/whatsapp-status-shared";
+import { maskWhatsAppNumber } from "@/lib/meta-shared/whatsapp-status-shared";
 import { createMetaConnectClient } from "@/lib/meta-connect-ui/client";
 
 // #1271 (#1251 WS1 slice 4b): setup's one-tap Go live, driven through the real browser client (its schemas parse

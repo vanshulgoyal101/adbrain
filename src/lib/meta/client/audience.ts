@@ -1,6 +1,6 @@
 import { FACEBOOK_POSITIONS_WITHOUT_REELS, WHATSAPP_PUBLISHER_PLATFORMS } from "@/lib/meta/placements";
 import { EXCLUDABLE_CITIES, INDIA_REGION_KEYS } from "../service-area";
-import { storedLocales } from "../locales";
+import { storedLocales } from "@/lib/meta-shared/locales";
 import { buildGeoLocations } from "../geo";
 import type { GeoTargeting } from "../client";
 
