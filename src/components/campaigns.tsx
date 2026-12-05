@@ -105,12 +105,7 @@ import { buildManualDraftInput } from "@/lib/campaign/manual-draft-input";
 import { parseWhatsAppStatus, type WhatsAppNumberSource, type WhatsAppStatus } from "@/lib/meta/whatsapp-status-shared";
 import type { ConnectIntent, ConnectionDTO } from "@/lib/meta/connect-contracts";
 import type { Business, Campaign, CampaignResult, Creative, Json } from "@/lib/types";
-import {
-  BUDGET_PRESETS,
-  campaignNarrative,
-  campaignNextAction,
-  spendHealth,
-} from "@/lib/campaign/budget";
+import { BUDGET_PRESETS } from "@/lib/campaign/budget";
 import { effectiveDailyBudget, weeklyCapNotice, type CampaignSpend } from "@/lib/campaign/spend";
 import { campaignAdCount, campaignAdSetCount, MEDIA_PILOT_AD_LIMIT } from "@/lib/campaign/ad-count";
 import { accountFundingSchema, activationConfirmationPayload, campaignDeliverySnapshotSchema, reviewableCampaign, runningNow } from "@/lib/campaign/activation";
@@ -120,6 +115,7 @@ import { lastCampaignComparison } from "@/lib/campaign/card-verdict";
 import { WAITING_COLUMNS, WAITING_DAYS, waitingByCampaign, type WaitingLeadRow } from "@/lib/leads/waiting";
 import { CampaignConnectPrompt, CampaignRecoveryNotice } from "@/components/campaign-review-notices";
 import { CardResults } from "@/components/campaign-card-results";
+import { InstantFormVerdict } from "@/components/campaign-instant-form-verdict";
 import { ageText, campaignsTranslator, verdictTranslator, type Words } from "@/i18n/words";
 import { useNotices } from "@/i18n/notices";
 import { CampaignSyncNotice } from "@/components/campaign-sync-notice";
@@ -2492,39 +2488,12 @@ function BusinessCampaigns({
                         onLogged={(count) => setResults((p) => (p[c.id] ? { ...p, [c.id]: { ...p[c.id], real_enquiries: count } } : p))}
                         onCustomers={(customers, count, booked) => setResults((p) => (p[c.id] ? { ...p, [c.id]: { ...p[c.id], customers, real_enquiries: count, ...(booked === undefined ? {} : { booked }) } } : p))} />
                     )}
-                    {r && outcome === "instant_form" && !(r.spend > 0) && !pausedInMeta(c) && (
-                      <p className="text-sm text-slate-600">
-                        {tc(c.status === "paused" ? (resumeElsewhere ? "card.paused" : "card.pausedResume")
-                          : c.status === "active" ? "card.waitingDelivery" : "card.nothingSpent")}
-                      </p>
+                    {r && outcome === "instant_form" && (
+                      <InstantFormVerdict
+                        result={r} status={c.status} pausedElsewhere={pausedInMeta(c)} resumeElsewhere={resumeElsewhere}
+                        nextStepLabel="Next step:" tc={tc}
+                      />
                     )}
-                    {r && outcome === "instant_form" && r.spend > 0 &&
-                      (() => {
-                        const h = spendHealth(
-                          { spend: r.spend, leads: r.leads, cpl: r.cpl },
-                          formatMoney,
-                        );
-                        const narrative = campaignNarrative(
-                          { spend: r.spend, leads: r.leads, cpl: r.cpl },
-                          formatMoney,
-                        );
-                        const nextAction = campaignNextAction({
-                          spend: r.spend,
-                          leads: r.leads,
-                          cpl: r.cpl,
-                        });
-                        // #847: no tinted boxes inside a card; the label carries the verdict.
-                        return (
-                          <div className="text-sm text-slate-700">
-                            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                              <span className="font-semibold">{h.label}.</span>
-                              <span>{h.detail}</span>
-                            </div>
-                            <p className="mt-1 text-sm text-slate-600">{narrative}</p>
-                            <p className="mt-1 text-sm font-medium text-slate-700">Next step: {nextAction}</p>
-                          </div>
-                        );
-                      })()}
                     {summaries[c.id] && !(r && outcome === "instant_form" && !(r.spend > 0)) && (
                       <p className="text-sm text-slate-600">{summaries[c.id]}</p>
                     )}
