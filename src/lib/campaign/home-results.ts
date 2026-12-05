@@ -20,12 +20,12 @@ export function homeResults(campaigns: Campaign[], results: Record<string, Campa
   if (!rows.length) return null;
   const enquiries = rows.reduce((sum, { campaign, result }) =>
     sum + (result[outcomeDefinition(campaignDestination(campaign, result), campaign.objective).campaignField] ?? 0), 0);
-  const spend = rows.reduce((sum, { result }) => sum + result.spend, 0);
+  const spend = rows.reduce((sum, { result }) => sum + (Number.isFinite(result.spend) ? result.spend : 0), 0);
   // The oldest of the latest reads, so "updated" never sounds fresher than any campaign's numbers.
   const oldestFetchedAt = rows.map(({ result }) => result.fetched_at).sort()[0];
   const chatsOnly = rows.every(({ campaign, result }) => campaignDestination(campaign, result) === "whatsapp");
   const customers = rows.some(({ result }) => result.customers === undefined) ? null : rows.reduce((sum, { result }) => sum + (result.customers ?? 0), 0);
-  return { enquiries, spend, perEnquiry: enquiries > 0 ? spend / enquiries : null, oldestFetchedAt, chatsOnly, customers };
+  return { enquiries, spend, perEnquiry: enquiries > 0 && spend > 0 ? spend / enquiries : null, oldestFetchedAt, chatsOnly, customers };
 }
 
 export type HomeCustomers = { kind: "line"; customers: number; perCustomer: number } | { kind: "ask" } | null;

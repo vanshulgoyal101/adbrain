@@ -33,7 +33,7 @@ export function inDailyWindow(now: Date): boolean {
 
 type CampaignDay = { whatsapp: boolean; ads: AdResult[] };
 
-const rupees = (amount: number) => Math.round(amount).toLocaleString("en-IN");
+const rupees = (amount: number) => Math.round(Number.isFinite(amount) ? amount : 0).toLocaleString("en-IN");
 
 const DATE_LOCALE: Record<AlertLanguage, string> = { en: "en-GB", hi: "hi-IN" };
 
@@ -67,7 +67,7 @@ export type DailyTotals = { spend: number; enquiries: number };
 
 export function dailyTotals(campaigns: CampaignDay[]): DailyTotals {
   const ads = campaigns.flatMap((campaign) => campaign.ads);
-  return { spend: ads.reduce((total, ad) => total + ad.spend, 0), enquiries: ads.reduce((total, ad) => total + ad.results, 0) };
+  return { spend: ads.reduce((total, ad) => total + (Number.isFinite(ad.spend) ? ad.spend : 0), 0), enquiries: ads.reduce((total, ad) => total + ad.results, 0) };
 }
 
 /**
@@ -78,6 +78,6 @@ export function dailyResultsParams(input: { businessName: string; day: string; c
   const { spend, enquiries } = dailyTotals(input.campaigns);
   if (Math.round(spend) <= 0 && enquiries === 0) return null;
   const t = translator(language, "alerts");
-  const each = enquiries > 0 ? t("each", { amount: rupees(spend / enquiries) }) : t("noneYet");
+  const each = enquiries > 0 && Math.round(spend / enquiries) > 0 ? t("each", { amount: rupees(spend / enquiries) }) : t("noneYet");
   return [input.businessName.trim().slice(0, 60) || "your business", dayLabel(input.day, language), rupees(spend), String(enquiries), each, highlight(input.campaigns, language)];
 }
