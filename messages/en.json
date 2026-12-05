@@ -786,6 +786,7 @@
     "yourAccount": "Your account",
     "help": "Help on WhatsApp",
     "signOut": "Sign out",
+    "loadingWorkspace": "Loading workspace",
     "signOutFailed": "Could not sign out. Please try again.",
     "legal": "Legal",
     "privacy": "Privacy",
