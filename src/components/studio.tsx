@@ -1,27 +1,26 @@
 "use client";
-import { createBatches, BATCH_DEADLINE_MS, RECENT_BATCH_MS, UUID } from "@/components/studio/batches";
+import { createBatches, RECENT_BATCH_MS, UUID } from "@/components/studio/batches";
 import { StudioBatchList } from "@/components/studio/batch-list";
+import { AdFilters } from "@/components/studio/ad-filters";
+import { AdList } from "@/components/studio/ad-list";
+import { AdsHeader } from "@/components/studio/ads-header";
+import { StudioEmpty } from "@/components/studio/empty-state";
+import { MakeMoreForm } from "@/components/studio/make-more-form";
+import { ShortfallNotice } from "@/components/studio/shortfall-notice";
+import { useBatchShortfall } from "@/components/studio/use-batch-shortfall";
 import { CreativeCard } from "@/components/studio-creative-card";
 import { CreativePreview } from "@/components/studio-creative-preview";
 import { useNotices } from "@/i18n/notices";
 import type { AppLocale } from "@/i18n/locale";
 import { AD_FLOW, Stepper } from "@/components/ui/stepper";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ChevronRight, Download, Megaphone, ImageIcon, RefreshCw, Search, Sparkles } from "lucide-react";
-import { Status } from "@/components/ui/status";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Label, Textarea } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
-import { AD_LANGUAGES } from "@/lib/languages";
 import type { Business, Creative } from "@/lib/types";
 import { downloadBlob } from "@/lib/download";
 import { useSessionDraft } from "@/lib/use-session-draft";
 import { useMounted } from "@/lib/use-mounted";
-import { cn } from "@/lib/utils";
-import { creativeThumbnailUrl } from "@/lib/creative/thumbnail";
 import { setAsideIds } from "@/lib/creative/set-aside";
 import { z } from "zod";
 
@@ -52,8 +51,6 @@ export function Studio({
 }) {
   const tn = useNotices();
   const [items, setItems] = useState<Creative[]>(initialCreatives);
-  // #1261: the newest batch may still be coming in, or may have ended short, after the owner left Create.
-  const [shortfall, setShortfall] = useState<{ brief: string; missing: number; expected: number; ended: boolean } | null>(null);
   // Survives a tab change so a long brief isn't retyped. Kept after generating,
   // since tweaking the brief and regenerating is the normal flow.
   const [brief, setBrief] = useSessionDraft<string>(
@@ -106,29 +103,8 @@ export function Studio({
   const setAsideItems = visibleItems.filter(setAside);
   const newest = createBatches(items)[0];
   const newestKey = newest && newest.made !== null && now - newest.made < RECENT_BATCH_MS && UUID.test(newest.key) ? newest.key : null;
-  useEffect(() => {
-    if (!newestKey || generating) return;
-    let stopped = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const check = async () => {
-      const response = await fetch(`/api/creatives/generate?businessId=${encodeURIComponent(business.id)}&generationId=${encodeURIComponent(newestKey)}`, {
-        cache: "no-store", signal: AbortSignal.timeout(10_000),
-      }).catch(() => null);
-      if (stopped || !response?.ok) return;
-      const result = await response.json().catch(() => null) as { status?: string; creatives?: Creative[]; expectedCount?: number } | null;
-      const saved = result?.creatives ?? [];
-      if (stopped || !result?.expectedCount || !saved.length) return;
-      setItems((previous) => [...new Map([...previous, ...saved].map((creative) => [creative.id, creative])).values()]);
-      if (saved.length >= result.expectedCount) { setShortfall(null); return; }
-      // The route stops by 300 s; a batch whose first ad is older than that has ended, whatever its status says.
-      const first = Math.min(...saved.map((creative) => Date.parse(creative.created_at ?? "") || Date.now()));
-      const ended = result.status !== "processing" && result.status !== "partial" || Date.now() - first > BATCH_DEADLINE_MS;
-      setShortfall({ brief: saved[0].brief ?? "", missing: result.expectedCount - saved.length, expected: result.expectedCount, ended });
-      if (!ended) timer = setTimeout(() => void check(), 15_000);
-    };
-    void check();
-    return () => { stopped = true; clearTimeout(timer); };
-  }, [business.id, newestKey, generating]);
+  // #1261: the newest batch may still be coming in, or may have ended short, after the owner left Create.
+  const [shortfall, setShortfall] = useBatchShortfall(business.id, newestKey, generating, setItems);
   // #360: on a phone the selected ad's picture is the largest paint; board tiles wait for it.
   const [boardImages, setBoardImages] = useState(false);
   useEffect(() => {
@@ -148,56 +124,7 @@ export function Studio({
         ? 4
         : 3;
 
-  function adList(list: Creative[]) {
-    return (
-      <ul className="flex snap-x gap-3 overflow-x-auto p-1 lg:grid lg:grid-cols-2">
-        {list.map((creative) => {
-          const statusLabel = creative.status === "approved" ? "Approved" : "Needs review";
-          return (
-            <li key={creative.id} className="w-[calc(50%-0.375rem)] min-w-0 shrink-0 snap-start sm:w-40 lg:w-auto">
-              <button
-                type="button"
-                aria-pressed={creative.id === selectedCreative?.id}
-                onClick={() => inspect(creative.id)}
-                data-product-event="creative.inspect"
-                className={cn(
-                  "w-full overflow-hidden rounded-md border text-left",
-                  creative.id === selectedCreative?.id
-                    ? "border-primary ring-1 ring-primary"
-                    : "border-slate-200 hover:border-slate-400",
-                )}
-              >
-                <div className="flex aspect-square items-center justify-center bg-slate-100">
-                  {creative.image_url && boardImages ? (
-                    <img
-                      src={creativeThumbnailUrl(creative.image_url)}
-                      alt=""
-                      loading="lazy"
-                      fetchPriority="low"
-                      className="h-full w-full object-contain"
-                      onError={(event) => {
-                        if (creative.image_url && event.currentTarget.src !== creative.image_url) event.currentTarget.src = creative.image_url;
-                      }}
-                    />
-                  ) : (
-                    <ImageIcon className="text-slate-400" />
-                  )}
-                </div>
-                <div className="p-3">
-                  <p className="line-clamp-2 min-h-10 text-sm font-medium text-slate-900">
-                    {creative.headline || tn("studio.untitledAd")}
-                  </p>
-                  <Status tone={creative.status === "approved" ? "live" : "review"} className="mt-2 text-xs text-slate-600">
-                    {statusLabel}
-                  </Status>
-                </div>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    );
-  }
+  const adList = (list: Creative[]) => <AdList list={list} selectedId={selectedCreative?.id} boardImages={boardImages} onInspect={inspect} />;
 
   if (mounted && restoredGenerationKey !== generationKey) {
     setRestoredGenerationKey(generationKey);
@@ -371,196 +298,31 @@ export function Studio({
 
   return (
     <div className="flex flex-col gap-4">
-      {empty && (
-        <section aria-labelledby="review-empty-title" className="flex max-w-xl flex-col items-start gap-2">
-          <h2 id="review-empty-title" className="text-[17px] font-semibold leading-6 text-slate-900">No ads yet</h2>
-          <p className="text-[15px] leading-[22px] text-slate-600">AdBrain makes 3 ads from your business details in about a minute.</p>
-          <Link href="/create" className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover sm:w-auto">
-            Make ads
-          </Link>
-        </section>
-      )}
+      {empty && <StudioEmpty />}
       {!empty && <Stepper
         current={AD_FLOW[workflowStep - 1]}
         details={{ Review: `${reviewCount} awaiting approval`, Launch: `${approvedCount} ready for a campaign` }}
       />}
-      <details open={(items.length === 0 && !empty) || Boolean(pendingGeneration)} className="group">
-        <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1 text-sm font-medium text-blue-700 [&::-webkit-details-marker]:hidden">
-          <ChevronRight size={16} aria-hidden="true" className="transition-transform group-open:rotate-90" />
-          Make more ads
-        </summary>
-        <div className="pt-4">
-          <form onSubmit={generate} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <div>
-                <Label htmlFor="brief">What are we advertising?</Label>
-                <p className="mt-1 text-sm text-slate-500">
-                  Give the campaign a goal, offer, audience, or moment to build
-                  around.
-                </p>
-              </div>
-              <Textarea
-                id="brief"
-                rows={3}
-                value={brief}
-                onChange={(e) => setBrief(e.target.value)}
-                placeholder="e.g. Festive-season offer for customers in Pune. Emphasise the savings and a free consultation."
-              />
-            </div>
-            <div className="flex flex-wrap items-end gap-4">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="count">Variants</Label>
-                <select
-                  id="count"
-                  value={count}
-                  onChange={(e) => setCount(Number(e.target.value))}
-                  className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none"
-                >
-                  {[1, 2, 3, 4, 5, 6].map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="language">Language</Label>
-                <select
-                  id="language"
-                  value={language}
-                  onChange={(e) => setLanguage(e.target.value)}
-                  className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none"
-                >
-                  {AD_LANGUAGES.map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="format">Placement</Label>
-                <select id="format" value={format} onChange={(event) => setFormat(event.target.value)} className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none">
-                  <option value="portrait">Feed 4:5</option>
-                  <option value="square">Square 1:1</option>
-                  <option value="story">Story 9:16</option>
-                  <option value="landscape">Landscape 1.91:1</option>
-                </select>
-              </div>
-              <Button type="submit" data-product-event="creative.generate" disabled={generating}>
-                {generating ? <Spinner /> : pendingGeneration ? <RefreshCw className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
-                {generating ? "Working..." : pendingGeneration ? "Check saved results" : "Generate ads"}
-              </Button>
-            </div>
-          </form>
-        </div>
-      </details>
+      <MakeMoreForm
+        open={(items.length === 0 && !empty) || Boolean(pendingGeneration)}
+        brief={brief} onBrief={setBrief} count={count} onCount={setCount} language={language} onLanguage={setLanguage} format={format} onFormat={setFormat}
+        generating={generating} pending={Boolean(pendingGeneration)} onSubmit={generate}
+      />
 
       {error && <Alert variant="error">{error}</Alert>}
 
       {!empty && (
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-slate-900">
-          Ads{" "}
-          <span className="font-normal text-slate-400">({items.length - setAsideCount})</span>
-        </h2>
-        {/* #847: one row on a phone, so the first ad starts higher; Export is an icon there. */}
-        <div className="flex items-center gap-1 sm:gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-11 w-11 px-0 sm:h-9 sm:w-auto sm:px-3"
-            title={`Export approved (${approvedCount})`}
-            onClick={exportApproved}
-            data-product-event="creative.download"
-            disabled={approvedCount === 0 || exporting}
-          >
-            {exporting ? <Spinner /> : <Download className="h-4 w-4" />}
-            <span className="sr-only sm:not-sr-only">Export approved ({approvedCount})</span>
-          </Button>
-          {approvedCount > 0 ? (
-            <Link
-              href={`/campaigns?new=1&creatives=${items.filter((i) => i.status === "approved").map((i) => i.id).join(",")}`}
-              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-primary px-3 text-sm sm:min-h-10 sm:px-4 font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
-              <Megaphone className="h-4 w-4" aria-hidden="true" />
-              Create campaign ({approvedCount})
-            </Link>
-          ) : (
-            <Button size="sm" disabled>
-              <Megaphone className="h-4 w-4" aria-hidden="true" />
-              Create campaign (0)
-            </Button>
-          )}
-        </div>
-      </div>
+        <AdsHeader shown={items.length - setAsideCount} approvedIds={items.filter((i) => i.status === "approved").map((i) => i.id)} exporting={exporting} onExport={exportApproved} />
       )}
 
       {exportOk && <Alert variant="success">Ad pack downloaded.</Alert>}
 
       {items.length > 0 && (
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <fieldset className="flex min-w-0 flex-wrap gap-1">
-            <legend className="sr-only">Ad status</legend>
-            {(
-              [
-                ["all", "All", items.length - setAsideCount],
-                ["draft", "Needs review", reviewCount],
-                ["approved", "Approved", approvedCount],
-              ] as const
-            ).map(([value, label, count]) => (
-              <label
-                key={value}
-                className={cn(
-                  "flex min-h-11 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-sm sm:px-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary",
-                  filter === value
-                    ? "bg-slate-100 font-medium text-slate-900"
-                    : "text-slate-600 hover:bg-slate-50",
-                )}
-              >
-                {/* The label is the control; the radio stays for keyboard and screen readers. */}
-                <input
-                  type="radio"
-                  name="creative-status"
-                  checked={filter === value}
-                  onChange={() => setFilter(value)}
-                  className="sr-only"
-                />
-                {label} <span className="font-normal text-slate-500">({count})</span>
-              </label>
-            ))}
-          </fieldset>
-          <label className="relative min-w-0 lg:shrink-0">
-            <span className="sr-only">Search ads</span>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search ads"
-              className="h-11 w-full rounded-md border border-slate-300 pl-9 pr-3 text-sm lg:w-60"
-            />
-          </label>
-        </div>
+        <AdFilters filter={filter} onFilter={setFilter} search={search} onSearch={setSearch} total={items.length - setAsideCount} reviewCount={reviewCount} approvedCount={approvedCount} />
       )}
 
       {shortfall && !generating && (
-        <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">
-          {shortfall.ended ? (
-            <>
-              <span>{shortfall.missing} of {shortfall.expected} ads couldn&apos;t be made this time.</span>
-              {shortfall.brief.trim() && (
-                <Button size="sm" variant="outline" onClick={() => { const more = { brief: shortfall.brief, count: shortfall.missing }; setShortfall(null); void generate(undefined, more); }}>
-                  Make {shortfall.missing} more
-                </Button>
-              )}
-            </>
-          ) : (
-            <span>
-              {shortfall.missing === 1 ? "1 more ad is still being made. It appears here when it's ready." : `${shortfall.missing} more ads are still being made. They appear here when they're ready.`}
-            </span>
-          )}
-        </div>
+        <ShortfallNotice shortfall={shortfall} onMakeMore={(more) => { setShortfall(null); void generate(undefined, more); }} />
       )}
 
       {items.length === 0 ? null : selectedCreative ? (
