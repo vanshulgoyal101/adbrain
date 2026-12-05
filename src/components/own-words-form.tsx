@@ -125,7 +125,7 @@ export function OwnWordsForm({ businessId, photos, words, photoPickWords, overla
               {(() => {
                 const asset = photos.find((photo) => photo.id === creative.media_asset_id);
                 return asset?.kind === "video"
-                  ? <video aria-label="Saved video" src={asset.url ?? undefined} muted playsInline controls className="size-16 shrink-0 rounded object-cover" />
+                  ? <video aria-label={tn("labels.savedVideo")} src={asset.url ?? undefined} muted playsInline controls className="size-16 shrink-0 rounded object-cover" />
                   : creative.image_url ? <img src={creative.image_url} alt="" className="size-16 shrink-0 rounded object-cover" /> : null;
               })()}
               <div className="min-w-0 flex-1 text-sm">

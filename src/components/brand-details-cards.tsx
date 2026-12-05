@@ -1,4 +1,5 @@
 "use client";
+import { useNotices } from "@/i18n/notices";
 
 import { OWNER_WORDS } from "@/lib/copy/owner-words";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +16,7 @@ export function BrandContactAndDetailsCards({ fields, set, errors }: {
   set: <K extends keyof FieldsState>(key: K, value: string) => void;
   errors: Partial<Record<string, string>>;
 }) {
+  const tn = useNotices();
   return (
     <>
       <div id="brand-contact" className="scroll-mt-6">
@@ -53,7 +55,7 @@ export function BrandContactAndDetailsCards({ fields, set, errors }: {
                 className={ONE_LINE_CLASS}
                 value={fields.address}
                 onChange={(e) => set("address", oneLine(e.target.value))}
-                placeholder="SCO 12, Phase 3B2, Mohali 160059"
+                placeholder={tn("labels.addressExample")}
               />
             </Field>
           </div>
@@ -73,7 +75,7 @@ export function BrandContactAndDetailsCards({ fields, set, errors }: {
               name="locations"
               value={fields.locations}
               onChange={(v) => set("locations", v)}
-              placeholder="Type a city and press Enter"
+              placeholder={tn("labels.cityHint")}
             />
           </Field>
           <Field label="Target audience">
@@ -114,7 +116,7 @@ export function BrandContactAndDetailsCards({ fields, set, errors }: {
               value={fields.languages}
               onChange={(v) => set("languages", v)}
               suggestions={LANGUAGE_SUGGESTIONS}
-              placeholder="Type a language and press Enter"
+              placeholder={tn("labels.languageHint")}
             />
           </Field>
           <BrandLookFields fields={fields} set={set} errors={errors} />
