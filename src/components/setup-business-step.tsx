@@ -13,6 +13,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { clipGraphemes } from "@/lib/text/graphemes";
 import {
   PROOF_CHIPS, SETUP_FIELDS, SETUP_FIELD_LIMITS, setupFieldErrors, setupFieldsFrom, setupLocations,
   type SetupBusinessFields, type SetupField, type SetupTextField,
@@ -124,7 +125,8 @@ export function SetupBusinessStep({ business, chooseLanguage = false, returning 
     timerRef.current = setTimeout(() => void saveNow().catch(() => undefined), AUTOSAVE_MS);
   }
 
-  function set(key: SetupField, value: string) {
+  function set(key: SetupField, typed: string) {
+    const value = clipGraphemes(typed, SETUP_FIELD_LIMITS[key as keyof typeof SETUP_FIELD_LIMITS] ?? typed.length);
     change({ ...fieldsRef.current, [key]: value });
     if (errors[key]) setErrors((current) => ({ ...current, [key]: undefined }));
   }
@@ -204,7 +206,7 @@ export function SetupBusinessStep({ business, chooseLanguage = false, returning 
         <label htmlFor="setup-website" className="text-sm font-medium text-slate-900">{t(toWebsite ? "business.websiteRequired" : "business.website")}</label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <Input id="setup-website" type="url" inputMode="url" placeholder="yourbusiness.com" value={fields.website ?? ""}
-            maxLength={SETUP_FIELD_LIMITS.website} ref={(node) => { inputRefs.current.website = node; }}
+            ref={(node) => { inputRefs.current.website = node; }}
             aria-invalid={errors.website ? true : undefined} aria-describedby={errors.website ? "setup-website-error" : undefined}
             onChange={(event) => set("website", event.target.value)} className="h-11" />
           <Button type="button" variant="outline" className="h-11 shrink-0" onClick={() => void autofill()} disabled={autofilling}>
@@ -245,7 +247,7 @@ export function SetupBusinessStep({ business, chooseLanguage = false, returning 
           const id = `setup-${key}`;
           const described = [text.helper && `${id}-helper`, errors[key] && `${id}-error`].filter(Boolean).join(" ") || undefined;
           const common = {
-            id, value: fields[key], placeholder: text.placeholder, maxLength: SETUP_FIELD_LIMITS[key],
+            id, value: fields[key], placeholder: text.placeholder,
             "aria-invalid": errors[key] ? true : undefined, "aria-describedby": described,
           };
           return (

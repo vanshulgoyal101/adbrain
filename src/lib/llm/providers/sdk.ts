@@ -4,7 +4,7 @@ import { APICallError, generateText, NoObjectGeneratedError, Output, type Langua
 import { LLMError, type ChatMessage, type CompletionOptions, type ProviderCompletion, type RateLimitInfo } from "../types";
 
 /** #1200: Groq's 429 names the org limit: "… on tokens per minute (TPM): Limit 6000, Used 3120, Requested 5612." */
-export function rateLimitInfo(body: string | undefined): RateLimitInfo | undefined {
+function rateLimitInfo(body: string | undefined): RateLimitInfo | undefined {
   const type = /\((ITPM|OTPM|TPM|RPM|TPD|RPD)\)/.exec(body ?? "")?.[1] as RateLimitInfo["type"] | undefined;
   if (!type) return undefined;
   const number = (name: string) => {

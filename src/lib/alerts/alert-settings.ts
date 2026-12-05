@@ -1,4 +1,4 @@
-import { maskWhatsAppNumber } from "@/lib/meta/whatsapp-status-shared";
+import { maskWhatsAppNumber } from "@/lib/meta-shared/whatsapp-status-shared";
 import type { OwnerAlertPrefsRow } from "@/lib/types";
 
 /** What Settings shows about one business's WhatsApp alerts; the number leaves the server masked only. */

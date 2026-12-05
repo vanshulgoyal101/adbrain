@@ -1,4 +1,5 @@
 "use client";
+import { useNotices } from "@/i18n/notices";
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { AdComposite } from "@/lib/creative/ad-composite";
@@ -17,6 +18,7 @@ export type PicturePreview = {
  * real render (same fonts, Indic shaping) swapped in. Fits inside its parent like object-contain.
  */
 export function LivePicture({ preview }: { preview: PicturePreview }) {
+  const tn = useNotices();
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   useLayoutEffect(() => {
@@ -34,11 +36,11 @@ export function LivePicture({ preview }: { preview: PicturePreview }) {
   return (
     <div ref={box} className="absolute inset-0 flex items-center justify-center overflow-hidden">
       {renderedUrl ? (
-        <img src={renderedUrl} alt="Preview of the edited picture" className="h-full w-full object-contain" />
+        <img src={renderedUrl} alt={tn("labels.editedPreview")} className="h-full w-full object-contain" />
       ) : scale > 0 ? (
         <div
           role="img"
-          aria-label="Preview of the edited picture"
+          aria-label={tn("labels.editedPreview")}
           style={{ position: "relative", overflow: "hidden", width: spec.width * scale, height: spec.height * scale }}
         >
           <div style={{ width: spec.width, height: spec.height, transform: `scale(${scale})`, transformOrigin: "top left" }}>

@@ -88,6 +88,16 @@ describe("POST /api/campaigns/[id]/enquiries (#335)", () => {
     expect(db.leads[0]).not.toHaveProperty("workflow_status");
   });
 
+  it("#2908: logs a call with the owner's qualifying answer, and a chat stays the default", async () => {
+    expect((await add(WHATSAPP, { via: "call", answer: " Roof 40 m², bill ₹9,000 " })).status).toBe(201);
+    expect(db.leads[0]).toMatchObject({ source: "whatsapp_manual", contact_kind: "call", qualified_answer: "Roof 40 m², bill ₹9,000" });
+    expect((await add(WHATSAPP, { via: "chat" })).status).toBe(201);
+    expect(db.leads[1]).not.toHaveProperty("qualified_answer");
+    expect((await add(WHATSAPP, { via: "sms" })).status).toBe(400);
+    expect((await add(WHATSAPP, { answer: "x".repeat(201) })).status).toBe(400);
+    expect(db.leads).toHaveLength(2);
+  });
+
   it("counts a bare +1 with no details", async () => {
     await add(WHATSAPP);
     expect(await add(WHATSAPP, {})).toEqual({ status: 201, body: { id: "lead-2", enquiries: 2, customers: 0, booked: 0 } });

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCampaignPage, getLatestResultsWithEnquiries } from "@/lib/supabase/queries";
-import { ConnectionAccessError, requireOwnedBusiness } from "@/lib/meta/connection-access";
+import { ConnectionAccessError, requireOwnedBusiness } from "@/services/meta-connection";
 import { ownerError } from "@/i18n/request-locale";
 import { observeRoute } from "@/lib/observability/logger";
 

@@ -18,7 +18,7 @@ function replay() {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = new URL(String(input));
     url.searchParams.delete("access_token");
-    const call = `${url.pathname.replace("/v26.0/", "")}${url.search}`;
+    const call = `${url.pathname.replace("/v27.0/", "")}${url.search}`;
     sent.push(new URLSearchParams(url.search).get("q") ?? call);
     const exchange = tape.find((entry) => entry.path === call);
     if (!exchange) throw new Error(`Unrecorded Graph call: ${call}`);

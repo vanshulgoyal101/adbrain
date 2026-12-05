@@ -1,5 +1,5 @@
 import { CheckCircle2, ChevronRight, CircleAlert, ExternalLink } from "lucide-react";
-import type { SetupRow } from "@/lib/meta/setup-checklist";
+import type { SetupRow } from "@/lib/meta-shared/setup-checklist";
 import { translator, type AppLocale } from "@/i18n/locale";
 
 type Words = ReturnType<typeof translator<"settings">>;

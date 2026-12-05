@@ -3,33 +3,35 @@ import { NextResponse } from "next/server";
 import { getEnv } from "@/lib/env";
 import { observeRoute } from "@/lib/observability/logger";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { adResultsEnabled, saveAdResults } from "@/lib/campaign/ad-results-store";
+import { adResultsEnabled } from "@/lib/campaign/ad-results-store";
+import { refreshAdAssetResults } from "@/lib/campaign/asset-results-store";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readAllByCursor } from "@/lib/supabase/queries";
-import { requireScheduledBusiness, withMetaConnection } from "@/lib/meta/connection-access";
-import { isTokenFailure, reauthEntry, type ReauthEntry } from "@/lib/meta/reauth";
+import { requireScheduledBusiness, withMetaConnection } from "@/services/meta-connection";
+import { ConnectionAccessError } from "@/services/business-access";
+import { isTokenFailure, reauthEntry, type ReauthEntry } from "@/services/meta-reauth";
 import { readStoredCampaignBinding } from "@/lib/campaign/binding";
 import { saveCampaign, saveCampaignHealth, saveCampaignResult } from "@/lib/campaign/trusted-write";
 import { saveOutsideChanges } from "@/lib/campaign/outside-changes";
-import { CampaignGoneError, MetaError, MetaThrottledError, metaErrorCode } from "@/lib/meta/client";
+import { CampaignGoneError, MetaError, MetaThrottledError, metaErrorCode, optionalAdResultsFailure } from "@/services/meta-client";
 import { appThrottledUntil, recordThrottle, throttledBusinesses } from "@/services/meta-throttle";
-import { ConnectionAccessError } from "@/lib/meta/connection-access-error";
 import { assessCampaignHealth, readCampaignHealth, type CampaignHealth } from "@/lib/campaign/health";
 import { PAUSE_ACTIONS, pausedResultsReadDue } from "@/lib/campaign/paused-results";
+import { campaignResultValues } from "@/lib/campaign/result-write";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-// pg_cron calls this every 15 min; 14 min lets every run refresh each live campaign, so results stay
-// ≤ 15 min old (#992). One read-only insights read per active campaign per run.
+// pg_cron calls this hourly; 14 min lets every run refresh each live campaign, so results stay
+// ≤ 60 min old (#992). One read-only insights read per active campaign per run.
 const RESULT_INTERVAL_MS = 14 * 60_000;
 const START_BUDGET_MS = 40_000;
-// Problems first seen this recently are reported. pg_cron runs every 15 min (#274) but the issue-opening
+// Problems first seen this recently are reported. pg_cron runs hourly (#274) but the issue-opening
 // GitHub run can come hours later; it dedupes by key, so a wide window repeats nothing.
 const ALERT_WINDOW_MS = 24 * 3_600_000;
 
 /**
- * Scheduled results refresh (#258, #992): every 15-min run per active campaign, read Meta
+ * Scheduled results refresh (#258, #992): every hourly run per active campaign, read Meta
  * insights and ad review read-only, save one result row and the campaign's health
  * flags. A paused campaign gets its results only (#1003): once a day and once 7 days after
  * AdBrain paused it, and one lifetime read when it has none (an imported campaign).
@@ -104,25 +106,14 @@ async function handleGET(request: Request) {
       }, async meta => ({
         insights: await meta.getCampaignInsights(campaign.meta_campaign_id!),
         review: paused ? null : await meta.readAdReview(campaign.meta_campaign_id!).catch(() => null),
-        // #783: per-ad results ride along; a failure keeps the last stored rows.
-        ads: adResultsEnabled() ? await meta.getAdResults(campaign.meta_campaign_id!).catch(() => null) : null,
+        // #783: ordinary per-ad failures keep the last rows; throttling and expired credentials must surface.
+        ads: adResultsEnabled() ? await meta.getAdResults(campaign.meta_campaign_id!).catch(optionalAdResultsFailure) : null,
       }));
       const { error: resultError } = await saveCampaignResult(context, {
-        campaign_id: campaign.id,
-        destination: insights.destination ?? "unknown",
-        period_start: insights.periodStart ?? null,
-        period_end: insights.periodEnd ?? null,
-        impressions: insights.impressions,
-        clicks: insights.clicks,
-        leads: insights.leads,
-        spend: insights.spend,
-        cpl: insights.cpl,
-        ...(insights.conversations !== undefined ? { conversations: insights.conversations, cost_per_conversation: insights.costPerConversation ?? null, whatsapp_opens: insights.whatsappOpens ?? null } : {}),
-        ...(insights.landingPageViews !== undefined ? { landing_page_views: insights.landingPageViews } : {}),
-        ...(insights.linkClicks !== undefined ? { link_clicks: insights.linkClicks } : {}),
+        ...campaignResultValues(campaign.id, insights),
       });
       if (resultError) throw new Error("Result storage unavailable.");
-      if (ads) await saveAdResults(admin as unknown as SupabaseClient, { businessId: campaign.business_id, campaignId: campaign.id, ads }).catch(() => false);
+      if (ads) await refreshAdAssetResults(admin as unknown as SupabaseClient, { businessId: campaign.business_id, campaign, ads });
       // #1903: paused or daily budget changed in Meta Ads Manager. Only a raise is an alert (money went up outside AdBrain).
       // The key hashes `${id}:budget_raised:${raw.metaBudgetChange.at}`, as health flags hash their `since`.
       const seenAt = new Date(started);

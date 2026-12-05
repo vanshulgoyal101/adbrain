@@ -32,7 +32,17 @@
 /* Nothing to say (no filter, everything loaded): keep the live region, drop the row, even while a background
    refresh after a check says "Loading" (#2748: showing it moved the whole list down and back). */
 .resultCount[data-quiet] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.bulkBar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--color-slate-200); border-radius: 8px; background: var(--color-slate-50); font-size: 13px; }
+.bulkBar label { display: flex; align-items: center; gap: 8px; }
+.bulkBar select { height: 36px; border: 1px solid var(--color-slate-300); border-radius: 6px; background: white; padding: 0 8px; }
+.bulkResult { flex-basis: 100%; }
+.bulkResult:empty { display: none; }
+.pick { display: grid; place-items: center; min-width: 44px; min-height: 44px; cursor: pointer; }
+.pick input { width: 20px; height: 20px; }
 .resultCount button { color: var(--color-blue-700); text-decoration: underline; }
+.resultRow { display: flex; align-items: center; gap: 12px; }
+.resultRow > .resultCount { flex: 1; }
+.resultRow > a { font-size: 13px; margin-left: auto; color: var(--color-blue-700); text-decoration: underline; }
 .table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; text-align: left; }
 .table th { font-size: 13px; font-weight: 500; background: var(--color-slate-50); color: var(--color-slate-500); padding: 11px 12px; border-block: 1px solid var(--color-slate-200); text-transform: none; letter-spacing: 0; }
 /* #1107: Follow-up is wide enough that 'Became a customer' never breaks mid-word (one line from 1280, two at 1024). */
@@ -88,6 +98,7 @@ button.name:hover { text-decoration: underline; }
   .table tbody tr { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px 12px; }
   .table td { grid-column: 2; }
   .table .person { grid-column: 1 / -1; display: grid !important; grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; font-size: 15px; }
+  .pick { grid-row: span 2; margin-left: -4px; }
   .avatar { display: grid; place-items: center; grid-row: span 2; width: 40px; height: 40px; border-radius: 50%; background: var(--color-slate-100); color: var(--color-slate-700); font-size: 14px; font-weight: 600; }
   .name { min-width: 0; overflow-wrap: anywhere; }
   .rowState { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--color-slate-600); white-space: nowrap; }
@@ -133,7 +144,7 @@ button.name:hover { text-decoration: underline; }
   .panes .table tbody tr { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px 12px; }
   .panes .table td { grid-column: 2; }
   .panes .table .person { grid-column: 1 / -1; display: grid !important; grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; font-size: 15px; }
-  .panes .avatar { display: grid; place-items: center; grid-row: span 2; width: 40px; height: 40px; border-radius: 50%; background: var(--color-slate-100); color: var(--color-slate-700); font-size: 14px; font-weight: 600; }
+  .panes .avatar, .pick { display: grid; place-items: center; grid-row: span 2; width: 40px; height: 40px; border-radius: 50%; background: var(--color-slate-100); color: var(--color-slate-700); font-size: 14px; font-weight: 600; }
   /* #2748: the server's name text and the hydrated name button take the same box. */
   .panes .name { display: flex; align-items: center; min-width: 0; min-height: 44px; overflow-wrap: anywhere; }
   .panes .rowState { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--color-slate-600); white-space: nowrap; }

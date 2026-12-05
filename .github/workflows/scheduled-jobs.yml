@@ -2,8 +2,9 @@ name: Scheduled jobs
 on:
   # Backup scheduler and the only place that opens alert issues. Supabase pg_cron runs the jobs on
   # time (#274); GitHub delays or drops these schedules (often hours apart), so never rely on them.
+  # Hourly, not every 15 minutes (#2899): each launch makes about a dozen Vercel function calls.
   schedule:
-    - cron: "7,22,37,52 * * * *"
+    - cron: "7 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -84,8 +85,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
+          if (( GITHUB_RUN_NUMBER % 6 != 0 )); then echo "Advisory monitoring runs once per 6 scheduler launches."; exit 0; fi
           [ -n "$CRON_SECRET" ] || { echo "::error::CRON_SECRET is not set"; exit 1; }
           code=$(curl -sS --max-time 30 -o pilot.json -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" "$BASE/api/cron/pilot-readiness") || code=000
+          [ "$code" = 204 ] && { echo "CPU saver: pilot-readiness skipped"; exit 0; }
           # Names and states only; the route never returns values.
           echo "HTTP $code $(jq -c '{ok, missing: [.missing[]? | "\(.name) (\(.state))"], error}' pilot.json 2>/dev/null || echo '{"ok":false,"error":"no JSON body"}')"
           [ "$code" = 200 ]
@@ -141,9 +144,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if (( GITHUB_RUN_NUMBER % 6 != 0 )); then echo "Advisory monitoring runs once per 6 scheduler launches."; exit 0; fi
           [ -n "$CRON_SECRET" ] || { echo "::error::CRON_SECRET is not set"; exit 1; }
           code=$(curl -sS --max-time 30 -o managed.json -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" "$BASE/api/cron/managed-health") || code=000
           [ "$code" = 404 ] && { echo "managed-health not deployed yet"; exit 0; }
+          [ "$code" = 204 ] && { echo "CPU saver: managed-health skipped"; exit 0; }
           # Public repo: states, minutes and opaque keys only.
           echo "HTTP $code $(jq -c '{ok, accounts, byState, stuck: (.stuck // [] | length), error}' managed.json 2>/dev/null || echo '{"ok":false,"error":"no JSON body"}')"
           for row in $(jq -r '.stuck[]? | "\(.state):\(.key):\(.minutes)"' managed.json 2>/dev/null); do
@@ -235,6 +240,7 @@ jobs:
           [ "$posted" = 0 ] || { echo "Already posted today."; exit 0; }
           code=$(curl -sS --max-time 60 -o board.json -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" "$BASE/api/cron/core-scoreboard") || code=000
           [ "$code" = 404 ] && { echo "core-scoreboard not deployed yet"; exit 0; }
+          [ "$code" = 204 ] && { echo "CPU saver: core-scoreboard skipped"; exit 0; }
           # Advisory: a missing scoreboard must not fail the scheduler.
           [ "$code" = 200 ] || { echo "::warning::core-scoreboard HTTP $code"; exit 0; }
           { printf '<!-- core-scoreboard -->\nDevOps (scheduled): '; jq -r '.markdown' board.json; } > board.md
@@ -242,6 +248,8 @@ jobs:
       - name: Owner daily results on WhatsApp (#1022)
         if: always()
         run: |
+          # The route only sends 09:00-12:00 IST (03:30-06:30Z); outside it the call does nothing, so skip it.
+          [ "$(date -u +%H)" -ge 3 ] && [ "$(date -u +%H)" -le 6 ] || { echo "Outside the owner-results window."; exit 0; }
           [ -n "$CRON_SECRET" ] || { echo "::error::CRON_SECRET is not set"; exit 1; }
           code=$(curl -sS --max-time 60 -o daily.json -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" "$BASE/api/cron/owner-daily-results") || code=000
           [ "$code" = 404 ] && { echo "owner-daily-results not deployed yet"; exit 0; }
@@ -253,9 +261,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if (( GITHUB_RUN_NUMBER % 6 != 0 )); then echo "Advisory monitoring runs once per 6 scheduler launches."; exit 0; fi
           [ -n "$CRON_SECRET" ] || { echo "::error::CRON_SECRET is not set"; exit 1; }
           code=$(curl -sS --max-time 30 -o credit.json -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" "$BASE/api/cron/llm-credit") || code=000
           [ "$code" = 404 ] && { echo "llm-credit not deployed yet"; exit 0; }
+          [ "$code" = 204 ] && { echo "CPU saver: llm-credit skipped"; exit 0; }
           echo "HTTP $code $(jq -c '{ok, minRemainingUsd, thresholdUsd, low, failed: ([.keys[]? | select(.error)] | length), probed: ([.health[]?] | length), dead: (.dead // []), unknown: [.health[]? | select(.status == "unknown") | .name], models: ([.models[]?] | length), retired: (.retired // []), cloudflare: .cloudflare}' credit.json 2>/dev/null || echo '{"ok":false,"error":"no JSON body"}')"
           # #1569: one issue per AI key the provider refuses (401/402/403); env names only, never a key.
           dead=$(jq -r '.dead[]? // empty' credit.json 2>/dev/null | grep -E '^[A-Z_]+(\[[0-9]+\])?$' || true)
@@ -318,6 +328,7 @@ jobs:
       - name: 2-Tier parent token (#520)
         if: always()
         run: |
+          if (( GITHUB_RUN_NUMBER % 6 != 0 )); then echo "Advisory monitoring runs once per 6 scheduler launches."; exit 0; fi
           [ -n "$CRON_SECRET" ] || { echo "CRON_SECRET not set; parent token check skipped"; exit 0; }
           parent_health() {
             rm -f parent.json &&
@@ -342,7 +353,7 @@ jobs:
           fi
           echo "HTTP $code $summary"
           [ "$code" = 404 ] && { echo "Route not deployed yet; skipped"; exit 0; }
-          [ "$code" = 200 ] && exit 0
+          [ "$code" = 200 ] || [ "$code" = 204 ] && exit 0
           echo "FAIL 2-Tier parent token: HTTP $code $summary"
           exit 1
       # #1439: the WS1 first-timer path at 360 px over slow 4G, read-only on Meta. Gating since 5 green guard runs

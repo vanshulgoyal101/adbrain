@@ -33,6 +33,19 @@ describe("per-ad results view (#783)", () => {
     expect(adResultViews([], "whatsapp")).toEqual({ ads: [], syncedAt: null });
   });
 
+  it("uses website conversions for the selected goal and preserves unavailable versus zero", () => {
+    const sales = adResultViews([
+      row("purchase", { delivered: true, spend_paise: 120_000, conversions: 3, conversion_value: 4497 }),
+      row("zero", { delivered: true, spend_paise: 120_000, conversions: 0, conversion_value: null }),
+      row("unavailable", { delivered: true, spend_paise: 120_000, conversions: null, conversion_value: 4497 }),
+    ], "website", undefined, "sales");
+
+    expect(sales.ads.find(ad => ad.adId === "purchase")).toMatchObject({ results: 3, costPerResult: 400, conversionValue: 4497 });
+    expect(sales.ads.find(ad => ad.adId === "zero")).toMatchObject({ results: 0, costPerResult: null });
+    expect(sales.ads.find(ad => ad.adId === "unavailable")).toMatchObject({ results: 0, costPerResult: null, conversionsUnavailable: true });
+    expect(sales.ads.find(ad => ad.adId === "unavailable")).not.toHaveProperty("conversionValue");
+  });
+
   // Reviewer on #960: an ad gone from Meta's listing (deleted) is stored as DELETED, so it is replaced, never Best.
   it("stores an ad gone from the listing as DELETED and keeps it out of Best", async () => {
     let stored: StoredAdResult[] = [];
@@ -44,6 +57,19 @@ describe("per-ad results view (#783)", () => {
     expect(stored.map(row => row.effective_status)).toEqual(["DELETED", "ACTIVE"]);
     const view = adResultViews(stored, "whatsapp");
     expect(view.ads.find(ad => ad.adId === "9")).toMatchObject({ replaced: true, best: false });
+  });
+
+  it("persists website conversion counts and values for per-ad readback", async () => {
+    let stored: Record<string, unknown>[] = [];
+    const database = { from: () => ({ upsert: async (rows: Record<string, unknown>[]) => { stored = rows; return { error: null }; } }) };
+    await saveAdResults(database as never, { businessId: "b", campaignId: "c", ads: [
+      { adId: "sales", name: "Sales", effectiveStatus: "ACTIVE", creativeId: null, delivered: true, impressions: 10, clicks: 1, spend: 120, results: 3, costPerResult: 40, conversions: 3, conversionValue: 4497, replaced: false },
+      { adId: "unknown", name: "Unknown", effectiveStatus: "ACTIVE", creativeId: null, delivered: true, impressions: 10, clicks: 1, spend: 120, results: 0, costPerResult: null, conversionsUnavailable: true, replaced: false },
+    ] });
+    expect(stored).toEqual(expect.arrayContaining([
+      expect.objectContaining({ meta_ad_id: "sales", conversions: 3, conversion_value: 4497 }),
+      expect.objectContaining({ meta_ad_id: "unknown", conversions: null, conversion_value: null }),
+    ]));
   });
 
   // Designer on #783: "Ad 1…6" can't be told apart. Solaride's live lever-2 WhatsApp campaign as stored in production

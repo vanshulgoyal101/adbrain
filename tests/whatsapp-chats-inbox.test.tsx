@@ -34,6 +34,14 @@ describe("WhatsApp chats on Enquiries (#764)", () => {
     expect(within(section).queryByText("Solaride | Form")).not.toBeInTheDocument();
   });
 
+  it("opens the log form for the campaign named in the link (#2906) and no other", () => {
+    const rows = [{ id: "c-wa", name: "Solaride | WhatsApp", chats: 2, spend: 0, realEnquiries: 0 }, { id: "c-2", name: "Other", chats: 1, spend: 0, realEnquiries: 0 }];
+    render(<WhatsAppChats rows={rows} openLogFor="c-2" />);
+    const [first, second] = screen.getAllByRole("article");
+    expect(first).not.toHaveTextContent("Save enquiry");
+    expect(second).toHaveTextContent("Save enquiry");
+  });
+
   it("says when a campaign has no chats yet", () => {
     render(<WhatsAppChats rows={[{ id: "c-wa", name: "Solaride | WhatsApp", chats: 0, spend: 0, realEnquiries: 0 }]} />);
     expect(screen.getByRole("article")).toHaveTextContent("No chats started yet from “Solaride | WhatsApp”.");

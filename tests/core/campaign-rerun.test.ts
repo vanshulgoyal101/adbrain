@@ -34,6 +34,21 @@ describe("core: Run this again (#1050)", () => {
     expect(rerunPrefill({ campaign, draft: { ...draft, name: "x".repeat(120) }, approvedIds: [A], bestCreativeId: null })).toMatchObject({ name: expect.stringMatching(/^x{112} \(again\)$/) });
   });
 
+  it("keeps a website campaign's destination and goal (#2595); WhatsApp and form copies carry no goal", () => {
+    const site: DraftInput = { ...draft, destination: "website", websiteGoal: "leads", whatsappMessage: undefined };
+    expect(rerunPrefill({ campaign, draft: site, approvedIds: [A], bestCreativeId: null })).toMatchObject({ destination: "website", websiteGoal: "leads", source: "draft" });
+    expect(rerunPrefill({ campaign: { ...campaign, destination: "website" }, draft: null, approvedIds: [A], bestCreativeId: null })).toMatchObject({ destination: "website", source: "campaign" });
+    expect(rerunPrefill({ campaign, draft, approvedIds: [A], bestCreativeId: null })).not.toHaveProperty("websiteGoal");
+    expect(rerunPrefill({ campaign, draft: { ...draft, destination: "instant_form" }, approvedIds: [A], bestCreativeId: null })).toMatchObject({ destination: "instant_form" });
+  });
+
+  it("preserves the selected WhatsApp identity when copying a draft", () => {
+    const chosen: DraftInput = { ...draft, whatsappNumber: "+91 ••••• 4842", whatsappNumberSource: "business", whatsappNumberChoiceId: "a".repeat(64) };
+    expect(rerunPrefill({ campaign, draft: chosen, approvedIds: [A], bestCreativeId: null })).toMatchObject({
+      whatsappNumber: "+91 ••••• 4842", whatsappNumberSource: "business", whatsappNumberChoiceId: "a".repeat(64),
+    });
+  });
+
   it("starts the next run with the Call now button off, keeping the rest of the message (#1174)", () => {
     // CEO on #1174: runs with Call on got 3.8% chats, with it off 8.2%; a copy is the next run, never the live one.
     const withCall: DraftInput = { ...draft, whatsappMessage: { greeting: "Namaste!", opening: { kind: "prefill", prefill: "Free site survey", callButton: true }, language: "hinglish" } };

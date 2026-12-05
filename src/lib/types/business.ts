@@ -74,6 +74,8 @@ export type BusinessTables = {
       address: string | null;
       /** #2646 (#2656): where customers go by default. Optional in code: read it with `brandDestination` (absent → WhatsApp). */
       default_destination?: "whatsapp" | "website";
+      /** #2711: the Brand's chosen Meta pixel for website leads/sales; null until chosen. */
+      meta_pixel_id?: string | null;
       created_at: string;
       updated_at: string;
     };
@@ -99,6 +101,7 @@ export type BusinessTables = {
       whatsapp_template?: Json | null;
       address?: string | null;
       default_destination?: "whatsapp" | "website";
+      meta_pixel_id?: string | null;
       created_at?: string;
       updated_at?: string;
     };
@@ -135,6 +138,8 @@ export type BusinessFunctions = {
   owner_alert_start_verification: { Args: { p_business_id: string }; Returns: string };
   owner_alert_confirm: { Args: { p_code: string; p_phone: string }; Returns: string | null };
   owner_alert_stop: { Args: { p_phone: string }; Returns: number };
+  owner_alert_results: { Args: { p_phone: string }; Returns: Json | null };
+  owner_alert_reply: { Args: { p_phone: string; p_reply_to: string; p_choice: string }; Returns: string };
   change_declared_preferences: {
     Args: { p_business_id: string; p_operation: "enable" | "pause" | "save" | "forget" | "clear";
       p_expected_epoch: number; p_category?: string | null; p_value?: string | null };

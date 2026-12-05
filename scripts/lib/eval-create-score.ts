@@ -19,6 +19,7 @@ export type AdResult = {
   placeUpFront?: boolean | null;
   /** #418 rule 4: the picture's direction shows a person or someone at work (a text heuristic; reported, not gated). */
   personInScene?: boolean;
+  visualMedium?: string;
   visualDirection?: string;
   scriptOk: boolean;
   judge?: JudgeScore;
@@ -67,7 +68,59 @@ export type Summary = {
   wallMsP50: number;
   wallMsP90: number;
   rejectedRules: Record<string, number>;
+  distinctness?: DistinctnessReport;
 };
+
+type DistinctnessDimension = "angle" | "opening" | "visualSubject" | "format";
+type DistinctnessDimensionScore = { measured: number; unique: number; score: number };
+export type DistinctnessReport = {
+  score: number;
+  dimensions: Record<DistinctnessDimension, DistinctnessDimensionScore>;
+  examples: Record<DistinctnessDimension, string[]>;
+};
+
+const normalizeDistinctness = (value: string) => value.toLocaleLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+const dimensionValue = (ad: AdResult, dimension: DistinctnessDimension): string | null => {
+  const value = dimension === "angle" ? ad.angle
+    : dimension === "opening" ? ad.primaryText.split("\n", 1)[0]
+      : dimension === "visualSubject" ? ad.visualDirection?.split(/[.;,]/, 1)[0] ?? ""
+        : ad.visualMedium ?? "";
+  const normalized = normalizeDistinctness(value);
+  return normalized || null;
+};
+
+/** #2909: deterministic, offline sibling distinctness; a score of 1 means every measured dimension is unique. */
+export function siblingDistinctness(cases: Pick<CaseResult, "ads">[]): DistinctnessReport {
+  const dimensions = ["angle", "opening", "visualSubject", "format"] as const;
+  const measured: Record<DistinctnessDimension, { measured: number; unique: number }> = {
+    angle: { measured: 0, unique: 0 },
+    opening: { measured: 0, unique: 0 },
+    visualSubject: { measured: 0, unique: 0 },
+    format: { measured: 0, unique: 0 },
+  };
+  const examples: Record<DistinctnessDimension, string[]> = { angle: [], opening: [], visualSubject: [], format: [] };
+  for (const dimension of dimensions) {
+    for (const result of cases) {
+      const values = result.ads.map((ad) => ({ normalized: dimensionValue(ad, dimension), raw: dimension === "opening" ? ad.primaryText.split("\n", 1)[0] : dimension === "visualSubject" ? ad.visualDirection?.split(/[.;,]/, 1)[0] : dimension === "format" ? ad.visualMedium : ad.angle }))
+        .filter((value): value is { normalized: string; raw: string } => Boolean(value.normalized && value.raw));
+      const counts = new Map<string, { raw: string; count: number }>();
+      for (const value of values) counts.set(value.normalized, { raw: value.raw, count: (counts.get(value.normalized)?.count ?? 0) + 1 });
+      measured[dimension].measured += values.length;
+      measured[dimension].unique += new Set(values.map((value) => value.normalized)).size;
+      examples[dimension].push(...[...counts.values()].filter((value) => value.count > 1).map((value) => value.raw));
+    }
+  }
+  const scores = Object.fromEntries(dimensions.map((dimension) => {
+    const values = measured[dimension];
+    return [dimension, { measured: values.measured, unique: values.unique, score: values.measured ? values.unique / values.measured : 0 }];
+  })) as Record<DistinctnessDimension, DistinctnessDimensionScore>;
+  const measuredScores = dimensions.filter((dimension) => scores[dimension].measured > 0).map((dimension) => scores[dimension].score);
+  return {
+    score: measuredScores.length ? measuredScores.reduce((sum, score) => sum + score, 0) / measuredScores.length : 0,
+    dimensions: scores,
+    examples: Object.fromEntries(dimensions.map((dimension) => [dimension, [...new Set(examples[dimension])]])) as DistinctnessReport["examples"],
+  };
+}
 
 /** Whether any offer term starts within the first 125 characters of the post text; null when the case has no offer. */
 export function offerInFold(primaryText: string, terms: string[]): boolean | null {
@@ -162,6 +215,7 @@ export function summarize(cases: CaseResult[]): Summary {
     wallMsP50: percentile(walls, 0.5),
     wallMsP90: percentile(walls, 0.9),
     rejectedRules,
+    distinctness: siblingDistinctness(cases),
   };
 }
 

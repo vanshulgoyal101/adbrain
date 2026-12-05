@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import type { Lead } from "@/lib/types";
+import { phoneSearchKey } from "./first-reply";
 import { leadListSchema } from "./filters";
 import { inLeadPageFilters, META_TEST_LEAD_PATTERN } from "./test-lead";
 
@@ -23,9 +24,11 @@ export async function getLeadPage(businessId: string, input: unknown = {}): Prom
     }
     position = cursor.position;
   }
+  // #3348: a phone number typed any way finds the saved one; the SQL only does a substring match.
+  const searchText = phoneSearchKey(filters.query) ?? filters.query;
   const database = await createClient();
   const { data, error } = await database.rpc("get_lead_page", {
-    p_business_id: businessId, p_query: filters.query, p_status: filters.status,
+    p_business_id: businessId, p_query: searchText, p_status: filters.status,
     p_contact: filters.contact, p_sort: filters.sort, p_limit: filters.limit,
     ...(position ? { p_after_id: position.id, p_after_key: position.key, p_after_null: position.missing } : {}),
   });
@@ -37,7 +40,7 @@ export async function getLeadPage(businessId: string, input: unknown = {}): Prom
   if (data.total > 0) {
     const { data: rows, error: testError } = await database.from("leads").select("full_name, phone, email, city, form_name, workflow_status")
       .eq("business_id", businessId).ilike("full_name", META_TEST_LEAD_PATTERN).limit(1000);
-    if (!testError && rows) tests = rows.filter((row) => inLeadPageFilters(row, filters)).length;
+    if (!testError && rows) tests = rows.filter((row) => inLeadPageFilters(row, { ...filters, query: searchText })).length;
   }
   return {
     leads: data.leads as Lead[], total: Math.max(0, data.total - tests),

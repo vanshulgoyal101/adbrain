@@ -3,6 +3,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { LoginForm } from "@/components/login-form";
 import LoginPage from "@/app/login/page";
+import { NoticesProvider } from "@/i18n/notices";
+import hi from "../messages/hi.json";
 
 const mocks = vi.hoisted(() => ({
   redirect: "/studio?view=drafts",
@@ -18,6 +20,7 @@ vi.mock("@/lib/auth-redirect", async original => ({
   ...await original<typeof import("@/lib/auth-redirect")>(),
   openAfterSignIn: mocks.open,
 }));
+vi.mock("@/i18n/request-locale", () => ({ requestWords: async () => undefined }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ auth: mocks }) }));
 
 let phoneViewport = false;
@@ -67,6 +70,13 @@ describe("sign-in outcomes reach the server without the email (#451 L4)", () => 
     fireEvent.click(screen.getByRole("button", { name: /Google/ }));
     await waitFor(() => expect(beacons()).toHaveLength(2));
     expect(beacons()).toEqual([{ method: "email_link", outcome: "failed", code: "over_email_send_rate_limit" }, { method: "google", outcome: "failed", code: "other" }]);
+  });
+
+  it("shows the Google sign-in failure in the owner's language (#3078)", async () => {
+    mocks.signInWithOAuth.mockRejectedValueOnce("offline");
+    render(<NoticesProvider words={{ locale: "hi", messages: hi.notices }}><LoginForm newVisitor /></NoticesProvider>);
+    fireEvent.click(screen.getByRole("button", { name: /Google/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(hi.notices.login.googleFailed);
   });
 
   // #2415: Supabase's default mailer sends 2 emails an hour for the whole project; Google is the way through.

@@ -7,11 +7,11 @@ export const runtime = "nodejs";
 
 /** The jobs Supabase pg_cron calls (#274; db/migrations/20261024_scheduler_pg_cron.sql) and how often each must succeed. */
 const JOBS = [
-  { job: "enforce-spend", everyMinutes: 15 },
-  { job: "sync-leads", everyMinutes: 15 },
-  // Called every 15 min, but a single failing campaign makes a call 503; an hour keeps that from paging.
+  { job: "enforce-spend", everyMinutes: 30 },
+  { job: "sync-leads", everyMinutes: 30 },
+  // Called hourly; a single failing campaign makes a call 503, so one missed hour is allowed before it pages.
   { job: "refresh-results", everyMinutes: 60 },
-  { job: "dispatch-workflows", everyMinutes: 15 },
+  { job: "dispatch-workflows", everyMinutes: 30 },
 ] as const;
 const LOOKBACK_MS = 24 * 3_600_000;
 

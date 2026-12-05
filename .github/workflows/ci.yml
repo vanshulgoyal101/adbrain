@@ -173,6 +173,8 @@ jobs:
       - run: npm run test:core
       - name: Offline production-guard regressions (#2030)
         run: node --experimental-vm-modules --test scripts/production-guard.test.mjs
+      - name: Deploy train migration gate (#3075)
+        run: node --test scripts/train-migrations.test.mjs
       # Generation quota holds on real Postgres: settled partial runs must not lock Create (#138).
       - run: META_TEST_PG_BIN="$(pg_config --bindir)" npm run test:meta-db -- --generation-only
 
@@ -208,6 +210,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -217,9 +221,10 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
+          # A PR checkout is GitHub's merge commit; its first parent is the base it was merged onto. The moving
+          # base tip would flag a baseline that next shrank meanwhile as this PR's growth (#580).
           if [ -n "$BASE_REF" ]; then
-            git fetch --no-tags --depth=1 origin "refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF"
-            npm run boundaries -- --base "origin/$BASE_REF"
+            npm run boundaries -- --base HEAD^1
           else
             npm run boundaries
           fi

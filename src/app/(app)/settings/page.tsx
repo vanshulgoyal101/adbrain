@@ -11,6 +11,7 @@ import { fundingMode } from "@/lib/payments/operator-funding";
 import { SpendGuardrails } from "@/components/spend-guardrails";
 import { PreferenceSettings } from "@/components/preference-settings";
 import { PrivacyRequests } from "@/components/privacy-requests";
+import { dailyResultsPreview } from "@/lib/alerts/daily-results-preview";
 import { WhatsAppAlerts } from "@/components/whatsapp-alerts";
 import { AppLanguage } from "@/components/app-language";
 import { namespaceMessages, translator, type AppLocale } from "@/i18n/locale";
@@ -18,10 +19,9 @@ import { requestLocale } from "@/i18n/request-locale";
 import { readAlertSettings } from "@/lib/alerts/settings-read";
 import { WhatsAppStatusSection } from "@/components/whatsapp-status-section";
 import { MetaSetupChecklist } from "@/components/meta-setup-checklist";
-import { setupChecklistEnabled } from "@/lib/meta/setup-checklist";
-import { readSetupChecklist } from "@/lib/meta/setup-status";
-import { getMetaConnection } from "@/lib/meta/credentials";
-import { metaOAuthConfigured } from "@/lib/meta/oauth";
+import { setupChecklistEnabled } from "@/lib/meta-shared/setup-checklist";
+import { metaOAuthConfigured, readSetupChecklist } from "@/services/meta-setup";
+import { getMetaConnection } from "@/services/meta-access";
 import { createClient } from "@/lib/supabase/server";
 import { getApprovedCreatives, getCampaigns, getPrimaryBusiness, getSpendEvaluation } from "@/lib/supabase/queries";
 import { pausableCampaigns } from "@/lib/campaign/gone-in-meta";
@@ -32,10 +32,11 @@ import { repTransferState } from "@/lib/prospect/transfer-server";
 import { isRazorpayTestEnabled } from "@/lib/payments/razorpay-test";
 import { isProductionPaymentConfigured } from "@/lib/payments/production-config";
 import { getCustomerBalance } from "@/lib/payments/customer-balance";
-import { toCustomerBalanceView } from "@/lib/payments/customer-balance-contracts";
-import { requireOwnedBusiness } from "@/lib/meta/connection-access";
+import { toCustomerBalanceView } from "@/lib/payments-shared/customer-balance-contracts";
+import { requireOwnedBusiness } from "@/services/meta-connection";
 import { readPreferenceState } from "@/lib/preferences/store";
 import { listOwnPrivacyRequests, privacyOperatorAllowed } from "@/lib/privacy-requests";
+import { SettingsColumns, SettingsLoading } from "./settings-layout";
 
 export const metadata = { title: "Settings" };
 
@@ -97,26 +98,24 @@ export default async function SettingsPage({
       <Suspense fallback={null}>
         <ProspectHandOverSection businessId={business.id} businessName={business.name} />
       </Suspense>
-      <div className="space-y-6 xl:grid xl:grid-cols-2 xl:items-start xl:gap-6 xl:space-y-0">
-        <div className="min-w-0 space-y-6">
-          <Suspense fallback={<SettingsLoading label={t("meta.title")} status={t("page.loading", { label: t("meta.title") })} />}>
-            {/* #847: WhatsApp sits with the Meta connection it depends on, above Billing. */}
-            <ConnectionSettings businessId={business.id} searchParams={searchParams} whatsapp={
-              <Suspense fallback={<SettingsLoading label={t("whatsappStatus.title")} status={t("page.loading", { label: t("whatsappStatus.title") })} />}>
-                <WhatsAppStatusSection businessId={business.id} />
-              </Suspense>
-            } />
-          </Suspense>
-        </div>
-        <div className="min-w-0 space-y-6">
+      <SettingsColumns
+        primary={<Suspense fallback={<SettingsLoading label={t("meta.title")} status={t("page.loading", { label: t("meta.title") })} primary />}>
+          {/* #847: WhatsApp sits with the Meta connection it depends on, above Billing. */}
+          <ConnectionSettings businessId={business.id} searchParams={searchParams} whatsapp={
+            <Suspense fallback={<SettingsLoading label={t("whatsappStatus.title")} status={t("page.loading", { label: t("whatsappStatus.title") })} primary />}>
+              <WhatsAppStatusSection businessId={business.id} />
+            </Suspense>
+          } />
+        </Suspense>}
+        secondary={<>
           <Suspense fallback={<SettingsLoading label={t("spend.title")} status={t("page.loading", { label: t("spend.title") })} tall />}>
             <SpendSettings businessId={business.id} />
           </Suspense>
           <Suspense fallback={<SettingsLoading label={t("page.preferences")} status={t("page.loading", { label: t("page.preferences") })} />}>
             <PreferenceAndPrivacySettings businessId={business.id} />
           </Suspense>
-        </div>
-      </div>
+        </>}
+      />
     </div>
   );
 }
@@ -142,24 +141,13 @@ async function PreferenceAndPrivacySettings({ businessId }: { businessId: string
   const words = { locale, messages: namespaceMessages(locale, "settings") };
   return <>
     {/* #1438: Home follows this choice; other screens follow screen by screen. */}
-    <AppLanguage key={locale} initial={locale} labels={{ language: t("language"), hint: t("languageHint"), saveFailed: t("saveFailed") }} />
+    <AppLanguage initial={locale} labels={{ language: t("language"), hint: t("languageHint"), saveFailed: t("saveFailed") }} />
     {/* #701: shown once AdBrain's alerts number is set (ALERTS_WHATSAPP). */}
-    {alerts && <WhatsAppAlerts businessId={businessId} initial={alerts} locale={locale} />}
+    {alerts && <WhatsAppAlerts businessId={businessId} initial={alerts} locale={locale}
+      preview={{ en: dailyResultsPreview(new Date(), "en"), hi: dailyResultsPreview(new Date(), "hi") }} />}
     <PreferenceSettings key={businessId} businessId={businessId} initialState={preferences} words={words} />
     <PrivacyRequests initialRequests={requests} initialOperatorAvailable={operator} words={words} />
   </>;
-}
-
-/** `status` is the screen-reader line in the owner's language; panels not yet translated keep the English one. */
-function SettingsLoading({ label, status = `Loading ${label}`, tall }: { label: string; status?: string; tall?: boolean }) {
-  return <section role="status" aria-label={status} className={`${tall ? "min-h-[22rem]" : "min-h-64"} space-y-5 rounded-lg border border-slate-200 bg-white p-6`}>
-    <h2 className="font-semibold text-slate-900">{label}</h2>
-    <div aria-hidden="true" className="space-y-4 motion-safe:animate-pulse">
-      <div className="h-4 w-3/4 rounded bg-slate-100" />
-      <div className="h-10 rounded bg-slate-100" />
-      <div className="h-10 w-32 rounded bg-slate-100" />
-    </div>
-  </section>;
 }
 
 async function ConnectionSettings({ businessId, searchParams, whatsapp }: {
@@ -193,7 +181,7 @@ async function ConnectionSettings({ businessId, searchParams, whatsapp }: {
       )}
       {/* #1016: behind META_SETUP_CHECKLIST; only for the owner's own Meta account, after Connect. */}
       {setupChecklistEnabled() && mode !== "managed" && result.connection?.source === "oauth" && result.connection.ready && (
-        <Suspense fallback={<SettingsLoading label={t("metaSetup.title")} />}>
+        <Suspense fallback={<SettingsLoading label={t("metaSetup.title")} primary />}>
           <SetupChecklistSection businessId={businessId} locale={locale} />
         </Suspense>
       )}

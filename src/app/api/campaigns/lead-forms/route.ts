@@ -1,14 +1,14 @@
 import { observeRoute } from "@/lib/observability/logger";
 import { NextResponse } from "next/server";
-import { friendlyMetaError } from "@/lib/meta/client";
+import { friendlyMetaError } from "@/services/meta-client";
 import {
   ConnectionAccessError,
   requireOwnedBusiness,
   withMetaConnection,
-} from "@/lib/meta/connection-access";
+} from "@/services/meta-connection";
 import { getPrimaryBusiness } from "@/lib/supabase/queries";
 import { createClient } from "@/lib/supabase/server";
-import { cachedLeadForms } from "@/lib/meta/lead-form-cache";
+import { cachedLeadForms } from "@/services/meta-campaign-data";
 import { ownerError } from "@/i18n/request-locale";
 
 export const runtime = "nodejs";
@@ -21,7 +21,7 @@ async function handleGET(request: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: await ownerError("signInRequired") }, { status: 401 });
   }
 
   const business = await getPrimaryBusiness();

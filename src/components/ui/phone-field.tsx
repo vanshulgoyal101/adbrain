@@ -9,6 +9,7 @@ import {
   getCountry,
   parsePhone,
 } from "@/lib/brand/countries";
+import { useNoticeGroup } from "@/i18n/notices";
 
 /**
  * Phone entry with a country selector. The rest of the app stores a single
@@ -26,6 +27,7 @@ export function PhoneField({
   onChange: (next: string) => void;
   invalid?: boolean;
 }) {
+  const tx = useNoticeGroup("brandTexts");
   const { countryCode, national } = parsePhone(value);
   const country = getCountry(countryCode);
 
@@ -35,7 +37,7 @@ export function PhoneField({
 
       <div className="relative shrink-0">
         <select
-          aria-label="Country calling code"
+          aria-label={tx("countryCode")}
           value={country.code}
           onChange={(e) => onChange(formatPhone(e.target.value, national))}
           // The closed control shows only the flag + code (below); the native

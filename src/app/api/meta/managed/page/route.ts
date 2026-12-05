@@ -2,8 +2,8 @@ import { observeRoute, currentRequestId, recordProductEvent } from "@/lib/observ
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { managedFail as fail, ownedManagedAttempt as ownedAttempt } from "@/lib/meta/managed-attempt";
-import { adminPages, linkManagedPage, META_PAGE_CREATE_URL, type ManagedAccountStore } from "@/lib/meta/managed-page";
+import { managedFail as fail, ownedManagedAttempt as ownedAttempt } from "@/services/meta-managed";
+import { adminPages, linkManagedPage, META_PAGE_CREATE_URL, type ManagedAccountStore } from "@/services/meta-managed";
 
 export const runtime = "nodejs";
 

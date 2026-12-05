@@ -41,6 +41,9 @@ export function sunsetProblems(tables, version, now = Date.now(), warnDays = 90)
 
 const TITLE = "Meta API version retires soon: upgrade GRAPH_VERSION";
 
+/** Post only news: the same warning as the issue's latest comment is chatter (#3052). */
+export const isRepeat = (lastBody, body) => (lastBody ?? "").trim() === body.trim();
+
 async function main() {
   const { values } = parseArgs({ options: { "dry-run": { type: "boolean", default: false } } });
   const version = configuredVersion();
@@ -51,7 +54,12 @@ async function main() {
   if (!problems.length || values["dry-run"]) return problems.forEach((p) => console.log(`WARN ${p}`));
   const body = `DevOps (automatic, #1857):\n${problems.map((p) => `- ${p}`).join("\n")}\n\nSource: ${CHANGELOG}\n→ CTO: brief the upgrade (bump \`GRAPH_VERSION\`, re-record the core Meta fixtures, walk Launch/Manage).`;
   const open = JSON.parse(execFileSync("gh", ["issue", "list", "-R", "vanshulgoyal101/adbrain", "--state", "open", "--search", `in:title "${TITLE}"`, "--json", "number"], { encoding: "utf8" }));
-  if (open.length) execFileSync("gh", ["issue", "comment", String(open[0].number), "-R", "vanshulgoyal101/adbrain", "--body", body], { stdio: "ignore" });
+  if (open.length) {
+    const n = String(open[0].number);
+    const last = execFileSync("gh", ["issue", "view", n, "-R", "vanshulgoyal101/adbrain", "--json", "comments", "--jq", ".comments[-1].body // \"\""], { encoding: "utf8" });
+    if (isRepeat(last, body)) return console.log(`#${n} already says this; not posting again`);
+    execFileSync("gh", ["issue", "comment", n, "-R", "vanshulgoyal101/adbrain", "--body", body], { stdio: "ignore" });
+  }
   else execFileSync("gh", ["issue", "create", "-R", "vanshulgoyal101/adbrain", "-l", "core", "-l", "owner:cto", "-t", TITLE, "-b", body], { stdio: "ignore" });
 }
 

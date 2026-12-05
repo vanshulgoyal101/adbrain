@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { galleryCards } from "@/lib/campaign/verdict-gallery";
 import { verdict } from "@/lib/campaign/verdict";
-import { rejectionCopy } from "@/lib/meta/rejection-copy";
+import { rejectionCopy } from "@/lib/meta-shared/rejection-copy";
 
 // #1255 (CPO): the walk page shows every card state; if a threshold moves, an example must still land in its state.
 describe("card states gallery (#1255)", () => {
@@ -22,7 +22,6 @@ describe("card states gallery (#1255)", () => {
       "Interiors: read as a property ad": "early",
       "Interiors: lowest price, fixed handover": "early",
       "Deleted in Meta": "ended_measured",
-      "New audience waiting": "measured",
       "People waiting": "measured",
     });
     const rejected = cards.find((card) => card.reviews)!;
@@ -35,6 +34,6 @@ describe("card states gallery (#1255)", () => {
       ["Interiors: lowest price, fixed handover", "misleading"],
     ]);
     // #1841 (Designer): the newer card states are on the page too, so walks cover them.
-    expect(cards.filter((card) => card.extra).map((card) => [card.name, card.extra])).toEqual([["Deleted in Meta", "deleted_in_meta"], ["New audience waiting", "audience_waiting"]]);
+    expect(cards.filter((card) => card.extra).map((card) => [card.name, card.extra])).toEqual([["Deleted in Meta", "deleted_in_meta"]]);
   });
 });

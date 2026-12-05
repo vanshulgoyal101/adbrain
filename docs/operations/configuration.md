@@ -127,8 +127,10 @@ lower cost.
 | `META_TOKEN_ENCRYPTION_KEY` | Empty | Base64 32-byte encryption key for token store |
 | `MANAGED_ACCOUNTS_ENABLED` | `false` | 2-Tier managed accounts (#518): `true`/`1` turns on provisioning child businesses under the parent. Off until provisioning ships. While off, internal accounts (`internal-accounts.json`, #379) still get the managed screens and routes (`/onboarding`, `/api/managed/*`, `/api/meta/managed/*`) for QA walks and concierge pilots (#523); background work (credential routing, spend caps, crons) follows the flag only |
 | `MEDIA_UPLOADS_ENABLED` | `false` | Owners' own photos (#1209, #744 phase 1): `true`/`1` turns on `/api/media/*` and the photo library. Turn on only after `20261103_media_library.sql` (the `media_assets` tables and the private `media` bucket) and `20261103_media_upload_quota.sql` (the atomic monthly limit) are in production |
-| `MEDIA_VIDEO_ENABLED` | `false` | Owners' own MP4/MOV videos (#748, #2653): `true`/`1` with `MEDIA_UPLOADS_ENABLED` lets `/api/media/sign` take videos (≤ 50 MB, ≤ 60 s, 3 a month). Turn on only after the private `media-video` bucket (`20261104_media_bucket_video.sql`) and the monthly limit (`20261103_media_upload_quota.sql`) are in production |
-| `AD_RESULTS_ENABLED` | off | Results per ad (#783): exactly `true` makes each campaign refresh (manual and cron) also read Meta's per-ad results into `ad_results` (best effort; a failure keeps the last rows) and turns on `GET /api/campaigns/[id]/ads`. Turn on only after the `20261026_campaign_ads_ad_results.sql` migration is in production |
+| `MEDIA_PILOT_BUSINESS_IDS` | Empty | Server-only comma-separated business UUIDs for the media pilot (#781); uploads must also be enabled. Empty or any invalid entry admits no pilot. Never publish IDs. Pilot Review caps selected ads across actual ad sets at six, hashes eligibility, and launch rechecks it before Meta. Restart long-running campaign workers when changing or revoking the setting. Admission, storage, migration, privacy and Meta release gates remain separate; this setting alone does not approve enabling the pilot |
+| `MEDIA_VIDEO_ENABLED` | `false` | Owners' own MP4/MOV videos (#748, #2653): `true`/`1` with `MEDIA_UPLOADS_ENABLED` lets `/api/media/sign` take videos (≤ 50 MB, ≤ 60 s, 3 a month). Create selection additionally requires the server-only `MEDIA_PILOT_BUSINESS_IDS` allowlist. Turn on only after the private `media-video` bucket (`20261104_media_bucket_video.sql`) and the monthly limit (`20261103_media_upload_quota.sql`) are in production |
+| `META_IMAGE_ANIMATION_ENABLED` | `false` | #2974 pilot: `true`/`1` permits the internal per-campaign `animateImage` draft choice to send Meta's free `image_animation` feature as OPT_IN; absent or `false` keeps every creative explicitly OPT_OUT. Validate with Meta's `validate_only` gate before enabling |
+| `AD_RESULTS_ENABLED` | off | Results per ad (#783): exactly `true` makes each campaign refresh (manual and cron) also read Meta's per-ad results into `ad_results` (best effort; a failure keeps the last rows) and turns on `GET /api/campaigns/[id]/ads`. #789 also records append-only launch/refresh asset bindings and shows owner-only lifetime results on Assets/Photos tiles; uploads need not be enabled. Turn on only after `20261026_campaign_ads_ad_results.sql` and `20261103_media_library.sql` are in production |
 | `OWNER_ALERTS_ENABLED` | off | Owner WhatsApp alerts (#701 slice 2): exactly `true`, with `ALERTS_WHATSAPP_PHONE_ID` and `ALERTS_WHATSAPP_TOKEN` set, lets the sender send approved utility templates from AdBrain's alerts number. Turn on only after the `20261027_owner_whatsapp_alerts_sends.sql` migration and template approval |
 | `ALERTS_WHATSAPP_PHONE_ID` | empty | The Cloud API phone number id (digits) of AdBrain's alerts number (#701). Not a secret |
 | `ALERTS_WHATSAPP_TOKEN` | empty, **secret** | System-user token with `whatsapp_business_messaging` on AdBrain's alerts WABA (#701). Vercel production only (Sensitive) |
@@ -138,7 +140,7 @@ lower cost.
 | `META_PARENT_SYSTEM_TOKEN` | Empty | Privileged secret (Vercel Sensitive): the parent's 'AdBrain provisioning' system-user token. Checked read-only after each deploy (`/api/cron/meta-parent-health`); rotation in OPERATIONS |
 | `META_CONNECT_ROLLOUT` | Unset | `disabled`, `pilot`, `enabled`; unset allows nonproduction only |
 | `META_CONNECT_PILOT_USER_ID` | Unset | Exact app user allowed in pilot mode |
-| `META_APP_REVIEW_PENDING` | on | #1989: while Meta App Review (#156) is pending, WS1 step 3 and the Campaigns ready-ads step say Facebook is still reviewing AdBrain and a new account must wait for Meta's approval (#2697); after a return with nothing connected step 3 sends the access request (#2538), says whether it was recorded and offers Try again. Exactly `false` hides it and the ready-ads step offers Connect Facebook instead; DevOps sets that once #156 is approved. No secret |
+| `META_APP_REVIEW_PENDING` | on | #1989: WS1 step 3 and the Campaigns ready-ads step explain that a new Facebook account requires Meta approval for AdBrain (#2697, #2847); after a return with nothing connected step 3 sends the access request (#2538), says whether it was recorded and offers Try again. Exactly `false` hides it and the ready-ads step offers Connect Facebook instead; DevOps sets that once #156 is approved. No secret |
 | `META_SYSTEM_USER_TOKEN`, `META_AD_ACCOUNT_ID`, `META_PAGE_ID` | Empty | **Local fixture recording only** (`.env.local`, read by `scripts/lib/meta-env.ts`). The app doesn't read them (#520), and they aren't set in Vercel |
 
 Rollout variables are read directly, outside `getEnv()`. Unknown values deny
@@ -155,6 +157,7 @@ decrypt old tokens; rotation requires a reviewed migration. See
 | Variable | Default / bounds | Meaning |
 | --- | --- | --- |
 | `CRON_SECRET` | Empty disables cron routes with 404 | Scheduled request Bearer secret |
+| `CPU_SAVER` | `1` makes non-core crons return 204 at once (#2899; [scheduled jobs](scheduled-jobs.md#cpu-saver-cpu_saver1-2899)) | Unset |
 | `GITHUB_DISPATCH_TOKEN` | Empty makes `/api/cron/dispatch-workflows` a 503 | Fine-grained token, Actions read and write on this repo only (#2593); Vercel only, never in the database |
 | `CAMPAIGN_EXECUTION_MODE` | Unset/`inline` for compatibility; `worker` opts in | Web enqueue vs synchronous creation; unknown nonempty values block creation |
 | `CAMPAIGN_WORKER_TARGET` | Required by standalone worker | Exact Supabase URL origin, explicitly confirms worker target |
@@ -215,9 +218,11 @@ GitHub environment secrets; never in an issue. GitHub's and Vercel's own variabl
 | `ADBRAIN_SUPERVISOR_CLI`, `ADBRAIN_SUPERVISOR_MAX_LOAD`, `ADBRAIN_SUPERVISOR_MIN_FREE_GB` | `team-supervisor.mjs`: the CLI command (JSON array), and the load and free-disk limits for starting a run | No |
 | `TEST_BASE`, `NVM_DIR` | `scripts/test.sh`: the ref `--changed` diffs against (CI: `HEAD^1`; default the merge-base with `origin/next`), and where to find the `.nvmrc` Node (default `~/.nvm`) | No |
 | `WS1_EMAIL` | `ws1-walk.mts`: an internal account that has never gone live, signed in like `SMOKE_EMAIL` | No |
+| `RESTORE_WALK_EMAIL` | `restore-walk.mts`: a confirmed internal account; the read-only restore-day walk of every signed-in screen (#3352), signed in like `SMOKE_EMAIL` | No |
 | `META_CONNECT_UI_BASE_URL`, `META_CONNECT_UI_STATIC_ONLY`, `META_OAUTH_INTERACTIVE`, `META_TEST_TRANSFER_SQL` | Local Meta connect checks (`check-meta-connect-ui.mjs`, `check-meta-oauth-entry.mjs`, `check-meta-connect-db.mjs`): target URL, static-only and interactive switches, transfer SQL path | No |
 | `META_TEST_PG_BIN` | `check-meta-connect-db.mjs`, `db-export.mjs`, `restore-drill.mjs`: Postgres binary folder | No |
 | `WORKSPACE_CHECK_URL`, `WORKSPACE_CHECK_WIDTH` | `check-workspace-ux.mjs`: target URL and viewport width | No |
+| `MEDIA_LAYOUT_SCREENSHOT_DIR` | `check-media-upload-layout.mjs`: optional directory for the 320px Hindi failure-state screenshot | No |
 | `BRAND_JSON`, `GOAL`, `APPROVED_JSON`, `WHATSAPP_NUMBER`, `MESSAGES_JSON`, `ONLY`, `OUT` | `record-*-fixtures.ts` inputs and output path for recording real responses | No |
 
 `npm run env:doctor` and `npm run env:doctor:strict` run

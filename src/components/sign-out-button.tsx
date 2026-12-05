@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { LogOut } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 
 /** #1438: the shell passes its words; English by default. */
@@ -19,12 +18,13 @@ export function SignOutButton({ label = "Sign out", failed = "Could not sign out
     setBusy(true);
     setError(null);
     try {
+      const { createClient } = await import("@/lib/supabase/client");
       const supabase = createClient();
       const result = await supabase.auth.signOut();
       if (result.error) throw result.error;
       if (process.env.NEXT_PUBLIC_DEV_AUTH_BYPASS === "true") {
         const response = await fetch("/auth/dev-logout");
-        if (!response.ok) throw new Error("Dev session could not be cleared.");
+        if (!response.ok) throw new Error("dev-logout-failed");
       }
       router.push("/login");
       router.refresh();

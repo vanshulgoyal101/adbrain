@@ -2,8 +2,8 @@ import { MetaConnectCompletion } from "@/components/meta-connect/meta-connect-co
 import {
   ConnectionAccessError,
   getOwnedConnectionAttempt,
-} from "@/lib/meta/connection-access";
-import { attemptDtoSchema } from "@/lib/meta/connect-contracts";
+} from "@/services/meta-connection";
+import { attemptDtoSchema } from "@/services/meta-connect-contracts";
 
 export const dynamic = "force-dynamic";
 

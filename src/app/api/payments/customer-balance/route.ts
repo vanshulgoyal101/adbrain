@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { ConnectionAccessError, requireOwnedBusiness, withMetaConnection } from "@/lib/meta/connection-access";
+import { ConnectionAccessError, requireOwnedBusiness, withMetaConnection } from "@/services/meta-connection";
 import { getCustomerBalance, observeCustomerCosts, reconcileCustomerCosts, reconcileCustomerRefund, reserveCustomerCampaign } from "@/lib/payments/customer-balance";
 import { readStoredCampaignBinding } from "@/lib/campaign/binding";
-import { customerCostEvidenceSchema, customerRefundAllocationSchema, toCustomerBalanceView } from "@/lib/payments/customer-balance-contracts";
+import { customerCostEvidenceSchema, customerRefundAllocationSchema, toCustomerBalanceView } from "@/lib/payments-shared/customer-balance-contracts";
 import { getProductionPaymentConfig } from "@/lib/payments/production-config";
 import { paymentJsonBody, paymentReply } from "@/lib/payments/checkout-request";
 import { rateLimitResponse } from "@/lib/security/rate-limit";
+import { ownerError } from "@/i18n/request-locale";
 import { observeRoute } from "@/lib/observability/logger";
 
 export const runtime = "nodejs";
@@ -50,16 +51,16 @@ async function handleGET(request: Request) {
   } catch (error) {
     const status = error instanceof z.ZodError ? 400 : error instanceof ConnectionAccessError
       ? ({ UNAUTHENTICATED: 401, NOT_FOUND: 404, FORBIDDEN: 403, CONFLICT: 409, UNAVAILABLE: 503 } as const)[error.code] : 409;
-    return paymentReply({ error: "Customer advertising funds are unavailable or require reconciliation." }, status);
+    return paymentReply({ error: await ownerError("balanceUnavailable") }, status);
   }
 }
 
 async function handlePOST(request: Request) {
   try {
     const config = getProductionPaymentConfig();
-    if (new URL(request.url).origin !== config.origin || request.headers.get("origin") !== config.origin) return paymentReply({ error: "Same-origin request required." }, 403);
+    if (new URL(request.url).origin !== config.origin || request.headers.get("origin") !== config.origin) return paymentReply({ error: await ownerError("sameOriginRequired") }, 403);
     const { data: { user } } = await (await createClient()).auth.getUser();
-    if (!user) return paymentReply({ error: "Sign in required." }, 401);
+    if (!user) return paymentReply({ error: await ownerError("signInRequired") }, 401);
     const limited = await rateLimitResponse(`customer-accounting:${user.id}`, { limit: 20, windowMs: 300000 });
     if (limited) return limited;
     const input = z.discriminatedUnion("action", [
@@ -71,6 +72,6 @@ async function handlePOST(request: Request) {
     else await reconcileCustomerRefund(actor, input.allocation);
     return paymentReply({ ok: true });
   } catch (error) {
-    return paymentReply({ error: "Approved operator authority and consistent financial evidence are required." }, error instanceof z.ZodError ? 400 : 409);
+    return paymentReply({ error: await ownerError("accountingEvidenceRequired") }, error instanceof z.ZodError ? 400 : 409);
   }
 }

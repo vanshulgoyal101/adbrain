@@ -42,10 +42,14 @@ describe("check-boundaries (#2070)", () => {
   });
 
   it("fails a baseline that grew against the base branch, even when it matches the code", () => {
-    const result = compare([ui, money], [ui, money], [ui]);
+    const result = compare([ui, money], [ui, money], [ui, edge("R6-money-not-in-adapters", "src/lib/meta/old.ts", "src/lib/managed/spend-cap-wiring.ts")]);
     expect(result.ok).toBe(false);
     expect(result.grown).toEqual([money]);
-    expect(report(result)).toContain("| R6-money-not-in-adapters | 1 | 1 | +1 |");
+    expect(report(result)).toContain("| R6-money-not-in-adapters | 1 | 1 | 0 |");
+  });
+
+  it("accepts the first baseline of a rule the base branch has no entry of (#3185)", () => {
+    expect(compare([ui, money], [ui, money], [ui]).grown).toEqual([]);
   });
 
   it("passes a slice that shrinks the baseline and prints the shrink", () => {
@@ -61,7 +65,7 @@ describe("source checks C1–C6 (#2071, #2337, #1438)", () => {
 
   it("C1: Graph URLs only in Meta's adapter (and the CSP)", () => {
     expect(rules("src/lib/alerts/x.ts", graphCall)).toContain("C1-graph-urls-in-meta graph.facebook.com");
-    expect(rules("src/app/api/x/route.ts", 'fetch("https://graph.facebook.com/v26.0/me")')).toContain("C1-graph-urls-in-meta graph.facebook.com");
+    expect(rules("src/app/api/x/route.ts", 'fetch("https://graph.facebook.com/v27.0/me")')).toContain("C1-graph-urls-in-meta graph.facebook.com");
     expect(rules("src/lib/meta/x.ts", graphCall + "appSecretProof(t)")).toEqual([]);
     expect(rules("src/channels/meta/x.ts", graphCall + "appSecretProof(t)")).toEqual([]);
     expect(rules("src/lib/security/headers.ts", '"connect-src https://graph.facebook.com"')).toEqual([]);
@@ -160,6 +164,18 @@ describe("source checks C1–C6 (#2071, #2337, #1438)", () => {
     expect(compare([fallback(1, "src/components/y.tsx")], []).ok).toBe(false);
     expect(compare([fallback(2)], [fallback(3)]).ok).toBe(true);
     expect(compare([], [fallback(3)]).ok).toBe(true);
+  });
+
+  it("C7: counts literal English text between tags on owner screens, not translated text or signed-out pages", () => {
+    const text = "<h1>Your ads</h1><p>{t(\"x\")}</p><p>Nothing here yet.</p><b>{n}</b><span>ok</span>";
+    const found = { rule: "C7-english-jsx-text", from: "src/components/x.tsx", to: "English JSX texts", lines: 2 };
+    expect(checkFile("src/components/x.tsx", text)).toEqual([found]);
+    expect(checkFile("src/components/login-form.tsx", text)).toEqual([]);
+    expect(checkFile("src/lib/x.ts", text)).toEqual([]);
+  });
+
+  it("C7: a TypeScript arrow return type is not English text", () => {
+    expect(checkFile("src/components/x.tsx", "type F = (a: string) => Promise<void>;")).toEqual([]);
   });
 
   it("a rule the base branch's checker doesn't define yet is compared with itself", () => {

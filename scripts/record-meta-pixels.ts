@@ -44,7 +44,7 @@ async function main() {
   if (status.state !== "quiet") throw new Error(`Expected the test pixel to be quiet, got ${status.state}; review before re-recording.`);
   name = "stats-refused";
   const window = status.window!;
-  await fetch(`https://graph.facebook.com/v26.0/${UNREADABLE_PIXEL}/stats?aggregation=event&start_time=${encodeURIComponent(window.since)}&end_time=${encodeURIComponent(window.until)}`,
+  await fetch(`https://graph.facebook.com/v27.0/${UNREADABLE_PIXEL}/stats?aggregation=event&start_time=${encodeURIComponent(window.since)}&end_time=${encodeURIComponent(window.until)}`,
     { headers: { Authorization: `Bearer ${token}` } });
 
   const scrubber = metaScrubber();

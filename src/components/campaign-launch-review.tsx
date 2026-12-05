@@ -3,8 +3,9 @@ import { cn } from "@/lib/utils";
 import { formatMoney } from "@/lib/format";
 import type { WeeklyCapNotice } from "@/lib/campaign/spend";
 import { WeeklyCapLine } from "@/components/weekly-cap-line";
-import { WebsiteGoal, WebsiteReviewFact, websiteHref, type ComposerDestination, type ReviewAd } from "@/components/campaign-destination";
+import { WebsiteAttribution, WebsiteGoal, WebsiteReviewFact, websiteHref, type ComposerDestination, type ReviewAd, type WebsiteReviewDetails } from "@/components/campaign-destination";
 import { campaignsTranslator, type Words } from "@/i18n/words";
+import { websiteGoalOpen } from "@/lib/campaign/website-tracking";
 
 export function CampaignLaunchReview({
   selectedCount,
@@ -14,8 +15,11 @@ export function CampaignLaunchReview({
   whatsappNumber,
   website,
   websiteAds,
+  websiteReview,
   audience,
   weeklyCap = null,
+  animateImage = false,
+  onAnimateImage,
   words,
 }: {
   selectedCount: number;
@@ -28,9 +32,12 @@ export function CampaignLaunchReview({
   website?: string | null;
   /** #2703: the selected ads, so Review shows the button each gets on Facebook. */
   websiteAds?: readonly ReviewAd[];
+  websiteReview?: WebsiteReviewDetails;
   audience: string;
   /** #1342: the Settings cap against this campaign's weekly commitment. */
   weeklyCap?: WeeklyCapNotice | null;
+  animateImage?: boolean;
+  onAnimateImage?: (value: boolean) => void;
   words?: Words<"campaigns">;
 }) {
   const t = campaignsTranslator(words);
@@ -40,9 +47,13 @@ export function CampaignLaunchReview({
     selectedCount > 0 &&
     budget > 0 &&
     destinationReady &&
+    (destination !== "website" || !websiteReview || websiteGoalOpen(websiteReview.goal)) &&
     audience.trim().length > 0 &&
     audience !== "Choose an area" &&
     !weeklyCap?.exceeds;
+
+  const where = destination === "whatsapp" ? t("launchReview.whereWhatsapp") : destination === "website" ? t("launchReview.whereWebsite") : t("launchReview.whereForm");
+  const showSummary = selectedCount > 0 && budget > 0;
 
   return (
     <section aria-labelledby="launch-review-title" className="flex min-w-0 flex-col gap-4">
@@ -52,6 +63,9 @@ export function CampaignLaunchReview({
           <LockKeyhole className={cn("h-4 w-4 flex-none", isReady ? "text-emerald-700" : "text-slate-500")} aria-hidden="true" />
           {isReady ? t("launchReview.readyTitle") : t("launchReview.reviewTitle")}
         </p>
+        {showSummary && <p className="mt-1 text-base font-medium text-slate-950">
+          {t("launchReview.summary", { n: selectedCount, where, money: formatMoney(budget) })}
+        </p>}
         <p className="mt-0.5 text-sm text-slate-600">
           {isReady ? t("launchReview.readyBody") : t("launchReview.pausedBody")}
         </p>
@@ -59,7 +73,11 @@ export function CampaignLaunchReview({
       <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
         {destination === "website" && <div>
           <dt className="text-xs text-slate-500">{t("destination.goal")}</dt>
-          <dd className="mt-1 font-medium text-slate-900"><WebsiteGoal words={words} /></dd>
+          <dd className="mt-1 font-medium text-slate-900"><WebsiteGoal words={words} review={websiteReview} /></dd>
+        </div>}
+        {destination === "website" && websiteReview && <div>
+          <dt className="text-xs text-slate-500">{websiteReview.copy.attributionLabel}</dt>
+          <dd className="mt-1 break-words font-medium text-slate-900"><WebsiteAttribution review={websiteReview} /></dd>
         </div>}
         <div>
           <dt className="text-xs text-slate-500">{destination === "website" ? t("destination.reviewWebsite") : t("launchReview.leadDestination")}</dt>
@@ -98,6 +116,10 @@ export function CampaignLaunchReview({
         </div>
       </dl>
       <WeeklyCapLine notice={weeklyCap} announce={false} />
+      {onAnimateImage && <label className="flex items-start gap-2 border-t border-slate-200 pt-3 text-sm text-slate-700">
+        <input type="checkbox" checked={animateImage} onChange={(event) => onAnimateImage(event.target.checked)} />
+        <span><span className="font-medium text-slate-900">{t("launchReview.animateImage")}</span><span className="block text-xs text-slate-500">{t("launchReview.animateImageHint")}</span></span>
+      </label>}
     </section>
   );
 }

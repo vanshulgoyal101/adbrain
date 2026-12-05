@@ -43,6 +43,9 @@ vi.mock("@/lib/results-card/store", () => ({
 }));
 vi.mock("@/lib/llm/persist", () => ({ businessLLMUsageSummary: queries.businessLLMUsageSummary }));
 vi.mock("@/lib/env", () => ({ getEnv: () => ({ DEMO_USER_EMAIL: "demo@example.test", NEXT_PUBLIC_SUPABASE_URL: "https://project.supabase.co" }) }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({ auth: { getUser: async () => ({ data: { user: null } }) }, from: vi.fn() }),
+}));
 const operator = vi.hoisted(() => ({ allowed: true }));
 vi.mock("@/lib/privacy-requests", () => ({ privacyOperatorAllowed: async () => operator.allowed }));
 vi.mock("@/components/studio", () => ({ Studio: () => <div>Studio loaded</div> }));
@@ -90,7 +93,11 @@ function suspenseBoundaries(node: any): any[] {
   if (!node || typeof node !== "object") return [];
   if (Array.isArray(node)) return node.flatMap(suspenseBoundaries);
   if (node.type === Suspense) return [node];
-  return suspenseBoundaries(node.props?.children);
+  return [
+    ...suspenseBoundaries(node.props?.children),
+    ...suspenseBoundaries(node.props?.primary),
+    ...suspenseBoundaries(node.props?.secondary),
+  ];
 }
 
 describe("Home workspace", () => {
@@ -139,7 +146,7 @@ describe("Home workspace", () => {
     expect(within(list).queryByRole("link", { name: "Run old" })).toBeNull();
     unmount();
     render(<WorkspaceHome {...empty} business={business} now={now} campaigns={campaigns} locale="hi" />);
-    expect(screen.getByText("Meta में डिलीट हुआ है। अगर अब भी चाहिए, तो Campaigns से फिर से चलाएँ।")).toBeInTheDocument();
+    expect(screen.getByText("Meta में डिलीट हुआ है। अगर अब भी चाहिए, तो कैंपेन से फिर से चलाएँ।")).toBeInTheDocument();
   });
 
   it("#1903 (CPO #1601): paused in Meta takes the status line; a budget raised in Meta shows for a week, a lower one stays on Campaigns (EN and HI)", () => {
@@ -238,6 +245,43 @@ describe("Home workspace", () => {
     resolveSpend({ limits: {}, evaluation: {} });
     render(await spend);
     expect(screen.getByText("Guardrails loaded")).toBeInTheDocument();
+  });
+
+  it("marks pending Meta subsections so later settings can wait for them", async () => {
+    queries.getPrimaryBusiness.mockResolvedValue(business);
+    const { default: SettingsPage } = await import("@/app/(app)/settings/page");
+    const page = await SettingsPage({ searchParams: Promise.resolve({}) });
+    const boundaries = suspenseBoundaries(page);
+    const connection = boundaries.find((child: { props: { children: { type: { name: string } } } }) =>
+      child.props.children.type.name === "ConnectionSettings");
+    const whatsapp = connection.props.children.props.whatsapp;
+
+    const outer = render(connection.props.fallback);
+    expect(screen.getByRole("status")).toHaveAttribute("data-settings-primary-loading");
+    outer.unmount();
+
+    const nested = render(whatsapp.props.fallback);
+    expect(screen.getByRole("status")).toHaveAttribute("data-settings-primary-loading");
+    nested.unmount();
+
+    vi.stubEnv("META_SETUP_CHECKLIST", "true");
+    try {
+      queries.getMetaConnection.mockResolvedValue({ ready: true, source: "oauth" });
+      const section = connection.props.children;
+      const content = await section.type({ ...section.props, whatsapp: null });
+      const checklist = suspenseBoundaries(content).find((child: { props: { children: { type: { name: string } } } }) =>
+        child.props.children.type.name === "SetupChecklistSection");
+      const checklistFallback = render(checklist.props.fallback);
+      expect(screen.getByRole("status")).toHaveAttribute("data-settings-primary-loading");
+      checklistFallback.unmount();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+
+    const spend = boundaries.find((child: { props: { children: { type: { name: string } } } }) =>
+      child.props.children.type.name === "SpendSettings");
+    render(spend.props.fallback);
+    expect(screen.getByRole("status")).not.toHaveAttribute("data-settings-primary-loading");
   });
 
   it("keeps privacy requests available before a business is set up", async () => {
@@ -645,6 +689,15 @@ describe("Home results row (#764)", () => {
     expect(within(row).getByText("Per enquiry").nextElementSibling).toHaveTextContent("₹143");
     expect(within(row).getByText(/Updated 10m ago/)).toBeInTheDocument();
     expect(within(row).getByRole("link", { name: /See campaigns/ })).toHaveAttribute("href", "/campaigns");
+  });
+
+  it("#3055: with spend but no enquiries yet, the one big number says so in words (Hindi too)", () => {
+    const quiet = { "c-form": { ...results["c-form"], leads: 0, conversations: 0, cpl: null } } as unknown as Record<string, CampaignResult>;
+    const { unmount } = render(<WorkspaceHome {...empty} business={business} campaigns={[forms]} results={quiet} now={now} />);
+    expect(within(screen.getByRole("region", { name: "Results so far" })).getByText("Per enquiry").nextElementSibling).toHaveTextContent("No enquiries yet");
+    unmount();
+    render(<WorkspaceHome {...empty} business={business} campaigns={[forms]} results={quiet} now={now} locale="hi" />);
+    expect(screen.getByText("अभी तक कोई पूछताछ नहीं")).toBeInTheDocument();
   });
 
   it("#1838: while Meta asks us to wait, says the numbers may be old (Hindi too); after it clears, no line", () => {

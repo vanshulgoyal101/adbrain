@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { actionableOwned, commentsSince, HANDOFF_LOOKBACK_MS, missedHandoffs, backlogReads, dueWake, lastWordOn, scanBacklog, scheduledRead, OWNS_WORK, createGitHubApi, readyPool, redShared, myPulls, failedOnMine, mainArrival, TRAIN_RULE, BORROWS_DEV, boardRow, systemicFailures, snoozedUntil, latestWord, linkedIssues, lowQueues, matchers, nextItem, freshComments, offTrack, rateBackoffMs, roleCard, unsavedWork, waitingOnMe } from "../scripts/wait-for-work.mjs";
+import { actionableOwned, NAG_MS, nagKey, quietNags, commentsSince, HANDOFF_LOOKBACK_MS, missedHandoffs, backlogReads, dueWake, lastWordOn, scanBacklog, startupView, scheduledRead, OWNS_WORK, createGitHubApi, readyPool, redShared, myPulls, failedOnMine, conflictLine, mainArrival, TRAIN_RULE, BORROWS_DEV, boardRow, systemicFailures, snoozedUntil, latestWord, linkedIssues, lowQueues, matchers, nextItem, freshComments, offTrack, rateBackoffMs, roleCard, unsavedWork, waitingOnMe } from "../scripts/wait-for-work.mjs";
 
 describe("PR reviews count as the latest word (#423)", () => {
   it("picks a review posted after the last comment, and ignores empty approvals", () => {
@@ -86,6 +86,27 @@ describe("CTO on-track check", () => {
     expect(result.quiet).toEqual([{ role: "dev2", minutes: 120 }]);
     expect(result.stale).toEqual([{ number: 357, title: "#334 Advantage+", minutes: 75 }]);
   });
+
+  it("counts a push to the role's PR as activity, so no status comment is needed", () => {
+    const result = offTrack({
+      now,
+      issues: [{ number: 334, labels: [{ name: "owner:dev2" }] }, { number: 400, labels: [{ name: "owner:dev3" }] }],
+      comments: [],
+      prs: [{ number: 357, title: "#334 Advantage+", updated_at: at(15), draft: false }],
+    });
+    expect(result.quiet).toEqual([{ role: "dev3", minutes: null }]);
+  });
+
+  it("counts a recently merged PR as activity, and never calls a merged PR stale", () => {
+    const result = offTrack({
+      now,
+      issues: [{ number: 334, labels: [{ name: "owner:dev2" }] }],
+      comments: [],
+      prs: [],
+      closedPrs: [{ number: 357, title: "#334 Advantage+", updated_at: at(20), draft: false }],
+    });
+    expect(result).toEqual({ quiet: [], stale: [] });
+  });
 });
 
 describe("CTO queue watch", () => {
@@ -136,6 +157,13 @@ describe("wait-for-work handoffs", () => {
 
   it("wakes the owner when addressed, even alongside another role", () => {
     expect(waitingOnMe("CTO review: **approved**. → DevOps: release once QA names d44e9c4.", devops)).toBe(true);
+  });
+
+  it("on a standing monitor, wakes only for a line addressed to the owner (#3052)", () => {
+    const cto = matchers("cto");
+    expect(waitingOnMe("CEO (12:57 IST): update.mode is already manual; false alert.", cto, ["owner:cto", "standing"])).toBe(false);
+    expect(waitingOnMe("Supervisor: → CTO: queue audit failed twice.", cto, ["owner:cto", "standing"])).toBe(true);
+    expect(waitingOnMe("CEO (12:57 IST): update.mode is already manual; false alert.", cto, ["owner:cto"])).toBe(true);
   });
 
   it("stays quiet when the last word is the owner's own or a handoff to someone else", () => {
@@ -714,6 +742,28 @@ describe("never wait while you own actionable work (#364, CEO Oct 29)", () => {
   });
 });
 
+describe("report an unchanged owned item once, then wait (#3084)", () => {
+  const item = (number: number) => ({ number, title: `item ${number}`, labels: [{ name: "owner:qa" }] });
+  const t = Date.parse("2026-12-05T08:00:00Z");
+  it("keeps an item quiet while its last word is unchanged, and reminds after NAG_MS", () => {
+    const keys = new Map([[3011, "https://x/c1"], [3013, "none"]]);
+    const nagged = { "3011:https://x/c1": t - 5 * 60_000, "3013:none": t - NAG_MS - 1 };
+    expect(quietNags([item(3011), item(3013)], keys, nagged, t).map((i: { number: number }) => i.number)).toEqual([3013]);
+  });
+  it("reports at once when someone posts a new word, and when nothing was reported yet", () => {
+    const nagged = { "3011:https://x/c1": t - 60_000 };
+    expect(quietNags([item(3011)], new Map([[3011, "https://x/c2"]]), nagged, t).map((i: { number: number }) => i.number)).toEqual([3011]);
+    expect(quietNags([item(3011), item(9)], new Map(), {}, t).map((i: { number: number }) => i.number)).toEqual([3011, 9]);
+  });
+  it("reports at once after a label change or reopen with no new comment", () => {
+    const before = nagKey({ number: 2984, updated_at: "2026-12-05T08:00:00Z" });
+    const nagged = { [`2984:${before}`]: t - 60_000 };
+    const reopened = nagKey({ number: 2984, updated_at: "2026-12-05T08:20:00Z" });
+    expect(quietNags([item(2984)], new Map([[2984, before]]), nagged, t)).toEqual([]);
+    expect(quietNags([item(2984)], new Map([[2984, reopened]]), nagged, t).map((i: { number: number }) => i.number)).toEqual([2984]);
+  });
+});
+
 describe("wake on the world (#2473)", () => {
   const since = "2026-11-01T12:00:00Z";
   const run = (o: Record<string, unknown>) => ({ name: "CI", event: "push", head_branch: "next", head_sha: "7aa95032aa", status: "completed",
@@ -768,6 +818,7 @@ describe("wake on the world (#2473)", () => {
     const issue = (number: number, ...labels: string[]) => ({ number, labels: labels.map((name) => ({ name })) });
     const pool = [issue(5, "ready", "lane:dev", "core"), issue(6, "ready", "lane:dev"), issue(7, "ready", "lane:docs"), issue(8, "ready", "lane:dev", "core", "owner:dev")];
     for (const role of BORROWS_DEV) expect(readyPool(pool, role).map((i) => i.number)).toEqual(role === "docs" ? [7, 5] : [5]);
+    expect(readyPool(pool, "qa").map((i) => i.number)).toEqual([]);
     expect(readyPool(pool, "devops")).toEqual([]);
     expect(readyPool(pool, "designer")).toEqual([]);
     expect(readyPool(pool, "dev").map((i) => i.number)).toEqual([5, 6]);
@@ -803,4 +854,30 @@ describe("wake on the world (#2473)", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   }, 30_000);
+});
+
+describe("start-up summary is capped and actionable-first (#2927)", () => {
+  const item = (number: number, ...labels: string[]) => ({ number, labels: labels.map((name) => ({ name })) });
+  it("prints at most 8 actionable items and counts the held ones", () => {
+    const items = [item(1, "blocked"), item(2, "parked"), item(3, "waiting-owner"), ...Array.from({ length: 12 }, (_, k) => item(10 + k, "owner:cto"))];
+    const { shown, line } = startupView(items);
+    expect(shown).toHaveLength(8);
+    expect(shown.every((i) => i.number >= 10)).toBe(true);
+    expect(line).toBe("+7 held (blocked 1, parked 1, waiting-owner 1, more actionable 4)");
+  });
+  it("prints no held line when everything fits", () => {
+    expect(startupView([item(5), item(6)]).line).toBeNull();
+  });
+});
+
+describe("your conflicting PR wakes you once per head (#2844)", () => {
+  it("reports a conflict once per head commit and ignores clean or still-computing PRs", () => {
+    const seen = new Set<string>();
+    const pr = { number: 2844, title: "#2716 Read website conversions", mergeable: false, head: { sha: "abc" }, html_url: "u" };
+    expect(conflictLine(pr, seen)).toMatch(/^Your PR #2844 conflicts with its base: rebase it now/);
+    expect(conflictLine(pr, seen)).toBeNull();
+    expect(conflictLine({ ...pr, head: { sha: "def" } }, seen)).toMatch(/#2844/);
+    expect(conflictLine({ ...pr, mergeable: null, head: { sha: "x" } }, seen)).toBeNull();
+    expect(conflictLine({ ...pr, mergeable: true, head: { sha: "y" } }, seen)).toBeNull();
+  });
 });

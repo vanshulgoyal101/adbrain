@@ -1,7 +1,8 @@
+import { ownerError } from "@/i18n/request-locale";
 import { observeRoute } from "@/lib/observability/logger";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { requireOwnedBusiness } from "@/lib/meta/connection-access";
+import { ConnectionAccessError, requireOwnedBusiness } from "@/services/meta-connection";
 
 export const runtime = "nodejs";
 
@@ -13,15 +14,20 @@ async function handleGET(request?: Request) {
   const {
     data: { user },
   } = await authClient.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: await ownerError("signInRequired") }, { status: 401 });
 
   const businessId = request
     ? new URL(request.url).searchParams.get("businessId")?.trim()
     : undefined;
-  if (!businessId) return NextResponse.json({ error: "Business is required." }, { status: 400 });
-  await requireOwnedBusiness(businessId);
+  if (!businessId) return NextResponse.json({ error: await ownerError("businessRequired") }, { status: 400 });
+  try {
+    await requireOwnedBusiness(businessId);
+  } catch (error) {
+    if (!(error instanceof ConnectionAccessError)) throw error;
+    return NextResponse.json({ error: error.message }, { status: error.code === "FORBIDDEN" ? 403 : error.code === "NOT_FOUND" ? 404 : 503 });
+  }
   return NextResponse.json(
-    { error: "This discovery endpoint has been replaced by the contextual connection flow." },
+    { error: await ownerError("discoveryReplaced") },
     { status: 410 },
   );
 }

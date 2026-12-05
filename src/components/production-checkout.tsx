@@ -1,5 +1,6 @@
 "use client";
 
+import { useNotices } from "@/i18n/notices";
 import { formatMoneyExact } from "@/lib/format";
 import Script from "next/script";
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
@@ -9,7 +10,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import type { TestCheckoutOptions } from "@/components/test-checkout";
-import { createAnnualPaymentQuote, paymentQuoteViewSchema, toPaymentQuoteView, type PaymentQuoteView } from "@/lib/payments/allocation";
+import { createAnnualPaymentQuote, paymentQuoteViewSchema, toPaymentQuoteView, type PaymentQuoteView } from "@/lib/payments-shared/allocation";
 
 const identifier = (prefix: string) => z.string().regex(new RegExp(`^${prefix}_[A-Za-z0-9]{1,100}$`));
 const policySchema = z.object({ hash: z.string().regex(/^[a-f0-9]{64}$/), serviceScope: z.string(), invoiceTerms: z.string(), refundTerms: z.string(), fundingMode: z.literal("operator_managed").optional() });
@@ -42,6 +43,7 @@ const statusLabels: Record<Order["status"], string> = {
 const money = (paise: number) => formatMoneyExact(paise / 100);
 
 export function ProductionCheckout({ businessId }: { businessId: string }) {
+  const tn = useNotices();
   const [order, setOrder] = useState<Order | null>(null);
   const [otherOrders, setOtherOrders] = useState<Order[]>([]);
   const [quote, setQuote] = useState<PaymentQuoteView | null>(null);
@@ -91,7 +93,7 @@ export function ProductionCheckout({ businessId }: { businessId: string }) {
     controller.current = pending;
     try { await operation(pending.signal); }
     catch (failure) {
-      if (active.current && !pending.signal.aborted) setError(failure instanceof Error ? failure.message : "Payment is unconfirmed. Check the existing reference.");
+      if (active.current && !pending.signal.aborted) setError(failure instanceof Error ? failure.message : tn("checkout.unconfirmed"));
     } finally {
       if (controller.current === pending) { busy.current = false; if (active.current) setWorking(false); }
     }
@@ -158,11 +160,11 @@ export function ProductionCheckout({ businessId }: { businessId: string }) {
         setQuote(refreshed.quote);
         setPolicy(refreshed.policy);
         ready = refreshed.orders.find(candidate => candidate.orderId === ready!.orderId) ?? null;
-        if (!ready) throw new Error("Saved payment could not be found. Do not start another payment.");
+        if (!ready) throw new Error(tn("checkout.savedNotFound"));
         setOrder(ready);
         if (!refreshed.policy || refreshed.policy.hash !== policy.hash) {
           setAcceptedTermsHash(null);
-          throw new Error("Payment terms changed. Review the current terms before continuing.");
+          throw new Error(tn("checkout.termsChanged"));
         }
       }
       if (!ready.checkout || ready.status !== "created") return;
@@ -177,7 +179,7 @@ export function ProductionCheckout({ businessId }: { businessId: string }) {
           callbackReceived = true; setCheckoutOpen(false);
           const proof = z.object({ razorpay_order_id: z.literal(launched.checkout!.order_id), razorpay_payment_id: identifier("pay"),
             razorpay_signature: z.string().regex(/^[a-f0-9]{64}$/) }).safeParse(value);
-          if (!proof.success) { setError("Checkout returned inconsistent payment details. Check the saved reference."); return; }
+          if (!proof.success) { setError(tn("checkout.inconsistent")); return; }
           busy.current = false;
           void perform(async verificationSignal => {
             setOrder(orderSchema.parse(await api("verify", verificationSignal, { orderId: launched.orderId, paymentId: proof.data.razorpay_payment_id,
@@ -218,34 +220,34 @@ export function ProductionCheckout({ businessId }: { businessId: string }) {
         </div>
         <Button type="button" data-product-event="payment.quote" variant="outline" disabled={!amountChanged || working || checkoutOpen || (verification && (amountLocked || Boolean(order)))} onClick={() => void perform(async signal => {
           if (!enteredAmount.success || enteredAmount.data < range.minPaise || enteredAmount.data > range.maxPaise) {
-            throw new Error(`Enter an amount from ${money(range.minPaise)} to ${money(range.maxPaise)}, with at most two decimal places.`);
+            throw new Error(tn("checkout.amountRange", { min: money(range.minPaise), max: money(range.maxPaise) }));
           }
           await load(signal, verification ? { verification: enteredAmount.data } : { annual: enteredAmount.data });
           setNotice("Amount updated.");
-        })}><RefreshCw size={16} aria-hidden="true" />Update amount</Button>
+        })}><RefreshCw size={16} aria-hidden="true" />{tn("checkoutTexts.updateAmount")}</Button>
       </div>}
       {/* #1235 (owner): one amount only. Showing the ad budget next to it would reveal AdBrain's margin by subtraction. */}
       {displayedQuote && <dl className="grid gap-4 text-sm sm:grid-cols-2">
-        <div><dt className="text-slate-500">You pay</dt><dd className="mt-1 text-xl font-semibold tabular-nums">{money(displayedQuote.totalPaise)}</dd></div>
+        <div><dt className="text-slate-500">{tn("checkoutTexts.youPay")}</dt><dd className="mt-1 text-xl font-semibold tabular-nums">{money(displayedQuote.totalPaise)}</dd></div>
         {verification && <div className="self-end text-slate-600">Checkout test: no ad budget is added</div>}
       </dl>}
       <p className="text-sm text-slate-600">Merchant: Vanshul Goyal. Gateway fees absorbed by AdBrain. No automatic renewal.</p>
-      {policy?.fundingMode === "operator_managed" && <p className="text-sm text-slate-600">The operator pays Meta separately. Your ad budget is not yet a confirmed Meta balance.</p>}
+      {policy?.fundingMode === "operator_managed" && <p className="text-sm text-slate-600">{tn("checkoutTexts.operatorPaysMeta")}</p>}
       <p role="status" aria-live="polite" className="min-h-6 text-sm font-medium text-slate-800">{working ? "Checking payment" : checkoutOpen ? "Checkout open"
         : order ? statusLabels[order.status] : loaded ? policy ? "Ready for payment" : "Collection is not enabled" : "Loading payment"}</p>
       {order && <p className="break-all text-xs text-slate-500">Payment reference: {order.orderId}</p>}
       {replacing && <p className="text-sm text-slate-600">Paying this amount replaces your unpaid request for {money(replacing.amountPaise)}. A payment already made is never changed.</p>}
       {notice && <Alert>{notice}</Alert>}
       {error && <Alert variant="error">{error}</Alert>}
-      {scriptFailed && <Alert variant="error">Checkout could not load. The saved payment is unchanged.</Alert>}
-      {order?.refundReconciliationPending && <Alert>Refund evidence is awaiting reconciliation. Funds remain held.</Alert>}
+      {scriptFailed && <Alert variant="error">{tn("checkoutTexts.checkoutLoadFailed")}</Alert>}
+      {order?.refundReconciliationPending && <Alert>{tn("checkoutTexts.refundAwaiting")}</Alert>}
       {order && order.refundedPaise > 0 && <p className="text-sm font-medium">Verified refunds: {money(order.refundedPaise)}</p>}
       {policy && <details className="border-y border-slate-200 py-3 text-sm">
         <summary className="cursor-pointer font-medium">Service, invoice and refund terms</summary>
         <dl className="mt-3 space-y-3 break-words">
-          <div><dt className="font-medium">Service scope</dt><dd className="whitespace-pre-wrap text-slate-600">{policy.serviceScope}</dd></div>
-          <div><dt className="font-medium">Invoice terms</dt><dd className="whitespace-pre-wrap text-slate-600">{policy.invoiceTerms}</dd></div>
-          <div><dt className="font-medium">Refund terms</dt><dd className="whitespace-pre-wrap text-slate-600">{policy.refundTerms}</dd></div>
+          <div><dt className="font-medium">{tn("checkoutTexts.serviceScope")}</dt><dd className="whitespace-pre-wrap text-slate-600">{policy.serviceScope}</dd></div>
+          <div><dt className="font-medium">{tn("checkoutTexts.invoiceTerms")}</dt><dd className="whitespace-pre-wrap text-slate-600">{policy.invoiceTerms}</dd></div>
+          <div><dt className="font-medium">{tn("checkoutTexts.refundTerms")}</dt><dd className="whitespace-pre-wrap text-slate-600">{policy.refundTerms}</dd></div>
         </dl>
       </details>}
       {canPay && <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={accepted}
@@ -254,33 +256,33 @@ export function ProductionCheckout({ businessId }: { businessId: string }) {
         {canPay && <Button data-product-event="payment.checkout" onClick={() => void pay()} disabled={!accepted || !scriptReady || scriptFailed || working || checkoutOpen || amountChanged} className="h-auto min-h-11 whitespace-normal">
           <CreditCard size={16} aria-hidden="true" />{order ? "Continue saved checkout" : `Pay ${money(displayedQuote?.totalPaise ?? 0)}`}</Button>}
         <Button variant="outline" onClick={() => void checkStatus()} disabled={working || checkoutOpen} className="h-auto min-h-11 whitespace-normal">
-          <RefreshCw size={16} aria-hidden="true" />Check payment status</Button>
+          <RefreshCw size={16} aria-hidden="true" />{tn("checkoutTexts.checkPaymentStatus")}</Button>
         {order && !verification && ["captured", "partially_refunded", "refunded"].includes(order.status) && <Button data-product-event="payment.checkout" disabled={working || checkoutOpen} className="h-auto min-h-11 whitespace-normal"
           onClick={() => { setOtherOrders(current => [order, ...current]); setOrder(null); setAcceptedTermsHash(null); setNotice(null); }}>
-          <CreditCard size={16} aria-hidden="true" />Add more ad money</Button>}
+          <CreditCard size={16} aria-hidden="true" />{tn("checkoutTexts.addMoreAdMoney")}</Button>}
       </div>
       {order?.receipt && <details className="border-t border-slate-200 pt-3 text-sm">
-        <summary className="cursor-pointer font-medium"><ReceiptText size={16} className="mr-2 inline" aria-hidden="true" />Payment receipt</summary>
+        <summary className="cursor-pointer font-medium"><ReceiptText size={16} className="mr-2 inline" aria-hidden="true" />{tn("checkoutTexts.paymentReceipt")}</summary>
         <dl className="mt-3 space-y-2">
-          <div><dt className="text-slate-500">Merchant</dt><dd>{order.receipt.merchant}</dd></div>
-          <div><dt className="text-slate-500">Captured amount</dt><dd>{money(order.receipt.amountPaise)}</dd></div>
-          <div><dt className="text-slate-500">Payment ID</dt><dd className="break-all font-mono">{order.receipt.paymentId}</dd></div>
+          <div><dt className="text-slate-500">{tn("checkoutTexts.merchant")}</dt><dd>{order.receipt.merchant}</dd></div>
+          <div><dt className="text-slate-500">{tn("checkoutTexts.capturedAmount")}</dt><dd>{money(order.receipt.amountPaise)}</dd></div>
+          <div><dt className="text-slate-500">{tn("checkoutTexts.paymentId")}</dt><dd className="break-all font-mono">{order.receipt.paymentId}</dd></div>
         </dl>
-        <p className="mt-3 text-xs text-slate-500">This receipt is not a tax invoice. Payment confirmation does not authorize ad activation.</p>
+        <p className="mt-3 text-xs text-slate-500">{tn("checkoutTexts.notTaxInvoice")}</p>
       </details>}
       {otherOrders.length > 0 && <details className="border-t border-slate-200 pt-3 text-sm">
-        <summary className="cursor-pointer font-medium">Previous payments</summary>
+        <summary className="cursor-pointer font-medium">{tn("checkoutTexts.previousPayments")}</summary>
         <ul className="mt-3 space-y-4">
           {otherOrders.map(previous => <li key={previous.orderId} className="space-y-2">
             <p>{previous.quote.version === "inr-payment-verification-v1" ? "Payment verification" : "Ad money"}: {money(previous.amountPaise)} - {statusLabels[previous.status]}</p>
             <p className="break-all text-xs">Reference: {previous.orderId}</p>
             {previous.capturedPaise > 0 && <p>Captured: {money(previous.capturedPaise)}. Verified refunds: {money(previous.refundedPaise)}.</p>}
             {previous.receipt?.paymentId && <p className="break-all text-xs">Payment ID: {previous.receipt.paymentId}</p>}
-            {previous.refundReconciliationPending && <Alert>Refund evidence is awaiting reconciliation. Funds remain held.</Alert>}
+            {previous.refundReconciliationPending && <Alert>{tn("checkoutTexts.refundAwaiting")}</Alert>}
             <Button variant="outline" disabled={working || checkoutOpen} onClick={() => void perform(async signal => {
               const checked = orderSchema.parse(await api("reconcile", signal, { orderId: previous.orderId }));
               setOtherOrders(current => current.map(item => item.orderId === checked.orderId ? checked : item));
-            })}><RefreshCw size={16} aria-hidden="true" />Check previous payment</Button>
+            })}><RefreshCw size={16} aria-hidden="true" />{tn("checkoutTexts.checkPreviousPayment")}</Button>
           </li>)}
         </ul>
       </details>}

@@ -103,6 +103,8 @@ export function waitingOnMe(lastBody, m, labels = [], now = Date.now()) {
   // idle workers otherwise slept with their queue unfinished (Oct 25).
   if (m.writtenByMe(lastBody)) return !m.handedToOther(lastBody);
   if (m.addressedToMe(lastBody)) return true;
+  // #3052: a `standing` monitor collects FYIs; only a line addressed to you wakes you, so nobody posts an ack.
+  if (labels.includes("standing")) return false;
   // #1478: on a co-owned issue an un-arrowed FYI isn't every owner's turn; only one that names you is.
   if (labels.filter((l) => l.startsWith("owner:")).length > 1) return false;
   return !m.handedToOther(lastBody);
@@ -236,11 +238,43 @@ export function actionableOwned(items, { snoozed = new Set(), myTurn = new Set()
     .sort((a, b) => rank(a) - rank(b) || a.number - b.number);
 }
 
+/** Start-up summary (#2927): the actionable items first, at most `cap`, then one line counting what is held and why. */
+export function startupView(items, cap = 8) {
+  const actionable = actionableOwned(items);
+  const shown = actionable.slice(0, cap);
+  const rest = items.filter((i) => !shown.includes(i));
+  const reasons = new Map();
+  for (const i of rest) {
+    const names = labelNames(i);
+    const why = [...HOLD, "waiting-owner"].find((n) => names.includes(n)) ?? (actionable.includes(i) ? "more actionable" : "co-owned");
+    reasons.set(why, (reasons.get(why) ?? 0) + 1);
+  }
+  const line = rest.length ? `+${rest.length} held (${[...reasons].map(([n, c]) => `${n} ${c}`).join(", ")})` : null;
+  return { shown, line };
+}
+
 /** Exit code when the waiter refuses to wait because you own actionable items (#364). */
 export const OWNS_WORK = 6;
 
 /** Earliest scheduled check seen this run; the wait loop rechecks the backlog when it passes. */
 let nextDue = Infinity;
+/** #3084: an owned item already reported with the same last word stays quiet for this long, then reminds again. */
+export const NAG_MS = 60 * 60_000;
+/**
+ * #3084: which owned items to report now. `keys` maps item number to its current state key (last word's url, or
+ * "none"); `nagged` maps that key to when it was last reported. Unchanged items reported within NAG_MS are quiet, so
+ * a role that can't act on one doesn't bounce off the waiter every run.
+ */
+export function quietNags(items, keys, nagged, now = Date.now()) {
+  return items.filter((item) => {
+    const at = nagged[`${item.number}:${keys.get(item.number) ?? "none"}`];
+    return !(at && now - at < NAG_MS);
+  });
+}
+
+/** #3084: an owned item's state for quieting; `updated_at` moves on a comment, label change or reopen. */
+export const nagKey = (item) => item.updated_at ?? "none";
+
 /** True once when the earliest scheduled check is due at `now`; the wait loop then rereads the backlog. */
 export function dueWake(now = Date.now()) {
   if (now < nextDue) return false;
@@ -252,7 +286,7 @@ export function dueWake(now = Date.now()) {
 export const LANES = { dev: "dev", dev2: "dev", dev3: "dev", dev4: "dev", dev5: "dev", dev6: "dev", dev7: "dev", dev8: "dev", qa: "qa", qa2: "qa", devops: "devops", devops2: "devops", devops3: "devops", reviewer: "review", designer: "design", cpo: "product", analyst: "research", docs: "docs", speed: "devops", janitor: "devops", scout: "product" };
 
 /** #2473 (E8): roles whose lane runs dry also get the Dev lane's `core` items, after their own. */
-export const BORROWS_DEV = new Set(["qa", "qa2", "reviewer", "analyst", "cpo", "docs"]);
+export const BORROWS_DEV = new Set(["qa2", "reviewer", "analyst", "cpo", "docs"]);
 
 /**
  * The lane's unclaimed ready issues, core first, oldest first; at most `max`. Roles in BORROWS_DEV fill the rest
@@ -301,20 +335,22 @@ export const QUIET_MIN = 90;
 export const STALE_PR_MIN = 60;
 
 /**
- * CTO on-track check: workers with queued work who haven't signed a comment in QUIET_MIN
- * minutes, and open PRs untouched for STALE_PR_MIN minutes. `comments` are recent repo
- * comments (any order); `now` is epoch ms.
+ * CTO on-track check: workers with queued work who neither signed a comment nor updated one
+ * of their PRs (push, review, merge) in QUIET_MIN minutes, and open PRs untouched for STALE_PR_MIN
+ * minutes. PR activity counts so nobody posts status just to look busy (#3052).
+ * `comments` are recent repo comments (any order); `now` is epoch ms.
  */
-export function offTrack({ issues, comments, prs, now }) {
+export function offTrack({ issues, comments, prs, closedPrs = /** @type {any[]} */ ([]), now }) {
   const counts = queueCounts(issues);
   const lastSeen = {};
+  const seen = (r, iso) => { const t = Date.parse(iso); if (!(lastSeen[r] >= t)) lastSeen[r] = t; };
   for (const c of comments) {
-    for (const r of WORKERS) {
-      if (matchers(r).writtenByMe(c.body ?? "")) {
-        const t = Date.parse(c.created_at);
-        if (!(lastSeen[r] >= t)) lastSeen[r] = t;
-      }
-    }
+    for (const r of WORKERS) if (matchers(r).writtenByMe(c.body ?? "")) seen(r, c.created_at);
+  }
+  for (const r of WORKERS) {
+    const owned = new Set(issues.filter((i) => i.number && (i.labels ?? []).some((l) => (typeof l === "string" ? l : l.name) === `owner:${r}`)).map((i) => i.number));
+    // A merged PR is the best sign of work; only open PRs can go stale (below).
+    for (const pr of myPulls([...prs, ...closedPrs], r, owned)) seen(r, pr.updated_at);
   }
   const quiet = WORKERS.filter((r) => counts[r] > 0 && !(now - (lastSeen[r] ?? 0) < QUIET_MIN * 60_000))
     .map((r) => ({ role: r, minutes: lastSeen[r] ? Math.floor((now - lastSeen[r]) / 60_000) : null }));
@@ -392,6 +428,20 @@ export function failedOnMine(runs, heads, since) {
     (run) => `${run.name}\u0000${run.head_branch}`)
     .filter((run) => run.status === "completed" && run.conclusion === "failure" && !ranNoJob(run) && run.updated_at >= since)
     .map((run) => `CI failed on your PR branch ${run.head_branch}: ${run.name} ${run.html_url}`);
+}
+
+/**
+ * Your open PR conflicts with its base: once per head commit, even when the PR is `blocked`,
+ * since a rebase never needs production (Dec 4: #2844 sat conflicting 8 h after "→ Dev 3: rebase").
+ * @param {{ number: number, title?: string, mergeable?: boolean | null, head?: { sha?: string }, html_url?: string }} pr
+ * @param {Set<string>} seen keys already reported
+ */
+export function conflictLine(pr, seen) {
+  if (pr.mergeable !== false || !pr.head?.sha) return null;
+  const key = `${pr.number}@${pr.head.sha}`;
+  if (seen.has(key)) return null;
+  seen.add(key);
+  return `Your PR #${pr.number} conflicts with its base: rebase it now (a rebase needs no production): ${pr.title ?? ""} ${pr.html_url ?? ""}`.trim();
 }
 
 /** `GET compare/<merge sha>...main` status: main contains the merge commit. */
@@ -773,16 +823,17 @@ async function findWork() {
 const stateFile = () => join(tmpdir(), `adbrain-wait-for-work-${role}.seen.json`);
 function loadSeen() {
   try {
-    const { red = [], reached = [], cursor = null, handoffs = [] } = JSON.parse(readFileSync(stateFile(), "utf8"));
-    return { red: new Set(red), reached: new Set(reached), cursor, handoffs: new Set(handoffs), fresh: false };
-  } catch { return { red: new Set(), reached: new Set(), cursor: null, handoffs: new Set(), fresh: true }; }
+    const { red = [], reached = [], cursor = null, handoffs = [], conflicts = [], nagged = {} } = JSON.parse(readFileSync(stateFile(), "utf8"));
+    return { red: new Set(red), reached: new Set(reached), cursor, handoffs: new Set(handoffs), conflicts: new Set(conflicts), nagged, fresh: false };
+  } catch { return { red: new Set(), reached: new Set(), cursor: null, handoffs: new Set(), conflicts: new Set(), nagged: {}, fresh: true }; }
 }
 const saveSeen = (seen) => {
   // Write then rename, so a crash mid-write never leaves a torn file that resets every cursor.
   try {
     const tmp = `${stateFile()}.${process.pid}`;
     writeFileSync(tmp, JSON.stringify({ red: [...seen.red].slice(-200), reached: [...seen.reached].slice(-200),
-      cursor: seen.cursor, handoffs: [...seen.handoffs].slice(-200) }));
+      cursor: seen.cursor, handoffs: [...seen.handoffs].slice(-200), conflicts: [...seen.conflicts].slice(-200),
+      nagged: Object.fromEntries(Object.entries(seen.nagged ?? {}).filter(([, at]) => Date.now() - at < NAG_MS)) }));
     renameSync(tmp, stateFile());
   } catch { /* best effort */ }
 };
@@ -811,12 +862,15 @@ let lastMainSha = null;
 let seenWorld = null;
 async function worldChanges(mineNumbers, openPulls, seen) {
   const found = [];
-  const before = JSON.stringify([seen.red.size, seen.reached.size]);
+  const before = JSON.stringify([seen.red.size, seen.reached.size, seen.conflicts.size]);
   const red = redRuns(await sharedPushRuns(), { since, openPulls, seen: seen.red });
   for (const run of red) { seen.red.add(run.id); found.push(redLine(run)); }
   for (const pr of myPulls(openPulls, role, mineNumbers).filter((pr) => pr.head?.ref)) {
     const runs = (await api(`repos/${repo}/actions/runs?branch=${encodeURIComponent(pr.head.ref)}&event=pull_request&per_page=20`)).workflow_runs ?? [];
     found.push(...failedOnMine(runs, new Set([pr.head.ref]), since));
+    // The list endpoint has no mergeable state; the single read does (null while GitHub computes it).
+    const line = conflictLine(await api(`repos/${repo}/pulls/${pr.number}`), seen.conflicts);
+    if (line) found.push(line);
   }
   // Your merged PRs can only reach main when main moves.
   const mainSha = (await api(`repos/${repo}/branches/main`)).commit?.sha ?? null;
@@ -832,17 +886,19 @@ async function worldChanges(mineNumbers, openPulls, seen) {
     }
     seen.fresh = false;
   }
-  if (JSON.stringify([seen.red.size, seen.reached.size]) !== before) saveSeen(seen);
+  if (JSON.stringify([seen.red.size, seen.reached.size, seen.conflicts.size]) !== before) saveSeen(seen);
   return found;
 }
 
-// Set by backlog(): owned items you can act on now (#364).
+// Set by backlog(): owned items you can act on now (#364), and each one's nag key (#3084).
 let ownedActionable = [];
+const lastKeys = new Map();
 // Items you own where the last word is someone else's (said while you were busy, or before this wait).
 async function backlog() {
   const found = [];
   const items = await owned();
   const { snoozed, myTurn, dueNow, turns } = await scanBacklog(items, { api, repo, m });
+  for (const item of items) lastKeys.set(item.number, nagKey(item));
   for (const { item, last } of turns) {
     found.push(last ? `#${item.number} is waiting on you${withSkills(item)}: "${brief(last.body)}" ${last.url}` : `#${item.number} is yours and not started${withSkills(item)}: ${item.title}`);
   }
@@ -860,6 +916,26 @@ async function backlog() {
   }
   return found;
 }
+// #3084: drop backlog lines for owned items already reported with the same last word (reminding after NAG_MS);
+// returns the owned actionable items still worth reporting.
+function dropQuiet(lines, info = false) {
+  const nagged = seenWorld?.nagged ?? {};
+  const fresh = quietNags(ownedActionable, lastKeys, nagged);
+  const quiet = new Set(ownedActionable.map((item) => item.number));
+  for (const item of fresh) quiet.delete(item.number);
+  if (info && quiet.size) console.log(`(info) Still yours, already reported and unchanged: ${[...quiet].map((n) => `#${n}`).join(", ")}. Waiting; a new comment wakes you, a reminder comes after ${NAG_MS / 60_000} min.`);
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const n = /^#(\d+) /.exec(lines[i]);
+    if (n && quiet.has(Number(n[1]))) lines.splice(i, 1);
+  }
+  return fresh;
+}
+// Only items whose own `#N ` line is in `lines` count as reported, so nothing is silenced unseen.
+const markNagged = (list, lines) => {
+  if (!seenWorld) return;
+  for (const item of list.filter((it) => lines.some((line) => line.startsWith(`#${it.number} `)))) seenWorld.nagged[`${item.number}:${lastKeys.get(item.number) ?? "none"}`] = Date.now();
+  saveSeen(seenWorld);
+};
 // #384: restart-proof start. GitHub and git are the memory: role card, in-flight work, unsaved local work.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const card = (() => { try { return roleCard(readFileSync(join(repoRoot, "docs/team/orchestration.md"), "utf8"), role); } catch { return null; } })();
@@ -900,13 +976,15 @@ const withSkills = (item) => {
 async function startupSummary() {
   if (card) console.log(`Role: ${card}`);
   const items = await owned();
+  const { shown, line } = startupView(items);
   console.log(items.length ? `In flight for ${name} (${items.length}):` : `Nothing labelled ${label}; take the next item in your worker-table row.`);
-  for (const item of items) {
+  for (const item of shown) {
     const comments = item.comments ? await api(`repos/${repo}/issues/${item.number}/comments?per_page=100`) : [];
     const reviews = item.pull_request ? await api(`repos/${repo}/pulls/${item.number}/reviews?per_page=100`) : [];
     const last = latestWord(comments, reviews)?.body;
     console.log(`- ${item.pull_request ? "PR " : ""}#${item.number} ${item.title.slice(0, 70)}${withSkills(item)}${last ? ` | last: ${brief(last.split("\n")[0]).slice(0, 120)}` : " | no comments yet"}`);
   }
+  if (line) console.log(line);
   const unsaved = unsavedWork(localTrees(), new Set(items.map((item) => item.number)));
   for (const t of unsaved) console.log(`Unsaved local work: ${t.path} (${t.branch ?? "detached"}): ${t.dirty} uncommitted, ${t.ahead} unpushed`);
 }
@@ -941,14 +1019,17 @@ try {
     for (const line of describeLow(low)) console.log(`(info) ${line}`);
   }
   // #364 (CEO, Oct 29): never wait while you own work you can act on. The top 3, then a non-zero exit.
-  if (ownedActionable.length) {
-    const top = ownedActionable.slice(0, 3).map((item) => waiting.find((line) => line.startsWith(`#${item.number} `))
+  // #3084: report an unchanged owned item once; then wait, reminding after NAG_MS. A new word reports at once.
+  const fresh = dropQuiet(waiting, true);
+  if (fresh.length) {
+    const top = fresh.slice(0, 3).map((item) => waiting.find((line) => line.startsWith(`#${item.number} `))
       ?? `#${item.number} is yours${withSkills(item)}: ${item.title} (work it, ship it, or move its owner: label to whoever acts next)`);
     const rest = waiting.filter((line) => !/^#\d+ /.test(line));
-    console.error(`Not waiting: ${name} owns ${ownedActionable.length} actionable item(s), so the waiter won't wait (#2122). Work these first; park, block or hand off by label what you can't act on.`);
+    markNagged(fresh, top);
+    console.error(`Not waiting: ${name} owns ${fresh.length} actionable item(s), so the waiter won't wait (#2122). Work these first; park, block or hand off by label what you can't act on.`);
     await report([...top, ...rest], OWNS_WORK);
   }
-  if (waiting.length) await report(waiting);
+  if (waiting.length) { markNagged(fresh, waiting); await report(waiting); }
 } catch (error) {
   console.error(`Queue check failed, continuing: ${error.message.split("\n")[0]}`);
 }
@@ -960,7 +1041,7 @@ let warned = false;
 while (Date.now() < deadline) {
   exitIfOrphaned();
   try {
-    if (dueWake()) { const due = await backlog(); if (due.length) await report(due); }
+    if (dueWake()) { const due = await backlog(); const fresh = dropQuiet(due); if (due.length) { markNagged(fresh, due); await report(due); } }
     const found = await findWork();
     if (found.length) await report(found);
   } catch (error) {
@@ -971,15 +1052,16 @@ while (Date.now() < deadline) {
 }
 try {
   const waiting = await backlog();
-  if (waiting.length) await report(waiting);
+  const fresh = dropQuiet(waiting);
+  if (waiting.length) { markNagged(fresh, waiting); await report(waiting); }
 } catch { /* fall through to the timeout */ }
 // CTO: a regular on-track review at the end of every wait (once per cycle, so it never spins).
 if (role === "cto") {
   try {
     const recent = await api(`repos/${repo}/issues/comments?since=${new Date(Date.now() - 3 * 3_600_000).toISOString()}&sort=created&direction=desc&per_page=100`);
-    const { quiet, stale } = offTrack({ issues: await openIssues(), comments: recent, prs: await api(`repos/${repo}/pulls?state=open&per_page=100`), now: Date.now() });
+    const { quiet, stale } = offTrack({ issues: await openIssues(), comments: recent, prs: await api(`repos/${repo}/pulls?state=open&per_page=100`), closedPrs: await api(`repos/${repo}/pulls?state=closed&sort=updated&direction=desc&per_page=30`), now: Date.now() });
     const lines = [
-      ...quiet.map(({ role: r, minutes }) => `Off track? ${NAMES[r]} has queued work but no signed comment in ${minutes ?? "180+"} min: check their issue/PR and nudge or unblock`),
+      ...quiet.map(({ role: r, minutes }) => `Off track? ${NAMES[r]} has queued work but no comment, push or PR update in ${minutes ?? "180+"} min: check their issue/PR and nudge or unblock`),
       ...stale.map(({ number, title, minutes }) => `Stale PR #${number} (${minutes} min untouched): ${title}`),
     ];
     if (lines.length) await report(lines);

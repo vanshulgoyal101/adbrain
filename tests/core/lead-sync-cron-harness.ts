@@ -148,16 +148,16 @@ function replay(
   const sent: string[] = [];
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = new URL(String(input));
-    if (init?.method === "POST" && url.pathname === "/v26.0/106540352242922/messages") {
+    if (init?.method === "POST" && url.pathname === "/v27.0/106540352242922/messages") {
       whatsapp.push(JSON.parse(String(init.body)));
       return Response.json(CLOUD_ACCEPTED);
     }
-    expect(url.origin + url.pathname.slice(0, 7)).toBe("https://graph.facebook.com/v26.0/");
+    expect(url.origin + url.pathname.slice(0, 7)).toBe("https://graph.facebook.com/v27.0/");
     // #1649: the token rides in the Authorization header.
     if (new Headers(init?.headers).get("authorization")?.replace(/^Bearer /, "") === "dead-token") return Response.json(revokedToken.body, { status: revokedToken.status });
     expect(init?.method ?? "GET").toBe("GET");
     url.searchParams.delete("appsecret_proof");
-    const path = url.pathname.replace("/v26.0/", "") + url.search;
+    const path = url.pathname.replace("/v27.0/", "") + url.search;
     sent.push(path);
     if (fail?.(path)) {
       const answer = typeof failure === "function" ? failure(path) : failure;

@@ -1,8 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getPrimaryBusiness } from "@/lib/supabase/queries";
-import { canUseMetaConnect } from "@/lib/meta/pilot-access";
-import { getConnectionStatus, requireOwnedBusiness } from "@/lib/meta/connection-access";
+import { getConnectionStatus, requireOwnedBusiness } from "@/services/meta-connection";
+import { canUseMetaConnect } from "@/services/meta-access";
 import { MetaConnectPilot } from "@/components/meta-connect/meta-connect-pilot";
 
 export const dynamic = "force-dynamic";

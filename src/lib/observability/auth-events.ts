@@ -1,11 +1,11 @@
 import { z } from "zod";
 
 /** How an owner signs in (#451 L4). */
-export const AUTH_METHODS = ["password", "email_link", "google"] as const;
+const AUTH_METHODS = ["password", "email_link", "google"] as const;
 export type AuthMethod = (typeof AUTH_METHODS)[number];
 
 /** Supabase Auth error codes worth telling apart; anything else is "other". Never the email or message. */
-export const AUTH_CODES = [
+const AUTH_CODES = [
   "invalid_credentials", "email_not_confirmed", "over_email_send_rate_limit", "over_request_rate_limit",
   "otp_expired", "otp_disabled", "signup_disabled", "user_banned", "validation_failed", "email_address_invalid",
   "email_address_not_authorized", "flow_state_not_found", "flow_state_expired", "bad_code_verifier",

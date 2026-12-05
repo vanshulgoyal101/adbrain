@@ -23,7 +23,7 @@ export function creativeFailureMessage(error: unknown): string {
   return GENERIC_CREATIVE_FAILURE;
 }
 
-export const creativeFailureStages = ["text", "picture", "provider", "save", "timeout", "other"] as const;
+const creativeFailureStages = ["text", "picture", "provider", "save", "timeout", "other"] as const;
 export type CreativeFailureStage = (typeof creativeFailureStages)[number];
 
 /** #2515: the step that lost an ad, so `creative.batch` tells text, picture, provider and save losses apart. */
@@ -34,4 +34,32 @@ export function creativeFailureStage(error: unknown): CreativeFailureStage {
   if (error instanceof CreativeSaveError) return "save";
   if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) return "timeout";
   return "other";
+}
+
+export type CreativeFailureResult = {
+  angle: string;
+  angleId: string;
+  error: string;
+  stage: CreativeFailureStage;
+  code?: string;
+};
+
+type CreativeFailureInput = {
+  angle: { id: string; name: string };
+  message: string;
+  error: unknown;
+};
+
+function creativeFailureResult(input: CreativeFailureInput): CreativeFailureResult {
+  return {
+    angle: input.angle.name,
+    angleId: input.angle.id,
+    error: input.message,
+    stage: creativeFailureStage(input.error),
+    ...(input.error instanceof NoLLMKeysError ? { code: "NO_LLM_KEYS" } : {}),
+  };
+}
+
+export function creativeFailureDetails(inputs: CreativeFailureInput[]): CreativeFailureResult[] {
+  return inputs.map(creativeFailureResult);
 }

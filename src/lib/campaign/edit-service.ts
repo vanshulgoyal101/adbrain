@@ -2,14 +2,14 @@ import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { logEvent } from "@/lib/audit";
-import { intendedCampaignChildren, reviewableCampaign } from "@/lib/campaign/activation";
 import { pausedAdIds } from "@/lib/campaign/ad-pause";
+import { intendedCampaignChildren, reviewableCampaign } from "@/lib/campaign/activation";
 import { audienceChangeFromForm, type AudienceEditForm } from "@/lib/campaign/editor-targeting";
 import { saveCampaignChildren, saveCampaignPreparedAudience } from "@/lib/campaign/trusted-write";
-import { AdSetSwitchStuckError, CampaignDeliveryError, MetaError, friendlyMetaError, needsRebuild, type AudienceChanges, type AudienceEdit, type GeoTargeting } from "@/lib/meta/client";
+import { CampaignDeliveryError, MetaError, friendlyMetaError, needsRebuild, type AudienceChanges, type AudienceEdit, type GeoTargeting } from "@/lib/meta/client";
 import { ConnectionAccessError, withMetaConnection, type AuthorizedBusiness } from "@/lib/meta/connection-access";
 import { mergeExclusions, TargetingExclusionsMissingError } from "@/lib/meta/service-area";
-import { AD_LANGUAGE_KEYS } from "@/lib/meta/locales";
+import { AD_LANGUAGE_KEYS } from "@/lib/meta-shared/locales";
 import { recordProductEvent } from "@/lib/observability/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -19,7 +19,6 @@ import type { Campaign, Json } from "@/lib/types";
 
 const RESTARTS_LEARNING = "This restarts Meta's learning; results may be slower for 2–3 days.";
 const PAUSE_FIRST = "Part of this campaign is still running in Meta. Pause the campaign, then edit the audience.";
-const SWITCH_PENDING = "A new audience is waiting for this campaign. Turn it on or cancel it first.";
 const NO_AREA_EXCLUSIONS = "This campaign covers a whole country, so there are no out-of-area places to leave out.";
 const ALREADY_EXCLUDED = "Every ad set already leaves out the places outside its area. Nothing to change.";
 export const RATE_LIMITED = "Meta needs 30 seconds between audience changes. Try again in a moment.";
@@ -48,21 +47,17 @@ export type AudienceChange = z.infer<typeof audienceChangeSchema>;
 /** #773 (CEO, Nov 2): a running campaign's audience change, saved in `campaigns.raw` until its next run. */
 export type PreparedAudience = { change: AudienceChange; form: AudienceEditForm; savedAt: string };
 
-/** #765 (b): a running ad set's PAUSED copy, waiting for the owner to switch to it or cancel it. */
-export type PendingCopy = { from: { adSetId: string; adIds: string[] }; to: { adSetId: string; adIds: string[] } };
 export type AudienceEditResult = {
   /** #773: a running campaign's change was saved for its next run; Meta wasn't called. */
   prepared?: true;
   adSets: Array<{ adSetId: string; previousAdSetId: string | null; mode: "patch" | "rebuild" | "copy" }>;
   count: number;
   consequence: string | null;
-  /** Set when copies wait for the owner: switch or cancel with this operation id. */
-  awaitingSwitch?: { operationId: string; pending: PendingCopy[] };
 };
 export type AudienceEditPreview = { prepared?: true; adSets: Array<{ adSetId: string; mode: "patch" | "rebuild"; validated: boolean }>; consequence: string | null };
 
 export class CampaignEditError extends Error {
-  constructor(message: string, readonly status: number, readonly retryable = false, readonly code?: "switch_pending") {
+  constructor(message: string, readonly status: number, readonly retryable = false) {
     super(message);
     this.name = "CampaignEditError";
   }
@@ -145,7 +140,6 @@ export function mirroredChildren(
   if (cap && typeof cap === "object" && !Array.isArray(cap) && typeof cap.adSetId === "string") next.cap = { ...cap, adSetId: adSet(cap.adSetId) };
   // #773: the confirmed edit replaces any change saved for the next run.
   delete next.preparedAudience;
-  // #1146: an ad paused from the card stays paused under its copy's id, so Resume (#1055) and the card's Undo keep track.
   const carried = pausedAdIds(raw).flatMap(adId => adMap.has(adId) ? [{ adId: adMap.get(adId)!, action: "paused" as const, at: new Date().toISOString(), reason: "Kept paused on the new audience" }] : []);
   if (carried.length) next.adPauses = [...(Array.isArray(raw.adPauses) ? raw.adPauses : []), ...carried].slice(-50) as Json;
   const mirrored = { meta_adset_id: adSet(campaign.meta_adset_id ?? children.adSetIds[0]), meta_ad_ids: campaign.meta_ad_ids.map(ad), raw: next as Json };
@@ -179,7 +173,7 @@ export async function editCampaignAudience(context: AuthorizedBusiness, campaign
     row = data as Row | null;
     if (row) {
       if (row.request_hash !== requestHash) throw new CampaignEditError("This idempotency key was used for a different change.", 409);
-      if ((row.state === "succeeded" || row.state === "awaiting_switch") && row.result) return { ...(row.result as unknown as AudienceEditResult), replay: true };
+      if (row.state === "succeeded" && row.result) return { ...(row.result as unknown as AudienceEditResult), replay: true };
       if (row.state !== "failed" || row.transmitted) {
         throw new CampaignEditError(row.state === "failed" || row.state === "needs_reconciliation"
           ? "An earlier attempt may have partly changed Meta. Check the campaign in Meta before editing it again."
@@ -192,7 +186,6 @@ export async function editCampaignAudience(context: AuthorizedBusiness, campaign
   if (status !== "paused" && status !== "active") throw new CampaignEditError("Only a paused or running campaign can be edited.", 409);
   const review = reviewableCampaign(campaign);
   if (!review) throw new CampaignEditError("AdBrain can only edit campaigns it launched.", 409);
-  await refuseWhileSwitchPending(database, campaignId);
   // #773 (CEO, Nov 2): never edit a live run; the change waits for the next run and nothing goes to Meta. The form says
   // the owner chose "Save for next run"; a dialog opened before the campaign started or stopped must reopen, not edit Meta.
   if (status === "active" && !options.form) throw new CampaignEditError("This campaign is running now. Close Edit audience and open it again; your change will be saved for its next run.", 409);
@@ -344,123 +337,6 @@ async function prepareForNextRun(context: AuthorizedBusiness, campaign: Campaign
     details: { prepared: true },
   });
   return { prepared: true, adSets: [], count: 0, consequence: null, replay: false };
-}
-
-/** #1146: the copies of ads the owner paused from the card, which stay paused on the new audience (copies keep the ads' order). */
-export function keptPausedCopies(copy: PendingCopy, raw: unknown): string[] {
-  const paused = new Set(pausedAdIds(raw));
-  return copy.from.adIds.flatMap((adId, index) => paused.has(adId) && copy.to.adIds[index] ? [copy.to.adIds[index]] : []);
-}
-
-// TODO(#2665): #773 makes no new copies; delete the switch flow below once no `awaiting_switch` row remains.
-/** #765 (b): while a copy waits, the Meta tree has an extra ad set; other edits wait until it is switched or cancelled. */
-export async function refuseWhileSwitchPending(database: Pick<SupabaseClient, "from">, campaignId: string) {
-  const { data, error } = await database.from("campaign_edit_operations").select("id").eq("campaign_id", campaignId).eq("state", "awaiting_switch").limit(1);
-  if (error) throw new CampaignEditError("Campaign edits are unavailable. Try again.", 503, true);
-  if (data?.length) throw new CampaignEditError(SWITCH_PENDING, 409, false, "switch_pending");
-}
-
-export type AudienceSwitchResult = { action: "switch" | "cancel"; adSets: Array<{ adSetId: string; previousAdSetId: string }>; replay: boolean };
-
-/** A switch or cancel holds the row this long; one cut off (route timeout) can be retried after it. */
-const SWITCH_LEASE_MS = 120_000;
-const SWITCH_IN_PROGRESS = "This new audience is already being switched. Try again in a minute.";
-
-/**
- * #765 (b): the owner turns a waiting copy on (the old ad set is paused first and then retired; the mirror moves to
- * the copy) or cancels it (only the copy is deleted). One request at a time holds the row (compare-and-set with a
- * lease). Any Meta failure leaves the row waiting with its last error, so the card keeps a retry: switchAdSet
- * finishes a switch Meta already made and carries on one that was cut off.
- */
-export async function switchCampaignAudience(context: AuthorizedBusiness, campaignId: string, operationId: string, action: "switch" | "cancel"): Promise<AudienceSwitchResult> {
-  const database = createAdminClient() as unknown as SupabaseClient;
-  const { data: campaign } = await (await createClient()).from("campaigns").select("*").eq("id", campaignId).eq("business_id", context.businessId).maybeSingle();
-  if (!campaign) throw new CampaignEditError("Campaign not found", 404);
-  const { data, error } = await database.from("campaign_edit_operations").select("*")
-    .eq("id", operationId).eq("business_id", context.businessId).eq("campaign_id", campaignId).eq("kind", "audience").maybeSingle();
-  if (error) throw new CampaignEditError("Campaign edits are unavailable. Try again.", 503, true);
-  const row = data as (Row & { id: string; updated_at?: string }) | null;
-  if (!row) throw new CampaignEditError("This new audience was not found.", 404);
-  const stored = row.result as unknown as (AudienceEditResult & { switch?: AudienceSwitchResult }) | null;
-  const finished = action === "switch" ? "succeeded" : "cancelled";
-  if (row.state === finished && stored?.switch) return { ...stored.switch, replay: true };
-  if (row.state !== "awaiting_switch" || !stored?.awaitingSwitch?.pending.length) throw new CampaignEditError("This new audience is no longer waiting.", 409);
-  const pending = stored.awaitingSwitch.pending;
-  const status = String(campaign.status).toLowerCase();
-  if (status !== "paused" && status !== "active") throw new CampaignEditError("Only a paused or running campaign can be switched.", 409);
-  const review = reviewableCampaign(campaign);
-  if (!review) throw new CampaignEditError("AdBrain can only edit campaigns it launched.", 409);
-
-  // Hold the row: only from "copy" (waiting), or from a "switch" whose holder was cut off past the lease.
-  const stale = row.phase === "switch" && Date.parse(row.updated_at ?? "") < Date.now() - SWITCH_LEASE_MS;
-  if (row.phase !== "copy" && !stale) throw new CampaignEditError(SWITCH_IN_PROGRESS, 409, true);
-  let claim = database.from("campaign_edit_operations").update({ phase: "switch", sanitized_error: null, updated_at: new Date().toISOString() })
-    .eq("id", row.id).eq("state", "awaiting_switch").eq("phase", row.phase);
-  if (row.updated_at) claim = claim.eq("updated_at", row.updated_at);
-  const claimed = await claim.select("id");
-  if (claimed.error) throw new CampaignEditError("Campaign edits are unavailable. Try again.", 503, true);
-  if (claimed.data?.length !== 1) throw new CampaignEditError(SWITCH_IN_PROGRESS, 409, true);
-  const touch = async (values: Record<string, unknown>) => {
-    const { error: updateError } = await database.from("campaign_edit_operations").update({ ...values, updated_at: new Date().toISOString() }).eq("id", row.id);
-    if (updateError) throw new CampaignEditError("Campaign edit could not be recorded.", 503, true);
-  };
-  /** Back to waiting with the reason, so the card shows it with a retry and other edits stay blocked. */
-  const release = (message: string) => touch({ phase: "copy", sanitized_error: message.slice(0, 500) }).catch(() => undefined);
-  const binding = { adAccountId: review.adAccountId, pageId: review.pageId };
-
-  if (action === "cancel") {
-    try {
-      await withMetaConnection(context, { purpose: "delete", binding, expectedGeneration: review.generation }, async meta => {
-        for (const copy of pending) {
-          await meta.deleteAdSetCopy(review.metaCampaignId, copy.to.adSetId, status === "active" ? { runningAdSetId: copy.from.adSetId } : {});
-        }
-      });
-    } catch (cause) {
-      const mapped = toEditError(cause);
-      await release(mapped.message);
-      throw new CampaignEditError(mapped.message, mapped.status, true);
-    }
-    const result = { action, adSets: pending.map(copy => ({ adSetId: copy.to.adSetId, previousAdSetId: copy.from.adSetId })), replay: false } satisfies AudienceSwitchResult;
-    await touch({ state: "cancelled", phase: "complete", result: { ...stored, switch: result } as unknown as Json });
-    await logEvent({ businessId: context.businessId, action: "campaign.edit", entityType: "campaign", entityId: campaignId, metaObjectId: campaign.meta_campaign_id,
-      reason: `Cancelled the new audience for "${campaign.name ?? campaignId}"; the current one keeps running`, details: { deleted_ad_sets: pending.map(copy => copy.to.adSetId) } });
-    return result;
-  }
-
-  const switched: Array<{ from: { adSetId: string; adIds: string[] }; to: AudienceEdit }> = [];
-  try {
-    // Turning the copy on starts delivery, so a running campaign needs the activation capability.
-    await withMetaConnection(context, { purpose: status === "active" ? "activate" : "create_paused", binding, expectedGeneration: review.generation }, async meta => {
-      for (const copy of pending) {
-        const keepPausedAdIds = keptPausedCopies(copy, campaign.raw);
-        const done = await meta.switchAdSet(review.metaCampaignId, { fromAdSetId: copy.from.adSetId, toAdSetId: copy.to.adSetId, toAdIds: copy.to.adIds, running: status === "active", keepPausedAdIds });
-        switched.push({ from: copy.from, to: { mode: "rebuild", validated: false, adSetId: done.adSetId, adIds: done.adIds, retiredAdSetId: copy.from.adSetId } });
-      }
-    });
-  } catch (cause) {
-    const mapped = toEditError(cause);
-    if (cause instanceof AdSetSwitchStuckError) {
-      recordProductEvent({ kind: "workflow", name: "campaign.edit", outcome: "failed", businessId: context.businessId, attributes: { entityType: "campaign", count: switched.length, errorCode: "EDIT_SWITCH_STUCK" } });
-    }
-    // Ad sets already switched are mirrored now; the retry finishes the rest (switchAdSet completes a done switch).
-    if (switched.length) await saveCampaignChildren({ businessId: context.businessId, userId: context.userId }, campaignId, current => mirroredChildren(current, switched)).catch(() => undefined);
-    await release(mapped.message);
-    throw new CampaignEditError(mapped.message, mapped.status, true);
-  }
-
-  try {
-    const { error: mirrorError } = await saveCampaignChildren({ businessId: context.businessId, userId: context.userId }, campaignId, current => mirroredChildren(current, switched));
-    if (mirrorError) throw mirrorError;
-  } catch {
-    const message = "Meta switched the audience but AdBrain could not record it. Try again to finish.";
-    await release(message);
-    throw new CampaignEditError(message, 502, true);
-  }
-  const result = { action, adSets: switched.map(edit => ({ adSetId: edit.to.adSetId, previousAdSetId: edit.from.adSetId })), replay: false } satisfies AudienceSwitchResult;
-  await touch({ state: "succeeded", phase: "complete", sanitized_error: null, result: { ...stored, switch: result } as unknown as Json });
-  await logEvent({ businessId: context.businessId, action: "campaign.edit", entityType: "campaign", entityId: campaignId, metaObjectId: campaign.meta_campaign_id,
-    reason: `Turned on the new audience for "${campaign.name ?? campaignId}"; the old one is stopped`, details: { ad_sets: result.adSets } });
-  return result;
 }
 
 function toEditError(error: unknown): CampaignEditError {

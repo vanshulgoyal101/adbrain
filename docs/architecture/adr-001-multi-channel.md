@@ -60,7 +60,7 @@ export interface ChannelCapabilities {
   formats: ("image_4x5" | "image_1x1" | "story_9x16" | "video")[];
   leadForms: boolean; messaging: boolean;
   capMechanisms: CapMechanism[];                 // empty → the service refuses activation
-  audienceEditInPlace: boolean; // false → edits need a copy-and-switch (Meta today)
+  audienceEditInPlace: boolean;
   minDailyBudgetMinor: Record<string, number>; // per currency
 }
 
@@ -148,7 +148,7 @@ channel's signature on the raw body **before** parsing, then hand verified data 
 **Fit check (Meta today → method):** every public `MetaClient` method and the Graph helpers in `oauth.ts`,
 `capability-verification.ts`, `parent.ts` and `managed-provision-runner.ts` map to a method above. Lead
 forms → `syncLeads` and `validate`; geo and interest resolution → `validate` and `editAudience`;
-`switchAdSet`, `createCappedAdSet` and `deleteAdSetCopy` → inside `editAudience`/`activate`/`cleanup`;
+`createCappedAdSet` → inside `editAudience`/`activate`/`cleanup`;
 `setAccountSpendCap` and `enforceCampaignSpendCap` → `enforceSpendCap`; WhatsApp number discovery and
 managed provisioning → `connect` (Meta-only steps). Nothing needs a Meta word in the interface.
 Owner media (#744): the library and consents are core; uploading to a channel (`adimages`/`advideos`) and its

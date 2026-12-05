@@ -36,7 +36,7 @@ describe("Home: customers and ad spend per customer (#2026)", () => {
     expect(screen.getByText("2 became customers · ₹600 ad spend per customer")).toBeInTheDocument();
     second.unmount();
     home({ a: result("a", { customers: 2 }) }, "hi");
-    expect(screen.getByText("2 ग्राहक बने · हर ग्राहक पर ₹600 ऐड खर्च")).toBeInTheDocument();
+    expect(screen.getByText("2 ग्राहक बने · हर ग्राहक पर ₹600 विज्ञापन खर्च")).toBeInTheDocument();
   });
 
   it("with none marked and 3+ enquiries asks, linking to Enquiries", () => {

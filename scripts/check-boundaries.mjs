@@ -9,7 +9,8 @@
  * - C4 entries also carry a line ceiling: a listed big file may not grow past it (shrinking passes);
  * - C5 entries carry the same ceiling for a route's English-only error literals (#2337); only growth fails, so a
  *   route that drops some or all of them passes without a baseline edit;
- * - C6 does the same for a screen's hard-coded English fallback texts (#1438, from #2347).
+ * - C6 does the same for a screen's hard-coded English fallback texts (#1438, from #2347);
+ * - C7 the same for literal English text between tags (#3195).
  *
  *   node scripts/check-boundaries.mjs [--base origin/next] [--write-baseline]
  */
@@ -60,9 +61,15 @@ const ENGLISH_ERRORS = "C5-english-errors";
 const OWNER_SCREEN = /^src\/(components|app\/\(app\))\/.*\.tsx$/;
 /** A capitalised phrase after `??`, `||`, `Error(`, `setError(` or `.message :`, e.g. `data.error ?? "Couldn't save."`. */
 const ENGLISH_FALLBACK = /(?:\?\?|\|\||\b(?:set)?Error\(|\.message\s*:)\s*(["'`])[A-Z](?:(?!\1)[^\n])*?\s(?:(?!\1)[^\n])*?\1/g;
+/** #3185: a literal English `aria-label`/`alt`/`title`/`placeholder` counts too; say it with `tn("labels.…")`. */
+const ENGLISH_ATTRIBUTE = /\b(?:aria-label|alt|title|placeholder)="[A-Z][^"{]{3,}"/g;
+/** #3195: literal English text between tags (a capitalised word, or a phrase) in a signed-in screen; a signed-out page has no owner language yet. */
+const ENGLISH_JSX_TEXT = /(?<!=)>\s*[A-Z][a-z]+(?:\s[a-zA-Z,.’']+)*\s*</g;
+const SIGNED_OUT_SCREEN = /^src\/components\/(?:login|sign-?up|landing|public-|site-|legal|marketing)[^/]*\.tsx$/;
 const ENGLISH_FALLBACKS = "C6-english-fallbacks";
+const ENGLISH_TEXTS = "C7-english-jsx-text";
 /** Counted rules: a per-file ceiling where only growth fails. */
-const COUNTED = new Set([ENGLISH_ERRORS, ENGLISH_FALLBACKS]);
+const COUNTED = new Set([ENGLISH_ERRORS, ENGLISH_FALLBACKS, ENGLISH_TEXTS]);
 const CEILINGED = new Set(["C4-file-size", ...COUNTED]);
 /** Per channel: the tables and RPCs its adapter may touch. Everything else goes through a service. */
 /** @type {Record<string, { tables: Set<string>, rpc: RegExp }>} */
@@ -104,8 +111,10 @@ export function checkFile(file, text) {
   if (lines > FILE_LINE_BUDGET) out.push({ rule: "C4-file-size", from: file, to: `> ${FILE_LINE_BUDGET} lines`, lines });
   const english = OWNER_ROUTE.test(file) ? text.match(ENGLISH_ERROR)?.length ?? 0 : 0;
   if (english) out.push({ rule: ENGLISH_ERRORS, from: file, to: "English error literals", lines: english });
-  const fallbacks = OWNER_SCREEN.test(file) ? text.match(ENGLISH_FALLBACK)?.length ?? 0 : 0;
+  const fallbacks = OWNER_SCREEN.test(file) ? (text.match(ENGLISH_FALLBACK)?.length ?? 0) + (text.match(ENGLISH_ATTRIBUTE)?.length ?? 0) : 0;
   if (fallbacks) out.push({ rule: ENGLISH_FALLBACKS, from: file, to: "English fallback texts", lines: fallbacks });
+  const texts = OWNER_SCREEN.test(file) && !SIGNED_OUT_SCREEN.test(file) ? text.match(ENGLISH_JSX_TEXT)?.length ?? 0 : 0;
+  if (texts) out.push({ rule: ENGLISH_TEXTS, from: file, to: "English JSX texts", lines: texts });
   return out;
 }
 
@@ -144,8 +153,10 @@ export function compare(current, baseline, base = null) {
   const swollen = current.filter(v => ceilings.has(keyOf(v)) && v.lines > ceilings.get(keyOf(v)))
     .map(v => ({ ...v, was: ceilings.get(keyOf(v)) }));
   const baseCeiling = base ? ceiling(base) : new Map();
+  // A rule the base has no entry of is new (or fully cleared): its first baseline is accepted, then it may only shrink.
+  const baseRules = base ? new Set(base.map(v => v.rule)) : null;
   const grown = baseKeys
-    ? baseline.filter(v => !baseKeys.has(keyOf(v)) || (baseCeiling.has(keyOf(v)) && v.lines > baseCeiling.get(keyOf(v))))
+    ? baseline.filter(v => (!baseKeys.has(keyOf(v)) && baseRules.has(v.rule)) || (baseCeiling.has(keyOf(v)) && v.lines > baseCeiling.get(keyOf(v))))
     : [];
   const rules = [...new Set([...current, ...baseline, ...(base ?? [])].map(v => v.rule))].sort();
   const count = (list, rule) => list.filter(v => v.rule === rule).length;
@@ -166,7 +177,7 @@ export function report({ added, fixed, cleared = [], grown, swollen = [], perRul
     if (!items.length) return;
     lines.push("", `**${title} (${items.length})** ${hint}`);
     for (const v of items.slice(0, 50)) {
-      const unit = v.rule === ENGLISH_ERRORS ? "errors" : v.rule === ENGLISH_FALLBACKS ? "texts" : "lines";
+      const unit = v.rule === ENGLISH_ERRORS ? "errors" : v.rule === ENGLISH_FALLBACKS || v.rule === ENGLISH_TEXTS ? "texts" : "lines";
       const size = v.was !== undefined ? ` (${v.was} → ${v.lines} ${unit})` : v.lines !== undefined ? ` (${v.lines} ${unit})` : "";
       lines.push(`- \`${v.rule}\`: \`${v.from}\` → \`${v.to}\`${size}`);
     }
@@ -174,9 +185,11 @@ export function report({ added, fixed, cleared = [], grown, swollen = [], perRul
   };
   const english = (v) => v.rule === ENGLISH_ERRORS;
   const fallback = (v) => v.rule === ENGLISH_FALLBACKS;
+  const jsxText = (v) => v.rule === ENGLISH_TEXTS;
   list("New violations", added.filter(v => !COUNTED.has(v.rule)), "— route it through a service/domain module (or split the file); the baseline never grows.");
   list("New English-only errors", [...added, ...swollen].filter(english), "— use ownerError (src/i18n/request-locale.ts): add the key to `errors` in messages/en.json and hi.json (#2337).");
   list("New English fallback texts", [...added, ...swollen].filter(fallback), "— use useNotices() (src/i18n/notices) or the screen's translator, e.g. `data.error ?? t(\"…\")`, with the key in messages/en.json and hi.json (#1438).");
+  list("New English JSX texts", [...added, ...swollen].filter(jsxText), "— put the words in messages/en.json and hi.json and read them with the screen's translator or useNotices() (#3195).");
   list("Fixed, still in the baseline", fixed, `— baseline −${fixed.length}: run \`npm run boundaries -- --write-baseline\` and commit.`);
   list("Files with no English errors or fallbacks left (passes)", cleared, "— optional: `npm run boundaries -- --write-baseline` drops them.");
   list("Big files that grew", swollen.filter(v => !COUNTED.has(v.rule)), "— a listed file may only shrink: move code out (a new module ≤ 400 lines) before adding.");

@@ -66,7 +66,7 @@ function replay(...tapes: unknown[][]) {
     url.searchParams.delete("appsecret_proof");
     body?.delete("appsecret_proof");
     const method = init?.method ?? "GET";
-    const path = url.pathname.replace("/v26.0/", "") + url.search;
+    const path = url.pathname.replace("/v27.0/", "") + url.search;
     if (method === "POST") posts.push(path);
     const index = pending.findIndex((exchange) => exchange.method === method && exchange.path === path);
     if (index < 0) throw new Error(`Unrecorded Graph call: ${method} ${path}`);

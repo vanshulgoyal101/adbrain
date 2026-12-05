@@ -1,7 +1,8 @@
+import { ownerError } from "@/i18n/request-locale";
 import { observeRoute } from "@/lib/observability/logger";
 import { NextResponse } from "next/server";
-import { friendlyMetaError } from "@/lib/meta/client";
-import { metaClientForBusiness } from "@/lib/meta/credentials";
+import { friendlyMetaError } from "@/services/meta-client";
+import { metaClientForBusiness } from "@/services/meta-access";
 import { getPrimaryBusiness } from "@/lib/supabase/queries";
 import { createClient } from "@/lib/supabase/server";
 
@@ -19,7 +20,7 @@ async function handleGET(req: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: await ownerError("signInRequired") }, { status: 401 });
   }
 
   const raw = new URL(req.url).searchParams.get("q")?.trim() ?? "";
@@ -31,7 +32,7 @@ async function handleGET(req: Request) {
   const business = await getPrimaryBusiness();
   const meta = business ? await metaClientForBusiness(business.id) : null;
   if (!meta) {
-    return NextResponse.json({ error: "Meta is not configured" }, { status: 400 });
+    return NextResponse.json({ error: await ownerError("metaNotConfigured") }, { status: 400 });
   }
 
   try {

@@ -1,8 +1,8 @@
 "use client";
+import { useNotices, useNoticeGroup } from "@/i18n/notices";
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { createClient } from "@/lib/supabase/client";
 import type { PhotoFit } from "@/lib/creative/fit-photo";
 import { cn } from "@/lib/utils";
 
@@ -41,12 +41,14 @@ export function PhotoFitSheet({
   onSubmit: (event: React.FormEvent) => void;
   onPickAnother: () => void;
 }) {
+  const tx = useNoticeGroup("studioTexts");
+  const tn = useNotices();
   const fitUrl = (shape: "ad" | "square") =>
     `/api/creatives/${creativeId}/photo-fit?${new URLSearchParams({ photo, fit, shape })}`;
   return (
-    <form aria-label="Check how your photo fits" onSubmit={onSubmit} className="flex flex-col gap-3">
+    <form aria-label={tn("labels.checkPhotoFit")} onSubmit={onSubmit} className="flex flex-col gap-3">
       <div>
-        <h3 className="text-base font-semibold text-slate-900">Check how your photo fits</h3>
+        <h3 className="text-base font-semibold text-slate-900">{tx("checkFit")}</h3>
         <p className="text-sm text-slate-600">
           {fit === "attention"
             ? "This is how it shows in Feed. Faces and the main subject are kept."
@@ -54,7 +56,7 @@ export function PhotoFitSheet({
         </p>
       </div>
       <div className="relative mx-auto w-[260px] max-w-full overflow-hidden rounded-lg bg-slate-100" style={{ aspectRatio: `${width} / ${height}` }}>
-        <img key={fitUrl("ad")} src={fitUrl("ad")} alt="Your photo in the ad's frame" className="h-full w-full object-cover" />
+        <img key={fitUrl("ad")} src={fitUrl("ad")} alt={tn("labels.photoInFrame")} className="h-full w-full object-cover" />
         <span className="absolute right-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-xs font-medium text-slate-900">
           {formatRatio(width, height)}
         </span>
@@ -63,7 +65,7 @@ export function PhotoFitSheet({
         <img key={fitUrl("square")} src={fitUrl("square")} alt="" className="size-12 rounded bg-slate-100 object-cover" />
         Square (1:1) version
       </div>
-      <div role="group" aria-label="How the photo fits" className="grid grid-cols-2 gap-1 rounded-lg border border-slate-200 p-1">
+      <div role="group" aria-label={tn("labels.howPhotoFits")} className="grid grid-cols-2 gap-1 rounded-lg border border-slate-200 p-1">
         {PHOTO_FITS.map((choice) => (
           <button
             key={choice.fit}
@@ -97,7 +99,7 @@ export function PhotoFitSheet({
         onClick={onPickAnother}
         className="min-h-11 text-sm font-medium text-slate-700 hover:text-slate-900 disabled:opacity-60"
       >
-        Pick another photo
+        {tx("pickAnother")}
       </button>
     </form>
   );
@@ -108,14 +110,13 @@ export function useBrandPhotos(businessId: string): string[] {
   const [photos, setPhotos] = useState<string[]>([]);
   useEffect(() => {
     let alive = true;
-    void Promise.resolve(
-      createClient()
-        .from("brand_assets")
-        .select("url")
-        .eq("business_id", businessId)
-        .eq("type", "product_photo")
-        .order("created_at", { ascending: false })
-        .limit(12),
+    void import("@/lib/supabase/client").then(({ createClient }) => createClient()
+      .from("brand_assets")
+      .select("url")
+      .eq("business_id", businessId)
+      .eq("type", "product_photo")
+      .order("created_at", { ascending: false })
+      .limit(12),
     ).then(({ data }) => {
       if (alive) setPhotos((data ?? []).map((row) => row.url));
     }).catch(() => undefined);
@@ -127,10 +128,11 @@ export function useBrandPhotos(businessId: string): string[] {
 }
 
 export function PhotoPicker({ photos, selected, onPick }: { photos: string[]; selected: string | null; onPick: (url: string) => void }) {
+  const tx = useNoticeGroup("studioTexts");
   if (photos.length === 0) return null;
   return (
     <fieldset className="flex flex-col gap-1.5">
-      <legend className="mb-1.5 text-sm font-medium text-slate-700">Use another photo</legend>
+      <legend className="mb-1.5 text-sm font-medium text-slate-700">{tx("useAnother")}</legend>
       <div className="grid grid-cols-4 gap-2">
         {photos.map((url, index) => (
           <button

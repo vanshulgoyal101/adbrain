@@ -1,7 +1,6 @@
 import {
   buildAdDesign,
   formatDimensions,
-  type AdDesignSpec,
   type AdFormat,
 } from "@/lib/creative/design";
 import {
@@ -20,7 +19,6 @@ import { batchPictures } from "./batch-reuse";
 import { repairMessages } from "./concept-repair";
 import { complete, parseJSON } from "@/lib/llm";
 import { LLMError } from "@/lib/llm/types";
-import type { LLMFailureCode, TokenUsage } from "@/lib/llm";
 import { getEnv } from "@/lib/env";
 import {
   AD_ANGLES,
@@ -28,80 +26,11 @@ import {
   type AdAngle,
   type BrandContext,
 } from "@/lib/templates/ads";
+import { boundedBrand, MAX_BRIEF_CHARS } from "./generate/bounded-brand";
+import { OWNER_PHOTO_PROVIDER, type CreateProgressEvent, type CreateProgressStage, type GeneratedVariant } from "./generate/types";
 
-export interface GeneratedVariant {
-  concept: CreativeConcept;
-  angleId: string;
-  angleName: string;
-  headline: string;
-  primaryText: string;
-  cta: string;
-  imageUrl: string;
-  imagePrompt: string;
-  /** Design spec used to composite the finished poster over `imageUrl`. */
-  design: AdDesignSpec;
-  llmUsage: {
-    provider: string;
-    model: string;
-    usage: TokenUsage;
-    inputChars?: number;
-    outputChars?: number;
-    latencyMs?: number;
-    cacheHit?: boolean;
-    providerRequestId?: string;
-    providerFinalStatus?: "completed" | "failed" | "unknown";
-    status?: "success" | "error";
-    failure?: LLMFailureCode;
-    validation?: { stage: "provider" | "parse" | "concept"; rules: string[] };
-  }[];
-  imageUsage: {
-    provider: string;
-    model: string;
-    estimatedCostUsd?: number;
-    latencyMs?: number;
-    width: number;
-    height: number;
-    fallbackFrom?: string;
-    providerRequestId?: string;
-    providerFinalStatus?: "completed" | "failed" | "unknown";
-  };
-  imageAttempts?: ImageAttempt[];
-  /** Set when the image is the business's own uploaded photo (#195), not a generated one. */
-  ownerPhotoUrl?: string;
-}
-
-export const OWNER_PHOTO_PROVIDER = "owner-photo";
-
-/** `ready` fires only after `onVariant` has saved the ad; `fixing` starts the one repair attempt. */
-export type CreateProgressStage = "queued" | "writing" | "checking" | "fixing" | "image" | "ready" | "failed";
-
-export interface CreateProgressEvent {
-  angleId: string;
-  angleName: string;
-  stage: CreateProgressStage;
-  at: number;
-  /** #1542: this ad's picture fell back to the slower free provider (the paid key is out). */
-  slowPictures?: true;
-}
-
-const MAX_BRIEF_CHARS = 2_000;
-const MAX_FIELD_CHARS = 1_000;
-const MAX_LIST_ITEMS = 10;
-
-function boundedBrand(brand: BrandContext): BrandContext {
-  const boundedList = (items?: string[]) => items?.slice(0, MAX_LIST_ITEMS).map((item) => item.slice(0, MAX_FIELD_CHARS));
-  return {
-    ...brand,
-    name: brand.name.slice(0, MAX_FIELD_CHARS),
-    description: brand.description?.slice(0, MAX_FIELD_CHARS),
-    brand_voice: brand.brand_voice?.slice(0, MAX_FIELD_CHARS),
-    target_audience: brand.target_audience?.slice(0, MAX_FIELD_CHARS),
-    usps: boundedList(brand.usps),
-    offers: boundedList(brand.offers),
-    languages: boundedList(brand.languages),
-    locations: boundedList(brand.locations),
-  };
-}
+export { OWNER_PHOTO_PROVIDER };
+export type { CreateProgressEvent, CreateProgressStage, GeneratedVariant } from "./generate/types";
 
 export async function generateVariants(params: {
   brand: BrandContext;

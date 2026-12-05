@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { LocationPicker } from "@/components/targeting-controls";
 import { audienceChangeFromForm, emptyAudienceEdit, type AudienceEditForm } from "@/lib/campaign/editor-targeting";
-import { AD_LANGUAGES } from "@/lib/meta/locales";
+import { AD_LANGUAGES } from "@/lib/meta-shared/locales";
 import { campaignsTranslator, type Words } from "@/i18n/words";
 
 type Preview = { adSets: Array<{ mode: "patch" | "rebuild" }>; consequence: string | null };

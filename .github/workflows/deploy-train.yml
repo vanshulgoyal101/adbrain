@@ -1,11 +1,11 @@
 name: Deploy train
 on:
   # PRs merge into `next` (no Vercel deploy). This promotes `next` to `main` (one production
-  # deploy) at most every 15 minutes, only when `next` is green (#461; #2609: at most 96 a day, under Hobby's 100).
+  # deploy) at most every 60 minutes, only when `next` is green (#461; #2899: at most 24 a day, to save Vercel CPU on the post-deploy smoke).
   push:
     branches: [next]
   schedule:
-    - cron: "11,41 * * * *"
+    - cron: "11 */2 * * *"
   workflow_dispatch:
     inputs:
       promote:
@@ -32,6 +32,8 @@ jobs:
       group: deploy-train
       cancel-in-progress: false
     runs-on: ubuntu-latest
+    # BACKUP_DATABASE_URL (read-only backup_reader) lives only in this main-only environment (#1893, #3075).
+    environment: production-secrets
     # Each step has its own bound and they sum to at most this (#2029): a job timeout kills the
     # runner before an if: failure() alert, a step timeout doesn't. Worst case of promote is ~87 min.
     timeout-minutes: 100
@@ -40,7 +42,8 @@ jobs:
         shell: bash
     env:
       GH_TOKEN: ${{ github.token }}
-      GAP_MINUTES: "15"
+      GAP_MINUTES: "60"
+      DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
     steps:
       - name: Promote next to main
         timeout-minutes: 93
@@ -180,6 +183,15 @@ jobs:
           count=$(git -C "$RUNNER_TEMP/train" rev-list --count "origin/main..$sha")
           tip=$(git -C "$RUNNER_TEMP/train" rev-parse origin/next)
           echo "Promoting ${sha::7} ($count commits; next is at ${tip::7})."
+          # Code must not reach production ahead of its schema (#3075): every migration this commit adds over main
+          # has to be in production's ledger. The check script comes from the commit being promoted.
+          git -C "$RUNNER_TEMP/train" show "$sha:scripts/train-migrations.mjs" > "$RUNNER_TEMP/train-migrations.mjs"
+          gh api "repos/$repo/compare/main...$sha" --paginate --jq '.files[] | select(.status != "removed") | .filename' > "$RUNNER_TEMP/added.txt"
+          docker run --rm -e DATABASE_URL postgres:17 \
+            sh -c 'psql "$DATABASE_URL" -X -A -t -c "select name from private.schema_migrations"' > "$RUNNER_TEMP/applied.txt" \
+            || { echo "Could not read production's migration ledger; not promoting." > "$RUNNER_TEMP/reason"; echo "::error::$(cat "$RUNNER_TEMP/reason")"; exit 1; }
+          node "$RUNNER_TEMP/train-migrations.mjs" "$RUNNER_TEMP/added.txt" "$RUNNER_TEMP/applied.txt" 2> "$RUNNER_TEMP/reason" \
+            || { echo "::error::$(cat "$RUNNER_TEMP/reason")"; exit 1; }
           # main takes PRs only, so the train PR's head is a bot branch set to that commit. Merging deletes it
           # (delete_branch_on_merge); a leftover from a failed run is moved. Vercel deploys main only.
           gh api -X PATCH "repos/$repo/git/refs/heads/deploy-train" -f sha="$sha" -F force=true >/dev/null 2>&1 \

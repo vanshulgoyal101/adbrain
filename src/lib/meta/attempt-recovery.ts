@@ -39,12 +39,12 @@ export function buildAttemptBlockers(input: {
   const blockers: Blocker[] = [];
   if (snapshot.success) {
     if (snapshot.data.adAccounts.length === 0) {
-      blockers.push({ code: "SETUP_REQUIRED", message: "Meta shared no ad account with AdBrain. Reconnect Meta and tick your ad account, or sign in with the profile that runs your ads. No ad account yet? Create one in rupees in your business portfolio.", action: settings });
+      blockers.push({ code: "SETUP_REQUIRED", connectReason: "CONNECT_NO_AD_ACCOUNT", message: "Meta shared no ad account with AdBrain. Reconnect Meta and tick your ad account, or sign in with the profile that runs your ads. No ad account yet? Create one in rupees in your business portfolio.", action: settings });
     }
     if (snapshot.data.pages.length === 0) {
-      blockers.push({ code: "SETUP_REQUIRED", message: "Meta shared no Facebook Page with AdBrain. Reconnect Meta and tick your Page, or sign in with the profile that manages your Page.", action: settings });
+      blockers.push({ code: "SETUP_REQUIRED", connectReason: "CONNECT_NO_PAGE", message: "Meta shared no Facebook Page with AdBrain. Reconnect Meta and tick your Page, or sign in with the profile that manages your Page.", action: settings });
     } else if (!snapshot.data.pages.some(page => page.tasks?.some(task => ["ADVERTISE", "MANAGE"].includes(task)))) {
-      blockers.push({ code: "MISSING_PERMISSION", message: "Your Facebook profile needs advertising or management access to a Page. In Meta Business Settings, give it full control of the Page (or ask the Page's admin to), then check again.", action: settings });
+      blockers.push({ code: "MISSING_PERMISSION", connectReason: "CONNECT_PAGE_ACCESS", message: "Your Facebook profile needs advertising or management access to a Page. In Meta Business Settings, give it full control of the Page (or ask the Page's admin to), then check again.", action: settings });
     }
   }
   for (const candidate of input.candidates) {

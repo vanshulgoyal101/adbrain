@@ -11,6 +11,7 @@ import deletedTape from "./fixtures/meta/campaign-deleted.json";
 import goneFixture from "./fixtures/meta/campaigns-gone.json";
 import whatsappValidateTape from "./fixtures/meta/whatsapp-adset-validate.json";
 import cleanupRefusals from "./fixtures/meta/create-cleanup-refusals.json";
+import { SMOKE_FENCE_HEADER } from "@/lib/security/smoke-fence";
 
 // #649: the manage loop (pause, sync, refresh, activation review and refusals) through the real route
 // handlers, connection access, MetaClient, trusted writes, spend enforcement and audit, on an OAuth
@@ -168,7 +169,7 @@ function replay(...recorded: Exchange[][]) {
     url.searchParams.delete("appsecret_proof");
     body.delete("appsecret_proof");
     const method = init?.method ?? "GET";
-    const path = url.pathname.replace("/v26.0/", "") + url.search;
+    const path = url.pathname.replace("/v27.0/", "") + url.search;
     graph.sent.push({ method, path, form: Object.fromEntries(body), access });
     const index = graph.pending.findIndex(exchange => exchange.method === method && exchange.path === path);
     if (index < 0) {
@@ -225,9 +226,9 @@ async function review(id = STORED) {
   const { GET } = await import("@/app/api/campaigns/[id]/route");
   return GET(new Request(`http://localhost/api/campaigns/${id}`), params(id));
 }
-async function activate(body: Row, id = STORED) {
+async function activate(body: Row, id = STORED, headers: Record<string, string> = {}) {
   const { PATCH } = await import("@/app/api/campaigns/[id]/route");
-  return PATCH(new Request(`http://localhost/api/campaigns/${id}`, { method: "PATCH", body: JSON.stringify({ status: "active", ...body }) }), params(id));
+  return PATCH(new Request(`http://localhost/api/campaigns/${id}`, { method: "PATCH", headers, body: JSON.stringify({ status: "active", ...body }) }), params(id));
 }
 /** The digest the Campaigns card confirms (src/components/campaigns.tsx), over the reviewed delivery. */
 async function digest(campaign: Row, delivery: unknown, capDays?: number) {
@@ -238,13 +239,13 @@ async function digest(campaign: Row, delivery: unknown, capDays?: number) {
   } };
   return createHash("sha256").update(activationConfirmationPayload(campaign as never, connection as never, delivery as never, capDays)).digest("hex");
 }
-async function sync() {
+async function sync(headers: Record<string, string> = {}) {
   const { POST } = await import("@/app/api/campaigns/sync/route");
-  return POST(new Request("http://localhost/api/campaigns/sync", { method: "POST" }));
+  return POST(new Request("http://localhost/api/campaigns/sync", { method: "POST", headers }));
 }
-async function remove(id = STORED) {
+async function remove(id = STORED, headers: Record<string, string> = {}) {
   const { DELETE } = await import("@/app/api/campaigns/[id]/route");
-  return DELETE(new Request(`http://localhost/api/campaigns/${id}`, { method: "DELETE" }), params(id));
+  return DELETE(new Request(`http://localhost/api/campaigns/${id}`, { method: "DELETE", headers }), params(id));
 }
 async function refresh(id = STORED, query = "") {
   const { POST } = await import("@/app/api/campaigns/[id]/refresh/route");
@@ -291,19 +292,6 @@ describe("core: manage routes against recorded Graph responses (#649)", () => {
     expect(graph.pending).toEqual([]);
     expect(store.state.tables.campaigns[0].status).toBe("paused");
     expect(audits()).toHaveLength(1);
-  });
-
-  // #1961: pause is the owner's safety stop. A waiting new-audience copy (#1518) refuses activation, never a pause.
-  it("pause: still pauses the whole tree in Meta while a new audience waits to be switched on", async () => {
-    treeCampaign();
-    store.state.tables.campaign_edit_operations = [{ id: "op-waiting", campaign_id: STORED, kind: "audience", state: "awaiting_switch", phase: "copy" }];
-    replay(tapes.pause);
-    const response = await pause();
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ ok: true, status: "paused", pause: { confirmed: true } });
-    expect(writes().map(({ path, form }) => [path, form])).toEqual([TREE.campaignId, ...TREE.adSetIds, ...TREE.adIds].map(id => [id, { status: "PAUSED" }]));
-    expect(graph.pending).toEqual([]);
-    expect(store.state.tables.campaigns[0].status).toBe("paused");
   });
 
   // #1961: Meta throttling the account (#1838) must not leave anything that refuses the owner's next pause.
@@ -367,7 +355,7 @@ describe("core: manage routes against recorded Graph responses (#649)", () => {
     replay(tapes.pause);
     const response = await pause();
     expect(response.status).toBe(status);
-    expect(globalThis.fetch).not.toHaveBeenCalled();
+    expect(graph.sent).toEqual([]);
     expect(store.state.tables.campaigns).toEqual([before]);
   });
 
@@ -485,6 +473,35 @@ describe("core: manage routes against recorded Graph responses (#649)", () => {
   const writes = () => graph.sent.filter(call => call.method !== "GET");
   const deliveryReads = tapes.delivery.map(exchange => `GET ${exchange.path}`);
 
+  it("refuses a fenced Go-live activation before campaign reads or Meta writes", async () => {
+    const previousLog = [...store.state.log];
+    const response = await activate({}, STORED, { [SMOKE_FENCE_HEADER]: "draft-only" });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: { code: "SMOKE_FENCE", effect: "campaign_write" } });
+    expect(store.state.log).toEqual(previousLog);
+    expect(graph.sent).toEqual([]);
+    expect(capabilities.verify).not.toHaveBeenCalled();
+  });
+
+  it("refuses a fenced campaign sync before Meta reads or campaign writes", async () => {
+    const previousLog = [...store.state.log];
+    const response = await sync({ [SMOKE_FENCE_HEADER]: "draft-only" });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: { code: "SMOKE_FENCE", effect: "campaign_write" } });
+    expect(store.state.log).toEqual(previousLog);
+    expect(graph.sent).toEqual([]);
+  });
+
+  it("refuses a fenced campaign delete before campaign reads or Meta writes", async () => {
+    treeCampaign();
+    const previousLog = [...store.state.log];
+    const response = await remove(STORED, { [SMOKE_FENCE_HEADER]: "draft-only" });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: { code: "SMOKE_FENCE", effect: "campaign_write" } });
+    expect(store.state.log).toEqual(previousLog);
+    expect(graph.sent).toEqual([]);
+  });
+
   it("activation review: returns the recorded delivery and account funding with reads only", async () => {
     reviewedCampaign();
     replay(tapes.delivery, tapes.funding);
@@ -580,22 +597,6 @@ describe("core: manage routes against recorded Graph responses (#649)", () => {
     expect(await response.json()).toMatchObject({ error: "Meta connection changed; review the campaign again." });
     expect(globalThis.fetch).not.toHaveBeenCalled();
     expect(capabilities.verify).not.toHaveBeenCalled();
-    expect(store.state.tables.campaigns[0].status).toBe("paused");
-  });
-
-  // #1518 (CTO): a paused campaign can still have a new-audience copy waiting (made while it ran). Turning it on would
-  // build a capped copy of the old ad set beside the waiting one, and both could spend.
-  it("activate: refuses while a new audience waits to be switched on, before any Meta write or reservation", async () => {
-    const campaign = reviewedCampaign();
-    replay(tapes.delivery, tapes.funding);
-    const confirmationDigest = await digest(campaign, (await (await review()).json()).delivery, 3);
-    store.state.tables.campaign_edit_operations = [{ id: "op-waiting", campaign_id: STORED, kind: "audience", state: "awaiting_switch", phase: "copy" }];
-    replay(tapes.delivery, tapes.funding);
-    const response = await activate({ confirmationDigest, connectionGeneration: GENERATION, capDays: 3 });
-    expect(response.status).toBe(409);
-    expect(await response.json()).toMatchObject({ code: "switch_pending", error: "A new audience is waiting for this campaign. Turn it on or cancel it first." });
-    expect(writes()).toEqual([]);
-    expect(store.state.inserted).toBe(0);
     expect(store.state.tables.campaigns[0].status).toBe("paused");
   });
 

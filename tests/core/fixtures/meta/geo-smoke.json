@@ -24,7 +24,7 @@
             "before": "MAZDZD",
             "after": "MAZDZD"
           },
-          "next": "https://graph.facebook.com/v26.0/search?type=adgeolocation&q=Round+Rock%2C+Texas&location_types=%5B%22city%22%2C%22region%22%2C%22country%22%5D&limit=10&access_token=REDACTED&after=MAZDZD"
+          "next": "https://graph.facebook.com/v27.0/search?type=adgeolocation&q=Round+Rock%2C+Texas&location_types=%5B%22city%22%2C%22region%22%2C%22country%22%5D&limit=10&access_token=REDACTED&after=MAZDZD"
         }
       }
     },
@@ -51,7 +51,7 @@
             "before": "MAZDZD",
             "after": "MAZDZD"
           },
-          "next": "https://graph.facebook.com/v26.0/search?type=adgeolocation&q=Austin%2C+Texas&location_types=%5B%22city%22%2C%22region%22%2C%22country%22%5D&limit=10&access_token=REDACTED&after=MAZDZD"
+          "next": "https://graph.facebook.com/v27.0/search?type=adgeolocation&q=Austin%2C+Texas&location_types=%5B%22city%22%2C%22region%22%2C%22country%22%5D&limit=10&access_token=REDACTED&after=MAZDZD"
         }
       }
     },
@@ -78,7 +78,7 @@
             "before": "MAZDZD",
             "after": "MAZDZD"
           },
-          "next": "https://graph.facebook.com/v26.0/search?type=adgeolocation&q=Cedar+Park%2C+Texas&location_types=%5B%22city%22%2C%22region%22%2C%22country%22%5D&limit=10&access_token=REDACTED&after=MAZDZD"
+          "next": "https://graph.facebook.com/v27.0/search?type=adgeolocation&q=Cedar+Park%2C+Texas&location_types=%5B%22city%22%2C%22region%22%2C%22country%22%5D&limit=10&access_token=REDACTED&after=MAZDZD"
         }
       }
     },
@@ -116,7 +116,7 @@
             "before": "MAZDZD",
             "after": "MQZDZD"
           },
-          "next": "https://graph.facebook.com/v26.0/search?type=adgeolocation&q=Round+Rock&location_types=%5B%22city%22%2C%22region%22%2C%22country%22%5D&limit=10&access_token=REDACTED&after=MQZDZD"
+          "next": "https://graph.facebook.com/v27.0/search?type=adgeolocation&q=Round+Rock&location_types=%5B%22city%22%2C%22region%22%2C%22country%22%5D&limit=10&access_token=REDACTED&after=MQZDZD"
         }
       }
     },
@@ -154,7 +154,7 @@
             "before": "MAZDZD",
             "after": "MQZDZD"
           },
-          "next": "https://graph.facebook.com/v26.0/search?type=adgeolocation&q=Cedar+Park&location_types=%5B%22city%22%2C%22region%22%2C%22country%22%5D&limit=10&access_token=REDACTED&after=MQZDZD"
+          "next": "https://graph.facebook.com/v27.0/search?type=adgeolocation&q=Cedar+Park&location_types=%5B%22city%22%2C%22region%22%2C%22country%22%5D&limit=10&access_token=REDACTED&after=MQZDZD"
         }
       }
     }

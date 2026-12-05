@@ -2,7 +2,7 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getProductionCollectionPolicy, getProductionPaymentConfig, OPERATOR_MANAGED_POLICY, PRICING_APPROVAL_REFERENCE, PRICING_APPROVED_AT, PRICING_V2_APPROVED_AT, productionPaymentPolicySchema, quoteForPaymentPolicy } from "@/lib/payments/production-config";
-import { createAnnualPaymentQuote } from "@/lib/payments/allocation";
+import { createAnnualPaymentQuote } from "@/lib/payments-shared/allocation";
 import { getRazorpayTestConfig } from "@/lib/payments/razorpay-test";
 import { createProductionPaymentClient } from "@/lib/payments/razorpay-production";
 

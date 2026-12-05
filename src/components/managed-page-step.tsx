@@ -3,14 +3,15 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, ExternalLink, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useNotices } from "@/i18n/notices";
 
 type PageOption = { id: string; name: string };
 type Data = { pages: PageOption[]; createUrl: string; linked: { pageId: string; state: string } | null };
 
-async function fetchPages(attemptId: string): Promise<Data> {
+async function fetchPages(attemptId: string, fallback: string): Promise<Data> {
   const response = await fetch(`/api/meta/managed/page?attemptId=${encodeURIComponent(attemptId)}`, { cache: "no-store" });
   const body = await response.json().catch(() => null);
-  if (!response.ok || !body?.ok) throw new Error(body?.error?.message ?? "Your Pages couldn't be loaded.");
+  if (!response.ok || !body?.ok) throw new Error(body?.error?.message ?? fallback);
   return body.data as Data;
 }
 
@@ -19,13 +20,14 @@ async function fetchPages(attemptId: string): Promise<Data> {
  * connection attempt; without one, opens Meta's Page creator and checks again. #526 mounts it.
  */
 export function ManagedPageStep({ attemptId, onLinked }: { attemptId: string; onLinked?: (pageId: string) => void }) {
+  const tn = useNotices();
   const [data, setData] = useState<Data | null>(null);
   const [busy, setBusy] = useState<"load" | "check" | string | null>("load");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
-    fetchPages(attemptId)
+    fetchPages(attemptId, tn("managedPage.loadFailed"))
       .then((loaded) => { if (live) setData(loaded); })
       .catch((reason: Error) => { if (live) setError(reason.message); })
       .finally(() => { if (live) setBusy(null); });
@@ -40,10 +42,10 @@ export function ManagedPageStep({ attemptId, onLinked }: { attemptId: string; on
       const retry = await fetch(`/api/meta/connections/attempts/${attemptId}/retry`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ revision: attempt?.data?.revision }),
       });
-      if (!retry.ok) throw new Error("Facebook didn't answer yet. Try Check again in a moment.");
-      setData(await fetchPages(attemptId));
+      if (!retry.ok) throw new Error(tn("managedPage.notAnsweredRetry"));
+      setData(await fetchPages(attemptId, tn("managedPage.loadFailed")));
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Facebook didn't answer yet.");
+      setError(reason instanceof Error ? reason.message : tn("managedPage.notAnswered"));
     } finally {
       setBusy(null);
     }
@@ -57,32 +59,32 @@ export function ManagedPageStep({ attemptId, onLinked }: { attemptId: string; on
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ attemptId, pageId: page.id }),
       });
       const body = await response.json().catch(() => null);
-      if (!response.ok || !body?.ok) throw new Error(body?.error?.message ?? "Your Page couldn't be saved. Try again.");
+      if (!response.ok || !body?.ok) throw new Error(body?.error?.message ?? tn("managedPage.saveFailed"));
       setData((current) => current && { ...current, linked: { pageId: page.id, state: body.data.state } });
       onLinked?.(page.id);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Your Page couldn't be saved. Try again.");
+      setError(reason instanceof Error ? reason.message : tn("managedPage.saveFailed"));
     } finally {
       setBusy(null);
     }
   }
 
-  if (busy === "load") return <p role="status" className="flex items-center gap-2 text-sm text-slate-600"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Finding your Facebook Pages…</p>;
+  if (busy === "load") return <p role="status" className="flex items-center gap-2 text-sm text-slate-600"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{tn("managedPage.finding")}</p>;
 
   const linkedPage = data?.linked ? data.pages.find((page) => page.id === data.linked!.pageId) : undefined;
   return (
-    <section aria-label="Your Facebook Page" className="flex flex-col gap-3">
+    <section aria-label={tn("managedPage.section")} className="flex flex-col gap-3">
       {data?.linked ? (
         <p role="status" className="flex items-center gap-2 text-sm font-medium text-green-800">
-          <CheckCircle2 className="h-5 w-5" aria-hidden="true" />{linkedPage?.name ?? "Your Page"} is linked. Your ads will run from it.
+          <CheckCircle2 className="h-5 w-5" aria-hidden="true" />{tn("managedPage.linked", { name: linkedPage?.name ?? tn("managedPage.yourPage") })}
         </p>
       ) : data?.pages.length ? (
         <>
-          <p className="text-sm text-slate-700">Choose the Page your ads should come from.</p>
+          <p className="text-sm text-slate-700">{tn("managedPage.choose")}</p>
           <ul className="flex flex-col gap-2">
             {data.pages.map((page) => (
               <li key={page.id}>
-                <Button variant="outline" className="w-full justify-start" disabled={busy !== null} onClick={() => void link(page)} aria-label={`Use ${page.name}`}>
+                <Button variant="outline" className="w-full justify-start" disabled={busy !== null} onClick={() => void link(page)} aria-label={tn("managedPage.use", { name: page.name })}>
                   {busy === page.id ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}{page.name}
                 </Button>
               </li>
@@ -90,16 +92,16 @@ export function ManagedPageStep({ attemptId, onLinked }: { attemptId: string; on
           </ul>
         </>
       ) : (
-        <p className="text-sm text-slate-700">Your ads need a Facebook Page for your business. Create one on Facebook (about 2 minutes), then come back and check again.</p>
+        <p className="text-sm text-slate-700">{tn("managedPage.needPage")}</p>
       )}
       {!data?.linked && (
         <div className="flex flex-wrap gap-2">
           <a href={data?.createUrl ?? "https://www.facebook.com/pages/create/"} target="_blank" rel="noopener noreferrer"
             className="inline-flex h-11 items-center gap-2 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-900 hover:bg-slate-50">
-            <ExternalLink className="h-4 w-4" aria-hidden="true" />Create a Page on Facebook
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />{tn("managedPage.create")}
           </a>
           <Button variant="quiet" onClick={() => void checkAgain()} disabled={busy !== null}>
-            {busy === "check" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-4 w-4" aria-hidden="true" />}Check again
+            {busy === "check" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-4 w-4" aria-hidden="true" />}{tn("managedPage.checkAgain")}
           </Button>
         </div>
       )}

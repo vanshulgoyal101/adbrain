@@ -6,14 +6,15 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { saveAlertSettings, startAlertVerification } from "@/app/(app)/settings/whatsapp-alerts-actions";
 import type { AlertSettings } from "@/lib/alerts/alert-settings";
-import { translator, type AppLocale } from "@/i18n/locale";
+import type { AppLocale } from "@/i18n/locale";
+import { useWords } from "@/i18n/client-words";
 
 /**
  * #701: Settings → WhatsApp alerts. Each new enquiry within a minute and one daily results line,
  * on the owner's own WhatsApp, only after they confirm the number by sending START. STOP ends both.
  */
-export function WhatsAppAlerts({ businessId, initial, locale = "en" }: { businessId: string; initial: AlertSettings; locale?: AppLocale }) {
-  const t = translator(locale, "settings");
+export function WhatsAppAlerts({ businessId, initial, locale = "en", preview }: { businessId: string; initial: AlertSettings; locale?: AppLocale; preview?: Record<"en" | "hi", string> }) {
+  const t = useWords(locale, "settings");
   const [settings, setSettings] = useState(initial);
   // #1720 (CPO): before the first save, both on and in the app's language; nothing sends until the number sends START.
   const [draft, setDraft] = useState(initial.saved === false
@@ -22,6 +23,7 @@ export function WhatsAppAlerts({ businessId, initial, locale = "en" }: { busines
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [link, setLink] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // Save uses aria-disabled, not disabled: after a save it has nothing left to do, and a disabled button drops keyboard focus.
   const changed = draft.leadAlerts !== settings.leadAlerts || draft.dailyResults !== settings.dailyResults || draft.language !== settings.language;
 
   const save = () => startTransition(async () => {
@@ -63,19 +65,22 @@ export function WhatsAppAlerts({ businessId, initial, locale = "en" }: { busines
         <input type="checkbox" checked={draft.dailyResults} onChange={(event) => { setDraft({ ...draft, dailyResults: event.target.checked }); setMessage(null); }} className="mt-0.5 h-4 w-4 accent-blue-600" />
         <span><span className="font-medium">{t("alertsDaily")}</span><span className="block text-xs text-slate-500">{t("alertsDailyDetail")}</span></span>
       </label>
+      {preview && draft.dailyResults && <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-700" data-testid="daily-preview">
+        <span className="block text-xs text-slate-500">{t("alertsPreviewLabel")}</span>{preview[draft.language]}
+      </p>}
       <label className="flex items-start gap-3 text-sm text-slate-800">
         <input type="checkbox" checked={draft.leadAlerts} onChange={(event) => { setDraft({ ...draft, leadAlerts: event.target.checked }); setMessage(null); }} className="mt-0.5 h-4 w-4 accent-blue-600" />
         <span><span className="font-medium">{t("alertsForm")}</span><span className="block text-xs text-slate-500">{t("alertsFormDetail")}</span></span>
       </label>
       <label className="grid max-w-xs gap-1 text-sm font-medium text-slate-800">{t("alertsLanguage")}
         <select value={draft.language} onChange={(event) => { setDraft({ ...draft, language: event.target.value as "en" | "hi" }); setMessage(null); }} className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal">
-          <option value="en">English</option>
+          <option value="en">{t("alertsLanguageEn")}</option>
           <option value="hi">हिंदी (Hindi)</option>
         </select>
       </label>
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" variant="outline" disabled={pending || !changed} onClick={save}>{t("alertsSave")}</Button>
-        {message?.ok && <p role="status" className="text-sm text-slate-600">{message.text}</p>}
+        <Button type="button" variant="outline" aria-disabled={pending || !changed || undefined} onClick={() => { if (!pending && changed) save(); }}>{t("alertsSave")}</Button>
+        <p role="status" className="text-sm text-slate-600">{message?.ok ? message.text : ""}</p>
       </div>
     </div>
     {confirmed && numberStep}

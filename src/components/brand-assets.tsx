@@ -1,5 +1,5 @@
 "use client";
-import { useNotices } from "@/i18n/notices";
+import { useNotices, useNoticeGroup } from "@/i18n/notices";
 
 import { useRef, useState } from "react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -16,7 +16,6 @@ import {
 } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { createClient } from "@/lib/supabase/client";
 import type { BrandAsset, BrandAssetType } from "@/lib/types";
 
 const BUCKET = "brand-assets";
@@ -35,6 +34,9 @@ function sanitize(name: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+// The browser database client is only needed once the owner uploads or deletes: its own chunk, loaded on demand.
+const loadSupabase = () => import("@/lib/supabase/client").then(({ createClient }) => createClient());
+
 export function BrandAssets({
   businessId,
   initialAssets,
@@ -42,8 +44,8 @@ export function BrandAssets({
   businessId: string;
   initialAssets: BrandAsset[];
 }) {
+  const tx = useNoticeGroup("brandTexts");
   const tn = useNotices();
-  const supabase = createClient();
   const router = useRouter();
   const [assets, setAssets] = useState<BrandAsset[]>(initialAssets);
   const [type, setType] = useState<BrandAssetType>("logo");
@@ -74,6 +76,7 @@ export function BrandAssets({
 
     setUploading(true);
     try {
+      const supabase = await loadSupabase();
       const path = `${businessId}/${type}/${crypto.randomUUID()}-${sanitize(file.name)}`;
       const { error: upErr } = await supabase.storage
         .from(BUCKET)
@@ -133,6 +136,7 @@ export function BrandAssets({
     setError(null);
     setDeleting(true);
     try {
+      const supabase = await loadSupabase();
       const prefix = `/storage/v1/object/public/${BUCKET}/`;
       const pathname = new URL(asset.url).pathname;
       const path = pathname.startsWith(prefix) ? decodeURIComponent(pathname.slice(prefix.length)) : "";
@@ -170,13 +174,13 @@ export function BrandAssets({
     <Card>
       {confirmDialog}
       <CardHeader>
-        <CardTitle as="h2">Brand assets</CardTitle>
+        <CardTitle as="h2">{tx("brandAssets")}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
         <form onSubmit={onUpload} className="flex flex-col gap-3">
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="asset-type">Type</Label>
+              <Label htmlFor="asset-type">{tx("assetType")}</Label>
               <select
                 id="asset-type"
                 value={type}
@@ -200,7 +204,7 @@ export function BrandAssets({
             </div>
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="asset-file">Image file</Label>
+            <Label htmlFor="asset-file">{tx("imageFile")}</Label>
             <div className="flex flex-wrap items-center gap-3">
               <input
                 id="asset-file"
@@ -251,7 +255,7 @@ export function BrandAssets({
                   onClick={() => remove(a)}
                   data-product-event="asset.delete"
                   disabled={uploading || deleting}
-                  aria-label="Delete asset"
+                  aria-label={tx("deleteAsset")}
                   // #1156: a 44 px button in the corner; the dark square inside stays 28 px (visible on touch).
                   className="absolute right-0 top-0 grid h-11 w-11 place-items-start justify-items-end p-1.5 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 max-sm:p-0 max-sm:opacity-100"
                 >

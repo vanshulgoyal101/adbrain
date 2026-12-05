@@ -1,20 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, ExternalLink, Loader2, RefreshCw, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import type {
-  AttemptDTO,
-  CandidateDTO,
-  ConnectIntent,
-  ConnectionDTO,
-} from "@/lib/meta/connect-contracts";
+import { Loader2 } from "lucide-react";
+import { useNotices, useNoticeGroup } from "@/i18n/notices";
+import type { AttemptDTO, ConnectIntent, ConnectionDTO } from "@/lib/meta/connect-contracts";
 import {
   createMetaConnectClient,
   MetaConnectClientError,
   type MetaConnectClient,
 } from "@/lib/meta-connect-ui/client";
 import { continueInTab } from "@/lib/meta-connect-ui/navigate";
+import { DisconnectedStep } from "@/components/meta-connect/disconnected-step";
+import { SelectionStep } from "@/components/meta-connect/selection-step";
+import { ConnectedStep } from "@/components/meta-connect/connected-step";
+import { RecoveryStep, blockerKey } from "@/components/meta-connect/recovery-step";
+import { DialogHeader, replacesSelection, useFocusTrap, waitOrAbort } from "@/components/meta-connect/dialog-helpers";
+import { isConnected } from "@/components/meta-connect/account-format";
 
 const defaultClient = createMetaConnectClient();
 /** How long the popup may stay silent before we offer to continue in this tab (#474). */
@@ -33,47 +34,6 @@ export type MetaConnectDialogProps = {
   client?: MetaConnectClient;
 };
 
-function isConnected(connection: ConnectionDTO | null): connection is ConnectionDTO {
-  return connection?.authorization === "connected" && connection.selected !== null;
-}
-
-function formatAccount(accountId: string): string {
-  return accountId.length > 4 ? `Account ending ${accountId.slice(-4)}` : accountId;
-}
-
-function CandidateChoice({
-  candidate,
-  selected,
-  onChange,
-}: {
-  candidate: CandidateDTO;
-  selected: boolean;
-  onChange: () => void;
-}) {
-  const { assets } = candidate;
-  return (
-    <label className="flex cursor-pointer gap-3 rounded-md border border-slate-200 p-3 has-checked:border-blue-500 has-checked:bg-blue-50">
-      <input
-        type="radio"
-        name="meta-candidate"
-        checked={selected}
-        disabled={!candidate.eligible}
-        onChange={onChange}
-        className="mt-1 h-4 w-4 accent-blue-600"
-      />
-      <span className="min-w-0 text-sm">
-        <span className="block truncate font-medium text-slate-900">{assets.pageName}</span>
-        <span className="block truncate text-slate-600">
-          {assets.accountName} · {formatAccount(assets.adAccountId)} · {assets.currency}
-        </span>
-        {!candidate.eligible && candidate.blockers.length > 0 && (
-          <span className="mt-1 block text-xs text-amber-800">{candidate.blockers[0].message}</span>
-        )}
-      </span>
-    </label>
-  );
-}
-
 export function MetaConnectDialog({
   businessId,
   intent,
@@ -84,7 +44,9 @@ export function MetaConnectDialog({
   initialAttempt,
   client = defaultClient,
 }: MetaConnectDialogProps) {
+  const tx = useNoticeGroup("brandTexts");
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const tn = useNotices();
   const triggerRef = useRef<HTMLElement | null>(null);
   const popupRef = useRef<Window | null>(null);
   const requestRef = useRef<AbortController | null>(null);
@@ -94,6 +56,11 @@ export function MetaConnectDialog({
   const [attempt, setAttempt] = useState<AttemptDTO | null>(null);
   const [selectedPairId, setSelectedPairId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const failText = (reason: unknown, fallback: string): string => {
+    const key = reason instanceof MetaConnectClientError && reason.code !== "UNAVAILABLE" ? blockerKey({ code: reason.code }) : null;
+    if (key) return tn(`metaConnectSteps.${key}` as never);
+    return reason instanceof Error ? reason.message : fallback;
+  };
   const [inTabUrl, setInTabUrl] = useState<string | null>(null);
   const fallbackTimerRef = useRef<number | null>(null);
   const onConnectedRef = useRef(onConnected);
@@ -132,9 +99,9 @@ export function MetaConnectDialog({
         setConnection(next.connection);
         setView(next.state === "connected" && isConnected(next.connection) ? "connected"
           : next.state === "selection_required" ? "selection" : "recovery");
-      }).catch(() => {
+      }).catch((reason: unknown) => {
         if (!controller.signal.aborted) {
-          setError("We could not check this connection. Return to AdBrain and try again.");
+          setError(reason instanceof MetaConnectClientError && blockerKey({ code: reason.code }) ? failText(reason, "") : tn("metaConnect.checkFailed"));
           setView("recovery");
         }
       });
@@ -153,7 +120,7 @@ export function MetaConnectDialog({
       })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) {
-          setError(reason instanceof Error ? reason.message : "We could not check Meta.");
+          setError(failText(reason, tn("metaConnect.checkMeta")));
           setView("recovery");
         }
       });
@@ -179,30 +146,7 @@ export function MetaConnectDialog({
     return () => window.removeEventListener("message", handleMessage);
   });
 
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Tab" || !dialogRef.current) return;
-      const focusable = Array.from(
-        dialogRef.current.querySelectorAll<HTMLElement>(
-          "button:not(:disabled), input:not(:disabled), a[href]",
-        ),
-      );
-      if (focusable.length === 0) return;
-      const currentIndex = focusable.indexOf(document.activeElement as HTMLElement);
-      const nextIndex = event.shiftKey
-        ? currentIndex <= 0
-          ? focusable.length - 1
-          : currentIndex - 1
-        : currentIndex === focusable.length - 1
-          ? 0
-          : currentIndex + 1;
-      event.preventDefault();
-      focusable[nextIndex]?.focus();
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [open]);
+  useFocusTrap(open, dialogRef);
 
   function clearInTabFallback() {
     if (fallbackTimerRef.current !== null) window.clearTimeout(fallbackTimerRef.current);
@@ -247,7 +191,7 @@ export function MetaConnectDialog({
       return next;
     } catch (reason: unknown) {
       if (!controller.signal.aborted) {
-        setError(reason instanceof Error ? reason.message : "We could not finish checking Meta.");
+        setError(failText(reason, tn("metaConnect.finishCheck")));
         setView("recovery");
       }
       return null;
@@ -269,22 +213,10 @@ export function MetaConnectDialog({
         next.state === "action_required"
       ) return;
       const waitMs = Math.min(5000, Math.max(500, next?.retryAfterMs ?? 1000));
-      await new Promise<void>((resolve) => {
-        const timer = window.setTimeout(resolve, waitMs);
-        const cancel = () => {
-          window.clearTimeout(timer);
-          resolve();
-        };
-        const signal = requestRef.current?.signal;
-        if (!signal || signal.aborted) {
-          cancel();
-          return;
-        }
-        signal.addEventListener("abort", cancel, { once: true });
-      });
+      await waitOrAbort(waitMs, requestRef.current?.signal);
     }
     if (attemptRef.current === attemptId && !requestRef.current?.signal.aborted) {
-      setError("Meta has not finished yet. Complete the Meta window, then check again. Your draft is saved.");
+      setError(tn("metaConnect.notFinished"));
       setView("recovery");
     }
   }
@@ -318,11 +250,7 @@ export function MetaConnectDialog({
       await pollAttempt(started.attemptId);
     } catch (reason: unknown) {
       popup?.close();
-      setError(
-        reason instanceof MetaConnectClientError
-          ? reason.message
-          : "We could not start the Meta connection.",
-      );
+      setError(reason instanceof MetaConnectClientError ? failText(reason, tn("metaConnect.startFailed")) : tn("metaConnect.startFailed"));
       setView("recovery");
     }
   }
@@ -345,7 +273,7 @@ export function MetaConnectDialog({
       setView(next.state === "selection_required" ? "selection" : "recovery");
     } catch (reason: unknown) {
       setAttempt(null);
-      setError(reason instanceof Error ? reason.message : "We could not load your Meta Pages and ad accounts.");
+      setError(failText(reason, tn("metaConnect.loadAccounts")));
       setView("recovery");
     }
   }
@@ -360,14 +288,7 @@ export function MetaConnectDialog({
     if (!attempt || !selectedPairId) return;
     setError(null);
     try {
-      const selectedCandidate = attempt.candidates.find((candidate) => candidate.pairId === selectedPairId);
-      const previousSelection = attempt.connection?.selected;
-      const confirmReplacement = Boolean(
-        selectedCandidate &&
-        previousSelection &&
-        (selectedCandidate.assets.adAccountId !== previousSelection.adAccountId ||
-          selectedCandidate.assets.pageId !== previousSelection.pageId),
-      );
+      const confirmReplacement = replacesSelection(attempt, selectedPairId);
       const controller = new AbortController();
       requestRef.current?.abort();
       requestRef.current = controller;
@@ -385,14 +306,14 @@ export function MetaConnectDialog({
         onConnectedRef.current(next.connection);
       }
     } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : "We could not save that selection.");
+      setError(failText(reason, tn("metaConnect.saveSelection")));
       setView("recovery");
     }
   }
 
   async function retryAttempt() {
     if (!attemptRef.current || !attempt) {
-      setError("This connection attempt cannot be retried yet.");
+      setError(tn("metaConnect.retryNotYet"));
       return;
     }
     setError(null);
@@ -411,7 +332,7 @@ export function MetaConnectDialog({
       await pollAttempt(next.attemptId);
     } catch (reason: unknown) {
       if (!controller.signal.aborted) {
-        setError(reason instanceof Error ? reason.message : "We could not retry this connection.");
+        setError(failText(reason, tn("metaConnect.retryFailed")));
         setView("recovery");
       }
     }
@@ -420,13 +341,7 @@ export function MetaConnectDialog({
   const selected = connection?.selected;
   const needsReconnect = !attempt || ["expired", "cancelled"].includes(attempt.state)
     || attempt.blockers.some(blocker => blocker.code === "REAUTH_REQUIRED" || blocker.action?.kind === "reconnect");
-  const selectedCandidate = attempt?.candidates.find((candidate) => candidate.pairId === selectedPairId);
-  const requiresReplacementConfirmation = Boolean(
-    selectedCandidate &&
-    attempt?.connection?.selected &&
-    (selectedCandidate.assets.adAccountId !== attempt.connection.selected.adAccountId ||
-      selectedCandidate.assets.pageId !== attempt.connection.selected.pageId),
-  );
+  const requiresReplacementConfirmation = replacesSelection(attempt, selectedPairId);
   const title = view === "connected" ? "Connected to Meta" : "Connect your business to Meta";
   return (
     <dialog
@@ -439,107 +354,43 @@ export function MetaConnectDialog({
       }}
       className="scrollbar-stable m-auto max-h-[calc(100dvh-2rem)] w-[min(100%-2rem,32rem)] overflow-y-scroll rounded-lg border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-950/40"
     >
-      <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-5">
-        <div>
-          <h2 id="meta-connect-title" className="text-lg font-semibold">{title}</h2>
-          <p id="meta-connect-status" aria-live="polite" className="mt-1 text-sm text-slate-600">
-            {view === "loading" && "Checking the saved connection."}
-            {view === "disconnected" && "Connect an existing Meta business to continue."}
-            {view === "selection" && "Choose the verified account and Page for this workspace."}
-            {view === "recovery" && "Your draft is preserved while this connection is recovered."}
-            {view === "connected" && "Connection readiness is separate from campaign spending readiness."}
-          </p>
-        </div>
-        <button type="button" onClick={close} aria-label="Close connection dialog" className="rounded-md p-1 text-slate-500 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-blue-600">
-          <X className="h-5 w-5" aria-hidden="true" />
-        </button>
-      </div>
+      <DialogHeader view={view} title={title} onClose={close} />
       <div className="space-y-5 px-6 py-5">
-        {view === "loading" && <Loader2 className="h-5 w-5 animate-spin text-blue-600" aria-label="Checking connection" />}
+        {view === "loading" && <Loader2 className="h-5 w-5 animate-spin text-blue-600" aria-label={tx("checkingConnection")} />}
         {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">{error}</p>}
         {inTabUrl && (view === "loading" || view === "recovery") && (
           <p className="text-sm text-slate-700">
-            Popup didn&apos;t open?{" "}
+            {tx("popupDidntOpen")}{" "}
             <button type="button" onClick={continueInThisTab} className="font-medium text-blue-700 underline underline-offset-4">
-              Continue in this tab
+              {tx("continueInTab")}
             </button>
           </p>
         )}
-        {view === "disconnected" && <Button onClick={() => void startConnection()}>Connect Business</Button>}
+        {view === "disconnected" && <DisconnectedStep onConnect={() => void startConnection()} />}
         {view === "selection" && attempt && (
-          <div className="space-y-3">
-            {attempt.candidates.map((candidate) => (
-              <CandidateChoice
-                key={candidate.pairId}
-                candidate={candidate}
-                selected={candidate.pairId === selectedPairId}
-                onChange={() => setSelectedPairId(candidate.pairId)}
-              />
-            ))}
-            {requiresReplacementConfirmation && (
-              <p className="text-sm text-amber-800">This changes the saved account and Page for this workspace.</p>
-            )}
-            <div className="flex flex-wrap gap-2">
-              <Button disabled={!selectedPairId} onClick={() => void selectCandidate()}>
-                {requiresReplacementConfirmation ? "Confirm replacement" : "Use selected business"}
-              </Button>
-              <Button variant="quiet" onClick={() => void startConnection()}>Use another Facebook account</Button>
-            </div>
-          </div>
+          <SelectionStep
+            attempt={attempt}
+            selectedPairId={selectedPairId}
+            requiresReplacementConfirmation={requiresReplacementConfirmation}
+            onSelect={setSelectedPairId}
+            onConfirm={() => void selectCandidate()}
+            onUseAnother={() => void startConnection()}
+          />
         )}
-        {view === "connected" && selected && (
-          <div className="space-y-4">
-            <div className="flex gap-3 rounded-md bg-emerald-50 p-3 text-sm text-emerald-900">
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-              <div>
-                <p className="font-medium">{selected.pageName}</p>
-                <p>{selected.accountName} · {formatAccount(selected.adAccountId)} · {selected.currency}</p>
-                <p>{selected.timezoneName}</p>
-              </div>
-            </div>
-            {connection?.capabilities.canActivate.state === "blocked" && (
-              <p className="text-sm text-amber-800">{connection.capabilities.canActivate.blockers[0]?.message}</p>
-            )}
-            {connection?.capabilities.canActivate.state === "unknown" && (
-              <p className="text-sm text-slate-600">Meta readiness still needs a fresh check before anything can run.</p>
-            )}
-            <div className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  if (intent.kind === "review_activation") {
-                    onConnectedRef.current(connection);
-                  }
-                  close();
-                }}
-              >
-                {intent.kind === "review_activation" ? "Review activation" : "Continue to review"}
-              </Button>
-              <Button variant="ghost" onClick={() => void changeSelection()}><RefreshCw className="h-4 w-4" aria-hidden="true" />Change</Button>
-            </div>
-          </div>
+        {view === "connected" && selected && connection && (
+          <ConnectedStep
+            connection={connection}
+            selected={selected}
+            reviewActivation={intent.kind === "review_activation"}
+            onContinue={() => {
+              if (intent.kind === "review_activation") onConnectedRef.current(connection);
+              close();
+            }}
+            onChange={() => void changeSelection()}
+          />
         )}
         {view === "recovery" && (
-          <div className="space-y-4">
-            {Boolean(attempt?.blockers.length) && (
-              <ul aria-label="Connection issues" className="space-y-3 text-sm text-slate-700">
-                {attempt?.blockers.map((blocker, index) => (
-                  <li key={`${blocker.code}:${index}`} className="space-y-2">
-                    <p>{blocker.message}</p>
-                    {blocker.action?.kind === "open_meta" && (
-                      <a className="inline-flex items-center gap-2 text-blue-700 underline underline-offset-4" href={blocker.action.url} target="_blank" rel="noopener noreferrer">
-                        <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />{blocker.action.label}
-                      </a>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="flex flex-wrap gap-2">
-              {!needsReconnect && <Button onClick={() => void retryAttempt()}>Check again</Button>}
-              <Button variant={needsReconnect ? "primary" : "outline"} onClick={() => void startConnection()}>Reconnect Meta</Button>
-            </div>
-          </div>
+          <RecoveryStep attempt={attempt} needsReconnect={needsReconnect} onRetry={() => void retryAttempt()} onReconnect={() => void startConnection()} />
         )}
       </div>
     </dialog>

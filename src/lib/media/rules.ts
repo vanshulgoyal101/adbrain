@@ -2,9 +2,9 @@
  * #1209 (#744 phase 1, slice A; #748, #751, #778): the rules for an owner's uploaded photo. Shared by the
  * upload screen (instant feedback before any bytes move) and the server (re-checked on the stored object).
  */
-export const MEDIA_BUCKET = "media";
+const MEDIA_BUCKET = "media";
 /** #748 (QA 2 on #2735): videos get their own private bucket, so a photo upload token stays bounded at 8 MB. */
-export const MEDIA_VIDEO_BUCKET = "media-video";
+const MEDIA_VIDEO_BUCKET = "media-video";
 export const mediaBucket = (kind: "image" | "video" | null | undefined) => (kind === "video" ? MEDIA_VIDEO_BUCKET : MEDIA_BUCKET);
 export const MEDIA_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export type MediaMime = (typeof MEDIA_MIME_TYPES)[number];
@@ -12,7 +12,7 @@ export type MediaMime = (typeof MEDIA_MIME_TYPES)[number];
 export const MEDIA_MAX_LONG_SIDE = 2048;
 export const MEDIA_MAX_BYTES = 8 * 1024 * 1024;
 /** Meta's minimum image width for Feed is 600 px; smaller photos look soft in every placement. */
-export const MEDIA_MIN_SIDE = 600;
+const MEDIA_MIN_SIDE = 600;
 /** CPO #778 / #744: 50 uploads a month during pilots (deleting one doesn't give it back). */
 export const MEDIA_MONTHLY_UPLOADS = 50;
 /** #780: photos an owner picks from the library for one Create batch, each one ad's picture (ads 1-3). */

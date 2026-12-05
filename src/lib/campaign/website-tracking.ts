@@ -21,7 +21,7 @@ export function conversionGoal(destination: string | undefined, goal: WebsiteGoa
 }
 
 /** The event the goal is measured by: the owner picks the tracking, never a free event name. */
-export function goalEvent(goal: ConversionGoal): TrackingEvent {
+function goalEvent(goal: ConversionGoal): TrackingEvent {
   return goal === "leads" ? "Lead" : "Purchase";
 }
 

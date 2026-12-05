@@ -1,8 +1,8 @@
 import { observeRoute } from "@/lib/observability/logger";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { canUseMetaConnect } from "@/lib/meta/pilot-access";
-import { requireOwnedBusiness } from "@/lib/meta/connection-access";
+import { requireOwnedBusiness } from "@/services/meta-connection";
+import { canUseMetaConnect } from "@/services/meta-access";
 import {
   claimConnectionAttempt,
   attachAttemptToken,
@@ -13,20 +13,20 @@ import {
   commitSelectedConnection,
   getConnectionAttempt,
   saveEncryptedMetaToken,
-} from "@/lib/meta/connection-repository";
+} from "@/services/meta-connections";
 import {
   buildCandidateDTOs,
   buildDiscoveryPairs,
   decideSelection,
-} from "@/lib/meta/selection";
-import { verifyState } from "@/lib/meta/oauth";
+} from "@/services/meta-oauth";
+import { verifyState } from "@/services/meta-oauth";
 import {
   exchangeCodeForToken,
   exchangeForLongLivedToken,
   inspectMetaToken,
   oauthRedirectUri,
   discoverMetaAssets,
-} from "@/lib/meta/oauth";
+} from "@/services/meta-oauth";
 
 export const runtime = "nodejs";
 

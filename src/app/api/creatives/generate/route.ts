@@ -1,5 +1,7 @@
+import { refuseWhenFenced } from "@/lib/security/smoke-fence";
 import { observeRoute, recordProductEvent, currentRequestId } from "@/lib/observability/logger";
-import { creativeFailureMessage, creativeFailureStage, type CreativeFailureStage } from "@/lib/creative/failure-message";
+import { creativeFailureDetails, creativeFailureMessage, type CreativeFailureResult } from "@/lib/creative/failure-message";
+import { creativeGenerationStatus } from "@/lib/creative/generation-status";
 import { saveCreative } from "@/lib/creative/save";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
@@ -14,14 +16,14 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveInstructionsText } from "@/lib/supabase/queries";
 import { getEnv } from "@/lib/env";
-import { z } from "zod";
 import { generationReceipt, variantUsageEvents, failedVariantUsage } from "@/lib/creative/receipt";
-import type { Creative, Database } from "@/lib/types";
+import type { Creative } from "@/lib/types";
 import { creativeAssets, recentCreativeCopy } from "@/lib/creative/references";
 import { CREATE_HEARTBEAT_MS, CREATE_TOP_UP_BUDGET_MS, CREATE_TOP_UP_START_MS, PROSPECT_PICTURE_RETRY_END_MS, PROSPECT_PICTURE_RETRY_MIN_MS } from "@/lib/creative/stream";
 import { isProspectAccount } from "@/lib/internal-accounts";
 import { AD_ANGLES, type AdAngle } from "@/lib/templates/ads";
 import { freeImagesOnly } from "@/lib/llm/spend-policy";
+import { prepareBrandPhotos } from "@/lib/creative/brand-photo-vetting";
 import { cloudflareConfigured } from "@/lib/imageGen/providers/cloudflare";
 import { applyMonthlyCostCap } from "@/lib/llm/cost-cap";
 import { preferenceContext } from "@/lib/preferences/store";
@@ -36,68 +38,7 @@ export const maxDuration = 300;
 const roundUsd = (usd: number) => Math.round(usd * 1e6) / 1e6;
 
 /** Reconcile a client whose request outlived its connection: saved ads are recovered without a second paid Create. */
-export const GET = observeRoute("/api/creatives/generate", "GET", handleGET);
-
-async function handleGET(req: Request) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-  const params = new URL(req.url).searchParams;
-  const businessId = params.get("businessId")?.trim() ?? "";
-  const generationId = params.get("generationId")?.trim() ?? "";
-  const requestedCount = params.has("expectedCount") ? Number(params.get("expectedCount")) : null;
-  if (!businessId || !z.string().uuid().safeParse(generationId).success ||
-    (requestedCount !== null && (!Number.isSafeInteger(requestedCount) || requestedCount < 1 || requestedCount > 6))) {
-    return NextResponse.json({ error: "A valid businessId, generationId, and expectedCount are required." }, { status: 400 });
-  }
-  // #2553: 150 reads/5 min cover two tabs plus Studio/recovery (~115), while capping runaway polling.
-  const limited = await rateLimitResponse(`generate-status:${user.id}`, {
-    limit: 150, windowMs: 5 * 60_000,
-  });
-  if (limited) return limited;
-  let intent: Database["public"]["Functions"]["creative_generation_status"]["Returns"];
-  try {
-    const lookup = await createAdminClient().rpc("creative_generation_status", {
-      p_business_id: businessId, p_user_id: user.id, p_generation_id: generationId,
-    });
-    if (lookup.error || !lookup.data) return NextResponse.json({ error: await ownerError("checkAdsUnavailable") }, { status: 503 });
-    intent = lookup.data;
-  } catch {
-    return NextResponse.json({ error: await ownerError("checkAdsUnavailable") }, { status: 503 });
-  }
-  if (intent.status === "unknown") return NextResponse.json({ error: await ownerError("adRequestNotFound") }, { status: 404 });
-  const expectedCount = Number(intent.expectedCount);
-  if (requestedCount !== null && requestedCount !== expectedCount)
-    return NextResponse.json({ error: "Generation count does not match the saved request." }, { status: 409 });
-
-  const { data: creatives, error } = await supabase
-    .from("creatives")
-    .select("*")
-    .eq("business_id", businessId)
-    .eq("variant_group", generationId)
-    .order("created_at", { ascending: true });
-  if (error) return NextResponse.json({ error: await ownerError("checkAdsUnavailable") }, { status: 503 });
-
-  const saved = (creatives ?? []) as Creative[];
-  let status: string = intent.status === "complete" && saved.length < expectedCount ? "unresolved" :
-    intent.status === "processing" && saved.length ? "partial" : intent.status;
-  // #1407: a batch that ended short keeps the intent's 'partial' until it times out (5 min), so Studio said 'still being
-  // made' while step 2 said 'couldn't be made'. The batch's closing audit row (written after any top-up) settles it.
-  if ((status === "partial" || status === "processing") && saved.length < expectedCount) {
-    const { data: closed } = await supabase.from("audit_log").select("id").eq("business_id", businessId)
-      .eq("action", "creatives.generate").eq("details->>variantGroup", generationId).limit(1);
-    if (closed?.length) status = "ended";
-  }
-  return NextResponse.json({
-    status,
-    creatives: saved,
-    count: saved.length,
-    expectedCount,
-  });
-}
+export const GET = observeRoute("/api/creatives/generate", "GET", creativeGenerationStatus);
 
 export const POST = observeRoute("/api/creatives/generate", "POST", handlePOST);
 
@@ -117,6 +58,8 @@ interface LiveCreate {
 }
 
 async function handlePOST(req: Request): Promise<Response> {
+  const fenced = refuseWhenFenced(req);
+  if (fenced) return fenced;
   if (!req.headers.get("accept")?.includes("application/x-ndjson")) return generate(req);
   const encoder = new TextEncoder();
   const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
@@ -167,7 +110,7 @@ async function generate(req: Request, live?: LiveCreate) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: await ownerError("signInRequired") }, { status: 401 });
   }
 
   // Generation costs money (LLM + image). Cap per-user request rate.
@@ -181,8 +124,7 @@ async function generate(req: Request, live?: LiveCreate) {
   if (!parsed.success)
     return NextResponse.json(
       {
-        error:
-          "A businessId, brief (up to 2000 characters), count (1-6), and valid format are required.",
+        error: await ownerError("creativeGenerateInputInvalid"),
       },
       { status: 400 },
     );
@@ -213,8 +155,7 @@ async function generate(req: Request, live?: LiveCreate) {
   if (schemaError)
     return NextResponse.json(
       {
-        error:
-          "Creative generation needs its database migration. No generation was started.",
+        error: await ownerError("creativeGenerateNeedsMigration"),
       },
       { status: 503 },
     );
@@ -227,7 +168,7 @@ async function generate(req: Request, live?: LiveCreate) {
   const failed = new Map<string, { angle: AdAngle; error: unknown; message: string; savedUpTo?: string }>();
   // #2444: the step a finished ad (words and picture passed) reached when its save failed; it used to vanish unlogged.
   const saving = new Map<string, string>();
-  let failures: { angle: string; error: string; stage: CreativeFailureStage }[] = [];
+  let failures: CreativeFailureResult[] = [];
   let topUp = 0;
   let pictureRetry = 0;
   const cost = { text: 0, image: 0 };
@@ -265,7 +206,7 @@ async function generate(req: Request, live?: LiveCreate) {
     if (admissionError || !admission) return NextResponse.json({ error: await ownerError("somethingDidntAnswer") }, { status: 503 });
     if (admission.action !== "start") {
       if (admission.action === "missing") return NextResponse.json({ error: await ownerError("adRequestNotFound") }, { status: 404 });
-      if (admission.action === "conflict") return NextResponse.json({ error: "Generation ID was already used for different inputs." }, { status: 409 });
+      if (admission.action === "conflict") return NextResponse.json({ error: await ownerError("generationIdReused") }, { status: 409 });
       if (admission.action === "quota") return NextResponse.json({ error: await ownerError("aiAllowanceUsed"), code: "LLM_MONTHLY_QUOTA_EXCEEDED" }, { status: 429 });
       // #1402: another device's batch is still making its first ad; follow it instead of paying for a second one.
       if (admission.action === "running") return NextResponse.json({ error: await ownerError("adsAlreadyBeingMade"), code: "CREATE_RUNNING", variantGroup: admission.generationId, expectedCount: admission.expectedCount }, { status: 409 });
@@ -286,8 +227,7 @@ async function generate(req: Request, live?: LiveCreate) {
       if (!recorded) usageUnknown = true;
       await progress(recorded ? visionEvents.reduce((total, event) => total + event.usage.totalTokens, 0) : 0, false, !recorded);
     }
-    const ownerPhotos = photos.length ? photos.map((photo) => photo.url) : brandPhotos;
-    const ownerPhotoNotes = Object.fromEntries(photos.flatMap((photo) => photo.notes ? [[photo.url, photo.notes] as const] : []));
+    const { photos: ownerPhotos, notes: ownerPhotoNotes } = await prepareBrandPhotos(photos, brandPhotos, usageContext, async (events) => { addCost(events); const recorded = await persistLLMUsage(events); if (!recorded) usageUnknown = true; await progress(recorded ? events.reduce((total, event) => total + event.usage.totalTokens, 0) : 0, false, !recorded); });
     const mediaIdFor = new Map(photos.map((photo) => [photo.url, photo.mediaId]));
     const advisoryPreferences = await preferenceContext(businessId, "creative", [brief, instructions].filter(Boolean).join("\n")).catch(() => "");
     const run = {
@@ -333,7 +273,7 @@ async function generate(req: Request, live?: LiveCreate) {
         const savedUpTo = saving.get(angle.id);
         saving.delete(angle.id);
         if (savedUpTo) console.error(JSON.stringify({ source: "adbrain.creative", code: "AD_NOT_SAVED", angle: angle.id, savedUpTo, message: (error instanceof Error ? error.message : String(error)).slice(0, 300) }));
-        const events = failedVariantUsage(error, usageContext);
+        const events = failedVariantUsage(error, usageContext, angle.id);
         addCost(events);
         const recorded = await persistLLMUsage(events);
         if (recorded && error instanceof NoLLMKeysError) noProviderFailures++;
@@ -383,10 +323,10 @@ async function generate(req: Request, live?: LiveCreate) {
       live?.onTopUp(pictureRetry, "picture");
       await generateVariants({ ...run, angleIds: Object.keys(concepts), count: pictureRetry, concepts, ownerPhotos: undefined, recentCopy, signal: AbortSignal.timeout(retryBudget) });
     }
-    failures = [...failed.values()].map(({ angle, message, error }) => ({ angle: angle.name, error: message, stage: creativeFailureStage(error) }));
+    failures = creativeFailureDetails([...failed.values()]);
     const noProvider = !inserted.length && failures.length === count && noProviderFailures === count;
     await progress(0, true, usageUnknown || inserted.length + failures.length < count, !inserted.length);
-    if (noProvider) return NextResponse.json({ error: new NoLLMKeysError().message, code: "NO_LLM_KEYS" }, { status: 400 });
+    if (noProvider) return NextResponse.json({ error: new NoLLMKeysError().message, code: "NO_LLM_KEYS", failures }, { status: 400 });
   } catch (err) {
     const noProvider = err instanceof NoLLMKeysError;
     if (admitted) await progress(0, noProvider, !noProvider, noProvider).catch(() => {});

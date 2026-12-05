@@ -25,7 +25,7 @@ describe("appsecret_proof on Graph calls outside MetaClient (#2096)", () => {
         return json({
           data: [{ id: "act_1", account_id: "1", name: "One", currency: "INR", account_status: 1 }],
           // Meta's next links carry the token (and sometimes a proof) in the query.
-          paging: { next: "https://graph.facebook.com/v26.0/me/adaccounts?access_token=user-token&appsecret_proof=stale&after=x" },
+          paging: { next: "https://graph.facebook.com/v27.0/me/adaccounts?access_token=user-token&appsecret_proof=stale&after=x" },
         });
       }
       if (url.includes("me/adaccounts")) return json({ data: [] });
@@ -55,7 +55,7 @@ describe("appsecret_proof on Graph calls outside MetaClient (#2096)", () => {
     await inspectMetaToken("user-token");
     const proofs = fetchMock.mock.calls.map(([input]) => {
       const url = new URL(String(input));
-      return [url.pathname.replace("/v26.0/", ""), url.searchParams.get("appsecret_proof")];
+      return [url.pathname.replace("/v27.0/", ""), url.searchParams.get("appsecret_proof")];
     });
     expect(proofs).toEqual(expect.arrayContaining([
       ["oauth/access_token", null],
@@ -82,8 +82,8 @@ describe("appsecret_proof on Graph calls outside MetaClient (#2096)", () => {
     const { checkParentAccess } = await import("@/lib/meta/parent");
     expect(await checkParentAccess(fetchImpl)).toMatchObject({ ok: true });
     expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual([
-      `https://graph.facebook.com/v26.0/me?fields=id&appsecret_proof=${proofOf("parent-token")}`,
-      `https://graph.facebook.com/v26.0/1158100643072508?fields=id,verification_status&appsecret_proof=${proofOf("parent-token")}`,
+      `https://graph.facebook.com/v27.0/me?fields=id&appsecret_proof=${proofOf("parent-token")}`,
+      `https://graph.facebook.com/v27.0/1158100643072508?fields=id,verification_status&appsecret_proof=${proofOf("parent-token")}`,
     ]);
   });
 
@@ -91,6 +91,6 @@ describe("appsecret_proof on Graph calls outside MetaClient (#2096)", () => {
     const fetchImpl = vi.fn().mockResolvedValue(json({ messaging_product: "whatsapp", messages: [{ id: "wamid.fixture" }] }));
     const { sendTemplate } = await import("@/lib/alerts/sender");
     await sendTemplate({ phoneNumberId: "100000000000001", token: "alerts-token" }, { to: "+919800000000", template: "t", language: "en", params: ["x"] }, fetchImpl);
-    expect(fetchImpl.mock.calls[0][0]).toBe(`https://graph.facebook.com/v26.0/100000000000001/messages?appsecret_proof=${proofOf("alerts-token")}`);
+    expect(fetchImpl.mock.calls[0][0]).toBe(`https://graph.facebook.com/v27.0/100000000000001/messages?appsecret_proof=${proofOf("alerts-token")}`);
   });
 });

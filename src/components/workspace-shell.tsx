@@ -5,11 +5,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Brain, Building2, ChevronRight, Menu, Plus, X } from "lucide-react";
 import { Nav, type ShellLabels } from "@/components/nav";
-import en from "../../messages/en.json";
 import { SignOutButton } from "@/components/sign-out-button";
 import { HelpOnWhatsApp, SupportLinkProvider } from "@/components/support-link";
 import { LEGAL_LINKS } from "@/lib/legal-links";
 import { usePoll } from "@/lib/use-poll";
+import { useUnseenTitle } from "@/lib/use-unseen-title";
 import type { AppLocale } from "@/i18n/locale";
 import styles from "./workspace-shell.module.css";
 
@@ -29,9 +29,9 @@ function saveViewedAt(key: string, time: string) {
 
 const UNSEEN_POLL_MS = 120_000;
 
-export function WorkspaceShell({ children, email, ownerId, businessId, businessName, supportUrl = null, firstAd = false, labels = en.shell, locale = "en" }: {
+export function WorkspaceShell({ children, email, ownerId, businessId, businessName, supportUrl = null, firstAd = false, labels, locale = "en" }: {
   /** #1877: the app bar and menu in the owner's language. */
-  labels?: ShellLabels;
+  labels: ShellLabels;
   /** #1895: marks those words with their language. */
   locale?: AppLocale;
   /** #1272: no campaign has gone live yet, so + continues the setup (/create resumes the saved step). */
@@ -52,6 +52,8 @@ export function WorkspaceShell({ children, email, ownerId, businessId, businessN
   const viewedKey = businessId ? `lead-viewed:${ownerId}:${businessId}` : null;
   const inInbox = pathname === "/leads" || pathname.startsWith("/leads/");
   const unseenCount = !inInbox && unseen?.key === viewedKey && readViewedAt(viewedKey) === unseen.since ? unseen.count : 0;
+
+  useUnseenTitle(unseenCount);
 
   useEffect(() => {
     if (!viewedKey || !inInbox) return;

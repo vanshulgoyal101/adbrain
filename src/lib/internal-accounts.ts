@@ -22,8 +22,13 @@ export function isProspectAccount(user: AccountIdentity): boolean {
 }
 
 /** #1324/#2230: the production smoke login (a listed auth user id). */
-export function isSmokeUser(user: AccountIdentity): boolean {
+function isSmokeUser(user: AccountIdentity): boolean {
   return Boolean(user && internal.smokeUserIds.includes(user.id));
+}
+
+/** #2861: which AI work an account may run free-only: text (a listed smoke user) and images (verified internal, not exempt). */
+export function freeOnlyEligibility(user: AccountIdentity): { text: boolean; images: boolean } {
+  return { text: isSmokeUser(user), images: isInternalUser(user) && !isExemptFromFreeProviders(user) };
 }
 
 /**

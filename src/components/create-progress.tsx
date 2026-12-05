@@ -7,6 +7,7 @@ import type { CreateProgressStage } from "@/lib/creative/generate";
 import { CREATE_IDLE_MS, CREATE_IDLE_NO_HEARTBEAT_MS } from "@/lib/creative/stream";
 import type { Creative } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useNotices, useNoticeGroup } from "@/i18n/notices";
 
 export interface LiveAd {
   angleId?: string;
@@ -34,7 +35,7 @@ export async function readCreateResponse(
   const read = () => new Promise<ReadableStreamReadResult<string>>((resolve, reject) => {
     const timer = setTimeout(() => {
       reader.cancel().catch(() => {});
-      reject(new Error("We lost contact while making your ads. Open Studio to see what was saved."));
+      reject(new Error("stream-idle"));
     }, heartbeats ? CREATE_IDLE_MS : CREATE_IDLE_NO_HEARTBEAT_MS);
     reader.read().then(
       (chunk) => { clearTimeout(timer); resolve(chunk); },
@@ -60,7 +61,7 @@ export async function readCreateResponse(
       }
       onLine(line);
     }
-    if (done) throw new Error("Your ads didn't finish. Open Studio to see what was saved, then try again.");
+    if (done) throw new Error("stream-ended");
   }
 }
 
@@ -114,6 +115,7 @@ export function CreateProgress({ ads, makingMore = 0, makingMorePictures = false
   /** #760: move on with the saved ads while the rest keep going on the server. */
   onUseSaved?: () => void;
 }) {
+  const tn = useNotices();
   const [startedAt] = useState(() => Date.now());
   const [now, setNow] = useState(startedAt);
   useEffect(() => {
@@ -129,7 +131,7 @@ export function CreateProgress({ ads, makingMore = 0, makingMorePictures = false
   const slow = coming > 0 && ads.some((ad) => ad.slowPictures && ad.stage !== "ready" && ad.stage !== "failed");
 
   return (
-    <section aria-label="Ads being created" className="flex min-w-0 flex-col gap-3">
+    <section aria-label={tn("labels.adsBeingCreated")} className="flex min-w-0 flex-col gap-3">
       {/* Below the workspace top bar (60–65 px) when the page scrolls; inside the history box on desktop (#344). */}
       <div className="sticky top-[68px] z-10 flex flex-col gap-2 bg-white pb-2 lg:top-0">
         <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
@@ -141,7 +143,7 @@ export function CreateProgress({ ads, makingMore = 0, makingMorePictures = false
         </p>
         <div
           role="progressbar"
-          aria-label="Ads created"
+          aria-label={tn("labels.adsCreated")}
           aria-valuemin={0}
           aria-valuemax={ads.length * 4}
           aria-valuenow={done}
@@ -149,6 +151,7 @@ export function CreateProgress({ ads, makingMore = 0, makingMorePictures = false
         >
           <div className="h-full rounded-full bg-blue-600 motion-safe:transition-[width] motion-safe:duration-500" style={{ width: `${(done / (ads.length * 4)) * 100}%` }} />
         </div>
+        <p className="text-sm text-slate-600">Next: you pick the ads to run. Nothing is sent to Meta yet.</p>
         {slow && (
           <p role="status" className="text-sm text-slate-600">
             Pictures are taking longer today. {coming === 1 ? "Your last ad is still coming." : `Your ${coming} ads are still coming.`}
@@ -191,19 +194,22 @@ export function CreateProgress({ ads, makingMore = 0, makingMorePictures = false
 }
 
 function AdSkeleton({ ad, index }: { ad: LiveAd; index: number }) {
+  const tx = useNoticeGroup("studioTexts");
+  const tn = useNotices();
+  const adName = ad.angleName ?? tn("createStream.adNumber", { n: index + 1 });
   const rank = RANK[ad.stage];
   const failed = ad.stage === "failed";
   return (
-    <div aria-label={`${ad.angleName ?? `Ad ${index + 1}`}: ${failed ? "could not be finished" : ad.stage === "starting" || ad.stage === "queued" ? "waiting to start" : "in progress"}`} className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <div aria-label={`${adName}: ${failed ? "could not be finished" : ad.stage === "starting" || ad.stage === "queued" ? "waiting to start" : "in progress"}`} className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
       <div className={cn("relative aspect-[4/3] bg-slate-100 sm:aspect-square", !failed && "motion-safe:animate-pulse")}>
         <span className="absolute left-2 top-2 rounded-md bg-white/90 px-2 py-0.5 text-xs font-medium text-slate-700">
-          {ad.angleName ?? `Ad ${index + 1}`}
+          {adName}
         </span>
       </div>
       {failed ? (
         <p className="flex items-start gap-2 p-3 text-xs text-slate-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
-          This ad could not be finished. The other ads carry on.
+          {tx("adNotFinished")}
         </p>
       ) : (
         <ol className="flex flex-col gap-1.5 p-3 text-xs">
@@ -213,9 +219,9 @@ function AdSkeleton({ ad, index }: { ad: LiveAd; index: number }) {
             return (
               <li key={step.rank} aria-current={state === "active" ? "step" : undefined} className={cn("flex items-start gap-2", state === "pending" ? "text-slate-400" : "text-slate-700")}>
                 {state === "done" ? (
-                  <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" aria-label="Done" />
+                  <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" aria-label={tn("labels.done")} />
                 ) : state === "active" ? (
-                  <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600 motion-safe:animate-spin" aria-label="In progress" />
+                  <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600 motion-safe:animate-spin" aria-label={tn("labels.inProgress")} />
                 ) : (
                   <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full border border-slate-300" aria-hidden="true" />
                 )}

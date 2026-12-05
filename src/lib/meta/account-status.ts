@@ -11,7 +11,7 @@ export type AdAccountState = { status: number | null; en: string; hi: string; ac
 
 const QUALITY = "https://business.facebook.com/accountquality";
 
-function billingUrl(adAccountId?: string): string {
+export function billingUrl(adAccountId?: string): string {
   const id = adAccountId?.replace(/^act_/, "");
   return `https://business.facebook.com/billing_hub/payment_activity${id && /^\d+$/.test(id) ? `?asset_id=${id}` : ""}`;
 }

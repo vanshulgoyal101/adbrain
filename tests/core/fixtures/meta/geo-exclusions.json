@@ -335,7 +335,7 @@
           "before": "MAZDZD",
           "after": "MzUZD"
         },
-        "next": "https://graph.facebook.com/v26.0/search?type=adgeolocation&location_types=%5B%22region%22%5D&country_code=IN&limit=100&locale=en_US&access_token=REDACTED&after=MzUZD"
+        "next": "https://graph.facebook.com/v27.0/search?type=adgeolocation&location_types=%5B%22region%22%5D&country_code=IN&limit=100&locale=en_US&access_token=REDACTED&after=MzUZD"
       }
     }
   },

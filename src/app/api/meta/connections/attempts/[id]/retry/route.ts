@@ -1,9 +1,9 @@
 import { observeRoute, currentRequestId } from "@/lib/observability/logger";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getConnectionAttempt } from "@/lib/meta/connection-repository";
-import { retryConnectionDiscovery } from "@/lib/meta/retry-discovery";
-import { canUseMetaConnect } from "@/lib/meta/pilot-access";
+import { getConnectionAttempt } from "@/services/meta-connections";
+import { retryConnectionDiscovery } from "@/services/meta-oauth";
+import { canUseMetaConnect } from "@/services/meta-access";
 
 export const runtime = "nodejs";
 
@@ -31,7 +31,11 @@ async function handlePOST(
     { status: 400 },
   );
   const attempt = await getConnectionAttempt(id, user.id);
-  if (!attempt || attempt.revision !== body?.revision || !["failed", "action_required"].includes(attempt.state)) {
+  if (!attempt) return NextResponse.json(
+    { ok: false, error: { code: "NOT_FOUND", message: "Connection attempt not found.", retryable: false }, requestId },
+    { status: 404 },
+  );
+  if (attempt.revision !== body?.revision || !["failed", "action_required"].includes(attempt.state)) {
     return NextResponse.json(
       { ok: false, error: { code: "CONFLICT", message: "The connection attempt is stale or cannot be retried.", retryable: true }, requestId },
       { status: 409 },

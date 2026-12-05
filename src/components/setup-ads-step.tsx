@@ -1,19 +1,20 @@
 "use client";
 
-import { PictureSourceBadge } from "@/components/picture-source-badge";
+import { useNotices, useNoticeGroup } from "@/i18n/notices";
 import { setupTranslator, type SetupWords } from "@/i18n/setup-words";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { preload } from "react-dom";
 import Link from "next/link";
-import { Check, Loader2, Maximize2, Pencil } from "lucide-react";
+import { Loader2, Maximize2 } from "lucide-react";
 import { saveAdLanguage } from "@/app/(app)/brand/actions";
 import { setCreativeStatus } from "@/app/(app)/studio/actions";
 import { AdLanguageChips } from "@/components/ad-language-chips";
 import { applyCreateLine, readCreateResponse, type LiveAd } from "@/components/create-progress";
 import { SampleViewer } from "@/components/sample-viewer";
 import { SetupSpine } from "@/components/setup-spine";
+import { storyFor } from "@/lib/setup/story";
 import { takeMakeTap } from "@/lib/setup/steps";
-import { forget, keep, publish, publishedWithin, readKept, readResult } from "@/lib/setup/batch-memory";
+import { forget, keep, publish, readKept } from "@/lib/setup/batch-memory";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { creativeThumbnailUrl } from "@/lib/creative/thumbnail";
@@ -21,31 +22,12 @@ import { downloadBlob } from "@/lib/download";
 import { SETUP_PICKS, setupGoal, setupPicks } from "@/lib/creative/setup-picks";
 import { CREATE_LANGUAGES, defaultAdLanguage, type CreateLanguageId } from "@/lib/languages";
 import type { Business, Creative } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { AdGrid } from "@/components/setup-ads/ad-grid";
+import { fetchBrief, savedBatch, UUID } from "@/components/setup-ads/batch-requests";
+import { useReturnedBatch } from "@/components/setup-ads/use-returned-batch";
 
+export { storyFor };
 const FULL_BATCH = 3;
-const AI_ANSWER = "Let the AI decide the best option based on the brand.";
-const MAX_INTERVIEW_TURNS = 4;
-
-/** One line at a time (#1251 CPO strings, `setup.ads.story` in messages/); a key per step, so #1320 can add option-specific words. */
-type Story = "reading" | "writing" | "checking" | "pictures" | "almost";
-
-/** The furthest any ad has got; the story never goes backwards. */
-export function storyFor(slots: LiveAd[] | null): Story {
-  if (!slots) return "reading";
-  if (slots.some((slot) => slot.creative || slot.stage === "ready")) return "almost";
-  if (slots.some((slot) => slot.stage === "image")) return "pictures";
-  if (slots.some((slot) => slot.stage === "checking" || slot.stage === "fixing")) return "checking";
-  return "writing";
-}
-
-// #1402, #2553: the status GET allows 150 reads per 5 minutes per owner; every 10 s for 4 minutes stays well inside it.
-const POLL_MS = 10_000;
-const POLLS = 24;
-const RATE_LIMIT_WAIT_MS = 60_000;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-// The generate route stops by 300 s, so a batch whose first ad is older has ended, whatever its status says (#1289).
-const BATCH_DEADLINE_MS = 6 * 60 * 1000;
 
 /**
  * #1270 (#1251 WS1 step 2): makes 3 ads with the existing interview and Create stream, then shows them
@@ -63,8 +45,10 @@ export function SetupAdsStep({ business, initialAds, sample = false, earlier = f
   /** #1407: a sales prospect's account takes its picks away as the marked sample pack, without Review or Go live. */
   sample?: boolean;
 }) {
+  const tx = useNoticeGroup("studioTexts");
   // #1681: Brand language first, else the segment's default (solar → Hinglish); the chips before a tapped batch change it.
   const t = setupTranslator(words);
+  const tn = useNotices();
   const locale = words?.locale ?? "en";
   const [language, setLanguage] = useState<CreateLanguageId>(() => defaultAdLanguage(business.languages, business.vertical));
   const languageLabel = CREATE_LANGUAGES.find((item) => item.id === language)?.label ?? "English";
@@ -112,82 +96,7 @@ export function SetupAdsStep({ business, initialAds, sample = false, earlier = f
   // #1402: ads come oldest first and a "Make another" top-up last, so the newest batch is the one that may still run.
   const newestGroup = initialAds.at(-1)?.variant_group;
   const returnedBatch = newestGroup && UUID.test(newestGroup) ? newestGroup : null;
-  useEffect(() => {
-    if (!returnedBatch) return;
-    let stopped = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const check = async () => {
-      const response = await fetch(`/api/creatives/generate?businessId=${encodeURIComponent(business.id)}&generationId=${encodeURIComponent(returnedBatch)}`, {
-        cache: "no-store", signal: AbortSignal.timeout(10_000),
-      }).catch(() => null);
-      if (stopped || !response?.ok) return;
-      const result = await response.json().catch(() => null) as { status?: string; creatives?: Creative[]; expectedCount?: number } | null;
-      const saved = result?.creatives ?? [];
-      if (stopped || !result?.expectedCount || !saved.length) return;
-      const arrived = saved.filter((ad) => !initialAds.some((have) => have.id === ad.id));
-      setAds((previous) => [...previous, ...arrived.filter((ad) => !previous.some((have) => have.id === ad.id))]);
-      if (sample && arrived.length) setPicked((current) => new Set([...current, ...arrived.map((ad) => ad.id)]));
-      const missing = Math.max(0, result.expectedCount - saved.length);
-      const first = Math.min(...saved.map((ad) => Date.parse(ad.created_at ?? "") || Date.now()));
-      const ended = (result.status !== "processing" && result.status !== "partial") || Date.now() - first > BATCH_DEADLINE_MS;
-      setFailedCount(ended ? missing : 0);
-      setComing(ended ? 0 : missing);
-      if (!ended && missing) timer = setTimeout(() => void check(), 15_000);
-    };
-    void check();
-    return () => { stopped = true; clearTimeout(timer); };
-  }, [business.id, returnedBatch, initialAds, sample]);
-
-  /**
-   * The batch's ads once it has finished: `complete`, `failed`, `unresolved` or `ended` (finished short). `processing`
-   * and `partial` (some saved, still running) keep waiting (#1402). Null when it's still running after ~4 minutes.
-   */
-  async function savedBatch(generationId: string, expected: number): Promise<Creative[] | null> {
-    for (let attempt = 0; attempt < POLLS; attempt += 1) {
-      const shared = readResult(business.id, generationId);
-      if (shared) return shared;
-      let wait = POLL_MS;
-      try {
-        const res = await fetch(`/api/creatives/generate?businessId=${encodeURIComponent(business.id)}&generationId=${encodeURIComponent(generationId)}&expectedCount=${expected}`, { cache: "no-store" });
-        if (res.status === 404) return [];
-        // #1534: every tab shares the owner's status budget; wait it out (another tab may publish meanwhile).
-        if (res.status === 429) wait = Math.min(Math.max(POLL_MS, (Number(res.headers.get("Retry-After")) || 0) * 1000), RATE_LIMIT_WAIT_MS);
-        if (res.ok) {
-          const data = (await res.json()) as { status?: string; creatives?: Creative[] };
-          if (data.status === "complete" || data.status === "failed" || data.status === "unresolved" || data.status === "ended") {
-            publish(business.id, generationId, data.creatives ?? []);
-            return data.creatives ?? [];
-          }
-        }
-      } catch {
-        // Keep checking; never start the generation again.
-      }
-      const heard = await publishedWithin(business.id, generationId, wait);
-      if (heard) return heard;
-    }
-    return null;
-  }
-
-  async function brief(): Promise<string> {
-    // "Make another" reuses this visit's brief: no second interview.
-    if (briefRef.current) return briefRef.current;
-    const answers: { question: string; answer: string; questionId?: string; field?: string; options?: string[] }[] = [];
-    for (let turn = 0; turn < MAX_INTERVIEW_TURNS; turn += 1) {
-      const res = await fetch("/api/creatives/assistant", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ businessId: business.id, goal: setupGoal(business), answers }),
-        signal: AbortSignal.timeout(50_000),
-      });
-      const data = (await res.json()) as { ready?: boolean; brief?: string; question?: { id?: string; question: string; field?: string; options?: string[] } };
-      if (!res.ok) throw new Error("assistant");
-      if (data.ready && data.brief?.trim()) return (briefRef.current = data.brief.trim());
-      if (!data.question) throw new Error("assistant");
-      // The first-timer isn't asked: AdBrain decides from the business, as Create's "Let AdBrain decide" does.
-      answers.push({ question: data.question.question, answer: AI_ANSWER, questionId: data.question.id, field: data.question.field, options: data.question.options });
-    }
-    throw new Error("assistant");
-  }
+  useReturnedBatch({ businessId: business.id, returnedBatch, initialAds, sample, setAds, setPicked, setFailedCount, setComing });
 
   async function makeAds(count: number) {
     setError(null);
@@ -195,14 +104,14 @@ export function SetupAdsStep({ business, initialAds, sample = false, earlier = f
     setSlots(null);
     const kept = readKept(business.id, FULL_BATCH);
     if (kept) {
-      const saved = await savedBatch(kept.id, kept.count);
+      const saved = await savedBatch(business.id, kept.id, kept.count);
       if (saved?.length) return finish(saved, kept.count, false);
       if (saved === null) { setMaking(false); setError("busy"); return; }
       forget(business.id);
     }
     let generationId = "";
     try {
-      const adBrief = await brief();
+      const adBrief = await fetchBrief(business, briefRef);
       generationId = crypto.randomUUID();
       keep(business.id, generationId, count);
       let live: LiveAd[] = Array.from({ length: count }, () => ({ stage: "starting" as const }));
@@ -227,7 +136,7 @@ export function SetupAdsStep({ business, initialAds, sample = false, earlier = f
         const expected = running.expectedCount || count;
         generationId = running.variantGroup;
         keep(business.id, generationId, expected);
-        const followed = await savedBatch(generationId, expected);
+        const followed = await savedBatch(business.id, generationId, expected);
         if (followed?.length) return finish(followed, expected, expected === FULL_BATCH);
         if (followed === null) { setMaking(false); setSlots(null); setError("busy"); return; }
         throw new Error("none");
@@ -238,12 +147,12 @@ export function SetupAdsStep({ business, initialAds, sample = false, earlier = f
         generationId = "";
         throw new Error("refused");
       }
-      const recovered = await savedBatch(generationId, count);
+      const recovered = await savedBatch(business.id, generationId, count);
       if (recovered?.length) return finish(recovered, count, count === FULL_BATCH);
       throw new Error("none");
     } catch {
       if (generationId) {
-        const recovered = await savedBatch(generationId, count);
+        const recovered = await savedBatch(business.id, generationId, count);
         if (recovered?.length) return finish(recovered, count, count === FULL_BATCH);
         if (recovered === null) {
           setMaking(false);
@@ -305,7 +214,7 @@ export function SetupAdsStep({ business, initialAds, sample = false, earlier = f
       if (!response.ok) throw new Error("export");
       downloadBlob(await response.blob(), "adbrain-sample-pack.zip");
     } catch {
-      setSaveError((current) => current ?? "The download didn't finish. Check your connection and try again.");
+      setSaveError((current) => current ?? tn("setup.downloadFailed"));
     } finally {
       setDownloading(false);
     }
@@ -350,40 +259,11 @@ export function SetupAdsStep({ business, initialAds, sample = false, earlier = f
           {sample && (
             <Button id="sample-full-screen" type="button" variant="outline" className="mt-4 w-full sm:w-auto" disabled={!ids.length || coming > 0}
               onClick={() => setViewing(true)}>
-              <Maximize2 className="h-4 w-4" aria-hidden="true" /> Show full screen
+              <Maximize2 className="h-4 w-4" aria-hidden="true" /> {tx("showFullScreen")}
             </Button>
           )}
           {viewing && <SampleViewer ads={ads.filter((ad) => picked.has(ad.id))} onClose={closeViewer} />}
-          <ul className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
-            {ads.map((ad) => {
-              const on = picked.has(ad.id);
-              return (
-                <li key={ad.id} className={cn("relative overflow-hidden rounded-xl border-2 bg-white", on ? "border-primary" : "border-slate-200")}>
-                  {/* #1251 Designer walk: a phone shows a row per ad (picture 96×120), so all 3 and Continue fit one screen; sm+ keeps the 3-up grid. */}
-                  <button type="button" aria-pressed={on} onClick={() => toggle(ad.id)} className="flex w-full items-start text-left sm:block">
-                    {ad.image_url && (
-                      // Studio's thumbnail, falling back to the full picture (as Review does).
-                      <img src={creativeThumbnailUrl(ad.image_url)} alt="" width={960} height={960} className="h-[120px] w-24 shrink-0 bg-slate-100 object-cover sm:aspect-square sm:h-auto sm:w-full sm:object-contain"
-                        // #1393: only the first card is on screen on a phone; the others wait so they don't share its bandwidth.
-                        fetchPriority={ad.image_url === firstPicture ? "high" : "auto"} loading={ad.image_url === firstPicture ? "eager" : "lazy"}
-                        onError={(event) => { if (ad.image_url && event.currentTarget.src !== ad.image_url) event.currentTarget.src = ad.image_url; }} />
-                    )}
-                    <span className="block min-w-0 p-3 pr-14 sm:pr-3">
-                      <span className="block font-medium text-slate-950">{ad.headline}</span>
-                      {ad.image_url && <PictureSourceBadge generation={ad.generation} locale={locale} className="mt-1" />}
-                      <span className={cn("mt-2 inline-flex min-h-6 items-center gap-1 text-sm font-medium", on ? "text-primary" : "text-slate-600")}>
-                        {on ? <><Check className="h-4 w-4" aria-hidden="true" /> {t("ads.picked")}</> : t("ads.tapToPick")}
-                      </span>
-                    </span>
-                  </button>
-                  <Link href={`/studio?creative=${ad.id}`} aria-label={t("ads.editWords", { headline: ad.headline ?? t("ads.thisAd") })}
-                    className="absolute top-2 right-2 inline-flex size-11 items-center justify-center rounded-full bg-white/90 text-slate-800 shadow">
-                    <Pencil className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          <AdGrid ads={ads} picked={picked} firstPicture={firstPicture} locale={locale} t={t} onToggle={toggle} />
           {coming > 0 && (
             <p role="status" className="mt-4 text-sm text-slate-700">
               {t("ads.coming", { n: coming })}

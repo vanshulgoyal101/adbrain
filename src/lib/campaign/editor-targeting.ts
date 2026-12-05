@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AD_LANGUAGE_KEYS } from "@/lib/meta/locales";
+import { AD_LANGUAGE_KEYS } from "@/lib/meta-shared/locales";
 import type { TargetingInputDTO } from "./connect-contracts";
 
 export interface GeoPick {

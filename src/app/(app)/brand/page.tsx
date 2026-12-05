@@ -1,7 +1,9 @@
 import { OWNER_WORDS } from "@/lib/copy/owner-words";
-import { localeChosen, requestWords, setupWords } from "@/i18n/request-locale";
+import { translator } from "@/i18n/locale";
+import { localeChosen, requestLocale, requestWords, setupWords } from "@/i18n/request-locale";
 import { BrandAssets } from "@/components/brand-assets";
 import { BrandForm } from "@/components/brand-form";
+import { BrandTrackingPanel } from "@/components/brand-tracking-panel";
 import { SetupBusinessStep } from "@/components/setup-business-step";
 import { WhatsAppMessageCard, type Suggested } from "@/components/whatsapp-message-card";
 import { suggestedQuestions } from "@/lib/campaign/whatsapp-questions";
@@ -14,32 +16,62 @@ import {
   getPrimaryBusiness,
   hasLaunchedCampaign,
 } from "@/lib/supabase/queries";
-import { getMetaConnection } from "@/lib/meta/credentials";
+import { getMetaConnection } from "@/services/meta-access";
 import { isInternalUser } from "@/lib/internal-accounts";
 import { createClient } from "@/lib/supabase/server";
-import { readWhatsAppStatus, type WhatsAppStatus } from "@/lib/meta/whatsapp-status";
+import { readWhatsAppStatus, type WhatsAppStatus } from "@/services/meta-setup";
+import type { ReviewTracking } from "@/lib/campaign/website-tracking";
+import { readBrandTrackingStatus } from "@/services/brand-tracking";
 
 export const metadata = { title: OWNER_WORDS.business };
 
 export default async function BrandPage({ searchParams }: { searchParams: Promise<{ all?: string | string[]; again?: string | string[] }> }) {
-  const [business, params] = await Promise.all([getPrimaryBusiness(), searchParams]);
-  // #1269 (#1251 WS1 step 1): until a first campaign has gone live, Your business is the five-field setup step;
-  // `?all=1` opens the full page. If the check fails, the full page shows as before.
-  const setup = params.all !== "1" && (!business || !(await hasLaunchedCampaign(business.id).catch(() => true)));
-  if (setup || (params.again === "1" && business)) {
-    const [words, offerWebsite] = await Promise.all([setupWords(),
-      createClient().then((supabase) => supabase.auth.getUser()).then(({ data }) => isInternalUser(data.user)).catch(() => false)]);
-    if (setup) return <SetupBusinessStep business={business} chooseLanguage={!(await localeChosen())} offerWebsite={offerWebsite} words={words} />;
-    // #1934 (CPO #1924): "New campaign" after one went live re-enters the 3 steps; step 1 asks only for the new offer.
-    return <SetupBusinessStep business={business} returning offerWebsite={offerWebsite} words={words} />;
-  }
-  const [assets, instructions, connection] = business
-    ? await Promise.all([
+  const whatsappWordsPromise = requestWords("whatsappMessage");
+  void whatsappWordsPromise.catch((error: unknown) =>
+    console.error("[brand.whatsappWords]", error instanceof Error ? error.message : typeof error));
+  const [business, params, locale] = await Promise.all([getPrimaryBusiness(), searchParams, requestLocale()]);
+  const tn = translator(locale, "notices");
+  const tb = (key: string): string => tn(`brandTexts.${key}` as never);
+  const internalUserPromise = createClient()
+    .then((supabase) => supabase.auth.getUser())
+    .then(({ data }) => isInternalUser(data.user))
+    .catch(() => false);
+  const brandData = business && params.again !== "1"
+    ? Promise.all([
         getBrandAssets(business.id),
         getAdInstructions(business.id),
         getMetaConnection(business.id),
       ])
-    : [[], [], null];
+    : null;
+  // Setup can return before speculative reads finish; report failures even on that path.
+  void brandData?.catch((error: unknown) =>
+    console.error("[brand.data]", error instanceof Error ? error.message : typeof error));
+  // #1269 (#1251 WS1 step 1): until a first campaign has gone live, Your business is the five-field setup step;
+  // `?all=1` opens the full page. If the check fails, the full page shows as before.
+  const setup = params.all !== "1" && (!business || !(await hasLaunchedCampaign(business.id).catch(() => true)));
+  if (setup || (params.again === "1" && business)) {
+    const [words, offerWebsite] = await Promise.all([setupWords(), internalUserPromise]);
+    if (setup) return <SetupBusinessStep business={business} chooseLanguage={!(await localeChosen())} offerWebsite={offerWebsite} words={words} />;
+    // #1934 (CPO #1924): "New campaign" after one went live re-enters the 3 steps; step 1 asks only for the new offer.
+    return <SetupBusinessStep business={business} returning offerWebsite={offerWebsite} words={words} />;
+  }
+  const showTrackingPromise = business?.website?.trim() ? internalUserPromise : Promise.resolve(false);
+  const trackingWordsPromise = showTrackingPromise.then((showTracking) =>
+    showTracking ? requestWords("websiteTracking") : undefined);
+  void trackingWordsPromise.catch((error: unknown) =>
+    console.error("[brand.trackingWords]", error instanceof Error ? error.message : typeof error));
+  const trackingStatusPromise = showTrackingPromise.then((showTracking) =>
+    showTracking && business
+      ? readBrandTrackingStatus(business.id).catch((error: unknown) => {
+          console.error("[brand.tracking]", error instanceof Error ? error.message : typeof error);
+          return null;
+        })
+      : null);
+  const [assets, instructions, connection] = brandData ? await brandData : [[], [], null];
+  const [showTracking, trackingStatus, trackingWords] = await Promise.all([
+    showTrackingPromise, trackingStatusPromise, trackingWordsPromise,
+  ]);
+  const tracking: ReviewTracking = trackingStatus ?? { pixelId: null, status: null };
   // The Call now note reads WhatsApp status; it never blocks the page.
   const whatsappStatus: Promise<WhatsAppStatus> | null = business && connection?.ready
     ? readWhatsAppStatus(business.id).catch((): WhatsAppStatus => ({ state: "unavailable" }))
@@ -47,27 +79,27 @@ export default async function BrandPage({ searchParams }: { searchParams: Promis
 
   // #847: Meta and WhatsApp connection status live in Settings only; the message itself is business content.
   const showMessage = Boolean(business && connection?.ready);
-  const whatsappWords = showMessage ? await requestWords("whatsappMessage") : undefined;
+  const whatsappWords = showMessage ? await whatsappWordsPromise : undefined;
 
   return (
     <div>
       <PageHeader
         title={OWNER_WORDS.business}
         description={
-          <p>What AdBrain knows about your business. Every ad and campaign uses it.</p>
+          <p>{translator(locale, "pages")("brandIntro")}</p>
         }
       />
       <nav
-        aria-label="Business sections"
+        aria-label={tb("sections")}
         className="mt-5 flex gap-2 overflow-x-auto border-y border-slate-200/80 py-2 pr-10 text-sm [mask-image:linear-gradient(to_right,#000_calc(100%-40px),transparent)] md:pr-0 md:[mask-image:none]"
       >
         {[
-          ["Basics", "brand-identity"],
-          ["Contact details", "brand-contact"],
-          ["Brand details", "brand-creative"],
-          ...(showMessage ? [["WhatsApp message", "brand-whatsapp"]] : []),
-          ["Ad instructions", "brand-guidance"],
-          ["Brand assets", "brand-assets"],
+          [tb("basics"), "brand-identity"],
+          [tb("contactDetails"), "brand-contact"],
+          [tb("brandDetails"), "brand-creative"],
+          ...(showMessage ? [[tb("whatsappMessage"), "brand-whatsapp"]] : []),
+          [tb("adInstructions"), "brand-guidance"],
+          [tb("brandAssets"), "brand-assets"],
         ].map(([label, href]) => (
           <a
             key={href}
@@ -79,7 +111,8 @@ export default async function BrandPage({ searchParams }: { searchParams: Promis
         ))}
       </nav>
       <div className="mt-6 flex flex-col gap-6">
-        <BrandForm business={business} photoCount={assets.filter((a) => a.type === "product_photo").length} />
+        <BrandForm business={business} photoCount={assets.filter((a) => a.type === "product_photo").length}
+          trackingCard={showTracking && trackingWords ? <BrandTrackingPanel tracking={tracking} words={trackingWords} /> : undefined} />
         {business && (
           <>
             {showMessage && (

@@ -23,9 +23,10 @@ const errorCodes = [
   "SETUP_REQUIRED",
   "PREFLIGHT_BLOCKED",
   "RECONCILIATION_REQUIRED",
+  "SMOKE_FENCE",
 ] as const;
 
-export const errorCodeSchema = z.enum(errorCodes);
+const errorCodeSchema = z.enum(errorCodes);
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
 
 const apiErrorSchema = z.object({
@@ -79,14 +80,18 @@ export type RecoveryAction = z.infer<typeof recoveryActionSchema>;
 /** #688: why Review blocked a campaign, one stable reason per fix; `code` stays the API error code. */
 export const reviewBlockerReasons = [
   "REVIEW_NO_META_CONNECTION", "REVIEW_CURRENCY", "REVIEW_META_ACCESS", "REVIEW_CREATIVES",
-  "REVIEW_WHATSAPP_NOT_LINKED", "REVIEW_NO_LEAD_FORM", "REVIEW_NO_WEBSITE", "REVIEW_BUDGET",
+  "REVIEW_WHATSAPP_NOT_LINKED", "REVIEW_WHATSAPP_CHOOSE", "REVIEW_NO_LEAD_FORM", "REVIEW_NO_WEBSITE", "REVIEW_BUDGET",
   "REVIEW_NO_AGE_RANGE", "REVIEW_RADIUS", "REVIEW_CITY_RADIUS", "REVIEW_AREAS_UNRESOLVED",
   "REVIEW_NO_AUDIENCE", "REVIEW_INTERESTS_UNRESOLVED", "REVIEW_AD_POLICY",
   "REVIEW_WHATSAPP_MESSAGE", "REVIEW_WEBSITE_UNREACHABLE", "REVIEW_TRACKING", "REVIEW_GOAL_WORDS", "REVIEW_MEDIA_RIGHTS",
 ] as const;
 export type ReviewBlockerReason = (typeof reviewBlockerReasons)[number];
 
+/** Which asset Connect Meta found missing, so the owner reads one sentence in their language. */
+const connectBlockerReasons = ["CONNECT_NO_AD_ACCOUNT", "CONNECT_NO_PAGE", "CONNECT_PAGE_ACCESS"] as const;
+
 export const blockerSchema = z.object({
+  connectReason: z.enum(connectBlockerReasons).optional(),
   code: errorCodeSchema,
   reason: z.enum(reviewBlockerReasons).optional(),
   message: safeMessage,
@@ -94,7 +99,7 @@ export const blockerSchema = z.object({
 });
 export type Blocker = z.infer<typeof blockerSchema>;
 
-export const capabilitySchema = z.object({
+const capabilitySchema = z.object({
   state: z.enum(["available", "blocked", "unknown"]),
   blockers: z.array(blockerSchema).max(20).readonly(),
 });

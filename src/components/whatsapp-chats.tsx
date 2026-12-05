@@ -11,7 +11,7 @@ import { enquiriesTranslator, type Words } from "@/i18n/words";
  * #764/#1260: each WhatsApp campaign is one quiet strip on Enquiries. AdBrain can't read the chats, so it says
  * how many Meta counted as started (chats, not people; CPO) and offers Add an enquiry and Got a customer? +1.
  */
-export function WhatsAppChats({ rows, words }: { rows: WhatsAppChatRow[]; words?: Words<"enquiries"> }) {
+export function WhatsAppChats({ rows, openLogFor = null, words }: { rows: WhatsAppChatRow[]; openLogFor?: string | null; words?: Words<"enquiries"> }) {
   const [logged, setLogged] = useState<Record<string, number>>({});
   if (!rows.length) return null;
   const t = enquiriesTranslator(words);
@@ -30,7 +30,7 @@ export function WhatsAppChats({ rows, words }: { rows: WhatsAppChatRow[]; words?
                 ? t("chats.added", { count: loggedCount, logged: formatNumber(loggedCount), name: row.name })
                 : t("chats.none", { name: row.name })}</span>
           </p>
-          <WhatsAppEnquiries compact campaignId={row.id} spend={row.spend} enquiries={loggedCount} words={words}
+          <WhatsAppEnquiries compact startOpen={row.id === openLogFor} campaignId={row.id} spend={row.spend} enquiries={loggedCount} words={words}
             onLogged={(count) => setLogged((current) => ({ ...current, [row.id]: count }))} />
         </article>
         );

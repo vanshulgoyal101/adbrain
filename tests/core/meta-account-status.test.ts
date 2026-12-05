@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { adAccountState } from "@/lib/meta/account-status";
 import { verifyMetaCapabilities } from "@/lib/meta/capability-verification";
 import { buildCandidateDTOs, type DiscoveryPair } from "@/lib/meta/selection";
-import { setupChecklist, type SetupReads } from "@/lib/meta/setup-checklist";
+import { setupChecklist, type SetupReads } from "@/lib/meta-shared/setup-checklist";
 
 // #1943 (CPO brief, #1925): Meta's ad account_status in plain words with one action; every status but 1 blocks Go live.
 // Values are the Marketing API's account_status enum; no Meta write is involved.

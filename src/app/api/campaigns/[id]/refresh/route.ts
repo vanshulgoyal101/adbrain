@@ -2,8 +2,9 @@ import { observeRoute } from "@/lib/observability/logger";
 import { ownerError } from "@/i18n/request-locale";
 import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { adResultsEnabled, saveAdResults } from "@/lib/campaign/ad-results-store";
-import { CampaignGoneError, friendlyMetaError, type AdResult, type AdReview } from "@/lib/meta/client";
+import { adResultsEnabled } from "@/lib/campaign/ad-results-store";
+import { refreshAdAssetResults } from "@/lib/campaign/asset-results-store";
+import { CampaignGoneError, friendlyMetaError, isMetaReadInterruption, optionalAdResultsFailure, type AdResult, type AdReview } from "@/services/meta-client";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logEvent } from "@/lib/audit";
 import { summarizeInsights } from "@/lib/creative/summary";
@@ -12,13 +13,14 @@ import {
   ConnectionAccessError,
   requireOwnedBusiness,
   withMetaConnection,
-} from "@/lib/meta/connection-access";
+} from "@/services/meta-connection";
 import { readStoredCampaignBinding } from "@/lib/campaign/binding";
 import { ownerRefusal } from "@/lib/campaign/campaign-owner";
 import { resultsStale } from "@/lib/campaign/results-freshness";
 import { createClient } from "@/lib/supabase/server";
 import { saveCampaign, saveCampaignResult } from "@/lib/campaign/trusted-write";
 import { saveOutsideChanges } from "@/lib/campaign/outside-changes";
+import { refuseWhenFenced } from "@/lib/security/smoke-fence";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -29,13 +31,15 @@ async function handlePOST(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const fenced = refuseWhenFenced(req, "campaign_write");
+  if (fenced) return fenced;
   const { id } = await params;
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: await ownerError("signInRequired") }, { status: 401 });
   }
 
   const { data: campaign } = await supabase
@@ -44,7 +48,7 @@ async function handlePOST(
     .eq("id", id)
     .maybeSingle();
   if (!campaign) {
-    return NextResponse.json({ error: "Campaign not found" }, { status: 404 });
+    return NextResponse.json({ error: await ownerError("campaignNotFound") }, { status: 404 });
   }
   if (!campaign.meta_campaign_id) {
     return NextResponse.json(
@@ -78,6 +82,7 @@ async function handlePOST(
   let insights;
   let review: AdReview[] | null = null;
   let ads: AdResult[] | null = null;
+  let optionalReadInterrupted = false;
   try {
     const context = await requireOwnedBusiness(campaign.business_id);
     ({ insights, review, ads } = await withMetaConnection(
@@ -91,19 +96,25 @@ async function handlePOST(
         expectedGeneration: storedBinding.metaConnectionGeneration,
       },
       async (meta) => ({
-        insights: await meta.getCampaignInsights(campaign.meta_campaign_id!),
+        insights: await meta.getCampaignInsights(campaign.meta_campaign_id!, { onOptionalReadFailure: () => { optionalReadInterrupted = true; } }),
         review: await meta.readAdReview(campaign.meta_campaign_id!).catch(() => null),
-        // #783: per-ad results ride along; a failure keeps the last stored rows.
-        ads: adResultsEnabled() ? await meta.getAdResults(campaign.meta_campaign_id!).catch(() => null) : null,
+        // #783: ordinary per-ad failures keep the last rows; throttling and expired credentials must surface.
+        ads: adResultsEnabled() ? await meta.getAdResults(campaign.meta_campaign_id!).catch(error => {
+          optionalReadInterrupted = isMetaReadInterruption(error);
+          return optionalAdResultsFailure(error);
+        }) : null,
       }),
     ));
   } catch (err) {
+    if (optionalReadInterrupted) {
+      return NextResponse.json({ error: friendlyMetaError(err, await ownerError("refreshFailed")), autoPaused: [], protectionConfirmed: false }, { status: 502 });
+    }
     if (err instanceof CampaignGoneError) {
       // #721: no spend can come from a deleted campaign; end it here so Manage stops treating it as paused.
       const raw = campaign.raw && typeof campaign.raw === "object" && !Array.isArray(campaign.raw) ? campaign.raw : {};
       const { data: ended } = await saveCampaign({ businessId: campaign.business_id, userId: user.id },
         { status: "completed", raw: { ...raw, metaStatus: err.metaStatus, metaGoneAt: new Date().toISOString() } }, id).catch(() => ({ data: null }));
-      return NextResponse.json({ error: `${err.message} AdBrain moved it to ended campaigns.`, gone: err.metaStatus, campaign: ended ?? null }, { status: 410 });
+      return NextResponse.json({ error: await ownerError(err.metaStatus === "DELETED" ? "campaignGoneDeleted" : "campaignGoneArchived"), gone: err.metaStatus, campaign: ended ?? null }, { status: 410 });
     }
     const enforcement = await enforceAutoPauseWithStatus(campaign.business_id);
     if (err instanceof ConnectionAccessError) {
@@ -132,7 +143,7 @@ async function handlePOST(
     return NextResponse.json({ error: await ownerError("resultsNotSaved"), protectionConfirmed: false }, { status: 503 });
   }
 
-  if (ads) await saveAdResults(createAdminClient() as unknown as SupabaseClient, { businessId: campaign.business_id, campaignId: id, ads }).catch(() => false);
+  if (ads) await refreshAdAssetResults(createAdminClient() as unknown as SupabaseClient, { businessId: campaign.business_id, campaign, ads });
   // #1903: paused or budget changed in Meta Ads Manager; the card shows it from the updated row.
   const { metaState, ...readInsights } = insights;
   const outside = await saveOutsideChanges({ businessId: campaign.business_id, userId: user.id }, campaign, metaState)

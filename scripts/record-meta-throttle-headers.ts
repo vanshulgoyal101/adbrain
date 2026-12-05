@@ -9,7 +9,7 @@ import "./lib/meta-write-gate";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const GRAPH = "https://graph.facebook.com/v26.0/";
+const GRAPH = "https://graph.facebook.com/v27.0/";
 const token = process.env.META_SYSTEM_USER_TOKEN;
 const account = process.env.META_AD_ACCOUNT_ID?.replace(/^act_/, "");
 if (!token || !account) throw new Error("Needs META_SYSTEM_USER_TOKEN and META_AD_ACCOUNT_ID.");

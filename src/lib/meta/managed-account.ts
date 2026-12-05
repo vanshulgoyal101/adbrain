@@ -33,7 +33,7 @@ const managedRowSchema = z.object({
 });
 export type ManagedAccount = z.infer<typeof managedRowSchema>;
 
-export class ManagedAccountError extends Error {
+class ManagedAccountError extends Error {
   constructor(message = "The managed Meta account could not be read.") {
     super(message);
     this.name = "ManagedAccountError";
@@ -86,7 +86,7 @@ export function isManagedReady(account: ManagedAccount): account is ManagedAccou
   return account.state === "ready" && hasManagedAssets(account);
 }
 
-export function isManagedFunded(account: ManagedAccount): boolean {
+function isManagedFunded(account: ManagedAccount): boolean {
   return (ACTIVATION_FUNDING_STATES as readonly string[]).includes(account.funding_state);
 }
 

@@ -1,5 +1,5 @@
 import { WhatsAppStatusPanel } from "@/components/whatsapp-status";
-import { readWhatsAppStatus, type WhatsAppStatus } from "@/lib/meta/whatsapp-status";
+import { readWhatsAppStatus, type WhatsAppStatus } from "@/services/meta-setup";
 import { requestWords } from "@/i18n/request-locale";
 
 /** Server-rendered first read of the WhatsApp link status; Meta errors show as "unavailable". */

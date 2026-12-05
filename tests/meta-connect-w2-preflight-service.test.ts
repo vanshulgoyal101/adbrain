@@ -31,6 +31,7 @@ const draft: DraftRecord = {
 function loaders(overrides: Partial<PreflightLoaders> = {}): PreflightLoaders {
   return {
     findDraft: async () => draft,
+    isMediaPilot: () => false,
     findCreatives: async () => [{
       id: draft.input.creativeIds[0],
       businessId: actor.businessId,
@@ -67,6 +68,38 @@ describe("campaign preflight orchestration", () => {
     expect(result.kind === "review" && result.review.blockers.map((item) => item.reason)).toContain("REVIEW_AD_POLICY");
   });
 
+  it("rechecks owner-written copy against current Brand facts before returning Review (#780)", async () => {
+    const creative = (await loaders().findCreatives(actor.businessId, draft.input.creativeIds))[0];
+    const findOwnWordsContext = vi.fn(async () => ({ brandFacts: ["₹499 bridal package"], vertical: "bridal salon" }));
+    const result = await prepareCampaignReview({
+      ...loaders({
+        findCreatives: async () => [{
+          ...creative,
+          ownWords: true,
+          headline: "₹4,999 bridal package",
+          primaryText: "Book a consultation.",
+          description: "",
+        }],
+      }),
+      findOwnWordsContext,
+    }, { actor, draftId: draft.id, requestedDraftVersion: draft.version, now: "2026-09-08T10:00:00.000Z" });
+
+    expect(findOwnWordsContext).toHaveBeenCalledWith(actor);
+    expect(result.kind === "review" && result.review.blockers.map((item) => item.reason)).toContain("REVIEW_AD_POLICY");
+  });
+
+  it("does not return a passing Review when current Brand facts cannot be read for own words", async () => {
+    const creative = (await loaders().findCreatives(actor.businessId, draft.input.creativeIds))[0];
+    const findOwnWordsContext = vi.fn(async () => { throw new Error("Brand facts could not be checked."); });
+    const review = prepareCampaignReview({
+      ...loaders({ findCreatives: async () => [{ ...creative, ownWords: true }] }),
+      findOwnWordsContext,
+    }, { actor, draftId: draft.id, requestedDraftVersion: draft.version, now: "2026-09-08T10:00:00.000Z" });
+
+    await expect(review).rejects.toThrow("Brand facts could not be checked.");
+    expect(findOwnWordsContext).toHaveBeenCalledWith(actor);
+  });
+
   it("blocks an ad with the owner's own photo until they confirm their rights, and asks only then (#784)", async () => {
     const now = "2026-09-08T10:00:00.000Z";
     const own = async () => [{ ...(await loaders().findCreatives(actor.businessId, draft.input.creativeIds))[0], ownMedia: true }];
@@ -74,6 +107,8 @@ describe("campaign preflight orchestration", () => {
     const asked = vi.fn(async () => false);
     expect(reasons(await prepareCampaignReview(loaders({ findCreatives: own, findMediaConsent: asked }), { actor, draftId: draft.id, requestedDraftVersion: draft.version, now }))).toContain("REVIEW_MEDIA_RIGHTS");
     expect(reasons(await prepareCampaignReview(loaders({ findCreatives: own, findMediaConsent: async () => true }), { actor, draftId: draft.id, requestedDraftVersion: draft.version, now }))).not.toContain("REVIEW_MEDIA_RIGHTS");
+    // No rights loader at all must not read as "no photos to check".
+    expect(reasons(await prepareCampaignReview(loaders({ findCreatives: own, findMediaConsent: undefined }), { actor, draftId: draft.id, requestedDraftVersion: draft.version, now }))).toContain("REVIEW_MEDIA_RIGHTS");
     await expect(prepareCampaignReview(loaders({ findCreatives: own, findMediaConsent: async () => { throw new Error("Media consent could not be checked."); } }), { actor, draftId: draft.id, requestedDraftVersion: draft.version, now })).rejects.toThrow("could not be checked");
     asked.mockClear();
     expect(reasons(await prepareCampaignReview(loaders({ findMediaConsent: asked }), { actor, draftId: draft.id, requestedDraftVersion: draft.version, now }))).not.toContain("REVIEW_MEDIA_RIGHTS");
@@ -100,19 +135,30 @@ describe("campaign preflight orchestration", () => {
     const result = await prepareCampaignReview(loaders({
       findDraft: async () => ({ ...draft, input: { ...draft.input, destination: "whatsapp" } }),
       findForm: async () => { throw new Error("WhatsApp must not load forms"); },
-      findWhatsAppNumber: async () => "+919876543210",
+      findWhatsAppNumber: async () => ({ number: "+919876543210", source: "page" }),
     }), { actor, draftId: draft.id, requestedDraftVersion: 2, now: "2026-09-07T10:00:00.000Z" });
     expect(result).toMatchObject({ kind: "review", review: { canCreatePaused: true, planHash: "a".repeat(64), destination: "whatsapp", whatsappNumber: "+919876543210" } });
   });
 
   it("verifies the draft's own WhatsApp button number when one is chosen (#157)", async () => {
-    const find = vi.fn(async (_actor: unknown, requested?: string) => requested ?? null);
+    const find = vi.fn(async (_actor: unknown, requested?: string) => requested ? { number: requested, source: "business" as const } : null);
     const result = await prepareCampaignReview(loaders({
       findDraft: async () => ({ ...draft, input: { ...draft.input, destination: "whatsapp", whatsappNumber: "+919999994842" } }),
       findWhatsAppNumber: find,
     }), { actor, draftId: draft.id, requestedDraftVersion: 2, now: "2026-09-07T10:00:00.000Z" });
-    expect(find).toHaveBeenCalledWith(actor, "+919999994842");
-    expect(result).toMatchObject({ kind: "review", review: { canCreatePaused: true, whatsappNumber: "+919999994842" } });
+    expect(find).toHaveBeenCalledWith(actor, "+919999994842", undefined, undefined);
+    expect(result).toMatchObject({ kind: "review", review: { canCreatePaused: true, whatsappNumber: "+919999994842", whatsappNumberSource: "business" } });
+  });
+
+  it("passes the explicitly selected WhatsApp source to the real review loader", async () => {
+    const find = vi.fn(async () => ({ number: "+919876543210", source: "page" as const }));
+    await prepareCampaignReview(loaders({
+      findDraft: async () => ({ ...draft, input: {
+        ...draft.input, destination: "whatsapp", whatsappNumber: "+91 ••••• 3210", whatsappNumberSource: "page", whatsappNumberChoiceId: "a".repeat(64),
+      } }),
+      findWhatsAppNumber: find,
+    }), { actor, draftId: draft.id, requestedDraftVersion: 2, now: "2026-09-07T10:00:00.000Z" });
+    expect(find).toHaveBeenCalledWith(actor, "+91 ••••• 3210", "page", "a".repeat(64));
   });
 
   it("loads exact owned inputs and returns a reviewed plan", async () => {

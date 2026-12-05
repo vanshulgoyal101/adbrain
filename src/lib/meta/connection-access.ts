@@ -18,6 +18,9 @@ import { observeIdentity } from "@/lib/observability/context";
 import { recordProductEvent, withEventScope } from "@/lib/observability/logger";
 import { getManagedAccount, hasManagedAssets, isManagedReady, managedConnection, managedCredentials, type ManagedAccount } from "./managed-account";
 import { ConnectionAccessError } from "./connection-access-error";
+import { readBusinessOwner, readCampaignOperation, readDraftOwnership } from "@/lib/business-access-records";
+import { requireManagedSpendRoom } from "@/services/managed-activation";
+import { requestIsFenced } from "@/lib/security/smoke-fence-server";
 
 const authorizedBusinessBrand = Symbol("authorized-business");
 
@@ -43,11 +46,7 @@ export async function requireOwnedBusiness(
   } = await supabase.auth.getUser();
   if (!user) throw new ConnectionAccessError("UNAUTHENTICATED", "Sign in required.");
 
-  const { data: business, error } = await supabase
-    .from("businesses")
-    .select("id, owner_id")
-    .eq("id", businessId)
-    .maybeSingle();
+  const { data: business, error } = await readBusinessOwner(supabase, businessId);
   if (error) throw new ConnectionAccessError("UNAVAILABLE", "Business access could not be checked.");
   if (!business) throw new ConnectionAccessError("NOT_FOUND", "Business not found.");
   if (business.owner_id !== user.id) {
@@ -64,7 +63,7 @@ export async function requireOwnedBusiness(
 
 export async function requireCampaignWorkerActor(operationId: string): Promise<AuthorizedBusiness> {
   const database = createAdminClient();
-  const { data: operation, error } = await database.from("campaign_operations").select("*").eq("id", operationId).maybeSingle();
+  const { data: operation, error } = await readCampaignOperation(operationId);
   if (error || !operation || operation.state !== "running" || !operation.lease_until || !Number.isFinite(Date.parse(operation.lease_until)) || Date.parse(operation.lease_until) <= Date.now()) {
     throw new ConnectionAccessError("CONFLICT", "Worker operation is not currently claimed.");
   }
@@ -72,8 +71,8 @@ export async function requireCampaignWorkerActor(operationId: string): Promise<A
     throw new ConnectionAccessError("FORBIDDEN", "Worker operation required.");
   }
   const [{ data: business, error: businessError }, { data: draft, error: draftError }] = await Promise.all([
-    database.from("businesses").select("id, owner_id").eq("id", operation.business_id).maybeSingle(),
-    database.from("campaign_drafts").select("business_id, owner_id, version").eq("id", operation.draft_id).maybeSingle(),
+    readBusinessOwner(database, operation.business_id),
+    readDraftOwnership(operation.draft_id),
   ]);
   if (businessError || draftError || !business || !draft || draft.business_id !== business.id || draft.owner_id !== business.owner_id || draft.version !== operation.draft_version) {
     throw new ConnectionAccessError("FORBIDDEN", "Worker draft ownership or version changed.");
@@ -142,8 +141,10 @@ export async function withMetaConnection<Result>(
     binding?: ConnectionBinding;
     expectedGeneration?: number;
     signal?: AbortSignal;
-    /** #1540: the product event's name when the call is gated by `purpose` but isn't that operation (a status read). */
-    event?: "whatsapp_numbers";
+    /** #1540: name a different operation, or let the caller record its own more specific outcome. */
+    event?: "whatsapp_numbers" | false;
+    /** #2861: a read that must not change the connection, e.g. mark it as needing Facebook again. */
+    leaveConnectionUnchanged?: boolean;
   },
   execute: (client: MetaClient, connection: ConnectionDTO) => Promise<Result>,
 ): Promise<Result> {
@@ -162,13 +163,17 @@ async function runMetaConnection<Result>(
     // #1324: a smoke-owned business may only read, validate and pause on a real ad account.
     const result = await withConnectionCredentials(context, options, (credentials, connection) =>
       execute(new MetaClient(credentials, options.signal, metaWriteMode(context.userId, credentials.adAccountId)), connection));
-    recordProductEvent({ kind: "workflow", name: `meta.${options.event ?? options.purpose}`, outcome: "success", businessId: context.businessId,
-      durationMs: Math.round(performance.now() - started), attributes: { provider: "meta" } });
+    if (options.event !== false) {
+      recordProductEvent({ kind: "workflow", name: `meta.${options.event ?? options.purpose}`, outcome: "success", businessId: context.businessId,
+        durationMs: Math.round(performance.now() - started), attributes: { provider: "meta" } });
+    }
     return result;
   } catch (error) {
-    recordProductEvent({ kind: "workflow", name: `meta.${options.event ?? options.purpose}`, outcome: error instanceof ConnectionAccessError ? "rejected" : "failed",
-      businessId: isAuthorizedBusiness(context) ? context.businessId : undefined,
-      durationMs: Math.round(performance.now() - started), attributes: { provider: "meta", errorCode: error instanceof ConnectionAccessError ? error.code : "META_OPERATION_FAILED", ...metaErrorAttributes(error) } });
+    if (options.event !== false) {
+      recordProductEvent({ kind: "workflow", name: `meta.${options.event ?? options.purpose}`, outcome: error instanceof ConnectionAccessError ? "rejected" : "failed",
+        businessId: isAuthorizedBusiness(context) ? context.businessId : undefined,
+        durationMs: Math.round(performance.now() - started), attributes: { provider: "meta", errorCode: error instanceof ConnectionAccessError ? error.code : "META_OPERATION_FAILED", ...metaErrorAttributes(error) } });
+    }
     throw error;
   }
 }
@@ -189,7 +194,7 @@ export function metaErrorAttributes(error: unknown) {
 
 async function withConnectionCredentials<Result>(
   context: AuthorizedBusiness,
-  options: { purpose: ConnectionPurpose | "verify"; binding?: ConnectionBinding; expectedGeneration?: number },
+  options: { purpose: ConnectionPurpose | "verify"; binding?: ConnectionBinding; expectedGeneration?: number; leaveConnectionUnchanged?: boolean },
   execute: (credentials: MetaCredentials, connection: ConnectionDTO) => Promise<Result>,
 ): Promise<Result> {
   if (!isAuthorizedBusiness(context)) {
@@ -242,10 +247,7 @@ async function withConnectionCredentials<Result>(
     if (!credentials) throw new ConnectionAccessError("UNAVAILABLE", "Managed Meta credentials are unavailable.");
     // #522: new delivery needs a current Meta spending limit with room on the child account.
     if (options.purpose === "activate" && isManagedReady(managed)) {
-      const { managedSpendCapGate } = await import("@/lib/managed/spend-cap-wiring");
-      const gate = await managedSpendCapGate(context, managed).catch(() => "updating" as const);
-      if (gate === "no_room") throw new ConnectionAccessError("UNAVAILABLE", "Your managed ad account has no spending room left. Add funds to run ads.");
-      if (gate !== "allowed") throw new ConnectionAccessError("UNAVAILABLE", "Your managed ad account's spending limit is being updated. Try again in a minute.");
+      await requireManagedSpendRoom(context, managed);
     }
     return execute(credentials, connection);
   }
@@ -292,7 +294,7 @@ async function withConnectionCredentials<Result>(
     return await execute(credentials, connection);
   } catch (error) {
     // #757: Meta refused the owner's token with no deauthorize callback; show the connection as needing Facebook again.
-    if (isMetaReauthError(error)) {
+    if (isMetaReauthError(error) && !options.leaveConnectionUnchanged && !await requestIsFenced()) {
       await admin.rpc("meta_connection_mark_reauth", { p_business_id: context.businessId, p_generation: connection.generation }).then(() => undefined, () => undefined);
     }
     throw error;
@@ -340,11 +342,7 @@ export async function requireScheduledBusiness(
     throw new ConnectionAccessError("FORBIDDEN", "Verified scheduler context required.");
   }
   const supabase = createAdminClient();
-  const { data: business, error } = await supabase
-    .from("businesses")
-    .select("id, owner_id")
-    .eq("id", businessId)
-    .maybeSingle();
+  const { data: business, error } = await readBusinessOwner(supabase, businessId);
   if (error || !business) {
     throw new ConnectionAccessError("NOT_FOUND", "Business not found.");
   }

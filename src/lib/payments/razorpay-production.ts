@@ -3,7 +3,7 @@ import "server-only";
 import Razorpay from "razorpay";
 import { z } from "zod";
 import { PLAN_PRICE_PAISE } from "@/lib/plan/status";
-import { DEFAULT_ANNUAL_PAYMENT_PAISE, productionPaymentQuoteSchema, type ProductionPaymentQuote } from "./allocation";
+import { DEFAULT_ANNUAL_PAYMENT_PAISE, productionPaymentQuoteSchema, type ProductionPaymentQuote } from "@/lib/payments-shared/allocation";
 import { getProductionCollectionPolicy, getProductionPaymentConfig, ProductionPaymentError, quoteForPaymentPolicy, type PaymentSubject } from "./production-config";
 import { razorpayTestOrderSchema as orderSchema, razorpayTestPaymentSchema as paymentSchema } from "./razorpay-test";
 

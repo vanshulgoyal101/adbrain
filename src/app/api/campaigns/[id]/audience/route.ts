@@ -3,11 +3,12 @@ import { z } from "zod";
 import { apiError, readJson } from "@/lib/api";
 import { ownerError } from "@/i18n/request-locale";
 import { audienceChangeSchema, CampaignEditError, editCampaignAudience } from "@/lib/campaign/edit-service";
-import { ConnectionAccessError, requireOwnedBusiness } from "@/lib/meta/connection-access";
+import { ConnectionAccessError, requireOwnedBusiness } from "@/services/meta-connection";
 import { observeRoute } from "@/lib/observability/logger";
 import { createClient } from "@/lib/supabase/server";
 import { ownerRefusal } from "@/lib/campaign/campaign-owner";
 import { audienceEditFormSchema } from "@/lib/campaign/editor-targeting";
+import { refuseWhenFenced } from "@/lib/security/smoke-fence";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -24,6 +25,8 @@ export const POST = observeRoute("/api/campaigns/[id]/audience", "POST", async (
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) => {
+  const fenced = refuseWhenFenced(req, "campaign_write");
+  if (fenced) return fenced;
   const { id } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -45,7 +48,7 @@ export const POST = observeRoute("/api/campaigns/[id]/audience", "POST", async (
     const result = await editCampaignAudience(context, id, change, { idempotencyKey, form });
     return NextResponse.json({ ok: true, result });
   } catch (error) {
-    if (error instanceof CampaignEditError) return NextResponse.json({ error: error.message, retryable: error.retryable, ...error.code ? { code: error.code } : {} }, { status: error.status });
+    if (error instanceof CampaignEditError) return NextResponse.json({ error: error.message, retryable: error.retryable }, { status: error.status });
     if (error instanceof ConnectionAccessError) return apiError(error.message, error.code === "CONFLICT" ? 409 : error.code === "UNAUTHENTICATED" ? 401 : 400);
     console.error("[campaign.edit]", error);
     return apiError("Could not change the audience.", 500);

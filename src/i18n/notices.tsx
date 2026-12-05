@@ -14,3 +14,9 @@ export function useNotices() {
   const words = useContext(NoticesContext);
   return useMemo(() => noticesTranslator(words), [words]);
 }
+
+/** A translator for one `notices` group: `const t = useNoticeGroup("studioTexts"); t("save")`. */
+export function useNoticeGroup(group: string) {
+  const tn = useNotices();
+  return (key: string): string => tn(`${group}.${key}` as never);
+}

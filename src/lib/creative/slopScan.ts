@@ -152,7 +152,7 @@ export const HEALTH_VERTICAL = /chiro|dental|dentist|clinic|medical|doctor|physi
  * existing customers' copy is unaffected.
  */
 /** #1609 (CPO, #1500): IELTS, study-abroad and visa businesses can't promise a band, a visa or a success rate. */
-export const EDUCATION_VERTICAL = /ielts|pte|toefl|celpip|duolingo english|study abroad|overseas education|immigration|visa|spoken english|coaching/i;
+const EDUCATION_VERTICAL = /ielts|pte|toefl|celpip|duolingo english|study abroad|overseas education|immigration|visa|spoken english|coaching/i;
 
 export const EDUCATION_BANNED_CLAIMS = [
   "guaranteed",
@@ -197,7 +197,7 @@ export const EDUCATION_BANNED_CLAIMS = [
 ];
 
 /** #2423 (Analyst #2411): solar, energy and home-interiors businesses, whose ads sell savings or a return on the job. */
-export const HOME_SERVICES_VERTICAL = /solar|rooftop|inverter|energy|interior|modular kitchen|home improvement|renovat|furnish|furniture|false ceiling|wardrobe/i;
+const HOME_SERVICES_VERTICAL = /solar|rooftop|inverter|energy|interior|modular kitchen|home improvement|renovat|furnish|furniture|false ceiling|wardrobe/i;
 
 /**
  * Meta's prohibited commercial practices: returns "guaranteed or risk-free", or a guaranteed result. Refused even when

@@ -7,6 +7,8 @@ import { Status } from "@/components/ui/status";
 import type { BrandAsset, CreativePreview } from "@/lib/types";
 import { downloadBlob } from "@/lib/download";
 import { creativeThumbnailUrl } from "@/lib/creative/thumbnail";
+import { AssetResultBadge, AssetResultsNotice, type AssetResultProps } from "@/components/asset-result-badge";
+import { useNotices } from "@/i18n/notices";
 
 const PAGE = 24;
 
@@ -16,14 +18,20 @@ const ASSET_TYPE_LABEL: Record<string, string> = {
   past_ad: "Past ad",
 };
 
-export async function downloadImage(url: string, filename: string) {
+const IMAGE_EXTENSIONS = new Map([["image/png", "png"], ["image/jpeg", "jpg"], ["image/webp", "webp"]]);
+const VIDEO_EXTENSIONS = new Map([["video/mp4", "mp4"], ["video/quicktime", "mov"]]);
+
+async function downloadFile(url: string, filename: string, extensions: ReadonlyMap<string, string>) {
   const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
-  if (!res.ok) throw new Error("Image download failed.");
+  if (!res.ok) throw new Error("download-failed");
   const blob = await res.blob();
-  const extension = ({ "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" } as Record<string, string>)[blob.type.split(";")[0]];
-  if (!extension || !blob.size) throw new Error("The response was not a supported image.");
+  const extension = extensions.get(blob.type.split(";")[0]);
+  if (!extension || !blob.size) throw new Error("unsupported-file");
   downloadBlob(blob, filename.replace(/\.[^.]+$/, `.${extension}`));
 }
+
+export const downloadImage = (url: string, filename: string) => downloadFile(url, filename, IMAGE_EXTENSIONS);
+export const downloadVideo = (url: string, filename: string) => downloadFile(url, filename, VIDEO_EXTENSIONS);
 
 export function slugify(s: string, fallback: string): string {
   const base = s
@@ -40,6 +48,7 @@ export function AssetTile({
   title,
   meta,
   filename,
+  kind = "image",
   actions = true,
   children,
 }: {
@@ -49,10 +58,12 @@ export function AssetTile({
   title: string;
   meta?: React.ReactNode;
   filename: string;
+  kind?: "image" | "video";
   actions?: boolean;
   /** #778: extra controls under the standard actions (own photos: Rename, Delete). */
   children?: React.ReactNode;
 }) {
+  const tn = useNotices();
   const [copied, setCopied] = useState(false);
   const [broken, setBroken] = useState(!url);
   const [originalFallback, setOriginalFallback] = useState(false);
@@ -62,7 +73,10 @@ export function AssetTile({
   return (
     <Card className="flex min-w-0 flex-col overflow-hidden">
       <div className="relative aspect-square bg-slate-100">
-        {!broken ? (
+        {!broken && kind === "video" ? (
+          <video src={url ?? undefined} aria-label={title} muted playsInline preload="metadata" controls
+            className="h-full w-full object-contain" onError={() => setBroken(true)} />
+        ) : !broken ? (
           <img
             src={(originalFallback ? url : thumbnailUrl ?? url) ?? undefined}
             alt={title}
@@ -92,12 +106,12 @@ export function AssetTile({
             onClick={async () => {
               setError(null);
               setDownloading(true);
-              try { await downloadImage(url, filename); }
-              catch { setError("Download failed. Retry or use Open to view the original image."); }
+              try { await (kind === "video" ? downloadVideo(url, filename) : downloadImage(url, filename)); }
+              catch { setError(tn(kind === "video" ? "assets.downloadFailedVideo" : "assets.downloadFailedImage")); }
               finally { setDownloading(false); }
             }}
             aria-label={downloading ? "Downloading" : "Download"}
-            title="Download"
+            title={tn("labels.download")}
             className="inline-flex size-11 items-center justify-center rounded-md hover:bg-slate-100 disabled:opacity-50"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
@@ -111,10 +125,10 @@ export function AssetTile({
                 await navigator.clipboard.writeText(url);
                 setCopied(true);
                 setTimeout(() => setCopied(false), 1500);
-              } catch { setError("Could not copy the link. Use Open to access the image."); }
+              } catch { setError(tn("assets.copyFailed")); }
             }}
             aria-label={copied ? "Copied" : "Copy link"}
-            title="Copy link"
+            title={tn("labels.copyLink")}
             className="inline-flex size-11 items-center justify-center rounded-md hover:bg-slate-100 disabled:opacity-50"
           >
             {copied ? <Check className="h-4 w-4 text-blue-700" aria-hidden="true" /> : <Link2 className="h-4 w-4" aria-hidden="true" />}
@@ -123,8 +137,8 @@ export function AssetTile({
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Open"
-            title="Open"
+            aria-label={tn("labels.open")}
+            title={tn("labels.open")}
             className="inline-flex size-11 items-center justify-center rounded-md hover:bg-slate-100 disabled:opacity-50"
           >
             <ExternalLink className="h-4 w-4" aria-hidden="true" />
@@ -141,27 +155,31 @@ export function AssetsLibrary({
   creatives,
   brandAssets,
   sample = false,
+  results,
+  words,
 }: {
   creatives: CreativePreview[];
   brandAssets: BrandAsset[];
   /** #1317: a prospect's ads are samples: no Download, Copy link or Open on them (the owner's own uploads keep theirs). */
   sample?: boolean;
-}) {
+} & AssetResultProps) {
+  const tn = useNotices();
   const generated = creatives.filter((c) => c.image_url);
   // #847: 88+ full images made a 44,000 px phone page; show a page at a time.
   const [shown, setShown] = useState(PAGE);
 
   return (
     <div className="flex flex-col gap-8">
+      <AssetResultsNotice results={results} words={words} />
       <section>
         <div className="mb-3 flex items-baseline gap-2">
-          <h2 className="text-lg font-semibold text-slate-900">Ads</h2>
+          <h2 className="text-lg font-semibold text-slate-900">{tn("assets.adsHeading")}</h2>
           <span className="text-sm text-slate-400">({generated.length})</span>
         </div>
         {generated.length === 0 ? (
           <Card>
             <CardContent className="py-10 text-center text-sm text-slate-500">
-              No ads yet. Every ad you create is saved here.
+              {tn("assets.noAds")}
             </CardContent>
           </Card>
         ) : (
@@ -172,11 +190,13 @@ export function AssetsLibrary({
                 key={`${c.id}:${c.image_url}`}
                 url={c.image_url as string}
                 thumbnailUrl={creativeThumbnailUrl(c.image_url as string)}
-                title={c.headline ?? "Ad creative"}
+                title={c.headline ?? tn("studio.adCreativeAlt")}
                 filename={`adbrain-${slugify(c.headline ?? c.angle ?? "creative", c.id.slice(0, 6))}.jpg`}
-                meta={c.status === "approved" ? <Status tone="live">Approved</Status> : undefined}
+                meta={c.status === "approved" ? <Status tone="live">{tn("assets.approved")}</Status> : undefined}
                 actions={!sample}
-              />
+              >
+                <AssetResultBadge results={results} words={words} assetId={c.id} kind="creative" />
+              </AssetTile>
             ))}
           </div>
           {generated.length > shown && (
@@ -194,13 +214,13 @@ export function AssetsLibrary({
 
       <section>
         <div className="mb-3 flex items-baseline gap-2">
-          <h2 className="text-lg font-semibold text-slate-900">Your uploads</h2>
+          <h2 className="text-lg font-semibold text-slate-900">{tn("assets.uploadsHeading")}</h2>
           <span className="text-sm text-slate-400">({brandAssets.length})</span>
         </div>
         {brandAssets.length === 0 ? (
           <Card>
             <CardContent className="py-10 text-center text-sm text-slate-500">
-              No uploads yet. Add your logo and product photos under Your business.
+              {tn("assets.noUploads")}
             </CardContent>
           </Card>
         ) : (

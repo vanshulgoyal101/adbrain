@@ -98,7 +98,7 @@ export type MetaMediaResult =
   | { status: "refused"; reason: "bad_account" | "not_found" | "not_ready" | "read_only" };
 
 /** Our hosts' clocks may disagree by up to this much. */
-export const CLOCK_SKEW_MS = 5 * 60_000;
+const CLOCK_SKEW_MS = 5 * 60_000;
 /**
  * An `advideos` POST is at most two 15 s Graph calls (one 389 retry), so a claim older than 2 min with no id lost its
  * answer. The skew allowance is added so a host with a slow clock can't make another host's in-flight claim look stale.

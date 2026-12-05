@@ -1,3 +1,5 @@
+import { isMetaTestLead } from "@/lib/leads/test-lead";
+import { REAL_ENQUIRY_STAGES } from "@/lib/campaign/real-enquiry-cost";
 import { campaignDestination } from "@/lib/campaign/outcomes";
 import { segmentForCategory } from "@/lib/segments";
 import type { Campaign, CampaignResult } from "@/lib/types";
@@ -10,18 +12,27 @@ import { enquiriesTranslator, type Words } from "@/i18n/words";
  */
 export function attachRealEnquiries(
   results: Record<string, CampaignResult>,
-  rows: { campaign_id: string | null; source?: string | null; workflow_status?: string | null }[],
+  rows: { campaign_id: string | null; source?: string | null; workflow_status?: string | null; full_name?: string | null }[],
 ): Record<string, CampaignResult> {
   const real = new Map<string, number>();
   const customers = new Map<string, number>();
   const booked = new Map<string, number>();
-  for (const { campaign_id: id, source, workflow_status: status } of rows) {
+  const marked = new Map<string, number>();
+  for (const { campaign_id: id, source, workflow_status: status, full_name: name } of rows) {
     if (!id) continue;
+    if (status && (REAL_ENQUIRY_STAGES as readonly string[]).includes(status) && !isMetaTestLead({ full_name: name ?? null })) marked.set(id, (marked.get(id) ?? 0) + 1);
     if (source === undefined || source === "whatsapp_manual") real.set(id, (real.get(id) ?? 0) + 1);
     if (status === "customer") customers.set(id, (customers.get(id) ?? 0) + 1);
     if (status === "booked" || status === "customer") booked.set(id, (booked.get(id) ?? 0) + 1);
   }
-  return Object.fromEntries(Object.entries(results).map(([id, result]) => [id, { ...result, real_enquiries: real.get(id) ?? 0, customers: customers.get(id) ?? 0, booked: booked.get(id) ?? 0 }]));
+  return Object.fromEntries(Object.entries(results).map(([id, result]) => [id, { ...result, real_enquiries: real.get(id) ?? 0, customers: customers.get(id) ?? 0, booked: booked.get(id) ?? 0, marked_real: marked.get(id) ?? 0 }]));
+}
+
+/** #2906: adds each campaign's logged enquiries that were calls (Meta counts none of them as chats). */
+export function attachCalls(results: Record<string, CampaignResult>, rows: { campaign_id: string | null }[]): Record<string, CampaignResult> {
+  const calls = new Map<string, number>();
+  for (const { campaign_id: id } of rows) if (id) calls.set(id, (calls.get(id) ?? 0) + 1);
+  return Object.fromEntries(Object.entries(results).map(([id, result]) => [id, { ...result, calls: calls.get(id) ?? 0 }]));
 }
 
 const BOOKED: Record<"en" | "hi", Record<string, [one: string, many: string]>> = {

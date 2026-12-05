@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HIGH_RISK, MARKER, MODEL, highRiskDiff, renderComment } from "../scripts/ai-review.mjs";
+import { HIGH_RISK, MARKER, MODEL, hasFinding, highRiskDiff, renderComment } from "../scripts/ai-review.mjs";
 
 const file = (path: string, body = "+x\n") => `diff --git a/${path} b/${path}\nindex 1..2 100644\n--- a/${path}\n+++ b/${path}\n@@ -1 +1 @@\n${body}`;
 
@@ -25,5 +25,12 @@ describe("advisory AI review (#423)", () => {
     expect(text).toContain("advisory, not a verdict");
     expect(text).not.toMatch(/^[*_\s]*(QA|CTO)\b/m);
     expect(renderComment({ model: MODEL, paths: [], skipped: ["db/migrations/x.sql"], body: null, note: "Skipped: too large." })).toContain("Not reviewed (diff too large): `db/migrations/x.sql`");
+  });
+  it("posts a new comment only for a real finding, so a clean review sends no email", () => {
+    expect(hasFinding("No high-confidence findings.")).toBe(false);
+    expect(hasFinding(" no high-confidence findings ")).toBe(false);
+    expect(hasFinding("Skipped: Groq answered HTTP 429")).toBe(false);
+    expect(hasFinding(null)).toBe(false);
+    expect(hasFinding("`src/lib/meta/client.ts:12` leaks the token in a URL.")).toBe(true);
   });
 });

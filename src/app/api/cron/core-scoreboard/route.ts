@@ -1,3 +1,4 @@
+import { cpuSaverResponse } from "@/lib/cron-cpu-saver";
 import { NextResponse } from "next/server";
 import internal from "@/lib/internal-accounts.json";
 import { getEnv } from "@/lib/env";
@@ -21,6 +22,7 @@ import {
 } from "@/lib/observability/core-scoreboard";
 import { observeRoute, recordProductEvent } from "@/lib/observability/logger";
 import { isMetaTestLead } from "@/lib/leads/test-lead";
+import { REAL_ENQUIRY_STAGES } from "@/lib/campaign/real-enquiry-cost";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -59,6 +61,8 @@ async function handleGET(request: Request) {
   if (request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const saved = cpuSaverResponse();
+  if (saved) return saved;
   const raw = new URL(request.url).searchParams.get("hours");
   const hours = raw === null ? 24 : Number(raw);
   if (!Number.isInteger(hours) || hours < 1 || hours > 168) {
@@ -168,7 +172,23 @@ async function handleGET(request: Request) {
       pages<{ business_id: string; launched_at: string }>((from, to) => db.from("campaigns").select("business_id, launched_at")
         .not("launched_at", "is", null).order("launched_at").range(from, to).abortSignal(signal())),
     ]);
-    const pilots = pilotData({ prospectCreatives, pilotEvents, launchedRows, leads, excludedBusinessIds: (owned as Array<{ id: string }>).map((row) => row.id), now: until });
+    // #2965: ₹ per owner-marked real enquiry on pilot campaigns only (a few rows): latest spend and the marked leads.
+    const pilotBusinesses = new Set(pilotEvents.filter((event) => event.name === PROSPECT_HANDED_OVER && event.business_id).map((event) => event.business_id));
+    const pilotCampaigns = campaigns.filter((campaign) => pilotBusinesses.has(campaign.business_id)).map(({ id, business_id }) => ({ id, business_id }));
+    const latestSpend = new Map<string, number>();
+    const markedLeads: Array<{ campaign_id: string | null; workflow_status: string; full_name: string | null }> = [];
+    for (let i = 0; i < pilotCampaigns.length; i += PAGE_IDS) {
+      const ids = pilotCampaigns.slice(i, i + PAGE_IDS).map((campaign) => campaign.id);
+      for (const row of await pages<{ campaign_id: string; spend: number | null }>((from, to) => db.from("campaign_results")
+        .select("campaign_id, spend").in("campaign_id", ids).order("fetched_at").order("id").range(from, to).abortSignal(signal()))) {
+        latestSpend.set(row.campaign_id, Number(row.spend));
+      }
+      markedLeads.push(...await pages<{ campaign_id: string | null; workflow_status: string; full_name: string | null }>((from, to) => db.from("leads")
+        .select("campaign_id, workflow_status, full_name").in("campaign_id", ids).in("workflow_status", [...REAL_ENQUIRY_STAGES])
+        .order("id").range(from, to).abortSignal(signal())));
+    }
+    const realEnquiry = { campaigns: pilotCampaigns.map((campaign) => ({ ...campaign, spend: latestSpend.get(campaign.id) ?? null })), leads: markedLeads };
+    const pilots = pilotData({ prospectCreatives, pilotEvents, launchedRows, leads, realEnquiry, excludedBusinessIds: (owned as Array<{ id: string }>).map((row) => row.id), now: until });
     const board = buildScoreboard({
       events: [...events, ...planRequests],
       aiCalls,
