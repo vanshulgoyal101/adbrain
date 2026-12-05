@@ -80,7 +80,7 @@ export function useStudioGeneration({ business, brief, count, language, format, 
         current?.generationId === completedIntent.generationId && current.count === completedIntent.count ? null : current);
     }
 
-    async function recover(message = "Generation result is not confirmed. Check your connection, then check saved results. No new generation was started.") {
+    async function recover(message = tn("studio.notConfirmed")) {
       if (!intent) return;
       try {
         const response = await fetch(`/api/creatives/generate?businessId=${encodeURIComponent(business.id)}&generationId=${encodeURIComponent(intent.generationId)}&expectedCount=${intent.count}`, {
@@ -88,7 +88,7 @@ export function useStudioGeneration({ business, brief, count, language, format, 
         });
         if (response.status === 404) {
           clearIntent();
-          message = "No generation was started. You can generate ads again.";
+          message = tn("studio.notStarted");
         }
         if (response.ok) {
           const result = await response.json() as { status?: string; creatives?: Creative[] };
@@ -100,10 +100,10 @@ export function useStudioGeneration({ business, brief, count, language, format, 
           }
           if (result.status === "failed") {
             clearIntent();
-            message = "Generation failed before a result was saved. You can start a new request.";
+            message = tn("studio.failedBeforeSaved");
           } else if (result.status === "unresolved") {
-            message = "Generation outcome is unresolved. Saved ads are shown; do not retry this request until it is reviewed.";
-          } else if (result.creatives?.length) message = "Some ads are saved. The remaining results are not confirmed; no new generation was started.";
+            message = tn("studio.unresolved");
+          } else if (result.creatives?.length) message = tn("studio.partialSaved");
         }
       } catch {
         if (!generationMounted.current) return;
@@ -165,7 +165,7 @@ export function useStudioGeneration({ business, brief, count, language, format, 
         return;
       }
       clearIntent();
-      if (data.failures?.length) setError(`${data.creatives?.length ?? 0} ads saved; ${data.failures.length} failed. ${data.failures.map((failure) => `${failure.angle}: ${failure.error}`).join(" ")}`);
+      if (data.failures?.length) setError(tn("studio.someFailed", { saved: data.creatives?.length ?? 0, failed: data.failures.length }));
     } catch {
       await recover();
     } finally {
