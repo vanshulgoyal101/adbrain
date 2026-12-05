@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { LivePicture, type PicturePreview } from "@/components/live-picture";
 import { updateCreativeCopy, type CopyEditResult } from "@/app/(app)/studio/actions";
 import { BackgroundEditor } from "@/components/creative-background-editor";
+import { EditorTabs, type EditorTab } from "@/components/creative-editor-tabs";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -11,7 +12,6 @@ import { editableCopySchema, savedCreativeDescription, type EditableCopy } from 
 import { pictureDesign, pictureWordsOf, pictureWordsSchema, withPictureWords, type PictureWords } from "@/lib/creative/picture-words";
 import { META_CTAS, type BrandContext } from "@/lib/templates/ads";
 import type { Creative } from "@/lib/types";
-import { cn } from "@/lib/utils";
 import type { AdText } from "@/components/creative-ad-text";
 
 const LIMITS = {
@@ -344,8 +344,7 @@ export function CreativeEditor({
   onDraft?: (copy: AdText | null) => void;
   onPicturePreview?: (preview: PicturePreview | null) => void;
 }) {
-  const tn = useNotices();
-  const [tab, setTab] = useState<"text" | "picture" | "background">("text");
+  const [tab, setTab] = useState<EditorTab>("text");
   // On a phone the card's picture scrolls away while typing; keep a small copy in view (#387).
   const [mini, setMini] = useState<PicturePreview | null>(null);
   const picturePreview = useCallback((preview: PicturePreview | null) => {
@@ -354,39 +353,9 @@ export function CreativeEditor({
   }, [onPicturePreview]);
   // Switching tabs mid-save would unmount the editor whose request is still running.
   const [busy, setBusy] = useState(false);
-  const tabs = [
-    ["text", "Ad text"],
-    ["picture", "Words on picture"],
-    ["background", "Background"],
-  ] as const;
   return (
     <div className="flex flex-col gap-3">
-      <div role="tablist" aria-label={tn("labels.whatToEdit")} className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
-        {tabs.map(([id, label], index) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            tabIndex={tab === id ? 0 : -1}
-            disabled={busy}
-            onClick={() => setTab(id)}
-            onKeyDown={(event) => {
-              const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-              const target = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : step ? (index + step + tabs.length) % tabs.length : -1;
-              if (target < 0) return;
-              event.preventDefault();
-              (event.currentTarget.parentElement?.children[target] as HTMLElement | undefined)?.focus();
-            }}
-            className={cn(
-              "min-h-9 rounded-md px-1 py-1 text-xs font-medium leading-tight transition-colors disabled:opacity-60 sm:text-sm",
-              tab === id ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800",
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <EditorTabs tab={tab} busy={busy} onSelect={setTab} />
       {mini && tab !== "text" && (
         <div
           data-testid="phone-picture-preview"
