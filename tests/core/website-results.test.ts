@@ -154,10 +154,10 @@ describe("core: website card, ledger, evidence and rerun (#2601)", () => {
     expect(costPerResultFrom([evidence("website", 400, 50), evidence("whatsapp", 1000, 5)], "website")).toBe(8);
   });
 
-  it("Run this again leaves a website copy's destination open until website launch ships", () => {
+  it("Run this again keeps a website copy's destination (#2595)", () => {
     const prefill = rerunPrefill({ campaign: { name: "Site", creative_ids: ["a"], daily_budget: 300, destination: "website" }, draft: null, approvedIds: ["a"], bestCreativeId: null });
     expect(prefill).toMatchObject({ source: "campaign", creativeIds: ["a"] });
-    expect("error" in prefill ? "error" : prefill.destination).toBeUndefined();
+    expect("error" in prefill ? "error" : prefill.destination).toBe("website");
   });
 
   it("the card shows website visits and cost per visit; chat and form figures are unchanged", () => {
