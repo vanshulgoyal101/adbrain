@@ -86,6 +86,16 @@ describe("CTO on-track check", () => {
     expect(result.quiet).toEqual([{ role: "dev2", minutes: 120 }]);
     expect(result.stale).toEqual([{ number: 357, title: "#334 Advantage+", minutes: 75 }]);
   });
+
+  it("counts a push to the role's PR as activity, so no status comment is needed", () => {
+    const result = offTrack({
+      now,
+      issues: [{ number: 334, labels: [{ name: "owner:dev2" }] }, { number: 400, labels: [{ name: "owner:dev3" }] }],
+      comments: [],
+      prs: [{ number: 357, title: "#334 Advantage+", updated_at: at(15), draft: false }],
+    });
+    expect(result.quiet).toEqual([{ role: "dev3", minutes: null }]);
+  });
 });
 
 describe("CTO queue watch", () => {
