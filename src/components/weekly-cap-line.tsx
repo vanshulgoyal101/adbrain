@@ -1,7 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import { formatMoney } from "@/lib/format";
 import type { WeeklyCapNotice } from "@/lib/campaign/spend";
 import { cn } from "@/lib/utils";
+import { useNotices } from "@/i18n/notices";
 
 /** The words for the cap line, shared by Review, activation and the budget field's refusal (#1342). */
 export function weeklyCapWords(notice: WeeklyCapNotice): string {
@@ -21,12 +24,13 @@ export function WeeklyCapLine({ notice, id, className, announce = true }: {
   /** False where another line on screen already announces the same refusal. */
   announce?: boolean;
 }) {
+  const tn = useNotices();
   if (!notice) return null;
   return (
     <p id={id} role={notice.exceeds && announce ? "alert" : undefined}
       className={cn("text-sm", notice.exceeds ? "font-medium text-red-800" : "text-slate-600", className)}>
       {weeklyCapWords(notice)}
-      {notice.exceeds && <>{" "}<Link href="/settings" className="underline underline-offset-4">Open Settings</Link></>}
+      {notice.exceeds && <>{" "}<Link href="/settings" className="underline underline-offset-4">{tn("labels.openSettings")}</Link></>}
     </p>
   );
 }

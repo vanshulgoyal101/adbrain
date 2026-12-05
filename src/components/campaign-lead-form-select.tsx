@@ -1,4 +1,5 @@
 import { Label } from "@/components/ui/input";
+import { useNotices } from "@/i18n/notices";
 
 /** #1004: the lead-form dropdown of the composer; from Create, choosing the form is the last step before Review opens. */
 export function CampaignLeadFormSelect({ value, forms, error, placeholder, hint, onChange }: {
@@ -9,9 +10,10 @@ export function CampaignLeadFormSelect({ value, forms, error, placeholder, hint,
   hint?: string;
   onChange: (id: string) => void;
 }) {
+  const tn = useNotices();
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <Label htmlFor="leadform">Lead form</Label>
+      <Label htmlFor="leadform">{tn("labels.leadForm")}</Label>
       <select
         id="leadform"
         value={value}

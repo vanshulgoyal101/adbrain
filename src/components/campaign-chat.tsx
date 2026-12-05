@@ -217,7 +217,7 @@ function CampaignChatSession(props: CampaignChatProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Plan with AdBrain</CardTitle>
+        <CardTitle>{tn("labels.planWithAdBrain")}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {!started ? (
@@ -231,7 +231,7 @@ function CampaignChatSession(props: CampaignChatProps) {
             />
             <div>
               <Button onClick={start} disabled={!goal.trim()}>
-                <Sparkles className="h-4 w-4" /> Start
+                <Sparkles className="h-4 w-4" /> {tn("labels.start")}
               </Button>
             </div>
           </>
@@ -249,7 +249,7 @@ function CampaignChatSession(props: CampaignChatProps) {
               <div>
                 <Alert variant="warning">A draft may already have been saved. Check Saved drafts before retrying.</Alert>
                 <Button variant="outline" className="mt-2" onClick={() => { if (session.pending) void send(session.pending.goal, session.pending.answers); }}>
-                  <RotateCcw className="h-4 w-4" /> Retry
+                  <RotateCcw className="h-4 w-4" /> {tn("labels.retry")}
                 </Button>
               </div>
             )}
@@ -259,10 +259,10 @@ function CampaignChatSession(props: CampaignChatProps) {
               <div className="flex flex-wrap gap-2">
                 {onEditManually && <Button onClick={() => onEditManually([goal, ...collected.filter(answer => answer.answer.trim())
                   .map(answer => `${answer.question}: ${answer.answer}`)].join("\n").slice(0, 2000))}>
-                  <SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> Continue in editor
+                  <SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> {tn("labels.continueInEditor")}
                 </Button>}
                 <Button variant="outline" onClick={reset}>
-                  <RotateCcw className="h-4 w-4" aria-hidden="true" /> Start over
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" /> {tn("labels.startOver")}
                 </Button>
               </div>
             </div>}
@@ -270,10 +270,10 @@ function CampaignChatSession(props: CampaignChatProps) {
             {activeQuestions && answerable.length > 0 && !loading && !session.pending && (
               <div className="flex items-center gap-2">
                 <Button onClick={submitAnswers}>
-                  <Send className="h-4 w-4" /> Send answers
+                  <Send className="h-4 w-4" /> {tn("labels.sendAnswers")}
                 </Button>
                 <span className="text-xs text-slate-400">
-                  Unanswered questions will be skipped.
+                  {tn("labels.unansweredSkipped")}
                 </span>
               </div>
             )}
@@ -281,7 +281,7 @@ function CampaignChatSession(props: CampaignChatProps) {
             {done && (
               <div>
                 <Button variant="outline" onClick={reset}>
-                  <RotateCcw className="h-4 w-4" /> Plan another
+                  <RotateCcw className="h-4 w-4" /> {tn("labels.planAnother")}
                 </Button>
               </div>
             )}
