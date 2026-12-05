@@ -5,6 +5,7 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { DownloadMyData } from "@/components/download-my-data";
 
 import type { PrivacyRequest } from "@/lib/privacy-requests";
 import { privacyRequestSubject } from "@/lib/privacy-request-label";
@@ -66,6 +67,7 @@ export function PrivacyRequests({ initialRequests = null, initialOperatorAvailab
       <p className="text-sm text-slate-600">{t("privacy.intro")}</p>
       <a href="/data-deletion" className="inline-flex min-h-11 items-center text-sm font-medium text-blue-700 underline">{t("privacy.details")}</a>
     </div>
+    <DownloadMyData words={words} />
     {error && <Alert variant="error">{error}</Alert>}
     {notice && <Alert variant="success">{notice}</Alert>}
     <div className="flex flex-wrap gap-3">
