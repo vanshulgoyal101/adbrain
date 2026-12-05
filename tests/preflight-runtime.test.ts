@@ -90,6 +90,8 @@ describe("preflight loaders for the Review warnings (#419 2b)", () => {
     expect((await loaders.findCreatives("b1", ["c1", "c2"])).map((creative) => [creative.storyReady, creative.ownWords])).toEqual([[true, true], [false, false]]);
     expect(await loaders.findCostPerResult?.(actor, "whatsapp")).toBe(69);
     expect(evidence.getCostPerResult).toHaveBeenCalledWith("b1", "whatsapp");
+    expect(await loaders.findCostPerResult?.(actor, "website")).toBe(69);
+    expect(evidence.getCostPerResult).toHaveBeenCalledWith("b1", "website");
   });
 });
 
