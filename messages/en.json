@@ -1445,6 +1445,21 @@
       "refresh": "Refresh review",
       "approveTotal": "Approve total and activate",
       "requestActivation": "Request activation",
+      "plan": {
+        "title": "Your plan",
+        "spendRun": "{daily} a day. About {total} over {count, plural, one {# day} other {# days}} including GST.",
+        "spendOpen": "{daily} a day plus GST, until you pause it.",
+        "whereWhatsapp": "People who tap your ad start a WhatsApp chat with you.",
+        "whereWebsite": "People who tap your ad open your website.",
+        "whereForm": "People who tap your ad fill in a form on Facebook.",
+        "whereOther": "Where people land is set in Meta.",
+        "whoAge": "Shown in {places}, to people aged {min} to {max}.",
+        "whoNoAge": "Shown in {places}.",
+        "whoNoPlaces": "Shown to people aged {min} to {max} in the area set in Meta.",
+        "whoUnknown": "Who sees it is set in Meta.",
+        "runsFor": "Runs for {count, plural, one {# day} other {# days}}, then Meta stops it.",
+        "runsOpen": "Runs until you pause it."
+      },
       "cancel": "Cancel"
     }
   },
