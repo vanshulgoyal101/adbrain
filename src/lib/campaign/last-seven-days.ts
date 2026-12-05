@@ -31,7 +31,7 @@ export function lastSevenDays(
   return lastDays(snapshots, now, destination, objective, 7);
 }
 
-/** The same buckets for any number of days; #3335 reads 14 to set this week against the one before. */
+/** The same buckets for any number of days; #3335 reads 15 to set this week against the one before. */
 export function lastDays(
   snapshots: readonly DaySnapshot[], now: Date, destination: CampaignDestination | string | null | undefined, objective: string | null | undefined, count: number,
 ): CampaignDay[] {
@@ -65,14 +65,15 @@ export type WeekComparison = {
 };
 
 /**
- * #3335: the last 7 days (today so far included) against the 7 before, from `lastDays(…, 14)`. Null when last week had no
+ * #3335: the last 7 full India days (yesterday back) against the 7 before, from `lastDays(…, 15)`; today so far is left
+ * out, so a morning never reads "down" for being short a day. Null when last week had no
  * spend, so a campaign younger than a week or a quiet one says nothing.
  */
 export function weekComparison(days: readonly CampaignDay[]): WeekComparison | null {
-  if (days.length < 14) return null;
+  if (days.length < 15) return null;
   const sum = (part: readonly CampaignDay[]) => ({ spend: part.reduce((n, day) => n + day.spend, 0), results: part.reduce((n, day) => n + day.results, 0) });
-  const lastWeek = sum(days.slice(-14, -7));
+  const lastWeek = sum(days.slice(-15, -8));
   if (Math.round(lastWeek.spend) <= 0) return null;
-  const thisWeek = sum(days.slice(-7));
+  const thisWeek = sum(days.slice(-8, -1));
   return { thisWeek, lastWeek, direction: thisWeek.results > lastWeek.results ? "up" : thisWeek.results < lastWeek.results ? "down" : "same" };
 }
