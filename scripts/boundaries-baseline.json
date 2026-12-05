@@ -729,12 +729,6 @@
     },
     {
       "rule": "C4-file-size",
-      "from": "src/components/targeting-controls.tsx",
-      "to": "> 400 lines",
-      "lines": 548
-    },
-    {
-      "rule": "C4-file-size",
       "from": "src/lib/creative/concept.ts",
       "to": "> 400 lines",
       "lines": 652
@@ -1084,12 +1078,6 @@
     {
       "rule": "C6-english-fallbacks",
       "from": "src/components/studio.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/targeting-controls.tsx",
       "to": "English fallback texts",
       "lines": 1
     },

@@ -81,7 +81,7 @@ export function LocationPicker({
           { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20_000)]) },
         );
         const data = (await res.json()) as { results?: GeoPick[] };
-        if (!res.ok || !Array.isArray(data.results)) throw new Error("Location search failed.");
+        if (!res.ok || !Array.isArray(data.results)) throw new Error("geo-search");
         if (!cancelled) {
           if (searchCache.current.size >= 20) {
             const oldest = searchCache.current.keys().next().value;
