@@ -31,7 +31,7 @@ import { ownerRefusal } from "@/lib/campaign/campaign-owner";
 import { CampaignEditError } from "@/lib/campaign/edit-service";
 import { withSmokeFence } from "@/lib/security/smoke-fence";
 import { ownerWords } from "@/i18n/request-locale";
-import { handleDELETE } from "./delete-campaign";
+import { handleDELETE } from "@/lib/campaign/delete-campaign";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;

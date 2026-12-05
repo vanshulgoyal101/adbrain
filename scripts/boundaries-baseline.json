@@ -132,16 +132,6 @@
     },
     {
       "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/[id]/delete-campaign.ts",
-      "to": "src/lib/meta/client.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/[id]/delete-campaign.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
       "from": "src/app/api/campaigns/[id]/refresh/route.ts",
       "to": "src/lib/meta/client.ts"
     },

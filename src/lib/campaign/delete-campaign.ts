@@ -4,9 +4,9 @@ import { logEvent } from "@/lib/audit";
 import { CampaignGoneError } from "@/lib/meta/client";
 import { ConnectionAccessError, requireOwnedBusiness, withMetaConnection } from "@/lib/meta/connection-access";
 import { createClient } from "@/lib/supabase/server";
-import { readStoredCampaignBinding } from "@/lib/campaign/binding";
-import { deleteVerifiedCampaign } from "@/lib/campaign/trusted-write";
-import { campaignOwnedElsewhere } from "@/lib/campaign/campaign-owner";
+import { readStoredCampaignBinding } from "./binding";
+import { deleteVerifiedCampaign } from "./trusted-write";
+import { campaignOwnedElsewhere } from "./campaign-owner";
 import { ownerError, ownerWords } from "@/i18n/request-locale";
 
 /** Delete a campaign from Meta (best-effort) and remove it from AdBrain. */
