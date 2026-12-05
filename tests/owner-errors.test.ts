@@ -274,6 +274,9 @@ const ENGLISH: Record<OwnerErrorKey, string> = {
   deletionNotRecorded: "Deletion request could not be recorded.",
   metaNotConfigured: "Meta is not configured",
   businessAnyRequired: "A business is required.",
+  balanceUnavailable: "Customer advertising funds are unavailable or require reconciliation.",
+  sameOriginRequired: "Same-origin request required.",
+  accountingEvidenceRequired: "Approved operator authority and consistent financial evidence are required.",
 };
 // The messages that take values, rendered with these.
 const VALUES: Partial<Record<OwnerErrorKey, Record<string, string | number>>> = {

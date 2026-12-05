@@ -5,11 +5,13 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
+import { useNotices } from "@/i18n/notices";
 import { customerBalanceViewSchema, type CustomerBalanceView as Balance } from "@/lib/payments/customer-balance-contracts";
 
 const money = (paise: number) => formatMoneyExact(paise / 100);
 
 export function CustomerBalance({ businessId, initialBalance = null }: { businessId: string; initialBalance?: Balance | null }) {
+  const tn = useNotices();
   const [storedBalance, setBalance] = useState<Balance | null>(initialBalance?.businessId === businessId ? initialBalance : null);
   const balance = storedBalance?.businessId === businessId ? storedBalance : null;
   const [errorBusinessId, setError] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export function CustomerBalance({ businessId, initialBalance = null }: { busines
       <Button variant="outline" onClick={() => setRefresh(value => value + 1)} aria-label="Refresh ad budget" title="Refresh ad budget"><RefreshCw size={16} aria-hidden="true" /></Button>
     </div>
     {error ? <Alert variant="error">Ad budget is unavailable.</Alert> : !balance ? <p role="status">Checking ad budget</p> : <>
-      {balance.held && <Alert>{balance.reason ?? "Funds are held for reconciliation."}</Alert>}
+      {balance.held && <Alert>{balance.reason ?? tn("customerBalance.held")}</Alert>}
       {/* #1235 (CEO, CPO row 4): Available leads; no Paid and no total budget, which beside a payment would show AdBrain's margin. */}
       <dl className="space-y-3 text-sm">
         <div className="min-w-0"><dt className="text-slate-500">Available ad budget</dt>

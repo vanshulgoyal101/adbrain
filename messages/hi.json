@@ -349,6 +349,7 @@
     "alertsOtherNumber": "दूसरा नंबर इस्तेमाल करें",
     "alertsLinkNote": "मैसेज भेजने के लिए तैयार है। लिंक 15 मिनट तक चलेगा।",
     "billingTitle": "बिलिंग",
+    "adAccountNotSelected": "चुना नहीं गया",
     "ownBilling": "आप अपने विज्ञापन खाते से सीधे Meta को भुगतान करते हैं। AdBrain का पहला महीना मुफ़्त है; उसके बाद ₹999 हर महीने।",
     "ifYouStop": {
       "title": "अगर आप रुकें",
@@ -1521,7 +1522,10 @@
     "deauthNotRecorded": "अधिकार-वापसी दर्ज नहीं हो सकी।",
     "deletionNotRecorded": "हटाने का अनुरोध दर्ज नहीं हो सका।",
     "metaNotConfigured": "Meta सेट अप नहीं है",
-    "businessAnyRequired": "एक बिज़नेस ज़रूरी है।"
+    "businessAnyRequired": "एक बिज़नेस ज़रूरी है।",
+    "balanceUnavailable": "ग्राहक की विज्ञापन राशि उपलब्ध नहीं है या उसका मिलान ज़रूरी है।",
+    "sameOriginRequired": "अनुरोध उसी साइट से आना चाहिए।",
+    "accountingEvidenceRequired": "अनुमोदित ऑपरेटर अधिकार और सुसंगत वित्तीय प्रमाण ज़रूरी हैं।"
   },
   "notices": {
     "studio": {
@@ -1682,6 +1686,17 @@
       "needPage": "आपके विज्ञापनों के लिए आपके बिज़नेस का एक Facebook पेज चाहिए। Facebook पर एक बनाएँ (लगभग 2 मिनट), फिर लौटकर दोबारा जाँचें।",
       "create": "Facebook पर पेज बनाएँ",
       "checkAgain": "फिर से जाँचें"
+    },
+    "customerBalance": {
+      "held": "सुलह (reconciliation) पूरी होने तक राशि रोकी गई है।"
+    },
+    "managedOnboarding": {
+      "whatsappCheckFailed": "हम अभी आपके पेज का WhatsApp नहीं जाँच सके। फिर से कोशिश करें।",
+      "tryAgain": "फिर से कोशिश करें।",
+      "facebookUnreachable": "हम अभी Facebook तक नहीं पहुँच सके। फिर से कोशिश करें।",
+      "progressLoadFailed": "आपकी प्रगति लोड नहीं हो सकी।",
+      "signInStartFailed": "Facebook साइन-इन शुरू नहीं हो सका। फिर से कोशिश करें।",
+      "loading": "आपका सेटअप लोड हो रहा है…"
     },
     "checkout": {
       "unconfirmed": "भुगतान की पुष्टि नहीं हुई है। मौजूद रेफ़रेंस जाँचें।",

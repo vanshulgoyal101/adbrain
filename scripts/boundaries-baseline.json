@@ -667,30 +667,6 @@
       "from": "src/components/campaigns.tsx",
       "to": "> 400 lines",
       "lines": 712
-    },
-    {
-      "rule": "C5-english-errors",
-      "from": "src/app/api/payments/customer-balance/route.ts",
-      "to": "English error literals",
-      "lines": 4
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/customer-balance.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/managed-billing.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/managed/managed-onboarding-live.tsx",
-      "to": "English fallback texts",
-      "lines": 8
     }
   ]
 }
