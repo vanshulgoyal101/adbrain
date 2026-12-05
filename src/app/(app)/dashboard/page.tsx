@@ -117,7 +117,9 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
     ? createClient().then((supabase) => readCampaignSnapshots(supabase, campaigns.filter((campaign) => campaign.meta_campaign_id), new Date()))
     : Promise.resolve(new Map());
   homeSnapshots.catch(() => undefined);
-  const [results, replyMinutes, waiting, firstEnquiry, newestAdStatuses, week, yesterday, needsYouItems, metaWaitUntil] = await Promise.all([
+  // #3353: the first-week cards read beside the rest, not after them; both need only the campaigns.
+  const everLaunched = Boolean(business && campaigns.some((campaign) => campaign.launched_at));
+  const [results, replyMinutes, waiting, firstEnquiry, newestAdStatuses, week, yesterday, needsYouItems, metaWaitUntil, pilotFacts, cardFacts] = await Promise.all([
     // #1624: with the logged real enquiries and customers, so Home can ask which chats were real.
     launched.length ? getLatestResultsWithEnquiries(launched).catch(() => ({})) : {},
     // #1049: an unreadable reply time leaves the line out, never the page.
@@ -145,15 +147,12 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
     ]) : [],
     // #1838: while Meta asks us to wait, the results line says the numbers may be old.
     business && launched.length ? metaWaitFor(business.id) : null,
-  ]);
-  const adReview = newest && newestAdStatuses ? homeAdReview([newest], { [newest.id]: newestAdStatuses }, results) : null;
-  // #1650: after the first week, one question for the pricing call (#718); unreadable means not shown.
-  // #2036: after a week with 5+ logged enquiries, a card for the owner's WhatsApp Status; unreadable means not shown.
-  const everLaunched = Boolean(business && campaigns.some((campaign) => campaign.launched_at));
-  const [pilotFacts, cardFacts] = await Promise.all([
+    // #1650: after the first week, one question for the pricing call (#718); unreadable means not shown.
     everLaunched && business ? pilotDay7Facts(business.id).catch(() => null) : null,
+    // #2036: after a week with 5+ logged enquiries, a card for the owner's WhatsApp Status; unreadable means not shown.
     everLaunched && business ? resultsCardFacts(business.id).catch(() => null) : null,
   ]);
+  const adReview = newest && newestAdStatuses ? homeAdReview([newest], { [newest.id]: newestAdStatuses }, results) : null;
   const askPilot = Boolean(pilotFacts && pilotDay7Visible({ ...pilotFacts, now: new Date() }));
   const resultsCard = cardFacts?.offered && business ? resultsCardOffer(business.id, cardFacts, locale) : null;
   // #2032: the next missing Brand fact, unless the owner said Not now in the last 7 days.
