@@ -515,7 +515,29 @@
       "needsAction": "needs action",
       "opensMeta": "(opens Meta in a new tab)"
     },
-    "alertsLanguageEn": "English"
+    "alertsLanguageEn": "English",
+    "managed": {
+      "title": "Managed billing",
+      "notEnabled": "Not enabled",
+      "operator": "Current operator",
+      "market": "Market",
+      "marketValue": "India / INR",
+      "metaConnection": "Meta connection",
+      "adAccount": "Selected ad account",
+      "unavailable": "Unavailable",
+      "responsibility": "Meta payment responsibility",
+      "operatorManaged": "Operator-managed",
+      "temporarilyUnavailable": "Temporarily unavailable",
+      "reconnect": "Reconnect required",
+      "connected": "Connected",
+      "selectAccount": "Account selection required",
+      "notConnected": "Not connected",
+      "payAny": "Pay any amount from ₹500. Your ad budget pays for Meta's ads and GST; AdBrain makes and runs the ads.",
+      "scope": "One business, one offer and one service area for 12 months, including up to two ads and one capped Meta campaign. Gateway fees are on us. No extra checkout charge, automatic renewal or guaranteed results.",
+      "operatorPays": "The operator pays Meta separately. Your ad budget is not yet a confirmed Meta balance. Payment confirmation does not authorize ad activation.",
+      "refund": "Full refund before we start work. After that, your unused ad budget is refundable once pending Meta costs are settled. Mandatory customer rights remain applicable.",
+      "notLive": "Live collection is not enabled here. No bank-to-Meta transfer or automatic account creation is performed by AdBrain."
+    }
   },
   "pilotDay7": {
     "question": "One question after your first week: would you pay ₹999 a month to keep using AdBrain?",
@@ -725,7 +747,10 @@
       "fixInReview": "Fix in campaign review",
       "billingRequired": "Meta needs a way to pay first: a card, or money added by UPI or net banking. Add it in Meta, then tap Go live again. Nothing was spent.",
       "savedPaused": "Your campaign is saved, paused. Nothing was spent.",
-      "openCampaigns": "Open Campaigns"
+      "openCampaigns": "Open Campaigns",
+      "adMoney": "Ad money",
+      "payUpi": "Pay by UPI or card",
+      "addMoney": "Add money"
     },
     "access": {
       "pending": "Connecting a new Facebook account requires Meta approval for AdBrain. You can make, approve and download ads now.",
@@ -1666,7 +1691,13 @@
       "adCreativeAlt": "Ad creative",
       "noPrimaryText": "No primary text",
       "noHeadline": "No headline",
-      "untitledAd": "Untitled ad"
+      "untitledAd": "Untitled ad",
+      "notConfirmed": "Your ads may still be on their way. Check your connection, then check your saved ads. Nothing new was started.",
+      "notStarted": "Nothing was started. You can make ads again.",
+      "failedBeforeSaved": "The ads couldn't be made. You can try again.",
+      "unresolved": "We're still checking this request. The ads saved so far are shown; please don't try again yet.",
+      "partialSaved": "Some ads are saved. The rest aren't confirmed yet; nothing new was started.",
+      "someFailed": "{saved} ads saved; {failed} couldn't be made. Try again for the rest."
     },
     "assistant": {
       "earlierRunning": "Your earlier ads may still be being made. Check Review for saved ads before starting more.",
@@ -1836,7 +1867,16 @@
       "checkAgain": "Check again"
     },
     "customerBalance": {
-      "held": "Funds are held for reconciliation."
+      "held": "Funds are held for reconciliation.",
+      "title": "Ad budget",
+      "refresh": "Refresh ad budget",
+      "unavailable": "Ad budget is unavailable.",
+      "checking": "Checking ad budget",
+      "available": "Available ad budget",
+      "availableHint": "What your ads can still spend, including Meta's GST.",
+      "spent": "Spent on ads, incl. Meta's GST",
+      "reserved": "Held for running campaigns",
+      "refunded": "Refunded"
     },
     "managedOnboarding": {
       "whatsappCheckFailed": "We couldn't check your Page's WhatsApp just now. Try again.",
@@ -2190,6 +2230,12 @@
       "razorpayLoadFailed": "Razorpay Checkout could not load. Your saved order is unchanged.",
       "reloadCheckout": "Reload checkout",
       "newTestPayment": "New test payment"
+    },
+    "billingTabs": {
+      "billing": "Billing",
+      "budget": "Ad budget",
+      "payments": "Payments",
+      "addMoney": "Add money"
     }
   },
   "enquiries": {

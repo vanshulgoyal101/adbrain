@@ -132,7 +132,7 @@ describe("<Studio> generation", () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 404, json: async () => ({ error: "Generation not found." }) });
     render(<Studio business={business} initialCreatives={[]} />);
     fireEvent.click(await screen.findByRole("button", { name: /check saved results/i }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("No generation was started");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Nothing was started");
     expect(localStorage.getItem("adbrain:studio-generation:b1")).toBeNull();
     expect(vi.mocked(global.fetch).mock.calls.map(([, init]) => init?.method ?? "GET")).toEqual(["GET"]);
   });
@@ -143,7 +143,7 @@ describe("<Studio> generation", () => {
     global.fetch = vi.fn().mockResolvedValue(okJson({ status: "unresolved", creatives: [creative()] }));
     render(<Studio business={business} initialCreatives={[]} />);
     fireEvent.click(await screen.findByRole("button", { name: /check saved results/i }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("unresolved");
+    expect(await screen.findByRole("alert")).toHaveTextContent("still checking");
     expect(localStorage.getItem("adbrain:studio-generation:b1")).toBe(JSON.stringify(intent));
     expect(vi.mocked(global.fetch).mock.calls.map(([, init]) => init?.method ?? "GET")).toEqual(["GET"]);
   });
@@ -270,7 +270,7 @@ describe("<Studio> generation", () => {
     render(<Studio business={business} initialCreatives={[]} />);
     fireEvent.change(screen.getByLabelText(/what are we advertising/i), { target: { value: "Solar installation" } });
     fireEvent.click(screen.getByRole("button", { name: /generate ads/i }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("1 ads saved; 1 failed");
+    expect(await screen.findByRole("alert")).toHaveTextContent("1 ads saved; 1 couldn't be made");
     expect(screen.getByRole("heading", { name: "Cut your power bill" })).toBeInTheDocument();
   });
   it("refuses to generate without a brief", async () => {
