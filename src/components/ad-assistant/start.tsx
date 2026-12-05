@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { createAdsTranslator } from "@/i18n/words";
 import { createFactsLine } from "@/lib/creative/assistant-draft";
+import { starterBriefs } from "@/lib/creative/starter-briefs";
 import { creativeRecommendations, hasCreateFacts } from "@/lib/creative/recommendations";
 import type { CreateLanguageId } from "@/lib/languages";
 import type { OpeningLine } from "@/lib/campaign/result-evidence";
@@ -28,6 +29,8 @@ export function AssistantStart({ t, lang, business, goal, setGoal, opening, occa
   start: (reviewFirst?: boolean) => void;
 }) {
   const suggestions = creativeRecommendations(business, goal, recentGoals);
+  // #3316: with an empty goal and the facts saved, three template briefs sit above the suggestions.
+  const starters = goal.trim() ? [] : starterBriefs(business, t);
   const quick = Boolean(goal.trim()) && hasCreateFacts(business);
   return (
 <section aria-label={t("brief")} className="min-w-0 max-w-2xl">
@@ -75,7 +78,8 @@ export function AssistantStart({ t, lang, business, goal, setGoal, opening, occa
         />
         <p className="mt-2 text-right text-xs tabular-nums text-slate-400" aria-label={t("goalLength")}>{goal.length}/500</p>
         <div className="mt-5 flex flex-col divide-y divide-slate-100 border-y border-slate-200">
-          {suggestions.map((s) => (
+          {starters.length > 0 && <p lang={lang} className="py-3 text-sm font-medium text-slate-700">{t("starters.heading")}</p>}
+          {[...starters.map(({ id, label, goal: text }) => ({ id: `starter-${id}`, label, prompt: text })), ...suggestions].map((s) => (
             <button
               key={s.id}
               type="button"

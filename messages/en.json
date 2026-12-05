@@ -2820,6 +2820,15 @@
     "newAngle": "New angle",
     "comingUp": "Coming up",
     "goal": "Campaign goal",
+    "starters": {
+      "heading": "Start from what we know about your business",
+      "offerLabel": "Promote {offer}",
+      "offerGoal": "Tell people about {offer}.",
+      "areaLabel": "Customers in {area}",
+      "areaGoal": "Get more customers in {area} to enquire about {offer}.",
+      "todayLabel": "Ask for a message today",
+      "todayGoal": "Ask people to message us today about {offer}."
+    },
     "goalPlaceholder": "Who do you want to reach, and what would you like them to do?",
     "goalLength": "Campaign goal length",
     "adLanguage": "Ad language",
