@@ -272,6 +272,9 @@ export function quietNags(items, keys, nagged, now = Date.now()) {
   });
 }
 
+/** #3084: an owned item's state for quieting; `updated_at` moves on a comment, label change or reopen. */
+export const nagKey = (item) => item.updated_at ?? "none";
+
 /** True once when the earliest scheduled check is due at `now`; the wait loop then rereads the backlog. */
 export function dueWake(now = Date.now()) {
   if (now < nextDue) return false;
@@ -887,7 +890,7 @@ async function worldChanges(mineNumbers, openPulls, seen) {
   return found;
 }
 
-// Set by backlog(): owned items you can act on now (#364), and each one's last-word url (#3084).
+// Set by backlog(): owned items you can act on now (#364), and each one's nag key (#3084).
 let ownedActionable = [];
 const lastKeys = new Map();
 // Items you own where the last word is someone else's (said while you were busy, or before this wait).
@@ -895,8 +898,8 @@ async function backlog() {
   const found = [];
   const items = await owned();
   const { snoozed, myTurn, dueNow, turns } = await scanBacklog(items, { api, repo, m });
+  for (const item of items) lastKeys.set(item.number, nagKey(item));
   for (const { item, last } of turns) {
-    lastKeys.set(item.number, last?.url ?? "none");
     found.push(last ? `#${item.number} is waiting on you${withSkills(item)}: "${brief(last.body)}" ${last.url}` : `#${item.number} is yours and not started${withSkills(item)}: ${item.title}`);
   }
   ownedActionable = actionableOwned(items, { snoozed, myTurn, due: dueNow });
