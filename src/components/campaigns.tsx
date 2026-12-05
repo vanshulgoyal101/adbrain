@@ -637,8 +637,8 @@ function BusinessCampaigns({
       setExcludedNames((prefill.targeting?.location?.excludedNames ?? []).join("\n"));
       setLeadFormId(prefill.leadFormId ?? "");
       // #1216: a copy with a lead form is a form campaign, whatever the composer's default.
-      const copiedDestination = prefill.destination ?? (prefill.leadFormId ? "instant_form" : undefined);
-      if (copiedDestination) setDestination(copiedDestination);
+      const copiedDestination = prefill.destination === "website" && !internal ? undefined : prefill.destination ?? (prefill.leadFormId ? "instant_form" : undefined);
+      if (copiedDestination) { setDestination(copiedDestination); setWebsiteGoal(prefill.websiteGoal ?? "visits"); } // #2595: website only where it is offered
       destinationChosenRef.current = Boolean(copiedDestination);
       whatsappSelection.restore(prefill);
       setWhatsAppLanguage(prefill.whatsappLanguage ?? "ad");
