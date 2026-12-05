@@ -40,7 +40,7 @@ export type PreflightLoaders = {
   /** #780: current Brand facts and vertical for owner-written ads; required only when one is selected. */
   findOwnWordsContext?: (actor: PreflightActor) => Promise<{ brandFacts: string[]; vertical: string | null }>;
   /** #419 2(b): the business's own cost per result for this kind of campaign, or null. */
-  findCostPerResult?: (actor: PreflightActor, destination: Exclude<LeadDestination, "call" | "website">) => Promise<number | null>;
+  findCostPerResult?: (actor: PreflightActor, destination: Exclude<LeadDestination, "call">) => Promise<number | null>;
   /** #2274: redraws one picture's printed phone over its saved background; the new picture's URL, or null. */
   redrawPictureNumber?: (actor: PreflightActor, creativeId: string, phone: string) => Promise<string | null>;
   /** #784: the owner confirmed the current rights terms for their own photos; read only when an ad uses one. */
@@ -109,8 +109,8 @@ export async function prepareCampaignReview(
       : Promise.resolve(null),
     destination === "whatsapp" ? Promise.resolve([undefined, undefined] as const) : websiteAndReach(loaders, input.actor, destination === "website"),
     // Only a warning depends on it: an unreadable history means no budget warning, never a failed review.
-    // TODO(#2601): website ads compare against their cost per landing-page view once results count them.
-    destination === "website" ? Promise.resolve(null)
+    // A visits website ad compares against its cost per landing-page view (#2601); a leads or sales goal has no such history.
+    destination === "website" && draft.input.websiteGoal ? Promise.resolve(null)
       : loaders.findCostPerResult?.(input.actor, destination).catch(() => null) ?? Promise.resolve(null),
     loaders.findVertical?.(input.actor) ?? Promise.resolve(null),
     draft.input.destination === "whatsapp" ? loaders.findWhatsAppMessage?.(input.actor, draft.input) ?? Promise.resolve(null) : Promise.resolve(null),

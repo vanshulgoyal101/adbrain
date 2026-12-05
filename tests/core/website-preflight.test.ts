@@ -4,7 +4,7 @@ import { draftInputSchema, reviewDtoSchema } from "@/lib/campaign/connect-contra
 import * as websiteRules from "@/lib/campaign/website-review";
 import { buildCanonicalReviewPayload, runPreflight, type PreflightInput } from "@/lib/campaign/preflight";
 import { prepareCampaignReview, type PreflightLoaders } from "@/lib/campaign/preflight-service";
-import { WHATSAPP_PICTURE_ON_FORM, WHATSAPP_PICTURE_ON_WEBSITE } from "@/lib/campaign/plan-check";
+import { REVIEW_WARNINGS, WHATSAPP_PICTURE_ON_FORM, WHATSAPP_PICTURE_ON_WEBSITE } from "@/lib/campaign/plan-check";
 import type { DraftRecord } from "@/lib/campaign/draft-store";
 
 // #2599: a website ad opens the advertiser's own site, so Review needs the site, a working link, and no lead form.
@@ -188,8 +188,21 @@ describe("prepareCampaignReview checks a website ad's link (#2599)", () => {
     const result = await run(value);
     expect(checkWebsite).toHaveBeenCalledWith("https://cedarridgechiro.com");
     expect(value.findForm).not.toHaveBeenCalled();
-    expect(value.findCostPerResult).not.toHaveBeenCalled();
     expect(result.kind === "review" && result.review.blockers).toEqual([]);
+  });
+
+  it("warns a website visits ad whose budget buys too few visits at the past cost per landing-page view (#3119)", async () => {
+    const value = loaders("website", { checkWebsite: async (url: string) => ({ url, ok: true as const, finalUrl: "https://cedarridgechiro.com/" }), findCostPerResult: vi.fn(async () => 4000) });
+    const result = await run(value);
+    expect(value.findCostPerResult).toHaveBeenCalledWith({ businessId, userId: "owner-1" }, "website");
+    expect(result.kind === "review" && result.review.planWarnings).toContain(REVIEW_WARNINGS.websiteBudget);
+  });
+
+  it("gives a website ad no budget warning when its history is unreadable", async () => {
+    const checkWebsite = async (url: string) => ({ url, ok: true as const, finalUrl: "https://cedarridgechiro.com/" });
+    const failing = await run(loaders("website", { checkWebsite, findCostPerResult: async () => { throw new Error("results unavailable"); } }));
+    expect(failing.kind === "review" && failing.review.blockers).toEqual([]);
+    expect(failing.kind === "review" && (failing.review.planWarnings ?? [])).not.toContain(REVIEW_WARNINGS.websiteBudget);
   });
 
   it.each([
