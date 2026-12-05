@@ -1682,6 +1682,22 @@
       "needPage": "Your ads need a Facebook Page for your business. Create one on Facebook (about 2 minutes), then come back and check again.",
       "create": "Create a Page on Facebook",
       "checkAgain": "Check again"
+    },
+    "checkout": {
+      "unconfirmed": "Payment is unconfirmed. Check the existing reference.",
+      "savedNotFound": "Saved payment could not be found. Do not start another payment.",
+      "termsChanged": "Payment terms changed. Review the current terms before continuing.",
+      "inconsistent": "Checkout returned inconsistent payment details. Check the saved reference.",
+      "amountRange": "Enter an amount from {min} to {max}, with at most two decimal places.",
+      "orderMismatch": "Order mismatch",
+      "stateUnavailable": "Payment state unavailable",
+      "testUnconfirmed": "Payment status is unconfirmed. Check this order again before making another payment.",
+      "testSavedUnavailable": "Saved payment details are unavailable. Do not start another payment until the earlier order is checked.",
+      "testMismatched": "Checkout returned mismatched payment details. The order needs review.",
+      "testClosed": "Checkout closed. Payment is not confirmed; check the saved order before retrying.",
+      "testFailedAttempt": "Razorpay reported a failed attempt. Check the saved order for its final status.",
+      "testNotOpened": "Checkout could not be opened. Saved payment details must be available before continuing.",
+      "testNotCleared": "The saved order could not be cleared. No new payment was started."
     }
   },
   "enquiries": {

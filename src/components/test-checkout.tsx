@@ -1,5 +1,6 @@
 "use client";
 
+import { useNotices } from "@/i18n/notices";
 import Script from "next/script";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { CheckCircle2, CreditCard, RefreshCw, ShieldCheck } from "lucide-react";
@@ -46,6 +47,7 @@ declare global {
 type Phase = "loading" | "ready" | "creating" | "checkout" | "verifying" | "pending" | "captured" | "hold";
 
 export function TestCheckout({ businessId }: { businessId: string }) {
+  const tn = useNotices();
   const storageKey = `adbrain:test-checkout:${businessId}`;
   const [phase, setPhase] = useState<Phase>("loading");
   const [recovery, setRecovery] = useState<Recovery | null>(null);
@@ -67,7 +69,7 @@ export function TestCheckout({ businessId }: { businessId: string }) {
   }
 
   function acceptOrder(next: Order, snapshot: Recovery) {
-    if (snapshot.orderId && snapshot.orderId !== next.orderId) throw new Error("Order mismatch");
+    if (snapshot.orderId && snapshot.orderId !== next.orderId) throw new Error(tn("checkout.orderMismatch"));
     persist({ ...snapshot, orderId: next.orderId, ...(next.status === "captured" ? { proof: undefined } : {}) });
     setOrder(next);
     setPhase(next.status === "captured" ? "captured" : next.status === "needs_reconciliation" ? "hold"
@@ -89,7 +91,7 @@ export function TestCheckout({ businessId }: { businessId: string }) {
     if (!response.ok) {
       const uncertain = z.object({ orderId: z.uuid(), status: z.literal("needs_reconciliation") }).safeParse(data);
       if (uncertain.success && !snapshot.orderId) persist({ ...snapshot, orderId: uncertain.data.orderId });
-      throw new Error("Payment state unavailable");
+      throw new Error(tn("checkout.stateUnavailable"));
     }
     const parsed = orderSchema.parse(data);
     acceptOrder(parsed, snapshot);
@@ -107,7 +109,7 @@ export function TestCheckout({ businessId }: { businessId: string }) {
     catch {
       if (active.current && !operation.signal.aborted) {
         setPhase("pending");
-        setError("Payment status is unconfirmed. Check this order again before making another payment.");
+        setError(tn("checkout.testUnconfirmed"));
       }
     } finally {
       if (controller.current === operation) busy.current = false;
@@ -124,7 +126,7 @@ export function TestCheckout({ businessId }: { businessId: string }) {
       await checkStatus(saved);
     } catch {
       setPhase("hold");
-      setError("Saved payment details are unavailable. Do not start another payment until the earlier order is checked.");
+      setError(tn("checkout.testSavedUnavailable"));
     }
   });
 
@@ -175,7 +177,7 @@ export function TestCheckout({ businessId }: { businessId: string }) {
             razorpay_payment_id: paymentProofSchema.shape.paymentId, razorpay_signature: paymentProofSchema.shape.signature }).safeParse(value);
           if (!proof.success) {
             setPhase("hold");
-            setError("Checkout returned mismatched payment details. The order needs review.");
+            setError(tn("checkout.testMismatched"));
             return;
           }
           const pending = { ...launched, proof: { paymentId: proof.data.razorpay_payment_id, signature: proof.data.razorpay_signature,
@@ -188,14 +190,14 @@ export function TestCheckout({ businessId }: { businessId: string }) {
         modal: { confirm_close: true, ondismiss() {
           if (!active.current || callbackReceived || checkout.current !== instance) return;
           setPhase("pending");
-          setError("Checkout closed. Payment is not confirmed; check the saved order before retrying.");
+          setError(tn("checkout.testClosed"));
           payButton.current?.focus();
         } },
       });
       instance.on("payment.failed", () => {
         if (!active.current || callbackReceived || checkout.current !== instance) return;
         setPhase("pending");
-        setError("Razorpay reported a failed attempt. Check the saved order for its final status.");
+        setError(tn("checkout.testFailedAttempt"));
       });
       persist(launched);
       checkout.current = instance;
@@ -204,7 +206,7 @@ export function TestCheckout({ businessId }: { businessId: string }) {
     } catch {
       if (active.current && !operation.signal.aborted) {
         setPhase(recoveryRef.current ? "pending" : "hold");
-        setError("Checkout could not be opened. Saved payment details must be available before continuing.");
+        setError(tn("checkout.testNotOpened"));
       }
     } finally {
       if (controller.current === operation) busy.current = false;
@@ -246,7 +248,7 @@ export function TestCheckout({ businessId }: { businessId: string }) {
         {scriptFailed && <Button variant="outline" onClick={() => window.location.reload()}><RefreshCw size={16} aria-hidden="true" />Reload checkout</Button>}
         {phase === "captured" && order && <Button variant="outline" onClick={() => {
           try { sessionStorage.removeItem(storageKey); recoveryRef.current = null; setRecovery(null); setOrder(null); setError(null); setPhase("ready"); }
-          catch { setError("The saved order could not be cleared. No new payment was started."); }
+          catch { setError(tn("checkout.testNotCleared")); }
         }}><CreditCard size={16} aria-hidden="true" />New test payment</Button>}
       </div>
     </section>
