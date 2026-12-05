@@ -2,14 +2,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import en from "../messages/en.json";
-import hi from "../messages/hi.json";
+import { PAGE_STATE_WORDS } from "@/i18n/page-state-words";
 
 const locale = vi.hoisted(() => ({ current: "en" as "en" | "hi" }));
-vi.mock("@/i18n/request-locale", async () => {
-  const { namespaceMessages } = await import("@/i18n/locale");
-  return { requestWords: async (ns: "pageStates") => ({ locale: locale.current, messages: namespaceMessages(locale.current, ns) }) };
-});
+vi.mock("@/i18n/request-locale", () => ({ requestLocale: async () => locale.current }));
 
 import AppError from "@/app/(app)/error";
 import AppNotFound from "@/app/(app)/not-found";
@@ -17,7 +13,7 @@ import AppNotFound from "@/app/(app)/not-found";
 afterEach(() => { cleanup(); document.cookie = "adbrain_lang=; max-age=0"; });
 
 describe("in-app error and missing page (#3181)", () => {
-  for (const [lang, words] of [["en", en.pageStates], ["hi", hi.pageStates]] as const) {
+  for (const [lang, words] of [["en", PAGE_STATE_WORDS.en], ["hi", PAGE_STATE_WORDS.hi]] as const) {
     it(`error page in ${lang} retries and never offers sign in`, async () => {
       document.cookie = `adbrain_lang=${lang}`;
       vi.spyOn(console, "error").mockImplementation(() => {});

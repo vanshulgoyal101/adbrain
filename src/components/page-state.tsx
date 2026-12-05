@@ -1,22 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import en from "../../messages/en.json";
-import hi from "../../messages/hi.json";
-import { LOCALE_COOKIE, toLocale } from "@/i18n/locale";
+import { PAGE_STATE_LOCALE_COOKIE, pageStateWords, type PageStateWords } from "@/i18n/page-state-words";
 
-const WORDS = { en: en.pageStates, hi: hi.pageStates };
+const noSubscription = () => () => {};
 
-/** The app language for a client error boundary, which gets no props from the server: English first, the owner's cookie after mount. */
-export function useCookieWords(): (typeof en)["pageStates"] {
-  const [locale, setLocale] = useState<"en" | "hi">("en");
-  useEffect(() => {
-    const match = document.cookie.split("; ").find((part) => part.startsWith(`${LOCALE_COOKIE}=`));
-    setLocale(toLocale(match?.slice(LOCALE_COOKIE.length + 1)));
-  }, []);
-  return WORDS[locale];
+/** The app language for a client error boundary, which gets no props from the server: English on the server and first paint, the owner's cookie after hydration. */
+export function useCookieWords(): PageStateWords {
+  const lang = useSyncExternalStore(
+    noSubscription,
+    () => document.cookie.split("; ").find((part) => part.startsWith(`${PAGE_STATE_LOCALE_COOKIE}=`))?.slice(PAGE_STATE_LOCALE_COOKIE.length + 1) ?? "",
+    () => "",
+  );
+  return pageStateWords(lang);
 }
 
 /** #3181: one calm sentence for an error or a missing page, with a way forward; no sign-in link inside the app. */
