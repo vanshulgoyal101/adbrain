@@ -691,18 +691,6 @@
       "from": "src/components/managed/managed-onboarding-live.tsx",
       "to": "English fallback texts",
       "lines": 8
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/production-checkout.tsx",
-      "to": "English fallback texts",
-      "lines": 5
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/test-checkout.tsx",
-      "to": "English fallback texts",
-      "lines": 9
     }
   ]
 }
