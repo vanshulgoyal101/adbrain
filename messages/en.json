@@ -790,7 +790,9 @@
     "photosSetup": "Set up your business first. Every ad you make and every photo you upload is saved here.",
     "brandIntro": "What AdBrain knows about your business. Every ad and campaign uses it.",
     "cardStatesTitle": "Card states",
-    "cardStatesIntro": "Examples for the team's walks. Nothing here is a real campaign; buttons don't change anything."
+    "cardStatesIntro": "Examples for the team's walks. Nothing here is a real campaign; buttons don't change anything.",
+    "privacyRequestsTitle": "Privacy requests",
+    "privacyRequestsIntro": "Open requests, oldest first."
   },
   "shell": {
     "home": "Home",
@@ -1752,12 +1754,22 @@
       "saveFailed": "Could not save.",
       "saveOffline": "Could not save. Your edits are still here; check your connection and retry.",
       "deleteFailed": "Could not delete.",
-      "deleteOffline": "Could not delete. Check your connection and retry."
+      "deleteOffline": "Could not delete. Check your connection and retry.",
+      "heading": "Ad instructions",
+      "add": "Add",
+      "none": "No instructions yet.",
+      "active": "Active",
+      "titlePlaceholder": "Instruction title (e.g. Tone & rules)"
     },
     "assets": {
       "copyFailed": "Could not copy the link. Use Open to access the image.",
       "downloadFailedVideo": "Download failed. Retry or use Open to view the original video.",
-      "downloadFailedImage": "Download failed. Retry or use Open to view the original image."
+      "downloadFailedImage": "Download failed. Retry or use Open to view the original image.",
+      "adsHeading": "Ads",
+      "noAds": "No ads yet. Every ad you create is saved here.",
+      "approved": "Approved",
+      "uploadsHeading": "Your uploads",
+      "noUploads": "No uploads yet. Add your logo and product photos under Your business."
     },
     "setup": {
       "downloadFailed": "The download didn't finish. Check your connection and try again."
@@ -1766,7 +1778,13 @@
       "answerFailed": "Couldn't answer. Try again."
     },
     "handOver": {
-      "failed": "Couldn't do that. Try again."
+      "failed": "Couldn't do that. Try again.",
+      "waitingTitle": "Waiting for the owner",
+      "handingTo": "Handing over to",
+      "tapMakeItMine": "Tap Make it mine",
+      "confirmNote": "Once they confirm, the business is theirs and leaves this account.",
+      "handTitle": "Hand this account to the owner",
+      "handButton": "Hand to owner"
     },
     "login": {
       "linkFailed": "Could not send a sign-in link. Please try again.",
@@ -1781,7 +1799,14 @@
     },
     "privacyQueue": {
       "loadFailed": "Could not load the operator queue.",
-      "updateFailed": "Could not update request status."
+      "updateFailed": "Could not update request status.",
+      "reload": "Reload",
+      "loading": "Loading requests",
+      "none": "No open requests.",
+      "setStatus": "Set status",
+      "inReview": "In review",
+      "completed": "Completed",
+      "declined": "Declined"
     },
     "metaConnect": {
       "checkFailed": "We could not check this connection. Return to AdBrain and try again.",
@@ -1995,7 +2020,8 @@
       "passed": "Passed",
       "needsFixing": "Needs fixing",
       "openPrivacyRequests": "Open privacy requests",
-      "typeYourOwn": "Type your own…"
+      "typeYourOwn": "Type your own…",
+      "oneOfYourAds": "One of your ads"
     },
     "metaConnectSteps": {
       "selectionReplace": "This changes the saved account and Page for this workspace.",

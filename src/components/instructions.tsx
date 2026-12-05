@@ -22,18 +22,19 @@ export function Instructions({
   businessId: string;
   instructions: AdInstruction[];
 }) {
+  const tn = useNotices();
   const [adding, setAdding] = useState(false);
 
   return (
     <Card>
       <CardHeader className="flex items-center justify-between gap-2">
-        <CardTitle as="h2">Ad instructions</CardTitle>
+        <CardTitle as="h2">{tn("instructions.heading")}</CardTitle>
         <Button
           size="sm"
           variant="outline"
           onClick={() => setAdding((v) => !v)}
         >
-          <Plus className="h-4 w-4" /> Add
+          <Plus className="h-4 w-4" /> {tn("instructions.add")}
         </Button>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -48,7 +49,7 @@ export function Instructions({
           />
         )}
         {instructions.length === 0 && !adding && (
-          <p className="text-sm text-slate-400">No instructions yet.</p>
+          <p className="text-sm text-slate-400">{tn("instructions.none")}</p>
         )}
         {instructions.map((i) => (
           <InstructionEditor
@@ -129,7 +130,7 @@ function InstructionEditor({
           <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Instruction title (e.g. Tone & rules)"
+            placeholder={tn("instructions.titlePlaceholder")}
           />
           <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 text-sm text-slate-600">
             <input
@@ -137,7 +138,7 @@ function InstructionEditor({
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
             />
-            Active
+            {tn("instructions.active")}
           </label>
         </div>
         <Textarea

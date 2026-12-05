@@ -173,13 +173,13 @@ export function AssetsLibrary({
       <AssetResultsNotice results={results} words={words} />
       <section>
         <div className="mb-3 flex items-baseline gap-2">
-          <h2 className="text-lg font-semibold text-slate-900">Ads</h2>
+          <h2 className="text-lg font-semibold text-slate-900">{tn("assets.adsHeading")}</h2>
           <span className="text-sm text-slate-400">({generated.length})</span>
         </div>
         {generated.length === 0 ? (
           <Card>
             <CardContent className="py-10 text-center text-sm text-slate-500">
-              No ads yet. Every ad you create is saved here.
+              {tn("assets.noAds")}
             </CardContent>
           </Card>
         ) : (
@@ -192,7 +192,7 @@ export function AssetsLibrary({
                 thumbnailUrl={creativeThumbnailUrl(c.image_url as string)}
                 title={c.headline ?? tn("studio.adCreativeAlt")}
                 filename={`adbrain-${slugify(c.headline ?? c.angle ?? "creative", c.id.slice(0, 6))}.jpg`}
-                meta={c.status === "approved" ? <Status tone="live">Approved</Status> : undefined}
+                meta={c.status === "approved" ? <Status tone="live">{tn("assets.approved")}</Status> : undefined}
                 actions={!sample}
               >
                 <AssetResultBadge results={results} words={words} assetId={c.id} kind="creative" />
@@ -214,13 +214,13 @@ export function AssetsLibrary({
 
       <section>
         <div className="mb-3 flex items-baseline gap-2">
-          <h2 className="text-lg font-semibold text-slate-900">Your uploads</h2>
+          <h2 className="text-lg font-semibold text-slate-900">{tn("assets.uploadsHeading")}</h2>
           <span className="text-sm text-slate-400">({brandAssets.length})</span>
         </div>
         {brandAssets.length === 0 ? (
           <Card>
             <CardContent className="py-10 text-center text-sm text-slate-500">
-              No uploads yet. Add your logo and product photos under Your business.
+              {tn("assets.noUploads")}
             </CardContent>
           </Card>
         ) : (

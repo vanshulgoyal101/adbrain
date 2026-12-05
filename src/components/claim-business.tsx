@@ -45,7 +45,7 @@ export function ClaimBusiness({ claim, email }: { claim: PendingClaim; email: st
         <ul className="mt-4 grid grid-cols-3 gap-2">
           {claim.images.map((url) => (
             <li key={url} className="aspect-square overflow-hidden rounded-md bg-slate-100">
-              <img src={creativeThumbnailUrl(url)} alt="One of your ads" className="h-full w-full object-cover" loading="lazy" />
+              <img src={creativeThumbnailUrl(url)} alt={tn("labels.oneOfYourAds")} className="h-full w-full object-cover" loading="lazy" />
             </li>
           ))}
         </ul>

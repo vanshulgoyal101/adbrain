@@ -117,17 +117,17 @@ export function PrivacyOperatorQueue() {
   }
 
   return <section aria-label={tn("labels.openPrivacyRequests")} className="space-y-3">
-    {error && <Alert variant="error">{error} <button type="button" className="underline" onClick={() => window.location.reload()}>Reload</button></Alert>}
-    {!requests && !error && <p role="status" className="text-sm text-slate-600">Loading requests</p>}
-    {requests?.length === 0 && <p className="text-sm text-slate-600">No open requests.</p>}
+    {error && <Alert variant="error">{error} <button type="button" className="underline" onClick={() => window.location.reload()}>{tn("privacyQueue.reload")}</button></Alert>}
+    {!requests && !error && <p role="status" className="text-sm text-slate-600">{tn("privacyQueue.loading")}</p>}
+    {requests?.length === 0 && <p className="text-sm text-slate-600">{tn("privacyQueue.none")}</p>}
     {requests && requests.length > 0 && <ul className="divide-y divide-slate-200 border-y border-slate-200">{requests.map(row => <li key={row.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
       <span className="min-w-0 flex-1 break-all text-slate-800">{privacyRequestSubject(row)} · {english(`privacy.kind.${row.kind}`)} · {english(`privacy.status.${row.status}`)} · {formatDate(row.created_at)}</span>
       <select aria-label={`Update ${row.kind} request ${row.id}`} defaultValue="" disabled={busy}
         onChange={event => { if (event.target.value) void update(row, event.target.value as "in_review" | "completed" | "declined"); event.target.value = ""; }}
         className="h-10 rounded border border-slate-300 bg-white px-2 text-sm">
-        <option value="" disabled>Set status</option>
-        {row.status === "received" && <option value="in_review">In review</option>}
-        <option value="completed">Completed</option><option value="declined">Declined</option>
+        <option value="" disabled>{tn("privacyQueue.setStatus")}</option>
+        {row.status === "received" && <option value="in_review">{tn("privacyQueue.inReview")}</option>}
+        <option value="completed">{tn("privacyQueue.completed")}</option><option value="declined">{tn("privacyQueue.declined")}</option>
       </select>
     </li>)}</ul>}
   </section>;
