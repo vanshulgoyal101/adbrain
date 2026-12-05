@@ -14,7 +14,6 @@ import {
   ChevronRight,
   ExternalLink,
   FileText,
-  Link2,
   Loader2,
   MessageCircle,
   Pencil,
@@ -114,6 +113,7 @@ import { WHATSAPP_LINK_URL } from "@/lib/meta/setup-checklist";
 import { activationWarnings, QUOTED_ASK_WITH_QUESTIONS, WHATSAPP_PICTURE_ON_FORM } from "@/lib/campaign/plan-check";
 import { lastCampaignComparison } from "@/lib/campaign/card-verdict";
 import { WAITING_COLUMNS, WAITING_DAYS, waitingByCampaign, type WaitingLeadRow } from "@/lib/leads/waiting";
+import { CampaignConnectPrompt, CampaignRecoveryNotice } from "@/components/campaign-review-notices";
 import { CardResults } from "@/components/campaign-card-results";
 import { InstantFormVerdict } from "@/components/campaign-instant-form-verdict";
 import { ageText, campaignsTranslator, verdictTranslator, type Words } from "@/i18n/words";
@@ -1610,21 +1610,7 @@ function BusinessCampaigns({
       {error && <Alert variant="error">{error}</Alert>}
       {placedError?.at === "review" && !prepareReview && <Alert variant="error">{placedError.message}</Alert>}
       <CampaignSyncNotice ref={noticeRef} notice={notice} details={syncDetails?.notice === notice ? syncDetails.lines : []} detailsLabel={tc("sync.details")} />
-      {!connectedForDraft && (
-        <div className="space-y-3">
-          <Alert variant="warning">
-            {tc("header.notConnected")}
-          </Alert>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={openConnect}>
-              <Link2 className="h-4 w-4" aria-hidden="true" /> {tc("header.connect")}
-            </Button>
-            <Link href="/settings" className="inline-flex h-11 items-center rounded-md px-3 text-sm font-medium text-slate-700 hover:bg-slate-100">
-              {tc("header.openSettings")}
-            </Link>
-          </div>
-        </div>
-      )}
+      {!connectedForDraft && <CampaignConnectPrompt tc={tc} onConnect={openConnect} />}
       {activationReview && (
         <div ref={activationReviewRef} className="scroll-mt-4">
         <CampaignReviewSummary
@@ -1690,19 +1676,8 @@ function BusinessCampaigns({
         </div>
       )}
       {recoveryPending && !operation && !sendingNew && (
-        <Alert variant="warning">
-          {tc("review.notConfirmed")}
-          <div className="mt-3 flex gap-2">
-            <Button size="sm" variant="outline" onClick={() => void checkExistingOperation()} disabled={operationChecking || creating}>
-              <RefreshCw className="h-4 w-4" />{tc("review.checkStatus")}
-            </Button>
-            {retryAllowed && prepareReview?.status === "ready" && (
-              <Button size="sm" data-product-event="campaign.create" onClick={() => void createPreparedCampaign()} disabled={creating}>
-                <RefreshCw className="h-4 w-4" />{tc("review.retryOriginal")}
-              </Button>
-            )}
-          </div>
-        </Alert>
+        <CampaignRecoveryNotice tc={tc} checking={operationChecking} creating={creating} canRetry={retryAllowed && prepareReview?.status === "ready"}
+          onCheck={() => void checkExistingOperation()} onRetry={() => void createPreparedCampaign()} />
       )}
       {prepareReview && (
         <section ref={reviewPanelRef} tabIndex={-1} aria-label={tc("review.region")} className="scroll-mt-24 outline-none">
