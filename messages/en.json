@@ -1698,7 +1698,110 @@
       "facebookUnreachable": "We couldn't reach Facebook just now. Try again.",
       "progressLoadFailed": "Your progress couldn't be loaded.",
       "signInStartFailed": "Facebook sign-in couldn't start. Try again.",
-      "loading": "Loading your setup…"
+      "loading": "Loading your setup…",
+      "readyTitle": "Ready to advertise",
+      "readyBody": "Your Page, WhatsApp and ad account are set up. Make your first ads next.",
+      "createAds": "Create ads",
+      "getReadyTitle": "Get ready to advertise",
+      "getReadyBody": "Four steps from you. AdBrain sets up the rest while you go.",
+      "supportRef": "Reference for support:",
+      "yourSteps": "Your steps",
+      "backgroundTitle": "What AdBrain is doing",
+      "backgroundBody": "Usually under a minute each. You can leave this page; it keeps going.",
+      "customer": {
+        "pay": {
+          "title": "Add money for ads",
+          "detail": "Your ads spend only what you add. You can stop any time."
+        },
+        "page": {
+          "title": "Choose your Facebook Page",
+          "detail": "Ads run from your own Page, under your business name."
+        },
+        "whatsapp": {
+          "title": "Connect your WhatsApp",
+          "detail": "People who tap your ad message you on this number."
+        },
+        "card": {
+          "title": "Add your card on Facebook",
+          "detail": "Facebook charges your ads to your own card. Whoever holds the card adds it on Facebook."
+        }
+      },
+      "background": {
+        "childBusiness": {
+          "title": "Your business on Meta",
+          "waiting": "Starts after you choose your Page"
+        },
+        "adAccount": {
+          "title": "Your ad account",
+          "waiting": "Starts after your business on Meta"
+        }
+      },
+      "failed": {
+        "pay": "Your payment didn't go through. Try again, or use another card or UPI.",
+        "page": "We couldn't use that Page. Choose it again, or pick another Page.",
+        "whatsapp": "We couldn't connect that WhatsApp number. Try again.",
+        "childBusiness": "Meta didn't create your business. We're looking into it; nothing has been spent.",
+        "adAccount": "Meta didn't create your ad account. We're looking into it; nothing has been spent.",
+        "card": "Facebook couldn't use the card on your ad account, so no ads can run yet. Add another card on Facebook, then check again."
+      },
+      "status": {
+        "done": "Done",
+        "current": "Your turn",
+        "working": "Setting up",
+        "waiting": "Not yet",
+        "failed": "Stopped"
+      },
+      "checking": "Checking…",
+      "checkAgain": "Check again",
+      "whatsappOpenSettings": "Open your Page's WhatsApp settings on Facebook",
+      "whatsappEnterNumber": "Enter your WhatsApp Business number and the code WhatsApp sends you.",
+      "linked": "Linked: {masked}",
+      "whatsapp": {
+        "not_linked": "We don't see a WhatsApp number on your Page yet. Link it on Facebook, then check again.",
+        "waiting_setup": "We'll be able to check as soon as your ad account is ready, usually within a minute.",
+        "taken": "That WhatsApp number is already used by another AdBrain business. Link a different number to your Page.",
+        "unavailable": "Your setup has stopped, so WhatsApp can't be linked right now. Contact AdBrain support."
+      },
+      "setup": {
+        "invited": "Invite sent. They'll get an email from Facebook. Once they accept it, press Check again so we can give them access to add the card.",
+        "pending": "They already have an invite waiting. Ask them to accept it in their email, then press Check again.",
+        "joined": "They're already in your business on Facebook, so we've given them access to your ad account. Ask them to add the card, then check again.",
+        "invalid_email": "Enter a valid email address.",
+        "too_many_invites": "You already have 3 invites waiting. Ask one of those people to accept the invite in their email, then check again.",
+        "busy": "We're already working on this. Try again in a minute.",
+        "waiting_setup": "We'll be able to check as soon as your ad account is ready, usually within a minute.",
+        "unavailable": "Your setup didn't finish, so we can't check the card yet. Contact AdBrain support."
+      },
+      "noCard": {
+        "none": "We don't see a card on your ad account yet. Invite the person who'll add it.",
+        "invited": "Waiting for them to accept Facebook's invite. Ask them to check their email.",
+        "joined": "We don't see a card on your ad account yet. Ask the person you invited to add it, then check again."
+      },
+      "funding": {
+        "PREPAID_UNCONFIRMED": "Your ad account has a prepaid balance, not a card. Add a card on Facebook, then check again.",
+        "NOT_OWN_PAYMENT_METHOD": "The payment method on your ad account isn't yours. Add your own card on Facebook, then check again.",
+        "PAYMENT_DUE": "Facebook says a payment is due on your ad account. Pay it on Facebook, then check again.",
+        "PENDING_REVIEW": "Facebook is reviewing your ad account's payment. This can take a day; check again later.",
+        "IN_GRACE_PERIOD": "Facebook couldn't charge your card. Update it on Facebook, then check again.",
+        "ACCOUNT_DISABLED": "Facebook has disabled this ad account. Contact AdBrain support.",
+        "ACCOUNT_CLOSED": "This ad account is closed. Contact AdBrain support.",
+        "ACCOUNT_NOT_ACTIVE": "Facebook says your ad account isn't active yet. Check again in a few minutes."
+      },
+      "cardAdded": "Card added. Facebook has confirmed it on your ad account.",
+      "addMoney": "Add money",
+      "signInHelp": "Sign in with the Facebook account that manages your business Page.",
+      "waitingFacebook": "Waiting for Facebook…",
+      "signInFacebook": "Sign in with Facebook",
+      "popupDidntOpen": "Popup didn't open?",
+      "continueInTab": "Continue in this tab",
+      "cardEmailLabel": "Email of the person who'll add the card",
+      "cardEmailHelp": "It can be you. They need a Facebook account with this email.",
+      "sending": "Sending…",
+      "sendInvite": "Send invite",
+      "cardStep1": "They accept the invite in the email from Facebook.",
+      "cardStep2": "You press Check again, and we give them access to your ad account.",
+      "cardStep3": "On Facebook, they open Business Settings → Billing & payments for your ad account and add the card.",
+      "cardStep4": "You press Check again, and we confirm the card with Facebook."
     },
     "checkout": {
       "unconfirmed": "Payment is unconfirmed. Check the existing reference.",
