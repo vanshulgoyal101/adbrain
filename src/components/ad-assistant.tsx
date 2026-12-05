@@ -141,7 +141,9 @@ export function AdAssistant({ business, opening = null, occasions = [], onFlowSt
 
   // A full batch adds a result; making the missing ones adds to the last result (#634).
   function showResult(creatives: Creative[], count: number, brief?: string, language?: string, final = true) {
-    setTurns((t) => withResult(t, { creatives, count, brief, language, final, movedOn: movedOnRef.current }));
+    // Read the ref now: the updater runs later, after the finally block may have cleared it.
+    const movedOn = movedOnRef.current;
+    setTurns((t) => withResult(t, { creatives, count, brief, language, final, movedOn }));
     setPhase("done");
   }
 
