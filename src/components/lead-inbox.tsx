@@ -1,21 +1,19 @@
 "use client";
 
 import { enquiriesWaitLine, throttleActive } from "@/lib/campaign/meta-wait";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Loader2, ChevronDown } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { EnquiryStatusNotice, leadName, useLeadErasure } from "@/components/enquiry-erasure";
 import { useNotices } from "@/i18n/notices";
-import { enquiriesTranslator, enquiryAge, type Words } from "@/i18n/words";
-import { formatDate } from "@/lib/format";
+import { enquiriesTranslator, type Words } from "@/i18n/words";
 import { useMounted } from "@/lib/use-mounted";
 import type { Lead } from "@/lib/types";
 import { useLeadList } from "@/lib/leads/use-lead-list";
 import type { WorkflowStatus } from "@/lib/leads/filters";
-import { contactedLabel, formatReplyTime, whatsappReplyLink, type ReplyLanguage } from "@/lib/leads/first-reply";
-import { replyChoices } from "@/lib/leads/reply-choices";
+import { formatReplyTime, type ReplyLanguage } from "@/lib/leads/first-reply";
 import { isMetaTestLead } from "@/lib/leads/test-lead";
 import { isWaiting } from "@/lib/leads/waiting";
 import { leadAnswers } from "@/lib/leads/answers";
@@ -29,6 +27,8 @@ import { FollowUpEditor } from "@/components/lead-inbox/follow-up-editor";
 import { NoEnquiriesCard } from "@/components/lead-inbox/empty-card";
 import { LeadContactCell } from "@/components/lead-inbox/contact-cell";
 import { LeadFollowUpCell } from "@/components/lead-inbox/follow-up-cell";
+import { enquiryWhenLabel, leadRowInfo } from "@/components/lead-inbox/row-info";
+import { useLeadEditor } from "@/components/lead-inbox/use-lead-editor";
 import { useLeadSync } from "@/components/lead-inbox/use-lead-sync";
 import { LeadSyncStatus } from "@/components/lead-sync-status";
 import { readSyncTime } from "@/lib/campaign/campaigns-memory";
@@ -95,21 +95,10 @@ export function LeadInbox({
   // On a phone the three selects sit behind one Filter button (#376).
   const [filtersOpen, setFiltersOpen] = useState(false);
   const activeFilters = [contactFilter !== "all", status !== "all", sort !== "newest"].filter(Boolean).length;
-  const [selected, setSelected] = useState<Lead | null>(null);
-  const [draftStatus, setDraftStatus] = useState<WorkflowStatus>("new");
-  const [draftNote, setDraftNote] = useState("");
-  const [drafts, setDrafts] = useState<Record<string, { status: WorkflowStatus; note: string }>>({});
-  const [confirmed, setConfirmed] = useState<Record<string, { status: WorkflowStatus; note: string }>>({});
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const [marking, setMarking] = useState<string | null>(null);
   const [customerNotice, setCustomerNotice] = useState<{ lead: Lead; previous: WorkflowStatus; status: WorkflowStatus; undone?: boolean } | null>(null);
   const syncStorageKey = syncScope ? `lead-sync:${syncScope}` : null;
-  const editorField = useRef<HTMLSelectElement>(null);
-  const editorTrigger = useRef<HTMLElement>(null);
   const searchField = useRef<HTMLInputElement>(null);
-  useEffect(() => { editorField.current?.focus(); }, [selected?.id]);
   // #1260: Waiting (default when anyone waits) · All (search and filters) · Customers.
   const [view, setView] = useState<InboxView>(summary?.waiting ? "waiting" : "all");
   const [openedAt] = useState(() => Date.now());
@@ -122,6 +111,7 @@ export function LeadInbox({
   const page = useLeadList({ leads: initialLeads, total: initialTotal, nextCursor: initialNextCursor }, view === "all"
     ? { query, status, contact: contactFilter, sort }
     : { query: "", status: view === "waiting" ? "new" : "customer", contact: "all", sort: "newest" });
+  const { selected, setSelected, draftStatus, setDraftStatus, draftNote, setDraftNote, saving, saveError, saved, setSaved, editorField, dirty, draftKey, editLead, closeEditor, saveFollowUp, statusOf, setConfirmed } = useLeadEditor({ refresh: page.refresh, tn, searchField });
   const [deleteLead, confirmDialog] = useLeadErasure(setError, (lead) => {
     if (selected?.id === lead.id) setSelected(null);
     page.refresh();
@@ -133,7 +123,6 @@ export function LeadInbox({
   // #1149: Meta's test leads are listed (labelled) but not counted; the server's total leaves them out too.
   const realShown = leads.filter((lead) => !isMetaTestLead(lead)).length;
   const mounted = useMounted();
-  const dirty = selected && (draftStatus !== (selected.workflow_status ?? "new") || draftNote !== (selected.follow_up_note ?? ""));
 
   const hasFilters = view === "all" && Boolean(query || contactFilter !== "all" || status !== "all");
   function clearFilters() {
@@ -142,76 +131,7 @@ export function LeadInbox({
     setStatus("all");
   }
 
-  const draftKey = (lead: Lead) => `${lead.business_id}:${lead.id}`;
-  function rememberDraft() {
-    if (!selected) return;
-    const key = draftKey(selected);
-    if (draftStatus !== (selected.workflow_status ?? "new") || draftNote !== (selected.follow_up_note ?? "")) {
-      setDrafts(current => ({ ...current, [key]: { status: draftStatus, note: draftNote } }));
-    } else if (drafts[key]) {
-      setDrafts(current => {
-        const next = { ...current };
-        delete next[key];
-        return next;
-      });
-    }
-  }
 
-  function editLead(lead: Lead, trigger: HTMLElement) {
-    if (selected?.id === lead.id) { editorField.current?.focus(); return; }
-    rememberDraft();
-    editorTrigger.current = trigger;
-    const key = draftKey(lead);
-    const existing = drafts[key];
-    const savedRow = confirmed[key];
-    const current = savedRow ? { ...lead, workflow_status: savedRow.status, follow_up_note: savedRow.note } : lead;
-    setSelected(current);
-    setDraftStatus(existing?.status ?? current.workflow_status ?? "new");
-    setDraftNote(existing?.note ?? current.follow_up_note ?? "");
-    setSaveError(null);
-    setSaved(false);
-  }
-
-  function closeEditor() {
-    rememberDraft();
-    setSelected(null);
-    if (editorTrigger.current?.isConnected) editorTrigger.current.focus();
-    else searchField.current?.focus();
-  }
-
-  async function saveFollowUp(event: React.FormEvent) {
-    event.preventDefault();
-    if (!selected || saving) return;
-    setSaving(true);
-    setSaveError(null);
-    setSaved(false);
-    try {
-      const response = await fetch(`/api/leads/${selected.id}`, {
-        method: "PATCH", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ workflow_status: draftStatus, follow_up_note: draftNote }),
-      });
-      const data = await response.json() as { lead?: Lead };
-      if (!response.ok || data.lead?.id !== selected.id || data.lead.business_id !== selected.business_id) throw new Error("save-mismatch");
-      const savedRow = { status: data.lead.workflow_status ?? "new", note: data.lead.follow_up_note ?? "" };
-      setSelected(data.lead);
-      setDraftStatus(savedRow.status);
-      setDraftNote(savedRow.note);
-      setConfirmed(current => ({ ...current, [draftKey(selected)]: savedRow }));
-      setDrafts(current => {
-        const next = { ...current };
-        delete next[draftKey(selected)];
-        return next;
-      });
-      setSaved(true);
-      page.refresh();
-    } catch {
-      setSaveError(tn("enquiries.followUpSaveFailed"));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  const statusOf = (lead: Lead): WorkflowStatus => confirmed[draftKey(lead)]?.status ?? lead.workflow_status ?? "new";
 
   // #1049: the first time the owner reached out from the card (this session's tap, else the saved one).
   const firstContact = (lead: Lead) => lead.first_contacted_at ?? contactedAt[draftKey(lead)] ?? null;
@@ -252,32 +172,9 @@ export function LeadInbox({
   const now = new Date();
   const lastSync = syncedAt ?? (mounted && syncStorageKey ? readSyncTime(syncStorageKey) : 0);
 
-  // Render a deterministic absolute date on the server and first client render
-  // (same string on both sides = no hydration mismatch), then upgrade to the
-  // friendlier relative "2h ago" once mounted on the client.
-  function whenLabel(createdTime: string | null): string {
-    if (!createdTime) return "—";
-    if (mounted) return enquiryAge(t, createdTime, now) || formatDate(createdTime);
-    return formatDate(createdTime) || "—";
-  }
+  const whenLabel = (createdTime: string | null) => enquiryWhenLabel(t, createdTime, mounted, now);
 
-  function rowInfo(l: Lead) {
-    const first = firstContact(l);
-    const contactMinutes = first ? (Date.parse(first) - Date.parse(l.created_time ?? l.created_at)) / 60_000 : NaN;
-    const current = statusOf(l);
-    // #1260: one state word per row: New → Contacted in {m} → Customer.
-    // #1819: Meta's test lead isn't someone waiting (the counts leave it out), so it says what it is.
-    const state = isMetaTestLead(l) ? "test" : current === "customer" ? "customer" : current === "closed" ? "closed" : first ? "contacted" : current === "new" ? "new" : "other";
-    const stateLabel = state === "test" ? t("state.test") : state === "new" ? t("status.new") : state === "contacted" ? contactedLabel(contactMinutes, words) : state === "closed" ? t("state.notInterested") : t(`status.${current}`);
-    // #1819: no WhatsApp/Call line and no Became a customer, so ⋯ sits on the name row instead of alone on a line.
-    const noActions = state === "test" || state === "customer" || (state === "new" && !l.phone);
-    const city = isMetaTestLead(l) ? null : l.city;
-    const meta = [l.created_time ? whenLabel(l.created_time) : null, l.source === "whatsapp_manual" ? t("lead.whatsappChat") : l.form_name || null, city].filter(Boolean).join(" · ");
-    const choices = replyChoices({ leadName: leadName(l), businessName, offer, vertical, language, contacted: Boolean(first), ownPhotos });
-    const replyText = choices.texts[0] ?? "";
-    const whatsapp = isMetaTestLead(l) || !replyText ? null : whatsappReplyLink(l.phone, replyText);
-    return { first, contactMinutes, current, state, stateLabel, meta, name: leadName(l) ?? t("lead.this"), choices, replyText, whatsapp, noActions };
-  }
+  const rowInfo = (l: Lead) => leadRowInfo(l, { first: firstContact(l), current: statusOf(l), whenLabel, t, words, businessName, offer, vertical, language, ownPhotos });
   // #1945: one generic reply opens WhatsApp straight away; a segment's choices open the sheet first.
   function whatsappAction(l: Lead, info: ReturnType<typeof rowInfo>, className: string | undefined, content: ReactNode) {
     if (!info.whatsapp) return null;
