@@ -3,19 +3,7 @@
   "checks": [
     {
       "rule": "C6-english-fallbacks",
-      "from": "src/app/(app)/assets/page.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
       "from": "src/app/(app)/brand/page.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/app/(app)/settings/privacy-requests/page.tsx",
       "to": "English fallback texts",
       "lines": 1
     },
@@ -28,12 +16,6 @@
     {
       "rule": "C6-english-fallbacks",
       "from": "src/components/brand-assets.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/claim-business.tsx",
       "to": "English fallback texts",
       "lines": 1
     },
@@ -52,12 +34,6 @@
     {
       "rule": "C6-english-fallbacks",
       "from": "src/components/demo-llm-usage.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/instructions.tsx",
       "to": "English fallback texts",
       "lines": 1
     },
@@ -105,12 +81,6 @@
     },
     {
       "rule": "C7-english-jsx-text",
-      "from": "src/app/(app)/settings/privacy-requests/page.tsx",
-      "to": "English JSX texts",
-      "lines": 1
-    },
-    {
-      "rule": "C7-english-jsx-text",
       "from": "src/components/ad-assistant/result-card.tsx",
       "to": "English JSX texts",
       "lines": 1
@@ -126,12 +96,6 @@
       "from": "src/components/adbrain-cycle.tsx",
       "to": "English JSX texts",
       "lines": 16
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/assets-library.tsx",
-      "to": "English JSX texts",
-      "lines": 5
     },
     {
       "rule": "C7-english-jsx-text",
@@ -243,12 +207,6 @@
     },
     {
       "rule": "C7-english-jsx-text",
-      "from": "src/components/instructions.tsx",
-      "to": "English JSX texts",
-      "lines": 4
-    },
-    {
-      "rule": "C7-english-jsx-text",
       "from": "src/components/make-one-like-this.tsx",
       "to": "English JSX texts",
       "lines": 1
@@ -279,21 +237,9 @@
     },
     {
       "rule": "C7-english-jsx-text",
-      "from": "src/components/privacy-requests.tsx",
-      "to": "English JSX texts",
-      "lines": 7
-    },
-    {
-      "rule": "C7-english-jsx-text",
       "from": "src/components/production-checkout.tsx",
       "to": "English JSX texts",
       "lines": 18
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/prospect-hand-over.tsx",
-      "to": "English JSX texts",
-      "lines": 6
     },
     {
       "rule": "C7-english-jsx-text",

@@ -89,7 +89,7 @@ export default async function AssetsPage({ searchParams }: { searchParams?: Prom
   return (
     <div>
       <PageHeader
-        title="Photos"
+        title={tp("photosTitle")}
         description={
           <p>Every ad and upload for {business.name}, {sample ? "kept here until the account is handed over (sample ads can\u2019t be downloaded)." : "ready to download or share."}</p>
         }

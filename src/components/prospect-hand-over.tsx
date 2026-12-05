@@ -49,11 +49,11 @@ export function ProspectHandOver({ businessId, businessName, ads, checks, latest
     return (
       <section aria-labelledby="hand-over-title" className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
         <div>
-          <h2 id="hand-over-title" className="text-xl font-semibold text-slate-950">Waiting for the owner</h2>
+          <h2 id="hand-over-title" className="text-xl font-semibold text-slate-950">{tn("handOver.waitingTitle")}</h2>
           {heading}
         </div>
         <div className="rounded-md bg-slate-50 p-4 text-sm">
-          <p className="text-slate-600">Handing over to</p>
+          <p className="text-slate-600">{tn("handOver.handingTo")}</p>
           <p className="font-semibold text-slate-950">{latest.targetEmail}</p>
           <p className="mt-2 text-slate-600">Ends at {time(latest.expiresAt)} (30 minutes)</p>
         </div>
@@ -62,12 +62,12 @@ export function ProspectHandOver({ businessId, businessName, ads, checks, latest
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-700">
             <li>Open adbrain.vanshul.com/login</li>
             <li>Continue with Google, or Email me a sign-in link, as this email</li>
-            <li>Tap Make it mine</li>
+            <li>{tn("handOver.tapMakeItMine")}</li>
           </ol>
         </div>
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         <Button variant="danger" className="w-full" disabled={busy} onClick={() => void send("DELETE")}>Cancel hand-over</Button>
-        <p className="text-xs text-slate-500">Once they confirm, the business is theirs and leaves this account.</p>
+        <p className="text-xs text-slate-500">{tn("handOver.confirmNote")}</p>
       </section>
     );
   }
@@ -76,7 +76,7 @@ export function ProspectHandOver({ businessId, businessName, ads, checks, latest
   return (
     <section aria-labelledby="hand-over-title" className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
       <div>
-        <h2 id="hand-over-title" className="text-xl font-semibold text-slate-950">Hand this account to the owner</h2>
+        <h2 id="hand-over-title" className="text-xl font-semibold text-slate-950">{tn("handOver.handTitle")}</h2>
         {heading}
       </div>
       {latest?.state === "declined" && <p className="text-sm text-slate-700">{latest.targetEmail} said this isn&apos;t their business. Check the email with the owner.</p>}
@@ -98,7 +98,7 @@ export function ProspectHandOver({ businessId, businessName, ads, checks, latest
         ))}
       </ul>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-      <Button className="w-full" disabled={!ready || busy} onClick={() => void send("POST")}>Hand to owner</Button>
+      <Button className="w-full" disabled={!ready || busy} onClick={() => void send("POST")}>{tn("handOver.handButton")}</Button>
     </section>
   );
 }
