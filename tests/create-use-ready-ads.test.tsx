@@ -8,7 +8,7 @@ import type { Business, Creative } from "@/lib/types";
 // #760 CPO walk: 2 of 3 ads were ready at 57 s, but the owner waited until 2:16 for the third
 // (which then failed). Once 2 ads are saved, the owner can move on with them while the third keeps
 // going on the server; nothing is cancelled and no second generation starts.
-vi.mock("@/app/(app)/studio/actions", () => ({ setCreativeStatus: vi.fn(), updateCreativeCopy: vi.fn() }));
+vi.mock("@/app/(app)/studio/actions", () => ({ setCreativeStatus: vi.fn(async () => ({ ok: true })), updateCreativeCopy: vi.fn() }));
 
 const business = { id: "biz-1", name: "Cedar Ridge Chiro" } as Business;
 const ad = (id: string, headline: string, angle: string) =>
@@ -108,5 +108,51 @@ describe("#760: use the ready ads while the last one finishes", () => {
     await send({ type: "progress", angleId: "proof", angleName: "Social proof", stage: "image", at: Date.now() });
     expect(screen.getByRole("region", { name: "Ads being created" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Use these/ })).toBeNull();
+  });
+
+  // #3134: what Review is handed: exactly the picked ads, once each.
+  const reviewIds = () => {
+    const href = screen.getByRole("link", { name: /Next: set up campaign/ }).getAttribute("href")!;
+    return new URL(href, "http://x").searchParams.get("creatives")!.split(",");
+  };
+  const pick = async (headline: string) => {
+    const card = screen.getByRole("heading", { name: headline }).closest("div.rounded-xl") as HTMLElement;
+    await act(async () => { fireEvent.click(card.querySelector("button[aria-pressed]")!); });
+  };
+
+  it("hands Review exactly the 2 ads used now, once each, and ignores a third that lands later", async () => {
+    const { send } = await startCreate();
+    await send({ type: "creative", angleId: "proof", creative: proof });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Use these 2 now" })); });
+    await pick(pain.headline);
+    await pick(proof.headline);
+    expect(reviewIds().sort()).toEqual([pain.id, proof.id].sort());
+
+    await send({ type: "creative", angleId: "offer", creative: offer });
+    await send({ type: "result", status: 200, body: { creatives: [proof, offer, pain] } });
+    await screen.findByText(offer.headline);
+    expect(reviewIds().sort()).toEqual([pain.id, proof.id].sort());
+  });
+
+  it("hands Review exactly the 2 ads when the third fails", async () => {
+    const { send } = await startCreate();
+    await send({ type: "creative", angleId: "proof", creative: proof });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Use these 2 now" })); });
+    await send({ type: "progress", angleId: "offer", angleName: "Offer", stage: "failed", at: Date.now() });
+    await send({ type: "result", status: 200, body: { creatives: [pain, proof] } });
+    await screen.findByText(/1 of 3 ads couldn.t be made this time/);
+    await pick(pain.headline);
+    await pick(proof.headline);
+    expect(reviewIds().sort()).toEqual([pain.id, proof.id].sort());
+  });
+
+  it("hands Review one ad when the owner picks one of three", async () => {
+    const { send } = await startCreate();
+    await send({ type: "creative", angleId: "proof", creative: proof });
+    await send({ type: "creative", angleId: "offer", creative: offer });
+    await send({ type: "result", status: 200, body: { creatives: [pain, proof, offer] } });
+    await screen.findByText(offer.headline);
+    await pick(proof.headline);
+    expect(reviewIds()).toEqual([proof.id]);
   });
 });
