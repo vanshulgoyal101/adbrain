@@ -1,8 +1,8 @@
 import { observeRoute, currentRequestId, recordProductEvent } from "@/lib/observability/logger";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { managedFail as fail, ownedManagedAttempt } from "@/lib/meta/managed-attempt";
-import { runManagedProvisioning, runnerDeps } from "@/lib/meta/managed-provision-runner";
+import { managedFail as fail, ownedManagedAttempt } from "@/services/meta-managed";
+import { runManagedProvisioning, runnerDeps } from "@/services/meta-managed";
 import { SMOKE_FENCE_HEADER } from "@/lib/security/smoke-fence";
 
 export const runtime = "nodejs";

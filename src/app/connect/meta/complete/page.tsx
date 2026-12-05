@@ -3,7 +3,7 @@ import {
   ConnectionAccessError,
   getOwnedConnectionAttempt,
 } from "@/services/meta-connection";
-import { attemptDtoSchema } from "@/lib/meta/connect-contracts";
+import { attemptDtoSchema } from "@/services/meta-connect-contracts";
 
 export const dynamic = "force-dynamic";
 

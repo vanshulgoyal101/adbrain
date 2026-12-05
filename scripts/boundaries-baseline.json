@@ -1,21 +1,6 @@
 {
   "cruiser": [
     {
-      "rule": "R1-ui-meta-types-only",
-      "from": "src/app/api/meta/connections/change/route.ts",
-      "to": "src/lib/meta/connect-contracts.ts"
-    },
-    {
-      "rule": "R1-ui-meta-types-only",
-      "from": "src/app/api/meta/connections/start/route.ts",
-      "to": "src/lib/meta/connect-contracts.ts"
-    },
-    {
-      "rule": "R1-ui-meta-types-only",
-      "from": "src/app/connect/meta/complete/page.tsx",
-      "to": "src/lib/meta/connect-contracts.ts"
-    },
-    {
       "rule": "R1-ui-no-channels",
       "from": "src/app/(app)/brand/page.tsx",
       "to": "src/lib/meta/whatsapp-status.ts"
@@ -109,61 +94,6 @@
       "rule": "R1-ui-no-channels",
       "from": "src/app/api/managed/whatsapp/route.ts",
       "to": "src/lib/meta/managed-whatsapp.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/connections/attempts/[id]/retry/route.ts",
-      "to": "src/lib/meta/retry-discovery.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/connections/change/route.ts",
-      "to": "src/lib/meta/change-selection.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/connections/start/route.ts",
-      "to": "src/lib/meta/oauth.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/deauthorize/route.ts",
-      "to": "src/lib/meta/oauth.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/managed/page/route.ts",
-      "to": "src/lib/meta/managed-attempt.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/managed/page/route.ts",
-      "to": "src/lib/meta/managed-page.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/managed/provision/route.ts",
-      "to": "src/lib/meta/managed-attempt.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/managed/provision/route.ts",
-      "to": "src/lib/meta/managed-provision-runner.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/oauth/callback/route.ts",
-      "to": "src/lib/meta/oauth.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/oauth/callback/route.ts",
-      "to": "src/lib/meta/selection.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/whatsapp/route.ts",
-      "to": "src/lib/meta/whatsapp-status.ts"
     },
     {
       "rule": "R1-ui-no-channels",

@@ -4,7 +4,7 @@ import { observeRoute } from "@/lib/observability/logger";
 import { NextResponse } from "next/server";
 import { getEnv } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { verifyMetaSignedRequest } from "@/lib/meta/oauth";
+import { verifyMetaSignedRequest } from "@/services/meta-oauth";
 
 export const runtime = "nodejs";
 
