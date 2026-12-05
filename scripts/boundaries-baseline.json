@@ -701,7 +701,7 @@
       "rule": "C4-file-size",
       "from": "src/components/creative-copy-editor.tsx",
       "to": "> 400 lines",
-      "lines": 534
+      "lines": 407
     },
     {
       "rule": "C4-file-size",
@@ -725,7 +725,7 @@
       "rule": "C4-file-size",
       "from": "src/components/studio.tsx",
       "to": "> 400 lines",
-      "lines": 1094
+      "lines": 670
     },
     {
       "rule": "C4-file-size",
@@ -1089,9 +1089,21 @@
     },
     {
       "rule": "C6-english-fallbacks",
+      "from": "src/components/studio-creative-card.tsx",
+      "to": "English fallback texts",
+      "lines": 1
+    },
+    {
+      "rule": "C6-english-fallbacks",
+      "from": "src/components/studio-creative-preview.tsx",
+      "to": "English fallback texts",
+      "lines": 3
+    },
+    {
+      "rule": "C6-english-fallbacks",
       "from": "src/components/studio.tsx",
       "to": "English fallback texts",
-      "lines": 5
+      "lines": 1
     },
     {
       "rule": "C6-english-fallbacks",
