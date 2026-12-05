@@ -13,7 +13,7 @@ import { continueInTab } from "@/lib/meta-connect-ui/navigate";
 import { DisconnectedStep } from "@/components/meta-connect/disconnected-step";
 import { SelectionStep } from "@/components/meta-connect/selection-step";
 import { ConnectedStep } from "@/components/meta-connect/connected-step";
-import { RecoveryStep } from "@/components/meta-connect/recovery-step";
+import { RecoveryStep, blockerKey } from "@/components/meta-connect/recovery-step";
 import { DialogHeader, replacesSelection, useFocusTrap, waitOrAbort } from "@/components/meta-connect/dialog-helpers";
 import { isConnected } from "@/components/meta-connect/account-format";
 
@@ -56,6 +56,11 @@ export function MetaConnectDialog({
   const [attempt, setAttempt] = useState<AttemptDTO | null>(null);
   const [selectedPairId, setSelectedPairId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const failText = (reason: unknown, fallback: string): string => {
+    const key = reason instanceof MetaConnectClientError && reason.code !== "UNAVAILABLE" ? blockerKey({ code: reason.code }) : null;
+    if (key) return tn(`metaConnectSteps.${key}` as never);
+    return reason instanceof Error ? reason.message : fallback;
+  };
   const [inTabUrl, setInTabUrl] = useState<string | null>(null);
   const fallbackTimerRef = useRef<number | null>(null);
   const onConnectedRef = useRef(onConnected);
@@ -94,9 +99,9 @@ export function MetaConnectDialog({
         setConnection(next.connection);
         setView(next.state === "connected" && isConnected(next.connection) ? "connected"
           : next.state === "selection_required" ? "selection" : "recovery");
-      }).catch(() => {
+      }).catch((reason: unknown) => {
         if (!controller.signal.aborted) {
-          setError(tn("metaConnect.checkFailed"));
+          setError(reason instanceof MetaConnectClientError && blockerKey({ code: reason.code }) ? failText(reason, "") : tn("metaConnect.checkFailed"));
           setView("recovery");
         }
       });
@@ -115,7 +120,7 @@ export function MetaConnectDialog({
       })
       .catch((reason: unknown) => {
         if (!controller.signal.aborted) {
-          setError(reason instanceof Error ? reason.message : tn("metaConnect.checkMeta"));
+          setError(failText(reason, tn("metaConnect.checkMeta")));
           setView("recovery");
         }
       });
@@ -186,7 +191,7 @@ export function MetaConnectDialog({
       return next;
     } catch (reason: unknown) {
       if (!controller.signal.aborted) {
-        setError(reason instanceof Error ? reason.message : tn("metaConnect.finishCheck"));
+        setError(failText(reason, tn("metaConnect.finishCheck")));
         setView("recovery");
       }
       return null;
@@ -245,7 +250,7 @@ export function MetaConnectDialog({
       await pollAttempt(started.attemptId);
     } catch (reason: unknown) {
       popup?.close();
-      setError(reason instanceof MetaConnectClientError ? reason.message : tn("metaConnect.startFailed"));
+      setError(reason instanceof MetaConnectClientError ? failText(reason, tn("metaConnect.startFailed")) : tn("metaConnect.startFailed"));
       setView("recovery");
     }
   }
@@ -268,7 +273,7 @@ export function MetaConnectDialog({
       setView(next.state === "selection_required" ? "selection" : "recovery");
     } catch (reason: unknown) {
       setAttempt(null);
-      setError(reason instanceof Error ? reason.message : tn("metaConnect.loadAccounts"));
+      setError(failText(reason, tn("metaConnect.loadAccounts")));
       setView("recovery");
     }
   }
@@ -301,7 +306,7 @@ export function MetaConnectDialog({
         onConnectedRef.current(next.connection);
       }
     } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : tn("metaConnect.saveSelection"));
+      setError(failText(reason, tn("metaConnect.saveSelection")));
       setView("recovery");
     }
   }
@@ -327,7 +332,7 @@ export function MetaConnectDialog({
       await pollAttempt(next.attemptId);
     } catch (reason: unknown) {
       if (!controller.signal.aborted) {
-        setError(reason instanceof Error ? reason.message : tn("metaConnect.retryFailed"));
+        setError(failText(reason, tn("metaConnect.retryFailed")));
         setView("recovery");
       }
     }

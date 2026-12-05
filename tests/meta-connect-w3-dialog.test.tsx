@@ -28,7 +28,7 @@ describe("MetaConnectDialog", () => {
       open onClose={vi.fn()} onConnected={vi.fn()} client={client} />);
     expect(await screen.findByRole("list", { name: "Connection issues" })).toBeInTheDocument();
     expect(screen.getByText("Ask your admin for ad account access.")).toBeInTheDocument();
-    expect(screen.getByText("Your Page needs advertising access.")).toBeInTheDocument();
+    expect(screen.getByText(/Meta did not grant the access we asked for/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open business settings" })).toHaveAttribute("href", "https://business.facebook.com/settings/");
     expect(screen.getByRole("button", { name: "Check again" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reconnect Meta" })).toBeInTheDocument();
