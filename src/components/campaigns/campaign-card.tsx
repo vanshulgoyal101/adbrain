@@ -1,6 +1,7 @@
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { Loader2, RefreshCw } from "lucide-react";
 import { AdResults } from "@/components/ad-results";
+import { RunAgainButton, offersRunAgain } from "@/components/run-again-button";
 import { CampaignDays } from "@/components/campaign-days";
 import { AdReviewBadge } from "@/components/ad-review-badge";
 import { CampaignCardMenu } from "@/components/campaign-card-menu";
@@ -182,6 +183,8 @@ export function CampaignCard({
     {r && mounted && <ResultsAge fetchedAt={r.fetched_at} updating={updatingIds.includes(c.id)} tc={tc} words={verdictWords} />}
     {r && mounted && c.meta_campaign_id && throttleActive(metaWaitUntil) && <p className="text-xs text-slate-600">{resultsWaitLine(msSince(r.fetched_at))}</p>}
     {adResults && r && c.meta_campaign_id && <AdResults campaignId={c.id} destination={outcome} websiteGoal={outcome === "website" && (c.objective === "leads" || c.objective === "sales") ? c.objective : undefined} words={verdictWords} offerPause={!weakAdCards.includes(c.id)} onRunAgain={() => void runAgain(c)} runAgainBusy={rerunBusy === c.id} runAgainError={rerunError?.id === c.id ? rerunError.message : null} />}
+    {offersRunAgain(c, Boolean(r)) && <div className="empty:hidden"><RunAgainButton onRunAgain={() => void runAgain(c)} busy={rerunBusy === c.id} words={verdictWords} />
+      {rerunError?.id === c.id && <p role="alert" className="pt-1 text-sm font-medium text-danger">{rerunError.message}</p>}</div>}
     {r && c.meta_campaign_id && <CampaignDays campaignId={c.id} destination={outcome} websiteGoal={outcome === "website" && (c.objective === "leads" || c.objective === "sales") ? c.objective : undefined} words={verdictWords} />}
     {r && <CampaignMarkedFigures result={r} vertical={business.vertical} tc={tc} />}
     {/* #847: a stopped card with no chats, enquiries or customers has nothing to log. A running one always can:
