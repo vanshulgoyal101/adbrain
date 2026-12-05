@@ -279,6 +279,7 @@ function BusinessCampaigns({
   const tc = campaignsTranslator(campaignWords);
   const websiteCopy = websiteTrackingCopy();
   const tn = useNotices(), formsLoadFailed = tn("goLive.formsLoadFailed"), formsUnavailable = tn("goLive.formsUnavailable");
+  const draftsLoadFailed = tc("notices.draftsLoadFailed"), recoveryUnavailable = tc("notices.recoveryUnavailable");
   const [hadInitialSetup] = useState(Boolean(initialSetup));
   const [fromReview] = useState(Boolean(newCampaign) && !initialSetup);
   const [selected, setSelected] = useState<Set<string>>(() => initialSetup?.selected ?? new Set(
@@ -462,9 +463,9 @@ function BusinessCampaigns({
   const videosReady = selectedVideos.length === 0 || (videoProgress?.key === videoKey && videoProgress.state === "ready");
   const { preparing, preparationStage, beginPreparation, finishPreparation, stopPreparation, setPreparationStage, isPreparing } = useCampaignPreparation(`${business.owner_id}:${business.id}`, timedOut => {
     setPrepareReview(null);
-    const message = "Your inputs are preserved. A draft save already sent may still finish; check Saved drafts before retrying. No campaign was created.";
-    if (timedOut) setError(`Campaign preparation timed out. ${message}`);
-    else setNotice(`Campaign preparation stopped. ${message}`);
+    const detail = tc("notices.inputsPreserved");
+    if (timedOut) setError(tc("notices.preparationTimedOut", { detail }));
+    else setNotice(tc("notices.preparationStopped", { detail }));
   });
   const reviewPanelRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -627,10 +628,10 @@ function BusinessCampaigns({
     void createMetaConnectClient().drafts(business.id, controller.signal).then((drafts) => {
       if (!controller.signal.aborted) setSavedDrafts(drafts);
     }).catch((reason) => {
-      if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "We couldn't load your saved drafts. Reload the page.");
+      if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : draftsLoadFailed);
     });
     return () => controller.abort();
-  }, [business.id]);
+  }, [business.id, draftsLoadFailed]);
 
   useEffect(() => {
     const saved = readCampaignRecovery(window.sessionStorage, recoveryKey, business.id);
@@ -683,11 +684,11 @@ function BusinessCampaigns({
         const review = await client.preflight(business.id, draft.draftId, draft.version, controller.signal);
         if (!controller.signal.aborted) setPrepareReview({ status: "ready", draft, connection, review });
       } catch (reason) {
-        if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Saved campaign recovery is unavailable.");
+        if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : recoveryUnavailable);
       }
     })();
     return () => { controller.abort(); operationControllerRef.current?.abort(); };
-  }, [business.id, recoveryKey, hadInitialSetup, fromReview]);
+  }, [business.id, recoveryKey, hadInitialSetup, fromReview, recoveryUnavailable]);
 
   function saveRecovery(recovery: CampaignRecovery) {
     writeCampaignRecovery(window.sessionStorage, recoveryKey, recovery);
@@ -710,7 +711,7 @@ function BusinessCampaigns({
       setRecoveryPending(false);
       setPrepareReview(null);
       restoreDraft(draft);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Draft could not be opened."); }
+    } catch (reason) { setError(reason instanceof Error ? reason.message : tc("notices.draftOpenFailed")); }
     finally { setDraftBusy(null); }
   }
 
@@ -727,7 +728,7 @@ function BusinessCampaigns({
         window.sessionStorage.removeItem(recoveryKey);
         setPrepareReview(null);
       }
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "The draft is still here. Try again in a minute."); }
+    } catch (reason) { setError(reason instanceof Error ? reason.message : tc("notices.draftStillHere")); }
     finally { setDraftBusy(null); }
   }
 
@@ -1075,7 +1076,7 @@ function BusinessCampaigns({
       }
       await recommendAudience(input, signal);
     } catch (reason) {
-      if (!signal.aborted) failAt("composer", reason instanceof Error ? reason.message : "We couldn't suggest who should see your ads. Try again, or choose the area yourself.");
+      if (!signal.aborted) failAt("composer", reason instanceof Error ? reason.message : tc("notices.audienceSuggestFailed"));
     } finally {
       finishPreparation(signal);
     }
@@ -1132,7 +1133,7 @@ function BusinessCampaigns({
     try {
       input = manualDraftInput(reviewAfterSave);
     } catch (reason) {
-      failAt("composer", reason instanceof Error ? reason.message : "Complete the campaign details first.");
+      failAt("composer", reason instanceof Error ? reason.message : tc("notices.detailsIncomplete"));
       return;
     }
     if (reviewAfterSave && connectedForDraft && (input.destination ?? "instant_form") === "instant_form" && !input.leadFormId) {
@@ -1175,7 +1176,7 @@ function BusinessCampaigns({
       setPreparationStage(signal, "Checking campaign readiness...");
       await loadPrepareReview(draft, connection, signal);
     } catch (reason) {
-      if (!signal.aborted) failAt("composer", reason instanceof Error ? reason.message : "Could not save the campaign draft.");
+      if (!signal.aborted) failAt("composer", reason instanceof Error ? reason.message : tc("notices.draftSaveFailed"));
     } finally {
       finishPreparation(signal);
     }
@@ -1228,7 +1229,7 @@ function BusinessCampaigns({
       return null;
     } catch (reason) {
       if (!controller.signal.aborted) {
-        failAt("review", reason instanceof Error ? reason.message : "Campaign operation status is unavailable.");
+        failAt("review", reason instanceof Error ? reason.message : tc("notices.operationStatusUnavailable"));
       }
       return null;
     } finally {
@@ -1275,7 +1276,7 @@ function BusinessCampaigns({
       }
     } catch (reason) {
       if (!controller.signal.aborted) {
-        failAt("review", reason instanceof Error ? reason.message : "Campaign creation could not be started.");
+        failAt("review", reason instanceof Error ? reason.message : tc("notices.creationNotStarted"));
       }
     } finally {
       setCreating(false);
@@ -1290,7 +1291,7 @@ function BusinessCampaigns({
         const next = await createMetaConnectClient().operationForRequest(business.id, recoveryRef.current.request.idempotencyKey);
         if (next) acceptOperation(next);
         else { setRetryAllowed(true); setNotice("No operation is recorded yet. Retrying will reuse the original request."); }
-      } catch (reason) { failAt("review", reason instanceof Error ? reason.message : "Operation status is unavailable."); }
+      } catch (reason) { failAt("review", reason instanceof Error ? reason.message : tc("notices.operationStatusShort")); }
       finally { setOperationChecking(false); }
       return;
     }
@@ -1322,7 +1323,7 @@ function BusinessCampaigns({
       if ((draft.input.destination ?? "instant_form") === "instant_form") await refreshDraftForms();
       await loadPrepareReview(draft, connection);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not open the saved campaign review.");
+      setError(reason instanceof Error ? reason.message : tc("notices.reviewOpenFailed"));
     }
   }
 
@@ -1449,7 +1450,7 @@ function BusinessCampaigns({
       setActivationFunding(null);
       setActivationLearning(null);
       setActivationReview(null);
-      const message = reason instanceof Error ? reason.message : "We couldn't check your campaign before switching it on, so it stays as it was. Tap Refresh review.";
+      const message = reason instanceof Error ? reason.message : tc("notices.precheckFailed");
       // Resume was tapped on the card; Refresh review on the panel at the top, next to the page banner.
       if (refreshing) setError(message);
       else setCardError({ id: campaign.id, message });
