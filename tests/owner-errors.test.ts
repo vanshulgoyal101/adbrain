@@ -92,6 +92,10 @@ const ENGLISH: Record<OwnerErrorKey, string> = {
   ownWordsVideoOverlay: "A headline can't be put on a video. Turn it off and try again.",
   // #2312: Go live, pause and delete (src/app/api/campaigns/[id]/route.ts), byte-identical to the strings they replace.
   campaignNotFound: "We couldn't find this campaign. It may have been deleted; refresh the page.",
+  campaignGoneDeleted: "This campaign was deleted in Meta, so it has no new results. AdBrain moved it to ended campaigns.",
+  campaignGoneArchived: "This campaign was archived in Meta, so it has no new results. AdBrain moved it to ended campaigns.",
+  creativeGenerateInputInvalid: "A businessId, brief (up to 2000 characters), count (1-6), and valid format are required.",
+  creativeGenerateNeedsMigration: "Creative generation needs its database migration. No generation was started.",
   deliveryReviewUnavailable: "Campaign delivery review is unavailable.",
   spendLimitsUnverified: "Spend limits could not be verified. Try again before activating.",
   budgetsUnverified: "Campaign budgets or the saved cap could not be verified. Sync campaigns and review spend settings before activating.",

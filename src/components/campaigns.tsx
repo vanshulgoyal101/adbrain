@@ -791,7 +791,7 @@ function BusinessCampaigns({
             ? "This draft changed in another tab. Your local edits are preserved; reload the latest draft or resolve the conflict before continuing."
             : reason instanceof Error
               ? reason.message
-              : "Campaign review is temporarily unavailable. Your draft is preserved.",
+              : tc("review.reviewUnavailable"),
       });
     }
   }

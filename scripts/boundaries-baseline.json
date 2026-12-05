@@ -681,27 +681,9 @@
     },
     {
       "rule": "C5-english-errors",
-      "from": "src/app/api/campaigns/[id]/refresh/route.ts",
-      "to": "English error literals",
-      "lines": 3
-    },
-    {
-      "rule": "C5-english-errors",
-      "from": "src/app/api/creatives/generate/route.ts",
-      "to": "English error literals",
-      "lines": 2
-    },
-    {
-      "rule": "C5-english-errors",
       "from": "src/app/api/payments/customer-balance/route.ts",
       "to": "English error literals",
       "lines": 4
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/campaigns.tsx",
-      "to": "English fallback texts",
-      "lines": 1
     },
     {
       "rule": "C6-english-fallbacks",
