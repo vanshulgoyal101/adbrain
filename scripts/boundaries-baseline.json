@@ -23,11 +23,6 @@
     {
       "rule": "R1-ui-no-channels",
       "from": "src/app/(app)/campaigns/page.tsx",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/(app)/campaigns/page.tsx",
       "to": "src/lib/meta/token-expiry.ts"
     },
     {
@@ -39,11 +34,6 @@
       "rule": "R1-ui-no-channels",
       "from": "src/app/(app)/onboarding/page.tsx",
       "to": "src/lib/meta/managed-account.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/(app)/settings/page.tsx",
-      "to": "src/lib/meta/connection-access.ts"
     },
     {
       "rule": "R1-ui-no-channels",
@@ -62,103 +52,18 @@
     },
     {
       "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaign-drafts/[id]/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaign-drafts/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/[id]/ads/[adId]/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/[id]/ads/[adId]/status/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/[id]/audience/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/[id]/budget/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/[id]/refresh/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/[id]/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
       "from": "src/app/api/campaigns/[id]/route.ts",
       "to": "src/lib/meta/service-area.ts"
     },
     {
       "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/create/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/lead-forms/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
       "from": "src/app/api/campaigns/lead-forms/route.ts",
       "to": "src/lib/meta/lead-form-cache.ts"
     },
     {
       "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/list/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/operations/[id]/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/operations/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/plan/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
       "from": "src/app/api/campaigns/plan/route.ts",
       "to": "src/lib/meta/lead-form-cache.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/preflight/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/sync/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/cron/enforce-spend/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
     },
     {
       "rule": "R1-ui-no-channels",
@@ -177,58 +82,18 @@
     },
     {
       "rule": "R1-ui-no-channels",
-      "from": "src/app/api/cron/owner-daily-results/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/cron/refresh-results/route.ts",
-      "to": "src/lib/meta/connection-access-error.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/cron/refresh-results/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
       "from": "src/app/api/cron/refresh-results/route.ts",
       "to": "src/lib/meta/reauth.ts"
     },
     {
       "rule": "R1-ui-no-channels",
       "from": "src/app/api/cron/sync-leads/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/cron/sync-leads/route.ts",
       "to": "src/lib/meta/reauth.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/feedback/pilot-day7/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/leads/sync/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/managed/onboarding/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
     },
     {
       "rule": "R1-ui-no-channels",
       "from": "src/app/api/managed/onboarding/route.ts",
       "to": "src/lib/meta/managed-attempt.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/managed/whatsapp/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
     },
     {
       "rule": "R1-ui-no-channels",
@@ -242,16 +107,6 @@
     },
     {
       "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/accounts/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/connect/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
       "from": "src/app/api/meta/connections/attempts/[id]/retry/route.ts",
       "to": "src/lib/meta/retry-discovery.ts"
     },
@@ -262,38 +117,13 @@
     },
     {
       "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/connections/change/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/connections/recheck/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/connections/start/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
       "from": "src/app/api/meta/connections/start/route.ts",
       "to": "src/lib/meta/oauth.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/connections/status/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
     },
     {
       "rule": "R1-ui-no-channels",
       "from": "src/app/api/meta/deauthorize/route.ts",
       "to": "src/lib/meta/oauth.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/disconnect/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
     },
     {
       "rule": "R1-ui-no-channels",
@@ -318,11 +148,6 @@
     {
       "rule": "R1-ui-no-channels",
       "from": "src/app/api/meta/oauth/callback/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/oauth/callback/route.ts",
       "to": "src/lib/meta/oauth.ts"
     },
     {
@@ -333,27 +158,7 @@
     {
       "rule": "R1-ui-no-channels",
       "from": "src/app/api/meta/whatsapp/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/whatsapp/route.ts",
       "to": "src/lib/meta/whatsapp-status.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/payments/customer-balance/route.ts",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/connect/meta/complete/page.tsx",
-      "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/connect/meta/page.tsx",
-      "to": "src/lib/meta/connection-access.ts"
     },
     {
       "rule": "R1-ui-no-channels",
@@ -369,11 +174,6 @@
       "rule": "R1-ui-no-channels",
       "from": "src/components/edit-audience-dialog.tsx",
       "to": "src/lib/meta/locales.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/components/home-rejected-ads.tsx",
-      "to": "src/lib/meta/connection-access.ts"
     },
     {
       "rule": "R1-ui-no-channels",
