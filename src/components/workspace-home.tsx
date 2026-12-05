@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { HomeFirstSteps } from "@/components/home-first-steps";
+import { homeFirstSteps } from "@/lib/home-first-steps";
 import { ContinueAd } from "@/components/continue-ad";
 import { PauseAllAds } from "@/components/pause-all-ads";
 import { Building2, CheckCircle2, ChevronRight, ImageIcon } from "lucide-react";
@@ -100,6 +102,7 @@ export function WorkspaceHome({
   const unlogged = business ? unloggedChats(campaigns, results) : 0;
   const [next, ...later] = buildWorkQueue({ business, creatives, campaigns, metaReady, now, locale, unloggedChats: unlogged });
   const customers = homeCustomers(summary, unlogged);
+  const firstSteps = firstEnquiry ? null : homeFirstSteps({ hasBusiness: Boolean(business), creatives: creatives.length, campaigns, enquiries: summary?.enquiries ?? 0 });
   const setAside = setAsideIds(creatives, now);
   const reviewLabel = (creative: CreativePreview) => creative.status === "approved" ? t("approved") : setAside.has(creative.id) ? t("setAside") : t("needsReview");
   const places = business?.locations.length ? business.locations.join(", ") : null;
@@ -116,6 +119,8 @@ export function WorkspaceHome({
             : t("startWithBusiness")}
         </p>
       </header>
+
+      {firstSteps && <HomeFirstSteps steps={firstSteps} locale={locale} />}
 
       {business && <ContinueAd businessId={business.id} title={t("continueAd", { offer: "{offer}" })} button={t("continueAdButton")} dismiss={t("continueAdDismiss")} />}
 
