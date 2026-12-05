@@ -69,7 +69,7 @@ export function WhatsAppAlerts({ businessId, initial, locale = "en" }: { busines
       </label>
       <label className="grid max-w-xs gap-1 text-sm font-medium text-slate-800">{t("alertsLanguage")}
         <select value={draft.language} onChange={(event) => { setDraft({ ...draft, language: event.target.value as "en" | "hi" }); setMessage(null); }} className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal">
-          <option value="en">English</option>
+          <option value="en">{t("alertsLanguageEn")}</option>
           <option value="hi">हिंदी (Hindi)</option>
         </select>
       </label>

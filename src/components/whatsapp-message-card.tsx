@@ -221,7 +221,7 @@ export function WhatsAppPreview({ businessName, greeting, button, questions, pre
     <div className="grid flex-1 content-start gap-1.5 p-2.5">
       <div className="max-w-[88%] overflow-hidden rounded-lg rounded-tl-none bg-white shadow-[0_1px_0.5px_rgba(11,20,26,0.13)]">
         <p className="whitespace-pre-wrap break-words px-2.5 py-1.5">{greeting || " "}</p>
-        {button === "call" && <p className="flex items-center justify-center gap-1.5 border-t border-[#e9edef] px-2.5 py-2 font-medium text-[#027eb5]"><Phone size={14} aria-hidden="true" />Call now</p>}
+        {button === "call" && <p className="flex items-center justify-center gap-1.5 border-t border-[#e9edef] px-2.5 py-2 font-medium text-[#027eb5]"><Phone size={14} aria-hidden="true" />{t("callNow")}</p>}
       </div>
       {button === "questions" && <ul aria-label={t("questionsToTap")} className="grid max-w-[88%] gap-1">
         {questions.map((question) => <li key={question} className="break-words rounded-lg bg-white px-2.5 py-1.5 text-center font-medium text-[#027eb5] shadow-[0_1px_0.5px_rgba(11,20,26,0.13)]">{question}</li>)}
@@ -235,7 +235,7 @@ export function WhatsAppPreview({ businessName, greeting, button, questions, pre
         </div>}
         {prefill
           ? <p className="break-words px-3 py-2"><span className="sr-only">{t("readyToSend")}</span>{prefill}</p>
-          : <p aria-hidden="true" className="px-3 py-2 text-[#667781]">Message</p>}
+          : <p aria-hidden="true" className="px-3 py-2 text-[#667781]">{t("messagePlaceholder")}</p>}
       </div>
       <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#1daa61] text-white"><SendHorizontal size={16} /></span>
     </div>

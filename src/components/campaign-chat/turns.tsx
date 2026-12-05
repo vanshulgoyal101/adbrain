@@ -1,4 +1,5 @@
 import { Alert } from "@/components/ui/alert";
+import { useNotices } from "@/i18n/notices";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { PlannerQuestion } from "@/lib/campaign/planner";
@@ -15,6 +16,7 @@ export function CampaignChatTurns({ turns, done, draft, busy, onPick, onText }: 
   onPick: (question: PlannerQuestion, option: string) => void;
   onText: (question: PlannerQuestion, text: string) => void;
 }) {
+  const tn = useNotices();
   return (
     <>
     {turns.map((turn, i) => {
@@ -79,7 +81,7 @@ export function CampaignChatTurns({ turns, done, draft, busy, onPick, onText }: 
                       value={draft[q.id]?.text ?? ""}
                       disabled={busy}
                       onChange={(e) => onText(q, e.target.value)}
-                      placeholder="Type your own…"
+                      placeholder={tn("labels.typeYourOwn")}
                       className="mt-2"
                     />
                   )}

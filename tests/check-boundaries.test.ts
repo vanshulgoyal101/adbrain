@@ -174,6 +174,10 @@ describe("source checks C1–C6 (#2071, #2337, #1438)", () => {
     expect(checkFile("src/lib/x.ts", text)).toEqual([]);
   });
 
+  it("C7: a TypeScript arrow return type is not English text", () => {
+    expect(checkFile("src/components/x.tsx", "type F = (a: string) => Promise<void>;")).toEqual([]);
+  });
+
   it("a rule the base branch's checker doesn't define yet is compared with itself", () => {
     expect(newRules('const x = "C4-file-size";', [big(900), english(3)])).toEqual([english(3)]);
     expect(newRules('"C4-file-size", "C5-english-errors"', [big(900), english(3)])).toEqual([]);

@@ -332,6 +332,7 @@ export function WorkspaceHome({
 }
 
 export function RecentActivity({ audit: all, locale = "en" }: { audit: AuditLog[]; locale?: AppLocale }) {
+  const t = translator(locale, "home");
   const audit = all.filter((event) => !isBackgroundAuditAction(event.action));
   if (!audit.length) return null;
   return (
@@ -345,7 +346,7 @@ export function RecentActivity({ audit: all, locale = "en" }: { audit: AuditLog[
           <li key={event.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
             <span className="text-slate-600">
               {describeAuditEvent(event.action, event.reason, locale)}
-              {event.authority !== "server" && <span className="ml-2 text-xs text-slate-500">Unverified legacy event</span>}
+              {event.authority !== "server" && <span className="ml-2 text-xs text-slate-500">{t("unverifiedLegacy")}</span>}
             </span>
             <time dateTime={event.created_at} className="text-xs text-slate-500">{formatDate(event.created_at, undefined, locale)}</time>
           </li>

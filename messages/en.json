@@ -55,7 +55,8 @@
     "weekAddEnquiriesAction": "Add enquiries",
     "weekRunAgainAction": "Run it again",
     "weekDismiss": "Hide last week's summary",
-    "noImage": "No image"
+    "noImage": "No image",
+    "unverifiedLegacy": "Unverified legacy event"
   },
   "workQueue": {
     "brandTitle": "Set up your business",
@@ -513,7 +514,8 @@
       "done": "done",
       "needsAction": "needs action",
       "opensMeta": "(opens Meta in a new tab)"
-    }
+    },
+    "alertsLanguageEn": "English"
   },
   "pilotDay7": {
     "question": "One question after your first week: would you pay ₹999 a month to keep using AdBrain?",
@@ -1726,7 +1728,8 @@
       "checkOffline": "Couldn't check Meta for enquiries. Check your connection.",
       "imported": "{count, plural, one {# new enquiry} other {# new enquiries}} from Meta.",
       "someUnchecked": "Some enquiries on Meta couldn't be checked. The ones below are saved; tap Check now to try again.",
-      "deleteCampaignFailed": "Couldn't delete the enquiries. Try again."
+      "deleteCampaignFailed": "Couldn't delete the enquiries. Try again.",
+      "deleteItem": "Delete its enquiries"
     },
     "createStream": {
       "adNumber": "Ad {n}"
@@ -1991,7 +1994,8 @@
       "howItWorksExample": "How AdBrain works (example)",
       "passed": "Passed",
       "needsFixing": "Needs fixing",
-      "openPrivacyRequests": "Open privacy requests"
+      "openPrivacyRequests": "Open privacy requests",
+      "typeYourOwn": "Type your own…"
     },
     "metaConnectSteps": {
       "selectionReplace": "This changes the saved account and Page for this workspace.",
@@ -2018,6 +2022,15 @@
       "finishConnection": "Finish connection",
       "returnToApp": "Return to AdBrain",
       "continueInApp": "Continue in AdBrain"
+    },
+    "whatsappSetup": {
+      "notLinkedBefore": "No WhatsApp number is linked yet.",
+      "yourBusiness": "Your business",
+      "notLinkedAfter": "shows how to link one.",
+      "checking": "Checking your WhatsApp numbers...",
+      "checkedAtReview": "AdBrain checks your WhatsApp number when you prepare the review.",
+      "businessUnavailable": "Some WhatsApp Business numbers could not be checked. Try again or choose your Page number.",
+      "readyIntro": "People who tap your ad land in your WhatsApp. These make them send the message."
     }
   },
   "enquiries": {
@@ -2443,7 +2456,9 @@
       "call": "Customers see your welcome and a Call now button.",
       "ready": "Customers see your welcome and {text} ready to send.",
       "welcome": "Customers see your welcome."
-    }
+    },
+    "callNow": "Call now",
+    "messagePlaceholder": "Message"
   },
   "create": {
     "title": "Create ads",

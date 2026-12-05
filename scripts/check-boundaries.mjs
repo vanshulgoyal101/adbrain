@@ -64,7 +64,7 @@ const ENGLISH_FALLBACK = /(?:\?\?|\|\||\b(?:set)?Error\(|\.message\s*:)\s*(["'`]
 /** #3185: a literal English `aria-label`/`alt`/`title`/`placeholder` counts too; say it with `tn("labels.…")`. */
 const ENGLISH_ATTRIBUTE = /\b(?:aria-label|alt|title|placeholder)="[A-Z][^"{]{3,}"/g;
 /** #3195: literal English text between tags (a capitalised word, or a phrase) in a signed-in screen; a signed-out page has no owner language yet. */
-const ENGLISH_JSX_TEXT = />\s*[A-Z][a-z]+(?:\s[a-zA-Z,.’']+)*\s*</g;
+const ENGLISH_JSX_TEXT = /(?<!=)>\s*[A-Z][a-z]+(?:\s[a-zA-Z,.’']+)*\s*</g;
 const SIGNED_OUT_SCREEN = /^src\/components\/(?:login|sign-?up|landing|public-|site-|legal|marketing)[^/]*\.tsx$/;
 const ENGLISH_FALLBACKS = "C6-english-fallbacks";
 const ENGLISH_TEXTS = "C7-english-jsx-text";
