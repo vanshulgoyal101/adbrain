@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { leadName } from "@/components/enquiry-erasure";
 import type { enquiriesTranslator } from "@/i18n/words";
 import type { Lead } from "@/lib/types";
+import { telHref } from "@/lib/leads/first-reply";
 import type { WorkflowStatus } from "@/lib/leads/filters";
 import type { replyChoices } from "@/lib/leads/reply-choices";
 import { isMetaTestLead } from "@/lib/leads/test-lead";
@@ -38,7 +39,7 @@ export function LeadDetailPane({ lead, detail, answers, t, saving, marking, what
       {!isMetaTestLead(lead) && detail.state !== "customer" && <div className="flex flex-wrap gap-2">
         {whatsappAction("inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-white hover:bg-primary-hover",
           <><MessageCircle size={16} aria-hidden="true" />{t("lead.whatsapp")}</>)}
-        {lead.phone && <a href={`tel:${lead.phone}`} onClick={() => markContacted(lead)}
+        {telHref(lead.phone) && <a href={telHref(lead.phone) ?? undefined} onClick={() => markContacted(lead)}
           className="inline-flex min-h-11 items-center gap-2 rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-50">
           <Phone size={16} aria-hidden="true" />{t("lead.call")}</a>}
         {detail.first && <Button type="button" variant="outline" className="min-h-11" data-product-event="lead.customer" disabled={marking || saving}

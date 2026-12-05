@@ -907,13 +907,28 @@ describe("<LeadInbox> two panes from 1280 px (#1260)", () => {
 });
 
 describe("<LeadInbox> reply in one tap (#1049)", () => {
+  it("#3278: Call and WhatsApp work from any saved Indian format, in Hindi and English, and hide with no number", () => {
+    const greeting = (language: "hi" | "en") => encodeURIComponent(language === "hi"
+      ? "नमस्ते Asha जी, Solaride की ओर से धन्यवाद! आपने हमसे पूछा था। आपसे बात करने का सही समय कब है?"
+      : "Hi Asha, this is Solaride. Thanks for your enquiry. When is a good time to talk?");
+    for (const language of ["hi", "en"] as const) {
+      const { unmount } = render(<LeadInbox businessName="Solaride" language={language} initialLeads={[lead({ phone: "0091 98765 43210" })]} metaReady />);
+      expect(screen.getByRole("link", { name: "WhatsApp them" })).toHaveAttribute("href", `https://wa.me/919876543210?text=${greeting(language)}`);
+      expect(screen.getAllByRole("link", { name: "Call" })[0]).toHaveAttribute("href", "tel:+919876543210");
+      unmount();
+    }
+    render(<LeadInbox businessName="Solaride" initialLeads={[lead({ phone: null, email: null })]} metaReady />);
+    expect(screen.queryByRole("link", { name: "Call" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "WhatsApp them" })).toBeNull();
+  });
+
   it("offers WhatsApp them with a pre-filled first reply and Call, records the first tap once, and shows the reply time", async () => {
     const calls: [string, RequestInit | undefined][] = [];
     global.fetch = vi.fn(async (url: string, init?: RequestInit) => { calls.push([url, init]); return { ok: true, json: async () => ({}) }; }) as unknown as typeof fetch;
     render(<LeadInbox businessName="Solaride" offer="Free solar site survey" language="hinglish" initialLeads={[lead({ phone: "98765 43210" })]} metaReady />);
     const whatsapp = screen.getByRole("link", { name: "WhatsApp them" });
     expect(whatsapp).toHaveAttribute("href", `https://wa.me/919876543210?text=${encodeURIComponent("Namaste Asha ji, Solaride ki taraf se dhanyavaad! Aapne free solar site survey ke baare mein poocha tha. Aapse baat karne ka sahi time kab hai?")}`);
-    expect(screen.getAllByRole("link", { name: "Call" })[0]).toHaveAttribute("href", "tel:98765 43210");
+    expect(screen.getAllByRole("link", { name: "Call" })[0]).toHaveAttribute("href", "tel:+919876543210");
     whatsapp.addEventListener("click", (event) => event.preventDefault());
     fireEvent.click(whatsapp);
     fireEvent.click(screen.getAllByRole("link", { name: "Call" })[0]);
@@ -943,7 +958,7 @@ describe("<LeadInbox> reply in one tap (#1049)", () => {
     render(<LeadInbox businessName="Solaride" initialLeads={[lead({ phone: "98765 43210", first_contacted_at: "2026-08-20T10:12:00.000Z" })]} metaReady />);
     const menu = screen.getByLabelText("More for Asha Verma").closest("details")!;
     expect(within(menu).getByRole("link", { name: "WhatsApp them" })).toHaveAttribute("href", expect.stringContaining("https://wa.me/919876543210"));
-    expect(within(menu).getByRole("link", { name: "Call" })).toHaveAttribute("href", "tel:98765 43210");
+    expect(within(menu).getByRole("link", { name: "Call" })).toHaveAttribute("href", "tel:+919876543210");
     expect(screen.getByRole("button", { name: "Asha Verma became a customer" })).toBeInTheDocument();
   });
 
