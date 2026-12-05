@@ -2754,14 +2754,14 @@
     "notGiven": "नहीं दिया",
     "unnamedAd": "बिना नाम का विज्ञापन",
     "person": "{n} {count, plural, =1 {व्यक्ति} other {लोग}}",
-    "whatsappTap": "WhatsApp टैप",
-    "click": "क्लिक",
+    "whatsappTap": "WhatsApp {count, plural, =1 {टैप} other {टैप}}",
+    "click": "{count, plural, =1 {क्लिक} other {क्लिक}}",
     "each": "₹{amount} प्रति व्यक्ति",
     "noneYet": "अभी कोई नहीं",
     "adsEach": "प्रति असली",
-    "adsLine": "अब तक विज्ञापन: {spend} खर्च, {chats} चैट, {real} असली पूछताछ{each}।",
+    "adsLine": "अब तक विज्ञापन: {spend} खर्च, {chats} {chatCount, plural, =1 {चैट} other {चैट}}, {real} असली {realCount, plural, =1 {पूछताछ} other {पूछताछ}}{each}।",
     "weekNone": "पिछले 7 दिनों में AdBrain में कोई पूछताछ दर्ज नहीं हुई।",
-    "weekSome": "पिछले 7 दिनों में {total} पूछताछ: {real} असली, {booked} बुक/ग्राहक।",
+    "weekSome": "पिछले 7 दिनों में {total} {totalCount, plural, =1 {पूछताछ} other {पूछताछ}}: {real} असली, {booked} बुक/ग्राहक।",
     "fullDetails": "पूरा ब्योरा AdBrain में देखें।"
   }
 }
