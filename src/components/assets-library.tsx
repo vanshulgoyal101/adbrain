@@ -111,7 +111,7 @@ export function AssetTile({
               finally { setDownloading(false); }
             }}
             aria-label={downloading ? "Downloading" : "Download"}
-            title="Download"
+            title={tn("labels.download")}
             className="inline-flex size-11 items-center justify-center rounded-md hover:bg-slate-100 disabled:opacity-50"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
@@ -128,7 +128,7 @@ export function AssetTile({
               } catch { setError(tn("assets.copyFailed")); }
             }}
             aria-label={copied ? "Copied" : "Copy link"}
-            title="Copy link"
+            title={tn("labels.copyLink")}
             className="inline-flex size-11 items-center justify-center rounded-md hover:bg-slate-100 disabled:opacity-50"
           >
             {copied ? <Check className="h-4 w-4 text-blue-700" aria-hidden="true" /> : <Link2 className="h-4 w-4" aria-hidden="true" />}
@@ -137,8 +137,8 @@ export function AssetTile({
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Open"
-            title="Open"
+            aria-label={tn("labels.open")}
+            title={tn("labels.open")}
             className="inline-flex size-11 items-center justify-center rounded-md hover:bg-slate-100 disabled:opacity-50"
           >
             <ExternalLink className="h-4 w-4" aria-hidden="true" />

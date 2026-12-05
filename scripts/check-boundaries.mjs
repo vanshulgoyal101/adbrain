@@ -60,6 +60,8 @@ const ENGLISH_ERRORS = "C5-english-errors";
 const OWNER_SCREEN = /^src\/(components|app\/\(app\))\/.*\.tsx$/;
 /** A capitalised phrase after `??`, `||`, `Error(`, `setError(` or `.message :`, e.g. `data.error ?? "Couldn't save."`. */
 const ENGLISH_FALLBACK = /(?:\?\?|\|\||\b(?:set)?Error\(|\.message\s*:)\s*(["'`])[A-Z](?:(?!\1)[^\n])*?\s(?:(?!\1)[^\n])*?\1/g;
+/** #3185: a literal English `aria-label`/`alt`/`title`/`placeholder` counts too; say it with `tn("labels.…")`. */
+const ENGLISH_ATTRIBUTE = /\b(?:aria-label|alt|title|placeholder)="[A-Z][^"{]{3,}"/g;
 const ENGLISH_FALLBACKS = "C6-english-fallbacks";
 /** Counted rules: a per-file ceiling where only growth fails. */
 const COUNTED = new Set([ENGLISH_ERRORS, ENGLISH_FALLBACKS]);
@@ -104,7 +106,7 @@ export function checkFile(file, text) {
   if (lines > FILE_LINE_BUDGET) out.push({ rule: "C4-file-size", from: file, to: `> ${FILE_LINE_BUDGET} lines`, lines });
   const english = OWNER_ROUTE.test(file) ? text.match(ENGLISH_ERROR)?.length ?? 0 : 0;
   if (english) out.push({ rule: ENGLISH_ERRORS, from: file, to: "English error literals", lines: english });
-  const fallbacks = OWNER_SCREEN.test(file) ? text.match(ENGLISH_FALLBACK)?.length ?? 0 : 0;
+  const fallbacks = OWNER_SCREEN.test(file) ? (text.match(ENGLISH_FALLBACK)?.length ?? 0) + (text.match(ENGLISH_ATTRIBUTE)?.length ?? 0) : 0;
   if (fallbacks) out.push({ rule: ENGLISH_FALLBACKS, from: file, to: "English fallback texts", lines: fallbacks });
   return out;
 }
@@ -144,8 +146,10 @@ export function compare(current, baseline, base = null) {
   const swollen = current.filter(v => ceilings.has(keyOf(v)) && v.lines > ceilings.get(keyOf(v)))
     .map(v => ({ ...v, was: ceilings.get(keyOf(v)) }));
   const baseCeiling = base ? ceiling(base) : new Map();
+  // A rule the base has no entry of is new (or fully cleared): its first baseline is accepted, then it may only shrink.
+  const baseRules = base ? new Set(base.map(v => v.rule)) : null;
   const grown = baseKeys
-    ? baseline.filter(v => !baseKeys.has(keyOf(v)) || (baseCeiling.has(keyOf(v)) && v.lines > baseCeiling.get(keyOf(v))))
+    ? baseline.filter(v => (!baseKeys.has(keyOf(v)) && baseRules.has(v.rule)) || (baseCeiling.has(keyOf(v)) && v.lines > baseCeiling.get(keyOf(v))))
     : [];
   const rules = [...new Set([...current, ...baseline, ...(base ?? [])].map(v => v.rule))].sort();
   const count = (list, rule) => list.filter(v => v.rule === rule).length;

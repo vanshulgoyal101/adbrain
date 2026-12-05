@@ -3,6 +3,7 @@ import { ChevronRight, TriangleAlert } from "lucide-react";
 import { formatMoney, formatPerDay } from "@/lib/format";
 import type { CampaignDeliverySnapshot } from "@/lib/meta/types";
 import type { ConnectionDTO } from "@/lib/meta/connect-contracts";
+import { useNotices } from "@/i18n/notices";
 
 function metaState(status: string | null | undefined) {
   switch (status) {
@@ -33,13 +34,14 @@ export function CampaignReviewSummary({
   delivery: CampaignDeliverySnapshot | null;
   children: ReactNode;
 }) {
+  const tn = useNotices();
   const attention = [
     ...(delivery?.adSets.map((adSet, i) => ({ label: `Ad set ${i + 1}`, status: adSet.effectiveStatus })) ?? []),
     ...(delivery?.ads.map((ad, i) => ({ label: `Ad ${i + 1}`, status: ad.effectiveStatus })) ?? []),
   ].filter(item => !["ACTIVE", "PAUSED", "CAMPAIGN_PAUSED", "ADSET_PAUSED", "PREAPPROVED"].includes(item.status ?? ""));
 
   return (
-    <section aria-label="Campaign activation review" className="min-w-0 rounded-lg border border-amber-300 bg-white p-4 text-sm text-slate-700 sm:p-5">
+    <section aria-label={tn("labels.activationReview")} className="min-w-0 rounded-lg border border-amber-300 bg-white p-4 text-sm text-slate-700 sm:p-5">
       <h3 className="flex items-start gap-2 text-[17px] font-semibold text-slate-950">
         <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
         <span className="min-w-0 break-words">Review {name ?? "this campaign"} before it can run.</span>
@@ -64,7 +66,7 @@ export function CampaignReviewSummary({
       {selected && <p className="mt-2 break-words text-xs text-slate-500">
         Account: {selected.accountName} · Page: {selected.pageName} · Currency: {selected.currency} · Timezone: {selected.timezoneName}
       </p>}
-      {attention.length > 0 && <ul aria-label="Meta delivery warnings" className="mt-3 space-y-1 text-amber-900">
+      {attention.length > 0 && <ul aria-label={tn("labels.deliveryWarnings")} className="mt-3 space-y-1 text-amber-900">
         {attention.map(item => <li key={item.label}>{item.label}: {metaState(item.status)}</li>)}
       </ul>}
       {children}

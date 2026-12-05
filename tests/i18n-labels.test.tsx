@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { AdFilters } from "@/components/studio/ad-filters";
 import { BrandBasicsCard } from "@/components/brand-basics-card";
+import { SampleViewer } from "@/components/sample-viewer";
 import { NoticesProvider } from "@/i18n/notices";
 import hi from "../messages/hi.json";
 
@@ -23,5 +24,10 @@ describe("Brand and Create labels in Hindi (#3184)", () => {
     cleanup();
     render(<BrandBasicsCard {...props} />);
     expect(screen.getByPlaceholderText("Your business name")).toBeTruthy();
+  });
+
+  it("shows the sample viewer buttons in Hindi (#3185)", () => {
+    render(<NoticesProvider words={words}><SampleViewer ads={[]} onClose={() => {}} /></NoticesProvider>);
+    expect(screen.getByLabelText(hi.notices.labels.close)).toBeTruthy();
   });
 });

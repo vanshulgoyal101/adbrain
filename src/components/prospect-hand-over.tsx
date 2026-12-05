@@ -91,8 +91,8 @@ export function ProspectHandOver({ businessId, businessName, ads, checks, latest
         {checks.map((check) => (
           <li key={check.label} className="flex gap-2">
             {check.ok
-              ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-primary" aria-label="Passed" />
-              : <AlertCircle size={18} className="mt-0.5 shrink-0 text-danger" aria-label="Needs fixing" />}
+              ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-primary" aria-label={tn("labels.passed")} />
+              : <AlertCircle size={18} className="mt-0.5 shrink-0 text-danger" aria-label={tn("labels.needsFixing")} />}
             <span className="text-slate-800">{check.ok ? check.label : check.problem}</span>
           </li>
         ))}

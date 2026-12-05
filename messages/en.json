@@ -54,7 +54,8 @@
     "weekOpenCampaigns": "Open Campaigns",
     "weekAddEnquiriesAction": "Add enquiries",
     "weekRunAgainAction": "Run it again",
-    "weekDismiss": "Hide last week's summary"
+    "weekDismiss": "Hide last week's summary",
+    "noImage": "No image"
   },
   "workQueue": {
     "brandTitle": "Set up your business",
@@ -1744,7 +1745,28 @@
       "adsBeingCreated": "Ads being created",
       "adsCreated": "Ads created",
       "done": "Done",
-      "inProgress": "In progress"
+      "inProgress": "In progress",
+      "launchPreflight": "Launch preflight",
+      "editAd": "Edit ad",
+      "goalHint": "Qualified enquiries for the current offer",
+      "placesHint": "One place per line",
+      "activationReview": "Campaign activation review",
+      "deliveryWarnings": "Meta delivery warnings",
+      "setupSteps": "Setup steps",
+      "download": "Download",
+      "copyLink": "Copy link",
+      "open": "Open",
+      "sampleAds": "Sample ads",
+      "close": "Close",
+      "previousAd": "Previous ad",
+      "nextAd": "Next ad",
+      "howItWorks": "How AdBrain works",
+      "previousStep": "Previous step",
+      "nextStep": "Next step",
+      "howItWorksExample": "How AdBrain works (example)",
+      "passed": "Passed",
+      "needsFixing": "Needs fixing",
+      "openPrivacyRequests": "Open privacy requests"
     }
   },
   "enquiries": {
