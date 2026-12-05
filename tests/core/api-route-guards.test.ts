@@ -27,6 +27,7 @@ const ROUTES: Record<string, Entry> = {
   "campaign-drafts/[id]": { kind: "owner", methods: ["DELETE", "GET", "PUT"] },
   "campaigns/[id]": { kind: "owner", methods: ["DELETE", "GET", "PATCH"] },
   "campaigns/[id]/ads": { kind: "session", methods: ["GET"], why: "session: RLS client (the owner's own campaign rows)" },
+  "campaigns/[id]/days": { kind: "session", methods: ["GET"], why: "session: RLS client (the owner's own campaign and result rows)" },
   "campaigns/[id]/ads/[adId]": { kind: "owner", methods: ["PATCH"] },
   "campaigns/[id]/ads/[adId]/status": { kind: "owner", methods: ["POST"] },
   "campaigns/[id]/audience": { kind: "owner", methods: ["POST"] },
