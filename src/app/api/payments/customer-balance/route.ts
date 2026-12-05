@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { ConnectionAccessError, requireOwnedBusiness, withMetaConnection } from "@/lib/meta/connection-access";
+import { ConnectionAccessError, requireOwnedBusiness, withMetaConnection } from "@/services/meta-connection";
 import { getCustomerBalance, observeCustomerCosts, reconcileCustomerCosts, reconcileCustomerRefund, reserveCustomerCampaign } from "@/lib/payments/customer-balance";
 import { readStoredCampaignBinding } from "@/lib/campaign/binding";
 import { customerCostEvidenceSchema, customerRefundAllocationSchema, toCustomerBalanceView } from "@/lib/payments/customer-balance-contracts";

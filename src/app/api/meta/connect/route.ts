@@ -1,7 +1,7 @@
 import { observeRoute } from "@/lib/observability/logger";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { requireOwnedBusiness } from "@/lib/meta/connection-access";
+import { requireOwnedBusiness } from "@/services/meta-connection";
 import { z } from "zod";
 import { ownerError } from "@/i18n/request-locale";
 

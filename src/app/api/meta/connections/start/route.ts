@@ -14,7 +14,7 @@ import {
   ConnectionAccessError,
   getConnectionStatus,
   requireOwnedBusiness,
-} from "@/lib/meta/connection-access";
+} from "@/services/meta-connection";
 import {
   buildLoginUrl,
   metaOAuthConfigured,

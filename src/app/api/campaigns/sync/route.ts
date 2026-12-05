@@ -3,7 +3,7 @@ import { ownerError } from "@/i18n/request-locale";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCampaignPage, getPrimaryBusiness } from "@/lib/supabase/queries";
-import { ConnectionAccessError, requireOwnedBusiness, withMetaConnection, getConnectionStatus } from "@/lib/meta/connection-access";
+import { ConnectionAccessError, requireOwnedBusiness, withMetaConnection, getConnectionStatus } from "@/services/meta-connection";
 import { z } from "zod";
 import { saveCampaign } from "@/lib/campaign/trusted-write";
 import { storedCappedAdSetIds } from "@/lib/campaign/activation";

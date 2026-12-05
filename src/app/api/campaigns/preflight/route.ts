@@ -9,7 +9,7 @@ import { websiteOpenFor } from "@/lib/campaign/website-gate";
 import {
   ConnectionAccessError,
   requireOwnedBusiness,
-} from "@/lib/meta/connection-access";
+} from "@/services/meta-connection";
 import { BUSINESS_ACCESS_ERRORS } from "@/i18n/locale";
 import { createClient } from "@/lib/supabase/server";
 import { ownerWords, requestLocale } from "@/i18n/request-locale";

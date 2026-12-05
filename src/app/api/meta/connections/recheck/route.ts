@@ -5,7 +5,7 @@ import {
   getConnectionStatus,
   requireOwnedBusiness,
   recheckMetaConnection,
-} from "@/lib/meta/connection-access";
+} from "@/services/meta-connection";
 
 export const runtime = "nodejs";
 

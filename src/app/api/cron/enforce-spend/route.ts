@@ -12,7 +12,7 @@ import { saveOutsideChanges } from "@/lib/campaign/outside-changes";
 import {
   requireScheduledBusiness,
   withMetaConnection,
-} from "@/lib/meta/connection-access";
+} from "@/services/meta-connection";
 import { readStoredCampaignBinding } from "@/lib/campaign/binding";
 import { reauthEntry, type ReauthEntry } from "@/lib/meta/reauth";
 import { managedAccountsEnabled } from "@/lib/meta/managed-account";

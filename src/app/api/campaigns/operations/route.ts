@@ -2,7 +2,7 @@ import { observeRoute, currentRequestId } from "@/lib/observability/logger";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { ConnectionAccessError, requireOwnedBusiness } from "@/lib/meta/connection-access";
+import { ConnectionAccessError, requireOwnedBusiness } from "@/services/meta-connection";
 import { getPersistedOperationStatus, operationToDTO } from "@/lib/campaign/operation-store";
 
 export const runtime = "nodejs";

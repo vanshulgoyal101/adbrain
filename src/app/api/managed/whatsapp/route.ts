@@ -2,7 +2,7 @@ import { observeRoute, currentRequestId } from "@/lib/observability/logger";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { managedRouteUser } from "@/lib/meta/managed-attempt";
-import { ConnectionAccessError, requireOwnedBusiness } from "@/lib/meta/connection-access";
+import { ConnectionAccessError, requireOwnedBusiness } from "@/services/meta-connection";
 import { checkManagedWhatsApp } from "@/lib/meta/managed-whatsapp";
 
 export const runtime = "nodejs";

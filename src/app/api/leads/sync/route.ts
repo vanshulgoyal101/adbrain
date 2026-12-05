@@ -8,7 +8,7 @@ import {
   ConnectionAccessError,
   requireOwnedBusiness,
   withMetaConnection,
-} from "@/lib/meta/connection-access";
+} from "@/services/meta-connection";
 import { createClient } from "@/lib/supabase/server";
 import { getPrimaryBusiness } from "@/lib/supabase/queries";
 import type { Lead } from "@/lib/types";

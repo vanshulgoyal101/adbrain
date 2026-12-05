@@ -5,7 +5,7 @@ import {
   ConnectionAccessError,
   requireOwnedBusiness,
   withMetaConnection,
-} from "@/lib/meta/connection-access";
+} from "@/services/meta-connection";
 import { getPrimaryBusiness } from "@/lib/supabase/queries";
 import { createClient } from "@/lib/supabase/server";
 import { cachedLeadForms } from "@/lib/meta/lead-form-cache";

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { apiError, readJson } from "@/lib/api";
 import { budgetChangeSchema, editCampaignBudget } from "@/lib/campaign/budget-edit-service";
 import { CampaignEditError } from "@/lib/campaign/edit-service";
-import { ConnectionAccessError, requireOwnedBusiness } from "@/lib/meta/connection-access";
+import { ConnectionAccessError, requireOwnedBusiness } from "@/services/meta-connection";
 import { observeRoute } from "@/lib/observability/logger";
 import { createClient } from "@/lib/supabase/server";
 import { ownerRefusal } from "@/lib/campaign/campaign-owner";

@@ -2,7 +2,7 @@ import { ownerError } from "@/i18n/request-locale";
 import { observeRoute } from "@/lib/observability/logger";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { requireOwnedBusiness } from "@/lib/meta/connection-access";
+import { requireOwnedBusiness } from "@/services/meta-connection";
 
 export const runtime = "nodejs";
 

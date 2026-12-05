@@ -1,8 +1,8 @@
 import { observeRoute } from "@/lib/observability/logger";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { requireOwnedBusiness } from "@/services/meta-connection";
 import { canUseMetaConnect } from "@/services/meta-access";
-import { requireOwnedBusiness } from "@/lib/meta/connection-access";
 import {
   claimConnectionAttempt,
   attachAttemptToken,
