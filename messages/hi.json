@@ -1903,6 +1903,32 @@
       "passed": "ठीक है",
       "needsFixing": "ठीक करना है",
       "openPrivacyRequests": "खुले प्राइवेसी अनुरोध"
+    },
+    "metaConnectSteps": {
+      "selectionReplace": "इससे इस वर्कस्पेस का सेव किया हुआ खाता और पेज बदल जाएगा।",
+      "confirmReplacement": "बदलाव की पुष्टि करें",
+      "useSelected": "चुना हुआ बिज़नेस इस्तेमाल करें",
+      "useAnother": "दूसरा Facebook खाता इस्तेमाल करें",
+      "issuesLabel": "कनेक्शन की समस्याएँ",
+      "checkAgain": "फिर से जाँचें",
+      "reconnect": "Meta दोबारा जोड़ें",
+      "freshCheck": "कुछ भी चलने से पहले Meta की तैयारी की नई जाँच ज़रूरी है।",
+      "reviewActivation": "चालू करने की समीक्षा करें",
+      "continueReview": "समीक्षा पर जाएँ",
+      "change": "बदलें",
+      "intro": "आप Facebook में साइन इन करते हैं, फिर वह बिज़नेस और पेज चुनते हैं जिससे आपके विज्ञापन चलेंगे। आपकी मंज़ूरी के बिना हम कुछ पोस्ट नहीं करते और खर्च नहीं करते।",
+      "connectBusiness": "बिज़नेस जोड़ें",
+      "settings": "सेटिंग",
+      "pilotTitle": "Meta कनेक्शन",
+      "manage": "कनेक्शन संभालें",
+      "connectMeta": "Meta जोड़ें",
+      "connectedTitle": "Meta से जुड़ गया",
+      "finishTitle": "Meta जोड़ना पूरा करें",
+      "connectedBody": "आपका खाता जुड़ गया है। कोई विज्ञापन शुरू नहीं हुआ है।",
+      "needsAttention": "आपके कनेक्शन पर अभी ध्यान चाहिए।",
+      "finishConnection": "कनेक्शन पूरा करें",
+      "returnToApp": "AdBrain पर लौटें",
+      "continueInApp": "AdBrain में आगे बढ़ें"
     }
   },
   "enquiries": {

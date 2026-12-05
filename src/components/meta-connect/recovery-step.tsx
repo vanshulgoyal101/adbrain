@@ -1,6 +1,7 @@
 import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { AttemptDTO } from "@/lib/meta/connect-contracts";
+import { useNotices } from "@/i18n/notices";
 
 export function RecoveryStep({ attempt, needsReconnect, onRetry, onReconnect }: {
   attempt: AttemptDTO | null;
@@ -8,10 +9,12 @@ export function RecoveryStep({ attempt, needsReconnect, onRetry, onReconnect }: 
   onRetry: () => void;
   onReconnect: () => void;
 }) {
+  const tn = useNotices();
+  const t = (key: string) => tn(`metaConnectSteps.${key}` as never);
   return (
     <div className="space-y-4">
       {Boolean(attempt?.blockers.length) && (
-        <ul aria-label="Connection issues" className="space-y-3 text-sm text-slate-700">
+        <ul aria-label={t("issuesLabel")} className="space-y-3 text-sm text-slate-700">
           {attempt?.blockers.map((blocker, index) => (
             <li key={`${blocker.code}:${index}`} className="space-y-2">
               <p>{blocker.message}</p>
@@ -25,8 +28,8 @@ export function RecoveryStep({ attempt, needsReconnect, onRetry, onReconnect }: 
         </ul>
       )}
       <div className="flex flex-wrap gap-2">
-        {!needsReconnect && <Button onClick={() => onRetry()}>Check again</Button>}
-        <Button variant={needsReconnect ? "primary" : "outline"} onClick={() => onReconnect()}>Reconnect Meta</Button>
+        {!needsReconnect && <Button onClick={() => onRetry()}>{t("checkAgain")}</Button>}
+        <Button variant={needsReconnect ? "primary" : "outline"} onClick={() => onReconnect()}>{t("reconnect")}</Button>
       </div>
     </div>
   );

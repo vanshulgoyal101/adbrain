@@ -6,8 +6,11 @@ import { Button } from "@/components/ui/button";
 import { MetaConnectDialog } from "./meta-connect-dialog";
 import type { AttemptDTO } from "@/lib/meta/connect-contracts";
 import { takeOnboardingConnect } from "@/lib/managed/onboarding-connect";
+import { useNotices } from "@/i18n/notices";
 
 export function MetaConnectCompletion({ attempt }: { attempt: AttemptDTO }) {
+  const tn = useNotices();
+  const t = (key: string) => tn(`metaConnectSteps.${key}` as never);
   const [connected, setConnected] = useState(attempt.state === "connected" && attempt.connection?.authorization === "connected");
   const [dialogOpen, setDialogOpen] = useState(attempt.state !== "connected");
   useEffect(() => {
@@ -35,19 +38,19 @@ export function MetaConnectCompletion({ attempt }: { attempt: AttemptDTO }) {
           {connected ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
             : <Link2 className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" aria-hidden="true" />}
           <div>
-            <h1 className="text-lg font-semibold text-slate-900">{connected ? "Connected to Meta" : "Finish connecting Meta"}</h1>
+            <h1 className="text-lg font-semibold text-slate-900">{connected ? t("connectedTitle") : t("finishTitle")}</h1>
             <p className="mt-2 text-sm text-slate-600">
-              {connected ? "Your account is connected. No ads have been started." : "Your connection still needs attention."}
+              {connected ? t("connectedBody") : t("needsAttention")}
             </p>
           </div>
         </div>
         <div className="mt-6 flex flex-wrap gap-2">
-          {!connected && <Button onClick={() => setDialogOpen(true)}>Finish connection</Button>}
+          {!connected && <Button onClick={() => setDialogOpen(true)}>{t("finishConnection")}</Button>}
           {hasOpener ? (
-            <Button variant="outline" onClick={() => window.close()}>Return to AdBrain</Button>
+            <Button variant="outline" onClick={() => window.close()}>{t("returnToApp")}</Button>
           ) : (
             <a href={destination} className="inline-flex h-10 items-center gap-2 rounded-md bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700">
-              <ExternalLink className="h-4 w-4" aria-hidden="true" /> Continue in AdBrain
+              <ExternalLink className="h-4 w-4" aria-hidden="true" /> {t("continueInApp")}
             </a>
           )}
         </div>
