@@ -1,4 +1,5 @@
 "use client";
+import { isSignedOut } from "@/lib/signed-out";
 import type { WhatsAppLanguage } from "@/lib/campaign/whatsapp-greeting";
 
 import type { useRouter } from "next/navigation";
@@ -247,7 +248,7 @@ export function useComposerActions(c: ComposerActionsContext) {
       }
       await recommendAudience(input, signal);
     } catch (reason) {
-      if (!signal.aborted) failAt("composer", reason instanceof Error ? reason.message : tc("notices.audienceSuggestFailed"));
+      if (!signal.aborted) if (!isSignedOut(reason)) failAt("composer", reason instanceof Error ? reason.message : tc("notices.audienceSuggestFailed"));
     } finally {
       finishPreparation(signal);
     }

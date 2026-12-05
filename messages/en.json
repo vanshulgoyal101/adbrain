@@ -2263,6 +2263,10 @@
       "budget": "Ad budget",
       "payments": "Payments",
       "addMoney": "Add money"
+    },
+    "signedOut": {
+      "body": "You were signed out. Sign in again and you will come back to this step; your work is saved.",
+      "action": "Sign in"
     }
   },
   "enquiries": {

@@ -21,6 +21,7 @@ import { CampaignListHeader } from "@/components/campaigns/campaign-list-header"
 import { useMetaConnectHandlers } from "@/components/campaigns/use-meta-connect-handlers";
 import { useComposerDerived } from "@/components/campaigns/use-composer-derived";
 import { useAdWords } from "@/components/campaigns/use-ad-words";
+import { SignedOutNotice } from "@/components/signed-out-notice";
 import { usePlacedErrors } from "@/components/campaigns/use-placed-errors";
 import { SavedDraftsList } from "@/components/campaigns/saved-drafts-list";
 import { useAdPickerState } from "@/components/campaigns/use-ad-picker-state";
@@ -283,6 +284,7 @@ function BusinessCampaigns({
 
   return (
     <div className="flex flex-col gap-6">
+      <SignedOutNotice />
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
       {confirmDialog}
         <p className="text-sm text-slate-500">{tc("header.running", { n: campaigns.filter(campaign => runningNow(campaign)).length })} <span className="mx-2 text-slate-300">/</span> {tc("header.paused", { n: campaigns.filter(campaign => campaign.status === "paused").length })}</p>
