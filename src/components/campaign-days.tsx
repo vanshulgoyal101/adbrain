@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { ChevronRight, Loader2 } from "lucide-react";
-import type { CampaignDay } from "@/lib/campaign/last-seven-days";
+import type { CampaignDay, WeekComparison } from "@/lib/campaign/last-seven-days";
 import { resultNounKey } from "@/lib/campaign/verdict";
 import { formatDay, formatMoney, formatNumber } from "@/lib/format";
 import { ageText, verdictTranslator, type Words } from "@/i18n/words";
 
-type Loaded = { days: CampaignDay[]; syncedAt: string | null };
+type Loaded = { days: CampaignDay[]; comparison: WeekComparison | null; syncedAt: string | null };
 
 /**
  * #3317: the last 7 days of a campaign as a plain table: the day, what was spent and the results, zero days included and
@@ -28,9 +28,9 @@ export function CampaignDays({ campaignId, destination, websiteGoal, words }: {
     setState("loading");
     try {
       const response = await fetch(`/api/campaigns/${campaignId}/days`);
-      const data = await response.json() as { days?: CampaignDay[]; syncedAt?: string | null };
+      const data = await response.json() as { days?: CampaignDay[]; comparison?: WeekComparison | null; syncedAt?: string | null };
       if (!response.ok || !Array.isArray(data.days)) throw new Error("unavailable");
-      setState({ days: data.days, syncedAt: data.syncedAt ?? null });
+      setState({ days: data.days, comparison: data.comparison ?? null, syncedAt: data.syncedAt ?? null });
     } catch {
       setState("error");
     }
@@ -51,6 +51,16 @@ export function CampaignDays({ campaignId, destination, websiteGoal, words }: {
         {loaded && (empty ? (
           <p className="text-slate-500">{t("days.none")}</p>
         ) : (
+          <>
+          {loaded.comparison && (
+            <p className="pb-2 text-slate-900">
+              {t("days.compare", {
+                spend: formatMoney(Math.round(loaded.comparison.thisWeek.spend)), results: loaded.comparison.thisWeek.results, nouns,
+                lastSpend: formatMoney(Math.round(loaded.comparison.lastWeek.spend)), lastResults: loaded.comparison.lastWeek.results,
+                direction: t(`days.${loaded.comparison.direction}`),
+              })}
+            </p>
+          )}
           <table className="w-full max-w-md border-collapse text-left tabular-nums">
             <caption className="sr-only">{t("days.caption", { nouns })}</caption>
             <thead>
@@ -73,6 +83,7 @@ export function CampaignDays({ campaignId, destination, websiteGoal, words }: {
               })}
             </tbody>
           </table>
+          </>
         ))}
         {loaded?.syncedAt && !empty && <p className="pt-2 text-xs text-slate-500">{t("days.updated", { age: ageText(t, loaded.syncedAt) })}</p>}
       </div>

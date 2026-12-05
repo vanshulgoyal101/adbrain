@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CampaignDays } from "@/components/campaign-days";
-import { lastSevenDays, type DaySnapshot } from "@/lib/campaign/last-seven-days";
+import { lastDays, lastSevenDays, weekComparison, type DaySnapshot } from "@/lib/campaign/last-seven-days";
 import hi from "../messages/hi.json";
 
 // 2026-12-05 15:00 IST; days run 29 Nov .. 5 Dec by the India calendar.
@@ -88,5 +88,49 @@ describe("<CampaignDays> (#3317)", () => {
     details.open = true;
     fireEvent(details, new Event("toggle"));
     expect((await screen.findByRole("alert")).textContent).toContain("Couldn't load the last 7 days.");
+  });
+});
+
+describe("weekComparison (#3335)", () => {
+  // Cumulative: 400 / 4 by the end of 27 Nov, 1000 / 10 by the end of 4 Dec (28 Nov to 4 Dec: 600 / 6 against 400 / 4 before).
+  const fortnight = (snaps: DaySnapshot[]) => lastDays(snaps, NOW, "whatsapp", null, 15);
+  const base = [snap("2026-11-20T18:00:00Z", 0, 0), snap("2026-11-27T18:00:00Z", 400, 4), snap("2026-12-04T18:00:00Z", 1000, 10)];
+
+  it("sets this week against last week and says up", () => {
+    const result = weekComparison(fortnight(base));
+    expect(result?.thisWeek).toEqual({ spend: 600, results: 6 });
+    expect(result?.lastWeek).toEqual({ spend: 400, results: 4 });
+    expect(result?.direction).toBe("up");
+  });
+
+  it("leaves today so far out, so a morning is not short a day", () => {
+    const morning = [...base, snap("2026-12-05T01:00:00Z", 1050, 10)];
+    expect(weekComparison(fortnight(morning))?.thisWeek).toEqual({ spend: 600, results: 6 });
+  });
+
+  it("counts a partial week as it stands, and says down or the same", () => {
+    const fewer = fortnight([...base.slice(0, 2), snap("2026-12-04T18:00:00Z", 900, 8)]);
+    expect(weekComparison(fewer)?.direction).toBe("same");
+    expect(weekComparison(fortnight([...base.slice(0, 2), snap("2026-12-04T18:00:00Z", 900, 6)]))?.direction).toBe("down");
+  });
+
+  it("is hidden when last week had no spend", () => {
+    expect(weekComparison(fortnight([snap("2026-12-04T18:00:00Z", 500, 5)]))).toBeNull();
+    expect(weekComparison([])).toBeNull();
+  });
+
+  it("shows the line in English and Hindi", async () => {
+    const comparison = weekComparison(fortnight(base));
+    const days = lastSevenDays(base, NOW, "whatsapp");
+    for (const [locale, words, text] of [["en", undefined, /This week ₹600, 6 chats \(last week ₹400, 4\): up\./], ["hi", { locale: "hi", messages: hi.verdict }, /इस हफ़्ते ₹600, 6 .*\(पिछले हफ़्ते ₹400, 4\): ज़्यादा।/]] as const) {
+      cleanup();
+      vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ok: true, days, comparison, syncedAt: null }), { status: 200 })));
+      const { container } = render(<CampaignDays campaignId="c1" destination="whatsapp" words={words as never} />);
+      const details = container.querySelector("details") as HTMLDetailsElement;
+      details.open = true;
+      fireEvent(details, new Event("toggle"));
+      expect((await screen.findByText(text)).textContent).toMatch(text);
+      void locale;
+    }
   });
 });
