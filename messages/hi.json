@@ -2163,6 +2163,33 @@
       "statusRecovery": "कनेक्शन ठीक होने तक आपका ड्राफ़्ट सुरक्षित है।",
       "statusConnected": "कनेक्शन की तैयारी और कैंपेन पर खर्च की तैयारी अलग-अलग बातें हैं।",
       "popupDidntOpen": "पॉपअप नहीं खुला?"
+    },
+    "checkoutTexts": {
+      "updateAmount": "रकम अपडेट करें",
+      "youPay": "आप देंगे",
+      "operatorPaysMeta": "ऑपरेटर Meta को अलग से भुगतान करता है। आपका विज्ञापन बजट अभी Meta में पक्का बैलेंस नहीं है।",
+      "checkoutLoadFailed": "चेकआउट लोड नहीं हो सका। सेव किया हुआ भुगतान वैसा ही है।",
+      "refundAwaiting": "रिफ़ंड का सबूत मिलान के इंतज़ार में है। रकम रोकी हुई है।",
+      "serviceScope": "सेवा का दायरा",
+      "invoiceTerms": "इनवॉइस की शर्तें",
+      "refundTerms": "रिफ़ंड की शर्तें",
+      "checkPaymentStatus": "भुगतान की स्थिति जाँचें",
+      "addMoreAdMoney": "विज्ञापन के लिए और पैसे जोड़ें",
+      "paymentReceipt": "भुगतान की रसीद",
+      "merchant": "व्यापारी",
+      "capturedAmount": "प्राप्त रकम",
+      "paymentId": "भुगतान ID",
+      "notTaxInvoice": "यह रसीद टैक्स इनवॉइस नहीं है। भुगतान की पुष्टि से विज्ञापन चालू करने की अनुमति नहीं मिलती।",
+      "previousPayments": "पिछले भुगतान",
+      "checkPreviousPayment": "पिछला भुगतान जाँचें",
+      "razorpayTestCheckout": "Razorpay टेस्ट चेकआउट",
+      "testMode": "टेस्ट मोड",
+      "testMoneyOnly": "सिर्फ़ टेस्ट का पैसा। कोई विज्ञापन या सेवा नहीं खरीदी जाती।",
+      "testAmount": "टेस्ट की रकम",
+      "advertisingCredit": "विज्ञापन क्रेडिट",
+      "razorpayLoadFailed": "Razorpay चेकआउट लोड नहीं हो सका। आपका सेव किया ऑर्डर वैसा ही है।",
+      "reloadCheckout": "चेकआउट फिर से लोड करें",
+      "newTestPayment": "नया टेस्ट भुगतान"
     }
   },
   "enquiries": {

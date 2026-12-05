@@ -2163,6 +2163,33 @@
       "statusRecovery": "Your draft is preserved while this connection is recovered.",
       "statusConnected": "Connection readiness is separate from campaign spending readiness.",
       "popupDidntOpen": "Popup didn't open?"
+    },
+    "checkoutTexts": {
+      "updateAmount": "Update amount",
+      "youPay": "You pay",
+      "operatorPaysMeta": "The operator pays Meta separately. Your ad budget is not yet a confirmed Meta balance.",
+      "checkoutLoadFailed": "Checkout could not load. The saved payment is unchanged.",
+      "refundAwaiting": "Refund evidence is awaiting reconciliation. Funds remain held.",
+      "serviceScope": "Service scope",
+      "invoiceTerms": "Invoice terms",
+      "refundTerms": "Refund terms",
+      "checkPaymentStatus": "Check payment status",
+      "addMoreAdMoney": "Add more ad money",
+      "paymentReceipt": "Payment receipt",
+      "merchant": "Merchant",
+      "capturedAmount": "Captured amount",
+      "paymentId": "Payment ID",
+      "notTaxInvoice": "This receipt is not a tax invoice. Payment confirmation does not authorize ad activation.",
+      "previousPayments": "Previous payments",
+      "checkPreviousPayment": "Check previous payment",
+      "razorpayTestCheckout": "Razorpay test checkout",
+      "testMode": "Test mode",
+      "testMoneyOnly": "Test money only. No advertising or service is purchased.",
+      "testAmount": "Test amount",
+      "advertisingCredit": "Advertising credit",
+      "razorpayLoadFailed": "Razorpay Checkout could not load. Your saved order is unchanged.",
+      "reloadCheckout": "Reload checkout",
+      "newTestPayment": "New test payment"
     }
   },
   "enquiries": {

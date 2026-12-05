@@ -223,33 +223,32 @@ export function TestCheckout({ businessId }: { businessId: string }) {
         onReady={() => { setScriptReady(Boolean(window.Razorpay)); setScriptFailed(!window.Razorpay); }}
         onError={() => setScriptFailed(true)} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="test-checkout-title" className="flex items-center gap-2 font-semibold text-slate-900"><CreditCard size={18} aria-hidden="true" />Razorpay test checkout</h3>
-        <span className="text-xs font-semibold text-amber-800">Test mode</span>
+        <h3 id="test-checkout-title" className="flex items-center gap-2 font-semibold text-slate-900"><CreditCard size={18} aria-hidden="true" />{tn("checkoutTexts.razorpayTestCheckout")}</h3>
+        <span className="text-xs font-semibold text-amber-800">{tn("checkoutTexts.testMode")}</span>
       </div>
-      <p className="text-sm text-slate-600">Test money only. No advertising or service is purchased.</p>
+      <p className="text-sm text-slate-600">{tn("checkoutTexts.testMoneyOnly")}</p>
       <dl className="grid grid-cols-2 gap-4 text-sm">
-        <div><dt className="text-slate-500">Test amount</dt><dd className="mt-1 text-xl font-semibold tabular-nums text-slate-950">₹10,000</dd></div>
-        <div><dt className="text-slate-500">Advertising credit</dt><dd className="mt-1 text-xl font-semibold tabular-nums text-slate-950">₹0</dd></div>
+        <div><dt className="text-slate-500">{tn("checkoutTexts.testAmount")}</dt><dd className="mt-1 text-xl font-semibold tabular-nums text-slate-950">₹10,000</dd></div>
+        <div><dt className="text-slate-500">{tn("checkoutTexts.advertisingCredit")}</dt><dd className="mt-1 text-xl font-semibold tabular-nums text-slate-950">₹0</dd></div>
       </dl>
       <p role="status" aria-live="polite" className="flex min-h-6 items-center gap-2 text-sm font-medium text-slate-800">
         {phase === "captured" ? <CheckCircle2 size={18} className="text-emerald-700" aria-hidden="true" /> : working ? <Spinner /> : <ShieldCheck size={18} aria-hidden="true" />}{status}
       </p>
       {recovery?.orderId && <p className="break-all text-xs text-slate-500">Order: {recovery.orderId}</p>}
       {error && <Alert variant="error">{error}</Alert>}
-      {scriptFailed && <Alert variant="error">Razorpay Checkout could not load. Your saved order is unchanged.</Alert>}
+      {scriptFailed && <Alert variant="error">{tn("checkoutTexts.razorpayLoadFailed")}</Alert>}
       <div className="flex flex-wrap gap-2">
         {phase === "ready" && !recovery?.opened && <Button onClick={() => void pay()} disabled={!scriptReady || scriptFailed} className="h-auto min-h-11 whitespace-normal">
           <CreditCard size={16} className="shrink-0" aria-hidden="true" />{scriptReady ? "Pay ₹10,000 (test)" : "Loading checkout"}
         </Button>}
         {recovery && phase !== "captured" && <button ref={payButton} type="button" disabled={working}
           onClick={() => void checkStatus()} className="inline-flex min-h-11 items-center gap-2 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 disabled:opacity-50">
-          <RefreshCw size={16} aria-hidden="true" />Check payment status
-        </button>}
-        {scriptFailed && <Button variant="outline" onClick={() => window.location.reload()}><RefreshCw size={16} aria-hidden="true" />Reload checkout</Button>}
+          <RefreshCw size={16} aria-hidden="true" />{tn("checkoutTexts.checkPaymentStatus")}        </button>}
+        {scriptFailed && <Button variant="outline" onClick={() => window.location.reload()}><RefreshCw size={16} aria-hidden="true" />{tn("checkoutTexts.reloadCheckout")}</Button>}
         {phase === "captured" && order && <Button variant="outline" onClick={() => {
           try { sessionStorage.removeItem(storageKey); recoveryRef.current = null; setRecovery(null); setOrder(null); setError(null); setPhase("ready"); }
           catch { setError(tn("checkout.testNotCleared")); }
-        }}><CreditCard size={16} aria-hidden="true" />New test payment</Button>}
+        }}><CreditCard size={16} aria-hidden="true" />{tn("checkoutTexts.newTestPayment")}</Button>}
       </div>
     </section>
   );

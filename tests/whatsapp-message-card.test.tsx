@@ -185,7 +185,7 @@ describe("WhatsApp message card in Hindi (#1438)", () => {
     render(<WhatsAppMessageCard businessId="b1" businessName="Solaride" saved={null} suggested={suggested} words={words} callNumber={Promise.resolve("+91 ••••• 4842")} />);
     expect(screen.getByRole("heading", { name: "WhatsApp मैसेज" })).toBeInTheDocument();
     expect(screen.getByText("सुझाया गया")).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "अपने-आप (हर ऐड के हिसाब से)" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "अपने-आप (हर विज्ञापन के हिसाब से)" })).toBeInTheDocument();
     expect(screen.getByRole("figure", { name: "WhatsApp झलक" })).toBeInTheDocument();
     await act(async () => { fireEvent.click(screen.getByLabelText("अभी कॉल करें")); });
     expect(await screen.findByText(/जो आपके पेज का WhatsApp है/)).toHaveTextContent("कॉल +91 ••••• 4842 पर आएँगी");
