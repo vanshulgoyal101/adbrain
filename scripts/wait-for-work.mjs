@@ -258,6 +258,20 @@ export const OWNS_WORK = 6;
 
 /** Earliest scheduled check seen this run; the wait loop rechecks the backlog when it passes. */
 let nextDue = Infinity;
+/** #3084: an owned item already reported with the same last word stays quiet for this long, then reminds again. */
+export const NAG_MS = 60 * 60_000;
+/**
+ * #3084: which owned items to report now. `keys` maps item number to its current state key (last word's url, or
+ * "none"); `nagged` maps that key to when it was last reported. Unchanged items reported within NAG_MS are quiet, so
+ * a role that can't act on one doesn't bounce off the waiter every run.
+ */
+export function quietNags(items, keys, nagged, now = Date.now()) {
+  return items.filter((item) => {
+    const at = nagged[`${item.number}:${keys.get(item.number) ?? "none"}`];
+    return !(at && now - at < NAG_MS);
+  });
+}
+
 /** True once when the earliest scheduled check is due at `now`; the wait loop then rereads the backlog. */
 export function dueWake(now = Date.now()) {
   if (now < nextDue) return false;
@@ -806,16 +820,17 @@ async function findWork() {
 const stateFile = () => join(tmpdir(), `adbrain-wait-for-work-${role}.seen.json`);
 function loadSeen() {
   try {
-    const { red = [], reached = [], cursor = null, handoffs = [], conflicts = [] } = JSON.parse(readFileSync(stateFile(), "utf8"));
-    return { red: new Set(red), reached: new Set(reached), cursor, handoffs: new Set(handoffs), conflicts: new Set(conflicts), fresh: false };
-  } catch { return { red: new Set(), reached: new Set(), cursor: null, handoffs: new Set(), conflicts: new Set(), fresh: true }; }
+    const { red = [], reached = [], cursor = null, handoffs = [], conflicts = [], nagged = {} } = JSON.parse(readFileSync(stateFile(), "utf8"));
+    return { red: new Set(red), reached: new Set(reached), cursor, handoffs: new Set(handoffs), conflicts: new Set(conflicts), nagged, fresh: false };
+  } catch { return { red: new Set(), reached: new Set(), cursor: null, handoffs: new Set(), conflicts: new Set(), nagged: {}, fresh: true }; }
 }
 const saveSeen = (seen) => {
   // Write then rename, so a crash mid-write never leaves a torn file that resets every cursor.
   try {
     const tmp = `${stateFile()}.${process.pid}`;
     writeFileSync(tmp, JSON.stringify({ red: [...seen.red].slice(-200), reached: [...seen.reached].slice(-200),
-      cursor: seen.cursor, handoffs: [...seen.handoffs].slice(-200), conflicts: [...seen.conflicts].slice(-200) }));
+      cursor: seen.cursor, handoffs: [...seen.handoffs].slice(-200), conflicts: [...seen.conflicts].slice(-200),
+      nagged: Object.fromEntries(Object.entries(seen.nagged ?? {}).filter(([, at]) => Date.now() - at < NAG_MS)) }));
     renameSync(tmp, stateFile());
   } catch { /* best effort */ }
 };
@@ -872,14 +887,16 @@ async function worldChanges(mineNumbers, openPulls, seen) {
   return found;
 }
 
-// Set by backlog(): owned items you can act on now (#364).
+// Set by backlog(): owned items you can act on now (#364), and each one's last-word url (#3084).
 let ownedActionable = [];
+const lastKeys = new Map();
 // Items you own where the last word is someone else's (said while you were busy, or before this wait).
 async function backlog() {
   const found = [];
   const items = await owned();
   const { snoozed, myTurn, dueNow, turns } = await scanBacklog(items, { api, repo, m });
   for (const { item, last } of turns) {
+    lastKeys.set(item.number, last?.url ?? "none");
     found.push(last ? `#${item.number} is waiting on you${withSkills(item)}: "${brief(last.body)}" ${last.url}` : `#${item.number} is yours and not started${withSkills(item)}: ${item.title}`);
   }
   ownedActionable = actionableOwned(items, { snoozed, myTurn, due: dueNow });
@@ -896,6 +913,26 @@ async function backlog() {
   }
   return found;
 }
+// #3084: drop backlog lines for owned items already reported with the same last word (reminding after NAG_MS);
+// returns the owned actionable items still worth reporting.
+function dropQuiet(lines, info = false) {
+  const nagged = seenWorld?.nagged ?? {};
+  const fresh = quietNags(ownedActionable, lastKeys, nagged);
+  const quiet = new Set(ownedActionable.map((item) => item.number));
+  for (const item of fresh) quiet.delete(item.number);
+  if (info && quiet.size) console.log(`(info) Still yours, already reported and unchanged: ${[...quiet].map((n) => `#${n}`).join(", ")}. Waiting; a new comment wakes you, a reminder comes after ${NAG_MS / 60_000} min.`);
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const n = /^#(\d+) /.exec(lines[i]);
+    if (n && quiet.has(Number(n[1]))) lines.splice(i, 1);
+  }
+  return fresh;
+}
+// Only items whose own `#N ` line is in `lines` count as reported, so nothing is silenced unseen.
+const markNagged = (list, lines) => {
+  if (!seenWorld) return;
+  for (const item of list.filter((it) => lines.some((line) => line.startsWith(`#${it.number} `)))) seenWorld.nagged[`${item.number}:${lastKeys.get(item.number) ?? "none"}`] = Date.now();
+  saveSeen(seenWorld);
+};
 // #384: restart-proof start. GitHub and git are the memory: role card, in-flight work, unsaved local work.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const card = (() => { try { return roleCard(readFileSync(join(repoRoot, "docs/team/orchestration.md"), "utf8"), role); } catch { return null; } })();
@@ -979,14 +1016,17 @@ try {
     for (const line of describeLow(low)) console.log(`(info) ${line}`);
   }
   // #364 (CEO, Oct 29): never wait while you own work you can act on. The top 3, then a non-zero exit.
-  if (ownedActionable.length) {
-    const top = ownedActionable.slice(0, 3).map((item) => waiting.find((line) => line.startsWith(`#${item.number} `))
+  // #3084: report an unchanged owned item once; then wait, reminding after NAG_MS. A new word reports at once.
+  const fresh = dropQuiet(waiting, true);
+  if (fresh.length) {
+    const top = fresh.slice(0, 3).map((item) => waiting.find((line) => line.startsWith(`#${item.number} `))
       ?? `#${item.number} is yours${withSkills(item)}: ${item.title} (work it, ship it, or move its owner: label to whoever acts next)`);
     const rest = waiting.filter((line) => !/^#\d+ /.test(line));
-    console.error(`Not waiting: ${name} owns ${ownedActionable.length} actionable item(s), so the waiter won't wait (#2122). Work these first; park, block or hand off by label what you can't act on.`);
+    markNagged(fresh, top);
+    console.error(`Not waiting: ${name} owns ${fresh.length} actionable item(s), so the waiter won't wait (#2122). Work these first; park, block or hand off by label what you can't act on.`);
     await report([...top, ...rest], OWNS_WORK);
   }
-  if (waiting.length) await report(waiting);
+  if (waiting.length) { markNagged(fresh, waiting); await report(waiting); }
 } catch (error) {
   console.error(`Queue check failed, continuing: ${error.message.split("\n")[0]}`);
 }
@@ -998,7 +1038,7 @@ let warned = false;
 while (Date.now() < deadline) {
   exitIfOrphaned();
   try {
-    if (dueWake()) { const due = await backlog(); if (due.length) await report(due); }
+    if (dueWake()) { const due = await backlog(); const fresh = dropQuiet(due); if (due.length) { markNagged(fresh, due); await report(due); } }
     const found = await findWork();
     if (found.length) await report(found);
   } catch (error) {
@@ -1009,7 +1049,8 @@ while (Date.now() < deadline) {
 }
 try {
   const waiting = await backlog();
-  if (waiting.length) await report(waiting);
+  const fresh = dropQuiet(waiting);
+  if (waiting.length) { markNagged(fresh, waiting); await report(waiting); }
 } catch { /* fall through to the timeout */ }
 // CTO: a regular on-track review at the end of every wait (once per cycle, so it never spins).
 if (role === "cto") {

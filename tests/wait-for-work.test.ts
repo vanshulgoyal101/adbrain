@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { actionableOwned, commentsSince, HANDOFF_LOOKBACK_MS, missedHandoffs, backlogReads, dueWake, lastWordOn, scanBacklog, startupView, scheduledRead, OWNS_WORK, createGitHubApi, readyPool, redShared, myPulls, failedOnMine, conflictLine, mainArrival, TRAIN_RULE, BORROWS_DEV, boardRow, systemicFailures, snoozedUntil, latestWord, linkedIssues, lowQueues, matchers, nextItem, freshComments, offTrack, rateBackoffMs, roleCard, unsavedWork, waitingOnMe } from "../scripts/wait-for-work.mjs";
+import { actionableOwned, NAG_MS, quietNags, commentsSince, HANDOFF_LOOKBACK_MS, missedHandoffs, backlogReads, dueWake, lastWordOn, scanBacklog, startupView, scheduledRead, OWNS_WORK, createGitHubApi, readyPool, redShared, myPulls, failedOnMine, conflictLine, mainArrival, TRAIN_RULE, BORROWS_DEV, boardRow, systemicFailures, snoozedUntil, latestWord, linkedIssues, lowQueues, matchers, nextItem, freshComments, offTrack, rateBackoffMs, roleCard, unsavedWork, waitingOnMe } from "../scripts/wait-for-work.mjs";
 
 describe("PR reviews count as the latest word (#423)", () => {
   it("picks a review posted after the last comment, and ignores empty approvals", () => {
@@ -739,6 +739,21 @@ describe("never wait while you own actionable work (#364, CEO Oct 29)", () => {
     expect(actionableOwned([issue(7, "owner:dev2")]).map((i) => i.number)).toEqual([7]);
     expect(actionableOwned([])).toEqual([]);
     expect(OWNS_WORK).not.toBe(0);
+  });
+});
+
+describe("report an unchanged owned item once, then wait (#3084)", () => {
+  const item = (number: number) => ({ number, title: `item ${number}`, labels: [{ name: "owner:qa" }] });
+  const t = Date.parse("2026-12-05T08:00:00Z");
+  it("keeps an item quiet while its last word is unchanged, and reminds after NAG_MS", () => {
+    const keys = new Map([[3011, "https://x/c1"], [3013, "none"]]);
+    const nagged = { "3011:https://x/c1": t - 5 * 60_000, "3013:none": t - NAG_MS - 1 };
+    expect(quietNags([item(3011), item(3013)], keys, nagged, t).map((i: { number: number }) => i.number)).toEqual([3013]);
+  });
+  it("reports at once when someone posts a new word, and when nothing was reported yet", () => {
+    const nagged = { "3011:https://x/c1": t - 60_000 };
+    expect(quietNags([item(3011)], new Map([[3011, "https://x/c2"]]), nagged, t).map((i: { number: number }) => i.number)).toEqual([3011]);
+    expect(quietNags([item(3011), item(9)], new Map(), {}, t).map((i: { number: number }) => i.number)).toEqual([3011, 9]);
   });
 });
 
