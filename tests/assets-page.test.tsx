@@ -16,7 +16,7 @@ const media = vi.hoisted(() => ({ on: false, video: false, list: vi.fn(), result
 vi.mock("@/lib/media/store", () => ({ mediaUploadsEnabled: () => media.on, mediaVideoEnabled: () => media.on && media.video, listMedia: media.list }));
 vi.mock("@/lib/campaign/ad-results-store", () => ({ adResultsEnabled: () => media.resultsOn }));
 vi.mock("@/lib/campaign/asset-results-store", () => ({ readAssetResults: media.results }));
-vi.mock("@/i18n/request-locale", () => ({ requestWords: async () => undefined }));
+vi.mock("@/i18n/request-locale", () => ({ requestWords: async () => undefined, requestLocale: async () => "en" }));
 
 describe("Assets page (#778 slice 3a)", () => {
   it("is the old Assets page while uploads are off, and never reads media", async () => {

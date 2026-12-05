@@ -45,6 +45,7 @@ vi.mock("@/lib/prospect-session", () => ({ isProspectSession: reads.isProspectSe
 vi.mock("@/i18n/request-locale", () => ({
   requestWords: reads.requestWords,
   setupWords: reads.setupWords,
+  requestLocale: async () => "en",
 }));
 vi.mock("@/services/meta-throttle", () => ({ metaWaitFor: reads.metaWaitFor }));
 vi.mock("@/lib/internal-accounts", async (actual) => ({

@@ -41,6 +41,7 @@ vi.mock("@/i18n/request-locale", () => ({
   requestWords: reads.requestWords,
   setupWords: reads.setupWords,
   localeChosen: reads.localeChosen,
+  requestLocale: async () => "en",
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { getUser: reads.getUser } }),
