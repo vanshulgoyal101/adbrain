@@ -7,7 +7,7 @@ import { FACEBOOK_POSITIONS_WITHOUT_REELS, WHATSAPP_PUBLISHER_PLATFORMS } from "
 import type { LeadDestination } from "@/lib/types/campaign";
 
 /** Meta's learning phase ends after about 50 optimisation events within 7 days of the last significant edit. */
-const LEARNING_EVENTS_PER_WEEK = 50;
+export const LEARNING_EVENTS_PER_WEEK = 50;
 
 /** The destinations Review checks: everything but phone calls (#2599). */
 export type ReviewDestination = Exclude<LeadDestination, "call">;
@@ -43,7 +43,7 @@ function learningUnit(adSets: Record<string, string>[]): { one: string; many: st
 }
 
 /** Results a week at a daily budget; rounded so a budget that lands exactly on the threshold (₹280 at ₹39.20 each) is not read as 49.999… */
-const weeklyResults = (perDayRupees: number, costRupees: number) => Math.round(((perDayRupees * 7) / costRupees) * 1e6) / 1e6;
+export const weeklyResults = (perDayRupees: number, costRupees: number) => Math.round(((perDayRupees * 7) / costRupees) * 1e6) / 1e6;
 
 const PLACEMENT_KEYS = ["publisher_platforms", "facebook_positions", "instagram_positions", "audience_network_positions", "messenger_positions", "device_platforms"];
 

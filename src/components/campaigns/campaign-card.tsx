@@ -3,6 +3,7 @@ import { Loader2, RefreshCw } from "lucide-react";
 import { AdResults } from "@/components/ad-results";
 import { AdReviewBadge } from "@/components/ad-review-badge";
 import { CampaignCardMenu } from "@/components/campaign-card-menu";
+import { ZeroResultsWhy } from "@/components/zero-results-why";
 import { CardResults, ResultsAge } from "@/components/campaign-card-results";
 import { CampaignMarkedFigures } from "@/components/campaign-marked-figures";
 import { CampaignRunControl } from "@/components/campaign-run-control";
@@ -15,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { campaignStatus, Status } from "@/components/ui/status";
 import { WhatsAppEnquiries } from "@/components/whatsapp-enquiries";
 import { campaignsTranslator, type Words } from "@/i18n/words";
+import { cardResultCount } from "@/lib/campaign/card-figures";
 import { budgetFormStart } from "@/lib/campaign/budget-edit-form";
 import { lastCampaignComparison } from "@/lib/campaign/card-verdict";
 import { campaignAttention } from "@/lib/campaign/health";
@@ -166,6 +168,8 @@ export function CampaignCard({
           ? () => onEditAd(c, tc("card.editAdHint")) : undefined}
         adsManagerUrl={c.meta_campaign_id ? adsLink(c) : undefined} perAd={adResults} onWeakAd={weakAdShown} words={verdictWords} />
     )}
+    {r && <ZeroResultsWhy campaign={c} results={cardResultCount(outcome, r, c.objective)} reviews={reviews[c.id] ?? []}
+      costPerResult={lastCampaignComparison(c, campaigns, results)?.typical ?? null} words={verdictWords} />}
     {r && mounted && <ResultsAge fetchedAt={r.fetched_at} updating={updatingIds.includes(c.id)} tc={tc} words={verdictWords} />}
     {r && mounted && c.meta_campaign_id && throttleActive(metaWaitUntil) && <p className="text-xs text-slate-600">{resultsWaitLine(msSince(r.fetched_at))}</p>}
     {adResults && r && c.meta_campaign_id && <AdResults campaignId={c.id} destination={outcome} websiteGoal={outcome === "website" && (c.objective === "leads" || c.objective === "sales") ? c.objective : undefined} words={verdictWords} offerPause={!weakAdCards.includes(c.id)} onRunAgain={() => void runAgain(c)} runAgainBusy={rerunBusy === c.id} runAgainError={rerunError?.id === c.id ? rerunError.message : null} />}
