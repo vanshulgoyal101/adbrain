@@ -7,11 +7,12 @@ import type { RefObject } from "react";
 import styles from "../lead-inbox.module.css";
 
 /** The All view's search box, the three filters (behind one Filter button on a phone, #376) and the result count. */
-export function LeadToolbar({ t, query, setQuery, contactFilter, setContactFilter, status, setStatus, sort, setSort, filtersOpen, setFiltersOpen, activeFilters, hasFilters, realShown, total, loading, showClear, onClear, searchField }: {
+export function LeadToolbar({ t, query, setQuery, contactFilter, setContactFilter, status, setStatus, campaign, setCampaign, campaigns, sort, setSort, filtersOpen, setFiltersOpen, activeFilters, hasFilters, realShown, total, loading, showClear, onClear, searchField }: {
   t: ReturnType<typeof enquiriesTranslator>;
   query: string; setQuery: (value: string) => void;
   contactFilter: string; setContactFilter: (value: string) => void;
   status: string; setStatus: (value: string) => void;
+  campaign: string; setCampaign: (value: string) => void; campaigns: { id: string; name: string }[];
   sort: string; setSort: (value: string) => void;
   filtersOpen: boolean; setFiltersOpen: (update: (open: boolean) => boolean) => void;
   activeFilters: number; hasFilters: boolean; realShown: number; total: number; loading: boolean;
@@ -36,6 +37,10 @@ export function LeadToolbar({ t, query, setQuery, contactFilter, setContactFilte
             <option value="all">{t("list.allStatuses")}</option>
             {workflowStatuses.map(value => <option key={value} value={value}>{t(`status.${value}`)}</option>)}
           </select>
+          {campaigns.length > 1 && <select aria-label={t("list.campaign")} value={campaign} onChange={event => setCampaign(event.target.value)}>
+            <option value="">{t("list.allCampaigns")}</option>
+            {campaigns.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>}
           <select aria-label={t("list.sort")} value={sort} onChange={event => setSort(event.target.value)}>
             <option value="newest">{t("list.newest")}</option><option value="oldest">{t("list.oldest")}</option><option value="name">{t("list.byName")}</option>
           </select>

@@ -23,7 +23,7 @@ describe.each([["en", en.enquiries], ["hi", hi.enquiries]] as const)("enquiry st
   const noop = () => {};
 
   it("the filter and the follow-up editor list every status by its word", () => {
-    render(<LeadToolbar t={t} query="" setQuery={noop} contactFilter="all" setContactFilter={noop} status="all" setStatus={noop} sort="newest" setSort={noop}
+    render(<LeadToolbar t={t} query="" setQuery={noop} contactFilter="all" setContactFilter={noop} status="all" setStatus={noop} campaign="" setCampaign={noop} campaigns={[]} sort="newest" setSort={noop}
       filtersOpen setFiltersOpen={noop} activeFilters={0} hasFilters={false} realShown={0} total={0} loading={false} showClear={false} onClear={noop} searchField={{ current: null }} />);
     render(<FollowUpEditor lead={lead} t={t} dirty={false} saving={false} saved={false} saveError={null} draftStatus="new" setDraftStatus={noop} draftNote="" setDraftNote={noop}
       setSaved={noop} editorField={{ current: null }} onSubmit={noop} onClose={noop} />);

@@ -12,6 +12,7 @@ import { segmentForCategory } from "@/lib/segments";
 import { EnquiriesSections } from "@/components/enquiries-sections";
 import { enquiriesTitle, whatsappChatRows, type WhatsAppChatRow } from "@/lib/campaign/real-enquiries";
 import { getLeadPage } from "@/lib/leads/queries";
+import { parseInboxFilters } from "@/lib/leads/inbox-url";
 import { inboxSummary } from "@/lib/leads/reply-time";
 import { readAlertSettings } from "@/lib/alerts/settings-read";
 import { requestWords } from "@/i18n/request-locale";
@@ -22,7 +23,8 @@ export const metadata = { title: "Enquiries" };
 export default async function LeadsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [business, words] = await Promise.all([getPrimaryBusiness(), requestWords("enquiries")]);
   const t = enquiriesTranslator(words);
-  const { log } = await searchParams;
+  const params = await searchParams;
+  const { log } = params;
 
   if (!business) {
     return (
@@ -60,7 +62,13 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
 
   // #1260: the inbox opens on Waiting when someone waits, so its first page (and Load more) is the New list.
   const waitingPage = summary?.waiting ? await getLeadPage(business.id, { status: "new" }).catch(() => null) : null;
-  const firstPage = waitingPage ?? page;
+  const campaignOptions = (await getCampaigns(business.id).catch(() => []))
+    .filter((campaign) => campaign.meta_campaign_id && campaign.name?.trim()).map((campaign) => ({ id: campaign.id, name: campaign.name as string }));
+  const parsed = parseInboxFilters(params);
+  const initialFilters = { status: parsed.status, campaign: campaignOptions.some((campaign) => campaign.id === parsed.campaign) ? parsed.campaign : "" };
+  // #3315: a link with a status opens on that status's first page, so the list and its filter agree.
+  const statusPage = initialFilters.status !== "all" ? await getLeadPage(business.id, { status: initialFilters.status }).catch(() => null) : null;
+  const firstPage = statusPage ?? waitingPage ?? page;
   // #1597: nothing has come in at all (no form enquiry, no WhatsApp chat or logged enquiry).
   const chatsEmpty = chatRows.every((row) => row.chats === 0 && row.realEnquiries === 0);
   const whatsapp = chatRows[0];
@@ -92,6 +100,8 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
             syncScope={`${business.owner_id}:${business.id}:${metaConnection.adAccountId ?? ""}:${metaConnection.pageId ?? ""}`}
             title={enquiriesTitle(chatRows, words)}
             words={words}
+            campaigns={campaignOptions}
+            initialFilters={initialFilters}
             summary={waitingPage || !summary?.waiting ? summary : { ...summary, waiting: null }}
             metaWaitUntil={metaConnection.ready ? await metaWaitFor(business.id) : null}
           />
