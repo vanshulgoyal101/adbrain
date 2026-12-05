@@ -323,7 +323,7 @@ export const STALE_PR_MIN = 60;
  * minutes. PR activity counts so nobody posts status just to look busy (#3052).
  * `comments` are recent repo comments (any order); `now` is epoch ms.
  */
-export function offTrack({ issues, comments, prs, closedPrs = [], now }) {
+export function offTrack({ issues, comments, prs, closedPrs = /** @type {any[]} */ ([]), now }) {
   const counts = queueCounts(issues);
   const lastSeen = {};
   const seen = (r, iso) => { const t = Date.parse(iso); if (!(lastSeen[r] >= t)) lastSeen[r] = t; };
