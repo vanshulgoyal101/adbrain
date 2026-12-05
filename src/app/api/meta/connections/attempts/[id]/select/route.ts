@@ -1,7 +1,7 @@
 import { observeRoute, currentRequestId } from "@/lib/observability/logger";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { commitSelectedConnection } from "@/services/meta-connections";
+import { commitSelectedConnection, getConnectionAttempt } from "@/services/meta-connections";
 import { canUseMetaConnect } from "@/services/meta-access";
 
 export const runtime = "nodejs";
@@ -35,6 +35,11 @@ async function handlePOST(
       { status: 400 },
     );
   }
+  const attempt = await getConnectionAttempt(id, user.id);
+  if (!attempt) return NextResponse.json(
+    { ok: false, error: { code: "NOT_FOUND", message: "Connection attempt not found.", retryable: false }, requestId },
+    { status: 404 },
+  );
   const result = await commitSelectedConnection({
     attemptId: id,
     userId: user.id,
