@@ -1,4 +1,5 @@
 "use client";
+import { useNotices } from "@/i18n/notices";
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -41,10 +42,11 @@ export function PhotoFitSheet({
   onSubmit: (event: React.FormEvent) => void;
   onPickAnother: () => void;
 }) {
+  const tn = useNotices();
   const fitUrl = (shape: "ad" | "square") =>
     `/api/creatives/${creativeId}/photo-fit?${new URLSearchParams({ photo, fit, shape })}`;
   return (
-    <form aria-label="Check how your photo fits" onSubmit={onSubmit} className="flex flex-col gap-3">
+    <form aria-label={tn("labels.checkPhotoFit")} onSubmit={onSubmit} className="flex flex-col gap-3">
       <div>
         <h3 className="text-base font-semibold text-slate-900">Check how your photo fits</h3>
         <p className="text-sm text-slate-600">
@@ -54,7 +56,7 @@ export function PhotoFitSheet({
         </p>
       </div>
       <div className="relative mx-auto w-[260px] max-w-full overflow-hidden rounded-lg bg-slate-100" style={{ aspectRatio: `${width} / ${height}` }}>
-        <img key={fitUrl("ad")} src={fitUrl("ad")} alt="Your photo in the ad's frame" className="h-full w-full object-cover" />
+        <img key={fitUrl("ad")} src={fitUrl("ad")} alt={tn("labels.photoInFrame")} className="h-full w-full object-cover" />
         <span className="absolute right-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-xs font-medium text-slate-900">
           {formatRatio(width, height)}
         </span>
@@ -63,7 +65,7 @@ export function PhotoFitSheet({
         <img key={fitUrl("square")} src={fitUrl("square")} alt="" className="size-12 rounded bg-slate-100 object-cover" />
         Square (1:1) version
       </div>
-      <div role="group" aria-label="How the photo fits" className="grid grid-cols-2 gap-1 rounded-lg border border-slate-200 p-1">
+      <div role="group" aria-label={tn("labels.howPhotoFits")} className="grid grid-cols-2 gap-1 rounded-lg border border-slate-200 p-1">
         {PHOTO_FITS.map((choice) => (
           <button
             key={choice.fit}

@@ -1,4 +1,5 @@
 "use client";
+import { useNotices } from "@/i18n/notices";
 
 import { useState } from "react";
 import { Wand2 } from "lucide-react";
@@ -22,6 +23,7 @@ export function BrandBasicsCard({ fields, set, errors, autofilling, pending, aut
   autofillError: string | null;
   autofillNote: string | null;
 }) {
+  const tn = useNotices();
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pastedText, setPastedText] = useState("");
   return (
@@ -47,7 +49,7 @@ export function BrandBasicsCard({ fields, set, errors, autofilling, pending, aut
           required
           value={fields.name}
           onChange={(e) => set("name", e.target.value)}
-          placeholder="Your business name"
+          placeholder={tn("labels.businessName")}
         />
       </Field>
       <Field label="Website (optional: lets AdBrain fill this page for you)" error={errors.website}>
@@ -68,7 +70,7 @@ export function BrandBasicsCard({ fields, set, errors, autofilling, pending, aut
           <div className="flex flex-col gap-2">
             <Label htmlFor="brand-paste">Instagram bio, Google listing or catalogue text</Label>
             <Textarea id="brand-paste" rows={4} value={pastedText} onChange={(e) => setPastedText(e.target.value)}
-              placeholder="Paste what the business says about itself: what it sells, where, and a phone number." />
+              placeholder={tn("labels.pasteAbout")} />
             <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => void autofill(pastedText)} disabled={autofilling || pending || !pastedText.trim()}>
               {autofilling ? <Spinner /> : <Wand2 className="h-4 w-4" />}
               Fill from this text
@@ -89,7 +91,7 @@ export function BrandBasicsCard({ fields, set, errors, autofilling, pending, aut
           name="vertical"
           value={fields.vertical}
           onChange={(e) => set("vertical", e.target.value)}
-          placeholder="Coffee shop, fitness studio, interior design…"
+          placeholder={tn("labels.businessKind")}
         />
       </Field>
       <div className="sm:col-span-2">
@@ -99,7 +101,7 @@ export function BrandBasicsCard({ fields, set, errors, autofilling, pending, aut
             rows={2}
             value={fields.description}
             onChange={(e) => set("description", e.target.value)}
-            placeholder="What your business does, in a sentence or two."
+            placeholder={tn("labels.businessDoes")}
           />
         </Field>
       </div>

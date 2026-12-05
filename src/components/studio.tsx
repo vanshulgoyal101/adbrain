@@ -186,7 +186,7 @@ export function Studio({
           </section>
           <section
             ref={detailsRef}
-            aria-label="Ad details"
+            aria-label={tn("labels.adDetails")}
             className="min-w-0 scroll-mt-16 lg:sticky lg:top-4"
           >
             <CreativeCard

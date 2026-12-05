@@ -1,4 +1,5 @@
 "use client";
+import { useNotices } from "@/i18n/notices";
 
 import { useState } from "react";
 import type { MetaSpecResult, MetaSpecVerdict } from "@/lib/media/meta-specs";
@@ -31,6 +32,7 @@ export function PlacementPreview({ imageUrl, title, verdicts, whatsapp }: {
   verdicts: MetaSpecResult | null;
   whatsapp?: { greeting: string; message: string } | null;
 }) {
+  const tn = useNotices();
   const [tab, setTab] = useState<Tab>("feed");
   const tabs = whatsapp ? TABS : TABS.filter((item) => item.id !== "whatsapp");
   const note = placementNote(verdicts, tab);
@@ -40,7 +42,7 @@ export function PlacementPreview({ imageUrl, title, verdicts, whatsapp }: {
 
   return (
     <section aria-label={`Preview of ${title}`} className="flex flex-col gap-3">
-      <div role="tablist" aria-label="Where it shows" className={`grid gap-1 rounded-lg bg-slate-100 p-1 ${tabs.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+      <div role="tablist" aria-label={tn("labels.whereItShows")} className={`grid gap-1 rounded-lg bg-slate-100 p-1 ${tabs.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
         {tabs.map((item) => (
           <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} onClick={() => setTab(item.id)}
             className={`min-h-11 rounded-md px-2 text-sm font-medium ${tab === item.id ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}>

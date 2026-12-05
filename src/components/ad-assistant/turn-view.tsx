@@ -1,5 +1,6 @@
 "use client";
-import { useRef } from "react";
+
+import { useNotices } from "@/i18n/notices";import { useRef } from "react";
 import { Bot, RotateCcw, Send, Shuffle, Wand2 } from "lucide-react";
 import { ResultCard } from "@/components/ad-assistant/result-card";
 import { AI_ANSWER, RANDOM_ANSWER, type Question } from "@/components/ad-assistant/turn";
@@ -31,6 +32,7 @@ export function TurnView({
   onMakeMissing?: () => void;
   brand: Business;
 }) {
+  const tn = useNotices();
   const inputRef = useRef<HTMLInputElement>(null);
   if (turn.role === "user") {
     return (
@@ -134,7 +136,7 @@ export function TurnView({
                 <input
                   ref={inputRef}
                   value={custom}
-                  aria-label="Your answer"
+                  aria-label={tn("labels.yourAnswer")}
                   maxLength={1000}
                   disabled={disabled}
                   onChange={(e) => setCustom(e.target.value)}
@@ -150,7 +152,7 @@ export function TurnView({
                 <Button
                   size="sm"
                   variant="outline"
-                  aria-label="Send answer"
+                  aria-label={tn("labels.sendAnswer")}
                   disabled={disabled || !custom.trim()}
                   onClick={() => custom.trim() && onAnswer(q, custom.trim())}
                 >

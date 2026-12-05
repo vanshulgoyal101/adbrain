@@ -115,6 +115,7 @@ export function CreateProgress({ ads, makingMore = 0, makingMorePictures = false
   /** #760: move on with the saved ads while the rest keep going on the server. */
   onUseSaved?: () => void;
 }) {
+  const tn = useNotices();
   const [startedAt] = useState(() => Date.now());
   const [now, setNow] = useState(startedAt);
   useEffect(() => {
@@ -130,7 +131,7 @@ export function CreateProgress({ ads, makingMore = 0, makingMorePictures = false
   const slow = coming > 0 && ads.some((ad) => ad.slowPictures && ad.stage !== "ready" && ad.stage !== "failed");
 
   return (
-    <section aria-label="Ads being created" className="flex min-w-0 flex-col gap-3">
+    <section aria-label={tn("labels.adsBeingCreated")} className="flex min-w-0 flex-col gap-3">
       {/* Below the workspace top bar (60–65 px) when the page scrolls; inside the history box on desktop (#344). */}
       <div className="sticky top-[68px] z-10 flex flex-col gap-2 bg-white pb-2 lg:top-0">
         <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
@@ -142,7 +143,7 @@ export function CreateProgress({ ads, makingMore = 0, makingMorePictures = false
         </p>
         <div
           role="progressbar"
-          aria-label="Ads created"
+          aria-label={tn("labels.adsCreated")}
           aria-valuemin={0}
           aria-valuemax={ads.length * 4}
           aria-valuenow={done}
@@ -217,9 +218,9 @@ function AdSkeleton({ ad, index }: { ad: LiveAd; index: number }) {
             return (
               <li key={step.rank} aria-current={state === "active" ? "step" : undefined} className={cn("flex items-start gap-2", state === "pending" ? "text-slate-400" : "text-slate-700")}>
                 {state === "done" ? (
-                  <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" aria-label="Done" />
+                  <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" aria-label={tn("labels.done")} />
                 ) : state === "active" ? (
-                  <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600 motion-safe:animate-spin" aria-label="In progress" />
+                  <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600 motion-safe:animate-spin" aria-label={tn("labels.inProgress")} />
                 ) : (
                   <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full border border-slate-300" aria-hidden="true" />
                 )}

@@ -1,4 +1,5 @@
 "use client";
+import { useNotices } from "@/i18n/notices";
 
 import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -10,6 +11,7 @@ export function AdFilters({ filter, onFilter, search, onSearch, total, reviewCou
   filter: AdFilter; onFilter: (value: AdFilter) => void; search: string; onSearch: (value: string) => void;
   total: number; reviewCount: number; approvedCount: number;
 }) {
+  const tn = useNotices();
   return (
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <fieldset className="flex min-w-0 flex-wrap gap-1">
@@ -49,7 +51,7 @@ export function AdFilters({ filter, onFilter, search, onSearch, total, reviewCou
               type="search"
               value={search}
               onChange={(event) => onSearch(event.target.value)}
-              placeholder="Search ads"
+              placeholder={tn("labels.searchAds")}
               className="h-11 w-full rounded-md border border-slate-300 pl-9 pr-3 text-sm lg:w-60"
             />
           </label>

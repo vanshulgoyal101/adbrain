@@ -88,7 +88,7 @@ function CreativeCopyEditor({
   );
 
   return (
-    <form aria-label="Edit ad text" onSubmit={save} className="flex flex-col gap-3">
+    <form aria-label={tn("labels.editAdText")} onSubmit={save} className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
           <Label htmlFor={field("headline")}>Headline</Label>
@@ -124,7 +124,7 @@ function CreativeCopyEditor({
           id={field("description")}
           value={copy.description}
           maxLength={LIMITS.description}
-          placeholder="Optional line under the headline"
+          placeholder={tn("labels.subtitleHint")}
           onChange={(e) => set("description", e.target.value)}
         />
       </div>
@@ -265,7 +265,7 @@ function PictureWordsEditor({
   );
 
   return (
-    <form aria-label="Edit words on the picture" onSubmit={save} className="flex flex-col gap-3">
+    <form aria-label={tn("labels.editPictureWords")} onSubmit={save} className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
           <Label htmlFor={field("headline")}>Headline on picture</Label>
@@ -278,11 +278,11 @@ function PictureWordsEditor({
           <Label htmlFor={field("subhead")}>Offer line</Label>
           {counter("subhead")}
         </div>
-        <Input id={field("subhead")} value={words.subhead} maxLength={PICTURE_LIMITS.subhead} placeholder="Optional, e.g. Free site visit this week" onChange={(e) => set("subhead", e.target.value)} />
+        <Input id={field("subhead")} value={words.subhead} maxLength={PICTURE_LIMITS.subhead} placeholder={tn("labels.overlayHint")} onChange={(e) => set("subhead", e.target.value)} />
       </div>
       <div className="flex flex-col gap-1">
         <Label htmlFor={field("phone")}>Phone</Label>
-        <Input id={field("phone")} type="tel" inputMode="tel" value={words.phone} maxLength={PICTURE_LIMITS.phone} placeholder="Optional" onChange={(e) => set("phone", e.target.value)} />
+        <Input id={field("phone")} type="tel" inputMode="tel" value={words.phone} maxLength={PICTURE_LIMITS.phone} placeholder={tn("labels.optional")} onChange={(e) => set("phone", e.target.value)} />
       </div>
       <div className="flex flex-col gap-1">
         <Label htmlFor={field("ctaLabel")}>Button on picture</Label>
@@ -339,6 +339,7 @@ export function CreativeEditor({
   onDraft?: (copy: AdText | null) => void;
   onPicturePreview?: (preview: PicturePreview | null) => void;
 }) {
+  const tn = useNotices();
   const [tab, setTab] = useState<"text" | "picture" | "background">("text");
   // On a phone the card's picture scrolls away while typing; keep a small copy in view (#387).
   const [mini, setMini] = useState<PicturePreview | null>(null);
@@ -355,7 +356,7 @@ export function CreativeEditor({
   ] as const;
   return (
     <div className="flex flex-col gap-3">
-      <div role="tablist" aria-label="What to edit" className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
+      <div role="tablist" aria-label={tn("labels.whatToEdit")} className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
         {tabs.map(([id, label]) => (
           <button
             key={id}
