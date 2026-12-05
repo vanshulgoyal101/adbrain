@@ -67,7 +67,7 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
   const spendStatus = business ? getSpendEvaluation(business.id).then<ReactNode, ReactNode>(
     ({ evaluation }) => evaluation.status === "approaching" || evaluation.status === "over"
       ? <SpendStatusBanner evaluation={evaluation} /> : null,
-    () => <Alert variant="error">Spend status could not be loaded. Check your saved limits in <Link href="/settings" className="font-medium underline">Settings</Link>.</Alert>,
+    () => <Alert variant="error">{translator(locale, "pages")("spendUnavailableBefore")}<Link href="/settings" className="font-medium underline">{translator(locale, "pages")("settings")}</Link>{translator(locale, "pages")("spendUnavailableAfter")}</Alert>,
   ) : null;
   const activity = business ? getAuditLog(business.id, 8).then<ReactNode, ReactNode>(
     (audit) => <RecentActivity audit={audit} locale={locale} />,
@@ -167,12 +167,12 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
       audit={[]}
       spend={null}
       spendStatus={spendStatus && (
-        <Suspense fallback={<p role="status" className="text-sm text-slate-600">Checking spend status...</p>}>
+        <Suspense fallback={<p role="status" className="text-sm text-slate-600">{translator(locale, "pages")("checkingSpend")}</p>}>
           <SpendNotice result={spendStatus} />
         </Suspense>
       )}
       activity={activity && (
-        <Suspense fallback={<p role="status" className="text-sm text-slate-600">Loading recent activity...</p>}>
+        <Suspense fallback={<p role="status" className="text-sm text-slate-600">{translator(locale, "pages")("loadingActivity")}</p>}>
           <Activity result={activity} />
         </Suspense>
       )}

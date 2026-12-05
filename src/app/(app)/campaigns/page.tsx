@@ -1,6 +1,7 @@
 import { metaWaitFor } from "@/services/meta-throttle";
+import { translator } from "@/i18n/locale";
 import { reconnectByLabel } from "@/lib/meta-shared/token-expiry";
-import { requestWords, setupWords } from "@/i18n/request-locale";
+import { requestLocale, requestWords, setupWords } from "@/i18n/request-locale";
 import { campaignsTranslator } from "@/i18n/words";
 import { Alert } from "@/components/ui/alert";
 import { clientCreative } from "@/lib/creative/client-receipt";
@@ -71,22 +72,23 @@ export default async function CampaignsPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const params = await searchParams;
-  const business = await getPrimaryBusiness();
+  const [business, locale] = await Promise.all([getPrimaryBusiness(), requestLocale()]);
+  const tp = translator(locale, "pages");
 
   if (!business) {
     return (
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Campaigns</h1>
+        <h1 className="text-2xl font-bold text-slate-900">{tp("campaignsTitle")}</h1>
         <Card className="mt-6">
           <CardContent className="flex flex-col items-start gap-4 p-8">
             <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
               <Building2 className="h-6 w-6" />
             </span>
             <p className="max-w-md text-slate-600">
-              Set up your business and generate some creatives first.
+              {tp("campaignsSetup")}
             </p>
             <Link href="/brand">
-              <Button>Set up your business</Button>
+              <Button>{tp("setUpBusiness")}</Button>
             </Link>
           </CardContent>
         </Card>

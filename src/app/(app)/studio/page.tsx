@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { translator } from "@/i18n/locale";
 import { requestLocale } from "@/i18n/request-locale";
 import { Suspense } from "react";
 import { Building2 } from "lucide-react";
@@ -24,26 +25,26 @@ export default async function StudioPage({
 }: {
   searchParams: Promise<{ status?: string; creative?: string }>;
 }) {
-  const [business, user] = await Promise.all([getPrimaryBusiness(), getUser()]);
+  const [business, user, locale] = await Promise.all([getPrimaryBusiness(), getUser(), requestLocale()]);
+  const tp = translator(locale, "pages");
 
   if (!business) {
     return (
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Review ads</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">{tp("reviewAdsTitle")}</h1>
         <Card className="mt-6">
           <CardContent className="flex flex-col items-start gap-4 p-8">
             <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
               <Building2 className="h-6 w-6" />
             </span>
             <p className="max-w-md text-slate-600">
-              Set up your business first: AdBrain uses it to write
-              on-brand ads.
+              {tp("studioSetup")}
             </p>
             <Link
               href="/brand"
               className="inline-flex min-h-11 items-center rounded-md bg-blue-700 px-4 text-sm font-medium text-white"
             >
-              Set up your business
+              {tp("setUpBusiness")}
             </Link>
           </CardContent>
         </Card>
@@ -69,7 +70,7 @@ export default async function StudioPage({
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold text-slate-950">Review</h1>
+      <h1 className="text-2xl font-semibold text-slate-950">{tp("reviewTitle")}</h1>
       <div className="mt-4">
         <Studio
           key={`${business.id}:${filter}:${params.creative ?? ""}`}
@@ -79,7 +80,7 @@ export default async function StudioPage({
           initialCreativeId={params.creative ?? null}
           showInternals={operator}
           sample={await isProspectSession()}
-          locale={await requestLocale()}
+          locale={locale}
         />
         {usage && <Suspense fallback={null}><StudioUsage usage={usage} /></Suspense>}
       </div>

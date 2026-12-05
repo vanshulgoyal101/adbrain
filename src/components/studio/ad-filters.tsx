@@ -15,7 +15,7 @@ export function AdFilters({ filter, onFilter, search, onSearch, total, reviewCou
   return (
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <fieldset className="flex min-w-0 flex-wrap gap-1">
-            <legend className="sr-only">Ad status</legend>
+            <legend className="sr-only">{tn("labels.adStatus")}</legend>
             {(
               [
                 ["all", "All", total],
@@ -45,7 +45,7 @@ export function AdFilters({ filter, onFilter, search, onSearch, total, reviewCou
             ))}
           </fieldset>
           <label className="relative min-w-0 lg:shrink-0">
-            <span className="sr-only">Search ads</span>
+            <span className="sr-only">{tn("labels.searchAds")}</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
             <input
               type="search"

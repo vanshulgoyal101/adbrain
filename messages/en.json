@@ -772,6 +772,24 @@
     "yourVideo": "Your video",
     "aiPicture": "AI picture"
   },
+  "pages": {
+    "spendUnavailableBefore": "Spend status could not be loaded. Check your saved limits in ",
+    "settings": "Settings",
+    "spendUnavailableAfter": ".",
+    "checkingSpend": "Checking spend status...",
+    "loadingActivity": "Loading recent activity...",
+    "reviewAdsTitle": "Review ads",
+    "reviewTitle": "Review",
+    "studioSetup": "Set up your business first: AdBrain uses it to write on-brand ads.",
+    "setUpBusiness": "Set up your business",
+    "campaignsTitle": "Campaigns",
+    "campaignsSetup": "Set up your business and generate some creatives first.",
+    "photosTitle": "Photos",
+    "photosSetup": "Set up your business first. Every ad you make and every photo you upload is saved here.",
+    "brandIntro": "What AdBrain knows about your business. Every ad and campaign uses it.",
+    "cardStatesTitle": "Card states",
+    "cardStatesIntro": "Examples for the team's walks. Nothing here is a real campaign; buttons don't change anything."
+  },
   "shell": {
     "home": "Home",
     "create": "Create ads",
@@ -1820,6 +1838,10 @@
       "testNotCleared": "The saved order could not be cleared. No new payment was started."
     },
     "labels": {
+      "adStatus": "Ad status",
+      "noAdsYet": "No ads yet",
+      "noAdsBody": "AdBrain makes 3 ads from your business details in about a minute.",
+      "makeAdsAction": "Make ads",
       "searchAds": "Search ads",
       "editAdText": "Edit ad text",
       "subtitleHint": "Optional line under the headline",

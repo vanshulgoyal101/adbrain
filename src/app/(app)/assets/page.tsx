@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { translator } from "@/i18n/locale";
 import { Building2 } from "lucide-react";
 import { AssetsLibrary } from "@/components/assets-library";
 import { MediaLibrary } from "@/components/media-library";
@@ -18,28 +19,28 @@ import { createClient } from "@/lib/supabase/server";
 import { adResultsEnabled } from "@/lib/campaign/ad-results-store";
 import { readAssetResults } from "@/lib/campaign/asset-results-store";
 import { mediaTranslator } from "@/i18n/words";
-import { requestWords } from "@/i18n/request-locale";
+import { requestLocale, requestWords } from "@/i18n/request-locale";
 
 export const metadata = { title: "Photos" };
 
 export default async function AssetsPage({ searchParams }: { searchParams?: Promise<{ add?: string | string[]; confirm?: string | string[] }> } = {}) {
-  const [business, params] = await Promise.all([getPrimaryBusiness(), searchParams ?? ({} as { add?: string | string[]; confirm?: string | string[] })]);
+  const [business, params, locale] = await Promise.all([getPrimaryBusiness(), searchParams ?? ({} as { add?: string | string[]; confirm?: string | string[] }), requestLocale()]);
+  const tp = translator(locale, "pages");
 
   if (!business) {
     return (
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Photos</h1>
+        <h1 className="text-2xl font-bold text-slate-900">{tp("photosTitle")}</h1>
         <Card className="mt-6">
           <CardContent className="flex flex-col items-start gap-4 p-8">
             <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Building2 className="h-6 w-6" />
             </span>
             <p className="max-w-md text-slate-600">
-              Set up your business first. Every ad you make and every photo you
-              upload is saved here.
+              {tp("photosSetup")}
             </p>
             <Link href="/brand">
-              <Button>Set up your business</Button>
+              <Button>{tp("setUpBusiness")}</Button>
             </Link>
           </CardContent>
         </Card>
