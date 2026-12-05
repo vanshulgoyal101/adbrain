@@ -103,6 +103,8 @@ export function waitingOnMe(lastBody, m, labels = [], now = Date.now()) {
   // idle workers otherwise slept with their queue unfinished (Oct 25).
   if (m.writtenByMe(lastBody)) return !m.handedToOther(lastBody);
   if (m.addressedToMe(lastBody)) return true;
+  // #3052: a `standing` monitor collects FYIs; only a line addressed to you wakes you, so nobody posts an ack.
+  if (labels.includes("standing")) return false;
   // #1478: on a co-owned issue an un-arrowed FYI isn't every owner's turn; only one that names you is.
   if (labels.filter((l) => l.startsWith("owner:")).length > 1) return false;
   return !m.handedToOther(lastBody);

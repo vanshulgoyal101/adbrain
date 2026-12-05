@@ -148,6 +148,13 @@ describe("wait-for-work handoffs", () => {
     expect(waitingOnMe("CTO review: **approved**. → DevOps: release once QA names d44e9c4.", devops)).toBe(true);
   });
 
+  it("on a standing monitor, wakes only for a line addressed to the owner (#3052)", () => {
+    const cto = matchers("cto");
+    expect(waitingOnMe("CEO (12:57 IST): update.mode is already manual; false alert.", cto, ["owner:cto", "standing"])).toBe(false);
+    expect(waitingOnMe("Supervisor: → CTO: queue audit failed twice.", cto, ["owner:cto", "standing"])).toBe(true);
+    expect(waitingOnMe("CEO (12:57 IST): update.mode is already manual; false alert.", cto, ["owner:cto"])).toBe(true);
+  });
+
   it("stays quiet when the last word is the owner's own or a handoff to someone else", () => {
     expect(waitingOnMe("DevOps: → QA: ready at adbc563.", devops)).toBe(false);
     expect(waitingOnMe("QA: approved at e1f423c. → CTO: review (tenant boundary).", devops)).toBe(false);
