@@ -1,5 +1,6 @@
 "use client";
 
+import { reportSignedOut } from "@/lib/signed-out";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { z } from "zod";
 import { useNotices } from "@/i18n/notices";
@@ -155,7 +156,8 @@ export function useStudioGeneration({ business, brief, count, language, format, 
       if (!res.ok) {
         if ([400, 401, 403, 404, 409, 422, 429].includes(res.status)) {
           clearIntent();
-          setError(data.error ?? tn("studio.startFailed"));
+          if (res.status === 401) reportSignedOut();
+          else setError(data.error ?? tn("studio.startFailed"));
         } else await recover(data.error);
         return;
       }

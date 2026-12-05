@@ -1,9 +1,10 @@
 "use client";
 import { useNotices, useNoticeGroup } from "@/i18n/notices";
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { LivePicture, type PicturePreview } from "@/components/live-picture";
 import { updateCreativeCopy, type CopyEditResult } from "@/app/(app)/studio/actions";
 import { BackgroundEditor } from "@/components/creative-background-editor";
+import { EditorTabs, type EditorTab } from "@/components/creative-editor-tabs";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -11,7 +12,6 @@ import { editableCopySchema, savedCreativeDescription, type EditableCopy } from 
 import { pictureDesign, pictureWordsOf, pictureWordsSchema, withPictureWords, type PictureWords } from "@/lib/creative/picture-words";
 import { META_CTAS, type BrandContext } from "@/lib/templates/ads";
 import type { Creative } from "@/lib/types";
-import { cn } from "@/lib/utils";
 import type { AdText } from "@/components/creative-ad-text";
 
 const LIMITS = {
@@ -61,6 +61,9 @@ function CreativeCopyEditor({
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
   useEffect(() => onBusy?.(saving), [saving, onBusy]);
+  // The Save button is disabled while saving, which drops focus; a failure hands it to the message.
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (error) errorRef.current?.focus(); }, [error]);
   useEffect(() => onDraft?.(copy), [copy, onDraft]);
   useEffect(() => () => onDraft?.(null), [onDraft]);
   const field = (key: keyof EditableCopy) => `copy-${creative.id}-${key}`;
@@ -144,7 +147,7 @@ function CreativeCopyEditor({
         </Select>
       </div>
       {error && (
-        <p className="text-xs text-red-600" role="alert">
+        <p ref={errorRef} tabIndex={-1} className="text-xs text-red-600 outline-none" role="alert">
           {error}
         </p>
       )}
@@ -341,8 +344,7 @@ export function CreativeEditor({
   onDraft?: (copy: AdText | null) => void;
   onPicturePreview?: (preview: PicturePreview | null) => void;
 }) {
-  const tn = useNotices();
-  const [tab, setTab] = useState<"text" | "picture" | "background">("text");
+  const [tab, setTab] = useState<EditorTab>("text");
   // On a phone the card's picture scrolls away while typing; keep a small copy in view (#387).
   const [mini, setMini] = useState<PicturePreview | null>(null);
   const picturePreview = useCallback((preview: PicturePreview | null) => {
@@ -351,31 +353,9 @@ export function CreativeEditor({
   }, [onPicturePreview]);
   // Switching tabs mid-save would unmount the editor whose request is still running.
   const [busy, setBusy] = useState(false);
-  const tabs = [
-    ["text", "Ad text"],
-    ["picture", "Words on picture"],
-    ["background", "Background"],
-  ] as const;
   return (
     <div className="flex flex-col gap-3">
-      <div role="tablist" aria-label={tn("labels.whatToEdit")} className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
-        {tabs.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            disabled={busy}
-            onClick={() => setTab(id)}
-            className={cn(
-              "min-h-9 rounded-md px-1 py-1 text-xs font-medium leading-tight transition-colors disabled:opacity-60 sm:text-sm",
-              tab === id ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800",
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <EditorTabs tab={tab} busy={busy} onSelect={setTab} />
       {mini && tab !== "text" && (
         <div
           data-testid="phone-picture-preview"

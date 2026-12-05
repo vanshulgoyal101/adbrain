@@ -31,7 +31,11 @@ async function handlePOST(
     { status: 400 },
   );
   const attempt = await getConnectionAttempt(id, user.id);
-  if (!attempt || attempt.revision !== body?.revision || !["failed", "action_required"].includes(attempt.state)) {
+  if (!attempt) return NextResponse.json(
+    { ok: false, error: { code: "NOT_FOUND", message: "Connection attempt not found.", retryable: false }, requestId },
+    { status: 404 },
+  );
+  if (attempt.revision !== body?.revision || !["failed", "action_required"].includes(attempt.state)) {
     return NextResponse.json(
       { ok: false, error: { code: "CONFLICT", message: "The connection attempt is stale or cannot be retried.", retryable: true }, requestId },
       { status: 409 },

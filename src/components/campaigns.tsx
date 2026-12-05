@@ -21,6 +21,7 @@ import { CampaignListHeader } from "@/components/campaigns/campaign-list-header"
 import { useMetaConnectHandlers } from "@/components/campaigns/use-meta-connect-handlers";
 import { useComposerDerived } from "@/components/campaigns/use-composer-derived";
 import { useAdWords } from "@/components/campaigns/use-ad-words";
+import { SignedOutNotice } from "@/components/signed-out-notice";
 import { usePlacedErrors } from "@/components/campaigns/use-placed-errors";
 import { SavedDraftsList } from "@/components/campaigns/saved-drafts-list";
 import { useAdPickerState } from "@/components/campaigns/use-ad-picker-state";
@@ -47,6 +48,7 @@ import { campaignAdCount, MEDIA_PILOT_AD_LIMIT } from "@/lib/campaign/ad-count";
 import { runningNow } from "@/lib/campaign/activation";
 import { CampaignConnectPrompt, CampaignRecoveryNotice } from "@/components/campaign-review-notices";
 import { campaignsTranslator } from "@/i18n/words";
+import { LaunchNextSteps } from "@/components/campaigns/launch-next-steps";
 import { useNotices } from "@/i18n/notices";
 import { CampaignSyncNotice } from "@/components/campaign-sync-notice";
 import { recoveryStorageKey, type CampaignRecovery } from "@/lib/meta-connect-ui/recovery";
@@ -193,7 +195,7 @@ function BusinessCampaigns({
   const [connectionIntent, setConnectionIntent] = useState<ConnectIntent>({ kind: "setup" });
   const { activationReviewRef, activationReview, setActivationReview, reviewConnection, setReviewConnection, activationDigest, activationDelivery, activationFunding,
     activationCapped, activationReady, activationFunded, activationCapPaise, learningWarnings, spendLimitRequired, capDays, setCapDays,
-    keptPaused, statusChangingId, openActivationReview, setCampaignStatus,
+    keptPaused, statusChangingId, launched, setLaunched, openActivationReview, setCampaignStatus,
   } = useActivationReview({ business, tc, tn, setError, setCardError, clearErrors, setCampaigns, setNotice, setConnectOpen, setConnectionIntent });
   const [prepareReview, setPrepareReview] = useState<PrepareReviewState | null>(null);
   // Ads edited from the picker (#280); the server reads the saved copy at launch.
@@ -283,6 +285,7 @@ function BusinessCampaigns({
 
   return (
     <div className="flex flex-col gap-6">
+      <SignedOutNotice />
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
       {confirmDialog}
         <p className="text-sm text-slate-500">{tc("header.running", { n: campaigns.filter(campaign => runningNow(campaign)).length })} <span className="mx-2 text-slate-300">/</span> {tc("header.paused", { n: campaigns.filter(campaign => campaign.status === "paused").length })}</p>
@@ -296,6 +299,7 @@ function BusinessCampaigns({
       {error && <Alert variant="error">{error}</Alert>}
       {placedError?.at === "review" && !prepareReview && <Alert variant="error">{placedError.message}</Alert>}
       <CampaignSyncNotice ref={noticeRef} notice={notice} details={syncDetails?.notice === notice ? syncDetails.lines : []} detailsLabel={tc("sync.details")} />
+      {launched && <LaunchNextSteps onDone={() => setLaunched(false)} />}
       {!connectedForDraft && <CampaignConnectPrompt tc={tc} onConnect={openConnect} />}
       {activationReview && (
         <ActivationReviewPanel tc={tc} locale={campaignWords?.locale ?? "en"} panelRef={activationReviewRef} campaign={activationReview} connection={reviewConnection} delivery={activationDelivery}

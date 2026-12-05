@@ -11,6 +11,9 @@ import type { PreferenceState } from "@/lib/preferences/store";
 import { formatDate } from "@/lib/format";
 import { settingsTranslator, type Words } from "@/i18n/words";
 
+/** The server's own sentence; any other thrown error (network, parse) is replaced by the localized one. */
+class ServerMessage extends Error {}
+
 export function PreferenceSettings({ businessId, initialState = null, words }: {
   businessId: string; initialState?: PreferenceState | null; words?: Words<"settings">;
 }) {
@@ -32,10 +35,10 @@ export function PreferenceSettings({ businessId, initialState = null, words }: {
     fetch(`/api/preferences?businessId=${encodeURIComponent(businessId)}`, { cache: "no-store" })
       .then(async response => {
         const body = await response.json();
-        if (!response.ok) throw new Error(body.error ?? loadFailed);
+        if (!response.ok) throw new ServerMessage(body.error ?? loadFailed);
         return body as PreferenceState;
       }).then(result => { if (active) setState(result); })
-      .catch(cause => { if (active) setError((cause as Error).message); });
+      .catch(cause => { if (active) setError(cause instanceof ServerMessage ? cause.message : loadFailed); });
     return () => { active = false; };
   }, [businessId, serverLoaded, loadFailed]);
 
@@ -48,12 +51,12 @@ export function PreferenceSettings({ businessId, initialState = null, words }: {
         body: JSON.stringify({ businessId, operation, expectedEpoch: state.epoch, category: target, value: operation === "save" ? value : undefined }),
       });
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? t("preferences.saveFailed"));
+      if (!response.ok) throw new ServerMessage(body.error ?? t("preferences.saveFailed"));
       setState(body as PreferenceState);
       if (operation === "save" || operation === "forget" || operation === "clear") setValue("");
       setNotice(t(operation === "save" ? "preferences.saved" : operation === "forget" ? "preferences.forgotten" :
         operation === "clear" ? "preferences.cleared" : operation === "pause" ? "preferences.paused" : "preferences.enabled"));
-    } catch (cause) { setError((cause as Error).message); }
+    } catch (cause) { setError(cause instanceof ServerMessage ? cause.message : t("preferences.saveFailed")); }
     finally { setBusy(false); }
   }
 

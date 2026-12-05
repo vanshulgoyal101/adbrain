@@ -66,6 +66,8 @@ export function useActivationReview({ business, tc, tn, setError, setCardError, 
     ? activationWarnings({ capDays: activationCapped ? capDays : null, dailyBudgetRupees: activationReview.daily_budget ?? 0, ...activationLearning })
     : [];
   const [statusChangingId, setStatusChangingId] = useState<string | null>(null);
+  // #3264: set after an activation is accepted, so the owner sees what happens next.
+  const [launched, setLaunched] = useState(false);
 
   async function buildActivationDigest(campaign: Campaign, connection: ConnectionDTO, delivery: DeliverySnapshot, days?: number): Promise<string> {
     const payload = activationConfirmationPayload(campaign, connection, delivery, days);
@@ -157,6 +159,7 @@ export function useActivationReview({ business, tc, tn, setError, setCardError, 
             : "Activation requested. Check Meta for effective delivery and eligibility."
           : tc("notices.paused"));
         if (next === "active") {
+          setLaunched(true);
           setActivationReview(null);
           setActivationDigest(null);
           setActivationDelivery(null);
@@ -176,6 +179,6 @@ export function useActivationReview({ business, tc, tn, setError, setCardError, 
   return {
     activationReviewRef, activationReview, setActivationReview, reviewConnection, setReviewConnection, activationDigest, activationDelivery, activationFunding,
     activationCapped, activationReady, activationFunded, activationCapPaise, learningWarnings, spendLimitRequired, capDays, setCapDays,
-    keptPaused, statusChangingId, openActivationReview, setCampaignStatus,
+    keptPaused, statusChangingId, launched, setLaunched, openActivationReview, setCampaignStatus,
   };
 }

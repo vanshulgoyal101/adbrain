@@ -462,6 +462,30 @@ describe("live checkout service with synthetic provider evidence", () => {
     expect((await webhook(notification({ environment: "test" }))).status).toBe(400);
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
+  // #3279: the five bad-input cases for the payment webhook, none of which may write or alert.
+  it("#3279: a missing signature, malformed JSON, an oversized body and a missing event id write nothing", async () => {
+    const raw = JSON.stringify({ account_id: "acc_fixture", event: "payment.captured", payload: {} });
+    const sign = (body: string) => createHmac("sha256", webhookSecret).update(body).digest("hex");
+    const send = (body: string, headers: Record<string, string>) => webhook(new Request(`${origin}/api/payments/live/webhook`, { method: "POST", body, headers }));
+    expect((await send(raw, { "x-razorpay-event-id": "event_fixture" })).status).toBe(400);
+    expect((await send("{not json", { "x-razorpay-event-id": "event_fixture", "x-razorpay-signature": sign("{not json") })).status).toBe(400);
+    const big = JSON.stringify({ filler: "x".repeat(70_000) });
+    expect((await send(big, { "x-razorpay-event-id": "event_fixture", "x-razorpay-signature": sign(big) })).status).toBe(413);
+    const good = notification();
+    const noId = new Request(good.url, { method: "POST", body: await good.text(), headers: { "x-razorpay-signature": good.headers.get("x-razorpay-signature")! } });
+    expect((await webhook(noId)).status).toBe(400);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.scheduleSpendCap).not.toHaveBeenCalled();
+    expect(events).toHaveLength(0);
+  });
+  it("#3279: a replayed event id is acknowledged and captures the order once", async () => {
+    expect((await webhook(notification())).status).toBe(200);
+    expect(saved.captured_paise).toBe(saved.amount_paise);
+    const captured = saved.captured_paise;
+    expect((await webhook(notification())).status).toBe(200);
+    expect(events.every((event) => event.event_id === "event_fixture")).toBe(true);
+    expect(saved.captured_paise).toBe(captured);
+  });
   it("stores signed events before provider reads and acknowledges queued work after an outage", async () => {
     mocks.fetchPayment.mockRejectedValue(new Error("provider outage"));
     const response = await webhook(notification());
