@@ -683,7 +683,7 @@
       "rule": "C4-file-size",
       "from": "src/components/ad-assistant.tsx",
       "to": "> 400 lines",
-      "lines": 816
+      "lines": 730
     },
     {
       "rule": "C4-file-size",
