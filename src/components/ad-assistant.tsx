@@ -3,7 +3,7 @@ import { useNotices } from "@/i18n/notices";
 import { createAdsTranslator, type Words } from "@/i18n/words";
 import { takePendingIdea } from "@/lib/ideas/pending";
 
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -16,6 +16,7 @@ import {
 import { AdLanguagePicker } from "@/components/ad-language-picker";
 import { applyCreateLine, CreateProgress, orderBySlots, readCreateResponse, type LiveAd } from "@/components/create-progress";
 import { ResultCard } from "@/components/ad-assistant/result-card";
+import { useConversationScroll, useDraftPersistence } from "@/components/ad-assistant/use-assistant-effects";
 import { TurnView } from "@/components/ad-assistant/turn-view";
 import { AI_ANSWER, RANDOM_ANSWER, type Question } from "@/components/ad-assistant/turn";
 import { FULL_BATCH, clearDraft, createFactsLine, isCreateLanguage, readDraft, writeDraft, type PreparedBrief, type Turn } from "@/lib/creative/assistant-draft";
@@ -68,9 +69,6 @@ export function AdAssistant({ business, opening = null, occasions = [], onFlowSt
   const [lastAction, setLastAction] = useState<
     { type: "step"; answers: Answer[] } | { type: "generate"; brief: string; language?: string; count?: number } | null
   >(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const followConversationRef = useRef(true);
-  const resultCountRef = useRef(0);
   const inFlightRef = useRef(false);
   const [generationId, setGenerationId] = useState<string | null>(null);
   const [generationCount, setGenerationCount] = useState(FULL_BATCH);
@@ -120,44 +118,8 @@ export function AdAssistant({ business, opening = null, occasions = [], onFlowSt
     }
   }
 
-  useEffect(() => {
-    if (!restored) return;
-    if (!goal && !started && turns.length === 0 && !recentGoals.length && !languagePicked) {
-      clearDraft(business.id);
-      return;
-    }
-    writeDraft(business.id, {
-      goal,
-      started,
-      turns,
-      answers,
-      phase: phase === "generating" ? "chat" : phase,
-      prepared,
-      recentGoals,
-      generationId: generationId ?? undefined,
-      generationCount,
-      referenceBrief,
-      language,
-      languagePicked,
-    });
-  }, [restored, business.id, goal, started, turns, answers, phase, prepared, recentGoals, referenceBrief, generationId, generationCount, language, languagePicked]);
-
-  useLayoutEffect(() => {
-    const node = scrollRef.current;
-    const results = turns.filter((turn) => turn.role === "result").length;
-    const newResult = results > resultCountRef.current;
-    resultCountRef.current = results;
-    if (!node) return;
-    // On a phone the cards stack, so open new results at their heading, not at the last card.
-    if (newResult) {
-      const headings = node.querySelectorAll<HTMLElement>("[data-result-heading]");
-      headings[headings.length - 1]?.scrollIntoView?.({ block: "start", behavior: "instant" });
-      return;
-    }
-    if (!followConversationRef.current) return;
-    if (node.scrollHeight > node.clientHeight) node.scrollTo({ top: node.scrollHeight, behavior: "instant" });
-    else node.lastElementChild?.scrollIntoView?.({ block: "end", behavior: "instant" });
-  }, [turns, loading, live]);
+  useDraftPersistence(business.id, restored, { goal, started, turns, answers, phase, prepared, recentGoals, generationId, generationCount, referenceBrief, language, languagePicked });
+  const { scrollRef, followConversationRef } = useConversationScroll(turns, loading, live);
 
   const lastTurn = turns[turns.length - 1];
   const activeQuestion =

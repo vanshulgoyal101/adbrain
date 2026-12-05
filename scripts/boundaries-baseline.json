@@ -683,13 +683,13 @@
       "rule": "C4-file-size",
       "from": "src/components/ad-assistant.tsx",
       "to": "> 400 lines",
-      "lines": 730
+      "lines": 692
     },
     {
       "rule": "C4-file-size",
       "from": "src/components/campaigns.tsx",
       "to": "> 400 lines",
-      "lines": 2519
+      "lines": 2482
     },
     {
       "rule": "C4-file-size",
@@ -719,7 +719,7 @@
       "rule": "C4-file-size",
       "from": "src/components/studio.tsx",
       "to": "> 400 lines",
-      "lines": 670
+      "lines": 635
     },
     {
       "rule": "C4-file-size",

@@ -62,6 +62,7 @@ import { RejectedAds, rejectedMetaMessage } from "@/components/rejected-ads";
 import { EditAudienceDialog } from "@/components/edit-audience-dialog";
 import { createClient as createBrowserClient } from "@/lib/supabase/client";
 import { CampaignRunControl } from "@/components/campaign-run-control";
+import { BudgetField } from "@/components/campaigns/budget-field";
 import { EditBudgetDialog } from "@/components/edit-budget-dialog";
 import { applyBudget, budgetFormStart } from "@/lib/campaign/budget-edit-form";
 import { EditAdDialog } from "@/components/edit-ad-dialog";
@@ -105,7 +106,6 @@ import { buildManualDraftInput } from "@/lib/campaign/manual-draft-input";
 import { parseWhatsAppStatus, type WhatsAppNumberSource, type WhatsAppStatus } from "@/lib/meta/whatsapp-status-shared";
 import type { ConnectIntent, ConnectionDTO } from "@/lib/meta/connect-contracts";
 import type { Business, Campaign, CampaignResult, Creative, Json } from "@/lib/types";
-import { BUDGET_PRESETS } from "@/lib/campaign/budget";
 import { effectiveDailyBudget, weeklyCapNotice, type CampaignSpend } from "@/lib/campaign/spend";
 import { campaignAdCount, campaignAdSetCount, MEDIA_PILOT_AD_LIMIT } from "@/lib/campaign/ad-count";
 import { accountFundingSchema, activationConfirmationPayload, campaignDeliverySnapshotSchema, reviewableCampaign, runningNow } from "@/lib/campaign/activation";
@@ -114,6 +114,7 @@ import { activationWarnings, QUOTED_ASK_WITH_QUESTIONS, WHATSAPP_PICTURE_ON_FORM
 import { lastCampaignComparison } from "@/lib/campaign/card-verdict";
 import { WAITING_COLUMNS, WAITING_DAYS, waitingByCampaign, type WaitingLeadRow } from "@/lib/leads/waiting";
 import { CampaignConnectPrompt, CampaignRecoveryNotice } from "@/components/campaign-review-notices";
+import { CampaignLeadFormSelect } from "@/components/campaign-lead-form-select";
 import { CardResults } from "@/components/campaign-card-results";
 import { InstantFormVerdict } from "@/components/campaign-instant-form-verdict";
 import { ageText, campaignsTranslator, verdictTranslator, type Words } from "@/i18n/words";
@@ -134,7 +135,7 @@ import { useMounted } from "@/lib/use-mounted";
 import { refreshIfStale, staleCampaignIds } from "@/lib/campaign/results-freshness";
 import { GONE_LINES, OUTSIDE_LINES, budgetChangedInMeta, endTimeChangedInMeta, goneInMeta, madeOutsideAdBrain, pausedInMeta } from "@/lib/campaign/gone-in-meta";
 import { CampaignTestOptions } from "@/components/campaign-test-options";
-import { formatDate, formatDay, formatMoney, formatMoneyExact, formatPerDay } from "@/lib/format";
+import { formatDate, formatDay, formatMoney, formatMoneyExact } from "@/lib/format";
 
 const subscribeNever = () => () => {};
 
@@ -2015,61 +2016,23 @@ function BusinessCampaigns({
                       onChange={(e) => setName(e.target.value)}
                     />
                   </div>
-                  <div className="flex min-w-0 flex-col gap-1.5">
-                    <Label htmlFor="budget">{abTest ? "Daily budget per ad set (₹)" : "Daily budget (₹)"}</Label>
-                    <Input
-                      id="budget"
-                      type="number"
-                      min={50}
-                      value={budget}
-                      onChange={(e) => { setBudget(Number(e.target.value)); if (placedError?.at === "budget") setPlacedError(null); }}
-                      aria-invalid={placedError?.at === "budget" || undefined}
-                      aria-describedby={placedError?.at === "budget" ? "budget-error" : composerCap?.exceeds ? "budget-cap" : undefined}
+                  <BudgetField
+                    budget={budget}
+                    abTest={abTest}
+                    totalDailyBudget={totalDailyBudget}
+                    error={placedError?.at === "budget" ? placedError.message : null}
+                    cap={composerCap}
+                    onChange={(value) => { setBudget(value); if (placedError?.at === "budget") setPlacedError(null); }}
+                    onPreset={(amount) => { setBudget(amount); if (!unresolvedRecovery()) setPrepareReview(null); }}
+                  />
+                  {destination === "instant_form" && (
+                    <CampaignLeadFormSelect
+                      value={leadFormId} forms={availableForms} error={placedError?.at === "leadform" ? placedError.message : undefined}
+                      onChange={(id) => { setLeadFormId(id); if (placedError?.at === "leadform") setPlacedError(null); }}
+                      placeholder={connectedForDraft ? "Choose a lead form" : "Connect Meta to choose a form"}
+                      hint={autoReviewPending && !leadFormId && !formsLoading && availableForms.length > 1 ? "Choose the form for these enquiries, and Review opens." : undefined}
                     />
-                    {/* #1163: the quick amounts sit with the budget they set. */}
-                    <div className="flex flex-wrap items-center gap-2">
-                      {BUDGET_PRESETS.map((amount) => (
-                        <button
-                          key={amount}
-                          type="button"
-                          onClick={() => { setBudget(amount); if (!unresolvedRecovery()) setPrepareReview(null); }}
-                          className={cn(
-                            "min-h-11 rounded-full border px-3 text-sm font-medium transition-colors sm:min-h-8 sm:text-xs",
-                            budget === amount
-                              ? "border-blue-500 bg-blue-50 text-blue-700"
-                              : "border-slate-200 text-slate-600 hover:border-slate-300",
-                          )}
-                        >
-                          {formatPerDay(amount)}
-                        </button>
-                      ))}
-                      {abTest && <span className="basis-full text-xs font-medium text-slate-600">Total: {formatPerDay(totalDailyBudget)} across 2 ad sets</span>}
-                    </div>
-                    {placedError?.at === "budget" && <p id="budget-error" role="alert" className="text-sm font-medium text-red-800">{placedError.message}</p>}
-                    {/* #1342: an over-cap budget is refused here, where it's typed, not first at Activate. */}
-                    {placedError?.at !== "budget" && composerCap?.exceeds && <WeeklyCapLine id="budget-cap" notice={composerCap} />}
-                  </div>
-                  {destination === "instant_form" && <div className="flex min-w-0 flex-col gap-1.5">
-                    <Label htmlFor="leadform">Lead form</Label>
-                    <select
-                      id="leadform"
-                      value={leadFormId}
-                      onChange={(e) => { setLeadFormId(e.target.value); if (placedError?.at === "leadform") setPlacedError(null); }}
-                      aria-invalid={placedError?.at === "leadform" || undefined}
-                      aria-describedby={placedError?.at === "leadform" ? "leadform-error" : undefined}
-                      className="h-11 w-full min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-3 text-sm outline-none"
-                    >
-                      <option value="">{connectedForDraft ? "Choose a lead form" : "Connect Meta to choose a form"}</option>
-                      {availableForms.map((f) => (
-                        <option key={f.id} value={f.id}>
-                          {f.name}
-                        </option>
-                      ))}
-                    </select>
-                    {placedError?.at === "leadform" && <p id="leadform-error" role="alert" className="text-sm font-medium text-red-800">{placedError.message}</p>}
-                    {/* #1004: from Create, choosing the form is the last step before Review opens. */}
-                    {autoReviewPending && !leadFormId && !formsLoading && availableForms.length > 1 && <p role="status" className="text-sm text-slate-600">Choose the form for these enquiries, and Review opens.</p>}
-                  </div>}
+                  )}
                   {destination === "whatsapp" && <WhatsAppNumberPicker
                     options={whatsappOptions} selected={whatsappSelection.selectedChoice} wanted={whatsappSelection.wantedMask}
                     businessUnavailable={whatsappStatus?.state === "ready" && whatsappStatus.businessUnavailable === true}

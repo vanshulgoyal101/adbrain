@@ -1,9 +1,10 @@
 "use client";
+import { createBatches, BATCH_DEADLINE_MS, RECENT_BATCH_MS, UUID } from "@/components/studio/batches";
+import { StudioBatchList } from "@/components/studio/batch-list";
 import { CreativeCard } from "@/components/studio-creative-card";
 import { CreativePreview } from "@/components/studio-creative-preview";
 import { useNotices } from "@/i18n/notices";
 import type { AppLocale } from "@/i18n/locale";
-import { formatDate } from "@/lib/format";
 import { AD_FLOW, Stepper } from "@/components/ui/stepper";
 
 import Link from "next/link";
@@ -28,33 +29,6 @@ z.config({ jitless: true });
 
 const studioGenerationSchema = z.object({ generationId: z.string().uuid(), count: z.number().int().min(1).max(6) });
 type StudioGeneration = z.infer<typeof studioGenerationSchema>;
-
-type CreateBatch = { key: string; made: number | null; items: Creative[] };
-
-/** #762: ads in their Create batch (`variant_group`), newest batch first, each in its given order. */
-/** #1261: batches this recent are checked for ads still coming or missing. */
-const RECENT_BATCH_MS = 2 * 60 * 60 * 1000;
-/** The generate route's own ceiling (maxDuration 300 s). */
-const BATCH_DEADLINE_MS = 5 * 60 * 1000;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function createBatches(list: Creative[]): CreateBatch[] {
-  const batches = new Map<string, CreateBatch>();
-  for (const item of list) {
-    const key = item.variant_group ?? item.id;
-    const batch = batches.get(key) ?? { key, made: null, items: [] };
-    const made = item.created_at ? Date.parse(item.created_at) : NaN;
-    if (!Number.isNaN(made)) batch.made = Math.max(batch.made ?? made, made);
-    batch.items.push(item);
-    batches.set(key, batch);
-  }
-  return [...batches.values()].sort((first, second) => (second.made ?? -Infinity) - (first.made ?? -Infinity));
-}
-
-function formatBatchDate(made: number): string {
-  // #724: several batches a day are common, so the time tells them apart.
-  return formatDate(new Date(made));
-}
 
 export function Studio({
   business,
@@ -592,16 +566,7 @@ export function Studio({
       {items.length === 0 ? null : selectedCreative ? (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,1.2fr)]">
           <section aria-label="Ads" className="scrollbar-stable min-w-0 space-y-3 lg:max-h-[75vh] lg:overflow-y-auto">
-            {batches.map((batch, index) => {
-              const list = adList(batch.items);
-              const label = `${batch.made ? `Made ${formatBatchDate(batch.made)}` : "Earlier ads"} · ${batch.items.length} ${batch.items.length === 1 ? "ad" : "ads"}`;
-              return index === 0
-                ? <div key={batch.key}><p suppressHydrationWarning className="px-1 pb-1 text-xs font-medium text-slate-500">{label}</p>{list}</div>
-                : <details key={batch.key} open={batch.items.some((item) => item.id === selectedCreative.id) || undefined} className="border-t border-slate-200 pt-2">
-                    <summary suppressHydrationWarning className="flex min-h-11 cursor-pointer items-center px-1 text-sm font-medium text-slate-700">{label}</summary>
-                    {list}
-                  </details>;
-            })}
+            <StudioBatchList batches={batches} selectedId={selectedCreative.id} renderAds={adList} />
             {setAsideItems.length > 0 && (
               <details open={setAsideItems.some((item) => item.id === selectedCreative.id) || undefined} className="border-t border-slate-200 pt-2">
                 <summary className="flex min-h-11 cursor-pointer items-center px-1 text-sm font-medium text-slate-700">Set aside ({setAsideItems.length}): not picked, or unreviewed after 7 days</summary>
