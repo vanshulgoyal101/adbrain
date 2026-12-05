@@ -669,12 +669,6 @@
       "lines": 1182
     },
     {
-      "rule": "C4-file-size",
-      "from": "src/lib/meta/client.ts",
-      "to": "> 400 lines",
-      "lines": 927
-    },
-    {
       "rule": "C5-english-errors",
       "from": "src/app/api/payments/customer-balance/route.ts",
       "to": "English error literals",
