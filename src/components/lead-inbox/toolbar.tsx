@@ -7,7 +7,7 @@ import type { RefObject } from "react";
 import styles from "../lead-inbox.module.css";
 
 /** The All view's search box, the three filters (behind one Filter button on a phone, #376) and the result count. */
-export function LeadToolbar({ t, query, setQuery, contactFilter, setContactFilter, status, setStatus, campaign, setCampaign, campaigns, sort, setSort, filtersOpen, setFiltersOpen, activeFilters, hasFilters, realShown, total, loading, showClear, onClear, searchField }: {
+export function LeadToolbar({ t, query, setQuery, contactFilter, setContactFilter, status, setStatus, campaign, setCampaign, campaigns, sort, setSort, filtersOpen, setFiltersOpen, activeFilters, hasFilters, realShown, total, loading, showClear, onClear, searchField, exportHref }: {
   t: ReturnType<typeof enquiriesTranslator>;
   query: string; setQuery: (value: string) => void;
   contactFilter: string; setContactFilter: (value: string) => void;
@@ -17,6 +17,8 @@ export function LeadToolbar({ t, query, setQuery, contactFilter, setContactFilte
   filtersOpen: boolean; setFiltersOpen: (update: (open: boolean) => boolean) => void;
   activeFilters: number; hasFilters: boolean; realShown: number; total: number; loading: boolean;
   showClear: boolean; onClear: () => void; searchField: RefObject<HTMLInputElement | null>;
+  /** #3324: the filtered list as a CSV. */
+  exportHref?: string;
 }) {
   return (
     <div>
@@ -46,7 +48,10 @@ export function LeadToolbar({ t, query, setQuery, contactFilter, setContactFilte
           </select>
           </div>
         </div>
+        <div className={styles.resultRow}>
         <div className={styles.resultCount} data-quiet={hasFilters || realShown < total ? undefined : true}><span role="status">{loading ? t("list.loading") : hasFilters || realShown < total ? t("list.count", { shown: realShown, total: total }) : ""}</span>{hasFilters && showClear && <button type="button" onClick={onClear}>{t("list.clearFilters")}</button>}</div>
+        {exportHref && realShown > 0 && <a href={exportHref} download>{t("list.download")}</a>}
+        </div>
     </div>
   );
 }

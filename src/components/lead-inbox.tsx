@@ -245,7 +245,7 @@ export function LeadInbox({
 
       {view === "all" && <LeadToolbar t={t} query={query} setQuery={setQuery} contactFilter={contactFilter} setContactFilter={setContactFilter} status={status} setStatus={setStatus} campaign={campaign} setCampaign={setCampaign} campaigns={campaigns}
         sort={sort} setSort={setSort} filtersOpen={filtersOpen} setFiltersOpen={setFiltersOpen} activeFilters={activeFilters} hasFilters={hasFilters} realShown={realShown}
-        total={campaign ? realShown : page.total} loading={page.loading} showClear={leads.length > 0} onClear={clearFilters} searchField={searchField} />}
+        total={campaign ? realShown : page.total} loading={page.loading} showClear={leads.length > 0} onClear={clearFilters} searchField={searchField} exportHref={`/api/leads/export?${new URLSearchParams({ query: query.trim(), status, contact: contactFilter, ...(campaign ? { campaign } : {}) })}`} />}
 
       {selected && <FollowUpEditor lead={selected} t={t} dirty={Boolean(dirty)} saving={saving} saved={saved} saveError={saveError} draftStatus={draftStatus} setDraftStatus={setDraftStatus}
         draftNote={draftNote} setDraftNote={setDraftNote} setSaved={setSaved} editorField={editorField} onSubmit={saveFollowUp} onClose={closeEditor} />}
