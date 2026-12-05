@@ -22,7 +22,7 @@ import { cardResultCount } from "@/lib/campaign/card-figures";
 import { budgetFormStart } from "@/lib/campaign/budget-edit-form";
 import { lastCampaignComparison } from "@/lib/campaign/card-verdict";
 import { campaignAttention } from "@/lib/campaign/health";
-import { listGroup } from "@/lib/campaign/list-order";
+import { statusKey } from "@/lib/campaign/list-order";
 import { budgetChangedInMeta, endTimeChangedInMeta, goneInMeta, madeOutsideAdBrain, pausedInMeta } from "@/lib/campaign/gone-in-meta";
 import { resultsWaitLine, throttleActive } from "@/lib/campaign/meta-wait";
 import { campaignDestination } from "@/lib/campaign/outcomes";
@@ -33,11 +33,9 @@ import { cn } from "@/lib/utils";
 
 type AdReviews = Parameters<typeof rejectedMetaMessage>[0];
 
-/** #3304: one short word in the owner's language; a Meta-side pause or deletion keeps its own words. */
+/** #3304: one short word in the owner's language, a Meta-side pause or deletion included. */
 function statusWord(c: Campaign, reviews: AdReviews | undefined, tc: ReturnType<typeof campaignsTranslator>): string {
-  if (goneInMeta(c) || pausedInMeta(c)) return campaignStatus(c).label;
-  const group = listGroup(c, { reviews });
-  return tc(`card.status.${group === "paused" && c.status === "draft" ? "draft" : group}`);
+  return tc(`card.status.${statusKey(c, { reviews })}`);
 }
 
 /** Read at render time only after mount (the line is gated on `mounted`), so server and client markup agree. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listGroup, orderCampaigns } from "@/lib/campaign/list-order";
+import { listGroup, orderCampaigns, statusKey } from "@/lib/campaign/list-order";
 import { campaignsTranslator } from "@/i18n/words";
 import { namespaceMessages } from "@/i18n/locale";
 import type { Campaign } from "@/lib/types";
@@ -35,5 +35,17 @@ describe("Campaigns list order (#3304)", () => {
     const words = (t: typeof en) => ["needs_action", "running", "in_review", "paused", "draft", "ended"].map((g) => t(`card.status.${g}` as never));
     expect(words(en)).toEqual(["Needs action", "Running", "In review", "Paused", "Draft", "Ended"]);
     expect(words(hi)).toEqual(["ध्यान दें", "चल रहा है", "रिव्यू में", "रुका हुआ", "ड्राफ़्ट", "खत्म"]);
+  });
+
+  it("names a Meta-side deletion, archive or pause in the owner's language, not English on a Hindi page", () => {
+    const deleted = row("deleted", "completed", "2026-10-26T00:00:00Z", { metaStatus: "DELETED" });
+    const archived = row("archived", "completed", "2026-10-26T00:00:00Z", { metaStatus: "ARCHIVED" });
+    const paused = row("meta-paused", "active", "2026-11-26T00:00:00Z", { metaPausedAt: "2026-12-05T08:00:00Z" });
+    const keys = [deleted, archived, paused, row("d", "draft", "2026-12-01T00:00:00Z")].map((c) => statusKey(c, { now: NOW }));
+    expect(keys).toEqual(["deletedInMeta", "archivedInMeta", "pausedInMeta", "draft"]);
+    const en = campaignsTranslator();
+    const hi = campaignsTranslator({ locale: "hi", messages: namespaceMessages("hi", "campaigns") });
+    expect(keys.slice(0, 3).map((k) => en(`card.status.${k}` as never))).toEqual(["Deleted in Meta", "Archived in Meta", "Paused in Meta"]);
+    expect(keys.slice(0, 3).map((k) => hi(`card.status.${k}` as never))).toEqual(["Meta में डिलीट", "Meta में आर्काइव", "Meta में रुका"]);
   });
 });
