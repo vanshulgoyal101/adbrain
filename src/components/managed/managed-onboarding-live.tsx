@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useNotices } from "@/i18n/notices";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ManagedOnboarding } from "@/components/managed/managed-onboarding";
@@ -25,6 +26,7 @@ const WHATSAPP_MESSAGES: Record<"not_linked" | "waiting_setup" | "taken" | "unav
 
 /** #524 v1: the owner links WhatsApp to their own Page on Facebook; AdBrain checks and records it. */
 function WhatsAppStep({ businessId, onLinked }: { businessId: string; onLinked: () => void }) {
+  const tn = useNotices();
   const [checking, setChecking] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   async function check() {
@@ -33,14 +35,14 @@ function WhatsAppStep({ businessId, onLinked }: { businessId: string; onLinked: 
     try {
       const response = await fetch("/api/managed/whatsapp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ businessId }) });
       const body = await response.json().catch(() => null);
-      if (!response.ok || !body?.ok) throw new Error(body?.error?.message ?? "We couldn't check your Page's WhatsApp just now. Try again.");
+      if (!response.ok || !body?.ok) throw new Error(body?.error?.message ?? tn("managedOnboarding.whatsappCheckFailed"));
       const result = body.data as { status: "linked"; masked: string } | { status: "not_linked" | "waiting_setup" | "taken" | "unavailable" };
       if (result.status === "linked") {
         setMessage({ text: `Linked: ${result.masked}`, error: false });
         onLinked();
       } else setMessage({ text: WHATSAPP_MESSAGES[result.status], error: result.status === "taken" || result.status === "unavailable" });
     } catch (reason) {
-      setMessage({ text: reason instanceof Error ? reason.message : "Try again.", error: true });
+      setMessage({ text: reason instanceof Error ? reason.message : tn("managedOnboarding.tryAgain"), error: true });
     } finally {
       setChecking(false);
     }
@@ -87,6 +89,7 @@ const FUNDING_MESSAGES: Record<Exclude<FundingReason, "NO_PAYMENT_METHOD">, stri
 
 /** #2359: the owner's person adds their own card to the child ad account in Meta; AdBrain invites them and reads the card from Meta. */
 function CardStep({ businessId, onFunded }: { businessId: string; onFunded: () => void }) {
+  const tn = useNotices();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState<"invite" | "check" | null>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
@@ -97,7 +100,7 @@ function CardStep({ businessId, onFunded }: { businessId: string; onFunded: () =
       const response = await fetch("/api/managed/billing", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(action === "invite" ? { action, businessId, email } : { action, businessId }) });
       const body = await response.json().catch(() => null);
-      if (!response.ok || !body?.ok) throw new Error(body?.error?.message ?? "We couldn't reach Facebook just now. Try again.");
+      if (!response.ok || !body?.ok) throw new Error(body?.error?.message ?? tn("managedOnboarding.facebookUnreachable"));
       const result = body.data as BillingResult;
       if (result.status === "funded") {
         // Funded is one step: the account is ready to advertise only after the remaining steps (isManagedReady).
@@ -109,7 +112,7 @@ function CardStep({ businessId, onFunded }: { businessId: string; onFunded: () =
           : { text: FUNDING_MESSAGES[result.reason], error: result.reason === "ACCOUNT_DISABLED" || result.reason === "ACCOUNT_CLOSED" });
       } else setMessage({ text: SETUP_MESSAGES[result.status], error: result.status === "invalid_email" || result.status === "unavailable" });
     } catch (reason) {
-      setMessage({ text: reason instanceof Error ? reason.message : "Try again.", error: true });
+      setMessage({ text: reason instanceof Error ? reason.message : tn("managedOnboarding.tryAgain"), error: true });
     } finally {
       setBusy(null);
     }
@@ -141,6 +144,7 @@ type Snapshot = { row: ManagedAccountProgressRow | null; paid: boolean };
 
 /** #526: the onboarding screen with live progress from the ledger, and the three owner steps wired in. */
 export function ManagedOnboardingLive({ businessId, initialAttemptId }: { businessId: string; initialAttemptId: string | null }) {
+  const tn = useNotices();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attemptId, setAttemptId] = useState(initialAttemptId);
@@ -156,15 +160,15 @@ export function ManagedOnboardingLive({ businessId, initialAttemptId }: { busine
     try {
       response = await fetch(`/api/managed/onboarding?businessId=${encodeURIComponent(businessId)}`, { cache: "no-store", signal });
       const body = await response.json().catch(() => null);
-      if (!response.ok || !body?.ok) throw new Error(body?.error?.message ?? "Your progress couldn't be loaded.");
+      if (!response.ok || !body?.ok) throw new Error(body?.error?.message ?? tn("managedOnboarding.progressLoadFailed"));
       if (signal?.aborted) return response;
       setSnapshot(body.data as Snapshot);
       setLoadError(null);
     } catch (reason) {
-      if (!signal?.aborted) setLoadError(reason instanceof Error ? reason.message : "Your progress couldn't be loaded.");
+      if (!signal?.aborted) setLoadError(reason instanceof Error ? reason.message : tn("managedOnboarding.progressLoadFailed"));
     }
     return response;
-  }, [businessId]);
+  }, [businessId, tn]);
   const refresh = useCallback(() => load(), [load]);
 
   const ready = snapshot?.row?.state === "ready";
@@ -206,12 +210,12 @@ export function ManagedOnboardingLive({ businessId, initialAttemptId }: { busine
       popup?.close();
       clearOnboardingConnect(window.sessionStorage);
       setConnecting(false);
-      setConnectError(reason instanceof Error ? reason.message : "Facebook sign-in couldn't start. Try again.");
+      setConnectError(reason instanceof Error ? reason.message : tn("managedOnboarding.signInStartFailed"));
     }
   }
 
   if (!snapshot) {
-    return <p role={loadError ? "alert" : "status"} className="py-10 text-slate-600">{loadError ?? "Loading your setup…"}</p>;
+    return <p role={loadError ? "alert" : "status"} className="py-10 text-slate-600">{loadError ?? tn("managedOnboarding.loading")}</p>;
   }
   const steps = {
     pay: (

@@ -349,6 +349,7 @@
     "alertsOtherNumber": "Use another number",
     "alertsLinkNote": "The message is ready to send. The link works for 15 minutes.",
     "billingTitle": "Billing",
+    "adAccountNotSelected": "Not selected",
     "ownBilling": "You pay Meta directly from your ad account. Your first month of AdBrain is free; after that it's ₹999 a month.",
     "ifYouStop": {
       "title": "If you stop",
@@ -1521,7 +1522,10 @@
     "deauthNotRecorded": "Deauthorization could not be recorded.",
     "deletionNotRecorded": "Deletion request could not be recorded.",
     "metaNotConfigured": "Meta is not configured",
-    "businessAnyRequired": "A business is required."
+    "businessAnyRequired": "A business is required.",
+    "balanceUnavailable": "Customer advertising funds are unavailable or require reconciliation.",
+    "sameOriginRequired": "Same-origin request required.",
+    "accountingEvidenceRequired": "Approved operator authority and consistent financial evidence are required."
   },
   "notices": {
     "studio": {
@@ -1682,6 +1686,17 @@
       "needPage": "Your ads need a Facebook Page for your business. Create one on Facebook (about 2 minutes), then come back and check again.",
       "create": "Create a Page on Facebook",
       "checkAgain": "Check again"
+    },
+    "customerBalance": {
+      "held": "Funds are held for reconciliation."
+    },
+    "managedOnboarding": {
+      "whatsappCheckFailed": "We couldn't check your Page's WhatsApp just now. Try again.",
+      "tryAgain": "Try again.",
+      "facebookUnreachable": "We couldn't reach Facebook just now. Try again.",
+      "progressLoadFailed": "Your progress couldn't be loaded.",
+      "signInStartFailed": "Facebook sign-in couldn't start. Try again.",
+      "loading": "Loading your setup…"
     },
     "checkout": {
       "unconfirmed": "Payment is unconfirmed. Check the existing reference.",

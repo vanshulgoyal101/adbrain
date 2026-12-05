@@ -17,7 +17,8 @@ export function initialBillingTab(balance: Balance | null, requested?: string | 
   return anyMoney ? "budget" : "payments";
 }
 
-export function ManagedBilling({ connection, testBusinessId, liveBusinessId, initialBalance = null, billingTab }: {
+export function ManagedBilling({ connection, testBusinessId, liveBusinessId, initialBalance = null, billingTab, locale = "en" }: {
+  locale?: AppLocale;
   connection: BillingConnection | null; testBusinessId?: string; liveBusinessId?: string; initialBalance?: Balance | null;
   /** `/settings?billing=payments|budget` opens that tab. */
   billingTab?: string | null;
@@ -44,7 +45,7 @@ export function ManagedBilling({ connection, testBusinessId, liveBusinessId, ini
         <div><dt className="text-slate-500">Current operator</dt><dd className="mt-1 font-medium text-slate-900">Vanshul Goyal</dd></div>
         <div><dt className="text-slate-500">Market</dt><dd className="mt-1 font-medium text-slate-900">India / INR</dd></div>
         <div><dt className="text-slate-500">Meta connection</dt><dd className="mt-1 font-medium text-slate-900">{connectionStatus}</dd></div>
-        <div><dt className="text-slate-500">Selected ad account</dt><dd className="mt-1 break-all font-mono text-slate-900">{connection ? connection.adAccountId ?? "Not selected" : "Unavailable"}</dd></div>
+        <div><dt className="text-slate-500">Selected ad account</dt><dd className="mt-1 break-all font-mono text-slate-900">{connection ? connection.adAccountId ?? translator(locale, "settings")("adAccountNotSelected") : "Unavailable"}</dd></div>
         <div><dt className="text-slate-500">Meta payment responsibility</dt><dd className="mt-1 font-medium text-slate-900">Operator-managed</dd></div>
       </dl>
 
@@ -71,7 +72,7 @@ export function BillingSection({ mode, locale = "en", runningCampaigns = [], ...
   /** #1968 (frame 7): an own-account owner can stop everything next to "If you stop"; hidden while nothing runs. */
   runningCampaigns?: Parameters<typeof PauseAllAds>[0]["campaigns"];
 } & Parameters<typeof ManagedBilling>[0]) {
-  if (mode === "managed") return <ManagedBilling {...billing} />;
+  if (mode === "managed") return <ManagedBilling locale={locale} {...billing} />;
   if (mode !== "own") return null;
   const t = translator(locale, "settings");
   return (
