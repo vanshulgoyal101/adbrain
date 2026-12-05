@@ -23,11 +23,10 @@ import { budgetFormStart } from "@/lib/campaign/budget-edit-form";
 import { lastCampaignComparison } from "@/lib/campaign/card-verdict";
 import { campaignAttention } from "@/lib/campaign/health";
 import { listGroup } from "@/lib/campaign/list-order";
-import { GONE_LINES, OUTSIDE_LINES, budgetChangedInMeta, endTimeChangedInMeta, goneInMeta, madeOutsideAdBrain, pausedInMeta } from "@/lib/campaign/gone-in-meta";
+import { budgetChangedInMeta, endTimeChangedInMeta, goneInMeta, madeOutsideAdBrain, pausedInMeta } from "@/lib/campaign/gone-in-meta";
 import { resultsWaitLine, throttleActive } from "@/lib/campaign/meta-wait";
 import { campaignDestination } from "@/lib/campaign/outcomes";
 import { reviewableCampaign } from "@/lib/campaign/activation";
-import { OWNER_WORDS } from "@/lib/copy/owner-words";
 import { formatDay, formatMoney } from "@/lib/format";
 import type { Business, Campaign, CampaignResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -111,7 +110,7 @@ export function CampaignCard({
         </Status>
         {reviews[c.id]?.length ? <AdReviewBadge reviews={reviews[c.id]} words={verdictWords} /> : null}
         {attention ? <Badge className="bg-red-50 text-red-800">{tc("card.attention")}</Badge> : null}
-        {madeOutsideAdBrain(c) ? <Badge className="bg-slate-100 text-slate-700">{OWNER_WORDS.madeOutside}</Badge> : null}
+        {madeOutsideAdBrain(c) ? <Badge className="bg-slate-100 text-slate-700">{tc("card.madeOutside")}</Badge> : null}
       </div>
       <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
         <span className="basis-full text-sm text-slate-500 sm:basis-auto">
@@ -150,16 +149,16 @@ export function CampaignCard({
     </div>
     {attention ? <p className="text-sm font-medium text-red-800">{attention}</p> : null}
     {/* #1600 (CPO #1601): said only once Meta reports it deleted; results up to then stay below. */}
-    {goneInMeta(c) === "Deleted in Meta" ? <p className="text-sm text-slate-700">{GONE_LINES.deleted}</p> : null}
+    {goneInMeta(c) === "Deleted in Meta" ? <p className="text-sm text-slate-700">{tc("card.metaDeleted")}</p> : null}
     {/* #1903 (CPO #1601, Designer #1633): changes made in Meta Ads Manager; amber only when the budget went up. */}
-    {pausedInMeta(c) ? <p className="text-sm text-slate-700">{OUTSIDE_LINES.paused}</p> : null}
+    {pausedInMeta(c) ? <p className="text-sm text-slate-700">{tc("card.metaPaused")}</p> : null}
     {budgetChange ? (
       <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 border-l-2 pl-3", budgetChange.raised ? "border-warning" : "border-slate-300")}>
-        <p className="text-sm text-slate-700">{OUTSIDE_LINES.budget(formatMoney(budgetChange.nowRupees), formatMoney(budgetChange.wasRupees))}</p>
+        <p className="text-sm text-slate-700">{tc("card.metaBudget", { now: formatMoney(budgetChange.nowRupees), was: formatMoney(budgetChange.wasRupees) })}</p>
         {budgetEditable && <Button variant="outline" data-product-event="campaign.edit_budget" onClick={() => onEditBudget(c)}>{tc("card.changeBudget")}</Button>}
       </div>
     ) : null}
-    {endTimeChangedInMeta(c) ? <p className="border-l-2 border-slate-300 pl-3 text-sm text-slate-700">{OUTSIDE_LINES.endTime(formatDay(endTimeChangedInMeta(c)!.now))}</p> : null}
+    {endTimeChangedInMeta(c) ? <p className="border-l-2 border-slate-300 pl-3 text-sm text-slate-700">{tc("card.metaEndTime", { date: formatDay(endTimeChangedInMeta(c)!.now) })}</p> : null}
     <CampaignEnquiryFeedback error={cardError?.id === c.id ? cardError : undefined} adsManagerUrl={cardError?.id === c.id && cardError.adsManager ? adsLink(c) : undefined} adsManagerLabel={tc("card.openAdsManager")} retryLabel={tc("notices.tryAgain")} />
     <CampaignEnquiryFeedback notice={cardNotice?.id === c.id && cardError?.id !== c.id ? cardNotice : undefined} />
 
