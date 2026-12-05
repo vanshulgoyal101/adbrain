@@ -1,32 +1,26 @@
 "use client";
 import { useNotices } from "@/i18n/notices";
 import { createAdsTranslator, type Words } from "@/i18n/words";
-import { takePendingIdea } from "@/lib/ideas/pending";
 
 import { Fragment, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import {
-  ArrowRight,
-  CalendarDays,
-  Loader2,
-  Pencil,
-  RotateCcw,
-  Sparkles,
-} from "lucide-react";
-import { AdLanguagePicker } from "@/components/ad-language-picker";
+import { Loader2 } from "lucide-react";
 import { applyCreateLine, CreateProgress, orderBySlots, readCreateResponse, type LiveAd } from "@/components/create-progress";
+import { AssistantFooter } from "@/components/ad-assistant/footer";
+import { QuickBrief } from "@/components/ad-assistant/quick-brief";
+import { AssistantStart } from "@/components/ad-assistant/start";
 import { ResultCard } from "@/components/ad-assistant/result-card";
 import { useConversationScroll, useDraftPersistence } from "@/components/ad-assistant/use-assistant-effects";
+import { pickEditable, withEditedCopy, withResult, withStatus, withoutProgress } from "@/components/ad-assistant/turn-updates";
+import { isTypedAnswer, requestStep, sourceFactsFrom } from "@/components/ad-assistant/requests";
+import { restoreDraft, type LastAction } from "@/components/ad-assistant/restore";
+import { recoverGeneration } from "@/components/ad-assistant/recover";
 import { TurnView } from "@/components/ad-assistant/turn-view";
-import { AI_ANSWER, RANDOM_ANSWER, type Question } from "@/components/ad-assistant/turn";
-import { FULL_BATCH, clearDraft, createFactsLine, isCreateLanguage, readDraft, writeDraft, type PreparedBrief, type Turn } from "@/lib/creative/assistant-draft";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/input";
+import type { Question } from "@/components/ad-assistant/turn";
+import { FULL_BATCH, clearDraft, isCreateLanguage, writeDraft, type PreparedBrief, type Turn } from "@/lib/creative/assistant-draft";
 import { useMounted } from "@/lib/use-mounted";
 import type { InterviewAnswer } from "@/lib/creative/interview";
 import { isWriteYourOwnOption } from "@/lib/creative/interview-options";
-import { creativeFollowUps, creativeRecommendations, hasCreateFacts } from "@/lib/creative/recommendations";
+import { hasCreateFacts } from "@/lib/creative/recommendations";
 import { defaultAdLanguage, type CreateLanguageId } from "@/lib/languages";
 import type { OpeningLine } from "@/lib/campaign/result-evidence";
 import type { Suggestion } from "@/lib/seasonal";
@@ -35,9 +29,6 @@ import { cn } from "@/lib/utils";
 import { z } from "zod";
 
 z.config({ jitless: true });
-
-type Answer = InterviewAnswer;
-const withoutProgress = (turns: Turn[]) => turns.filter((turn) => !(turn.role === "assistant" && turn.progress));
 
 export function AdAssistant({ business, opening = null, occasions = [], onFlowStep, words, mediaIds = [] }: {
   business: Business;
@@ -54,7 +45,7 @@ export function AdAssistant({ business, opening = null, occasions = [], onFlowSt
   const [goal, setGoal] = useState("");
   const [started, setStarted] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
-  const [answers, setAnswers] = useState<Answer[]>([]);
+  const [answers, setAnswers] = useState<InterviewAnswer[]>([]);
   const [custom, setCustom] = useState("");
   const [loading, setLoading] = useState(false);
   const [phase, setPhase] = useState<"chat" | "review" | "generating" | "done">("chat");
@@ -66,18 +57,15 @@ export function AdAssistant({ business, opening = null, occasions = [], onFlowSt
   const [languagePicked, setLanguagePicked] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Remembers the last network action so an error can be retried in place.
-  const [lastAction, setLastAction] = useState<
-    { type: "step"; answers: Answer[] } | { type: "generate"; brief: string; language?: string; count?: number } | null
-  >(null);
+  const [lastAction, setLastAction] = useState<LastAction>(null);
   const inFlightRef = useRef(false);
   const [generationId, setGenerationId] = useState<string | null>(null);
   const [generationCount, setGenerationCount] = useState(FULL_BATCH);
   const [live, setLive] = useState<LiveAd[] | null>(null);
   // #760: ads still being made after the owner moved on with the saved ones; the same request finishes them.
-  const [stillMaking, setStillMaking] = useState(0);
-  const [makingMore, setMakingMore] = useState(0);
+  const [stillMaking, setStillMaking] = useState(0), [makingMore, setMakingMore] = useState(0);
   const [makingMorePictures, setMakingMorePictures] = useState(false);
-  const movedOnRef = useRef(false);
+  const movedOnRef = useRef(false), liveEditsRef = useRef(new Map<string, Creative>());
   const useSavedRef = useRef<(() => void) | null>(null);
   // #858/#1004: any goal on a Brand with offer, area and phone skips the brief review ('Edit brief' keeps it).
   const quickStartRef = useRef(false);
@@ -88,72 +76,30 @@ export function AdAssistant({ business, opening = null, occasions = [], onFlowSt
   const [restored, setRestored] = useState(false);
   if (mounted && !restored) {
     setRestored(true);
-    const saved = readDraft(business.id);
-    // "Make one like this" from /ideas starts a fresh goal instead of the last session (#289).
-    const idea = takePendingIdea();
-    if (idea) setGoal(idea);
-    else if (saved) {
-      setGoal(saved.goal);
-      setStarted(saved.started);
-      setTurns(saved.turns);
-      setAnswers(saved.answers);
-      setPhase(saved.phase);
-      setPrepared(saved.prepared);
-      setRecentGoals(saved.recentGoals ?? []);
-      setReferenceBrief(saved.referenceBrief);
-      setGenerationId(saved.generationId ?? null);
-      setGenerationCount(saved.generationCount ?? FULL_BATCH);
-      // Older drafts kept only the interview's language on the prepared brief.
-      const savedLanguage = saved.language ?? (isCreateLanguage(saved.prepared?.language) ? saved.prepared.language : undefined);
-      if (savedLanguage) setLanguage(savedLanguage);
-      setLanguagePicked(saved.languagePicked === true);
-      if (saved.generationId && saved.phase !== "done" && saved.prepared) {
-        setPhase("chat");
-        setLastAction({ type: "generate", ...saved.prepared, count: saved.generationCount });
-        setError(tn("assistant.earlierRunning"));
-      } else if (saved.started && saved.phase === "chat" && saved.turns.at(-1)?.role === "user") {
-        setLastAction({ type: "step", answers: saved.answers });
-        setError(tn("assistant.interrupted"));
-      }
-    }
+    restoreDraft(business.id, tn, { setGoal, setStarted, setTurns, setAnswers, setPhase, setPrepared, setRecentGoals, setReferenceBrief, setGenerationId, setGenerationCount, setLanguage, setLanguagePicked, setLastAction, setError });
   }
 
   useDraftPersistence(business.id, restored, { goal, started, turns, answers, phase, prepared, recentGoals, generationId, generationCount, referenceBrief, language, languagePicked });
   const { scrollRef, followConversationRef } = useConversationScroll(turns, loading, live);
 
   const lastTurn = turns[turns.length - 1];
-  const activeQuestion =
-    phase === "chat" && !loading && lastTurn?.role === "question"
-      ? lastTurn.question
-      : null;
+  const activeQuestion = phase === "chat" && !loading && lastTurn?.role === "question" ? lastTurn.question : null;
   const selectedIds = (turns.findLast((t): t is Extract<Turn, { role: "result" }> => t.role === "result")?.creatives ?? [])
     .filter((c) => c.status === "approved")
     .map((c) => c.id);
 
-  function setResultStatus(id: string, status: "draft" | "approved") {
-    setTurns((t) => t.map((turn) => turn.role === "result"
-      ? { ...turn, creatives: turn.creatives.map((c) => (c.id === id ? { ...c, status } : c)) }
-      : turn));
-  }
+  const setResultStatus = (id: string, status: "draft" | "approved") => setTurns((t) => withStatus(t, id, status));
 
   // Edits made on a card while the rest of the batch is still generating (#280).
-  const liveEditsRef = useRef(new Map<string, Creative>());
   const withLiveEdits = (creatives: Creative[]) =>
     creatives.map((c) => {
       const edited = liveEditsRef.current.get(c.id);
-      if (!edited) return c;
-      const { headline, primary_text, cta, generation, image_url } = edited;
-      return { ...c, headline, primary_text, cta, generation, image_url };
+      return edited ? { ...c, ...pickEditable(edited) } : c;
     });
 
-  function setResultCopy(edited: Creative) {
-    const { headline, primary_text, cta, generation, image_url } = edited;
-    setTurns((t) => t.map((turn) => turn.role === "result"
-      ? { ...turn, creatives: turn.creatives.map((c) => (c.id === edited.id ? { ...c, headline, primary_text, cta, generation, image_url } : c)) }
-      : turn));
-  }
+  const setResultCopy = (edited: Creative) => setTurns((t) => withEditedCopy(t, edited));
 
-  async function step(nextAnswers: Answer[]) {
+  async function step(nextAnswers: InterviewAnswer[]) {
     if (loading || inFlightRef.current) return;
     inFlightRef.current = true;
     setLoading(true);
@@ -161,21 +107,8 @@ export function AdAssistant({ business, opening = null, occasions = [], onFlowSt
     setLastAction({ type: "step", answers: nextAnswers });
     let quick: { brief: string; language: CreateLanguageId } | null = null;
     try {
-      const res = await fetch("/api/creatives/assistant", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ businessId: business.id, goal: goal.trim(), answers: nextAnswers, recentGoals, referenceBrief }),
-        signal: AbortSignal.timeout(50_000),
-      });
-      const data = (await res.json()) as {
-        ready?: boolean;
-        question?: Question;
-        brief?: string;
-        language?: string;
-        recommendations?: PreparedBrief["recommendations"];
-        error?: string;
-      };
-      if (!res.ok) {
+      const { ok, data } = await requestStep({ businessId: business.id, goal: goal.trim(), answers: nextAnswers, recentGoals, referenceBrief });
+      if (!ok) {
         setError(data.error ?? tn("assistant.replyFailed"));
         return;
       }
@@ -208,31 +141,7 @@ export function AdAssistant({ business, opening = null, occasions = [], onFlowSt
 
   // A full batch adds a result; making the missing ones adds to the last result (#634).
   function showResult(creatives: Creative[], count: number, brief?: string, language?: string, final = true) {
-    // While a generation is still running, the rest may yet arrive; don't offer to remake them.
-    const missing = final ? Math.max(0, count - creatives.length) : 0;
-    if (movedOnRef.current) {
-      // The owner already has the saved ads on screen; add only the ones that are new.
-      setTurns((t) => {
-        const index = t.findLastIndex((turn) => turn.role === "result");
-        if (index < 0) return [...withoutProgress(t), { role: "result", creatives, missing, brief, language }];
-        return withoutProgress(t.map((turn, i) => {
-          if (i !== index || turn.role !== "result") return turn;
-          const shown = new Set(turn.creatives.map((c) => c.id));
-          const merged = [...turn.creatives, ...creatives.filter((c) => !shown.has(c.id))];
-          return { ...turn, creatives: merged, missing: final ? Math.max(0, count - merged.length) : 0 };
-        }));
-      });
-      setPhase("done");
-      return;
-    }
-    setTurns((t) => {
-      const settled = withoutProgress(t);
-      const index = count < FULL_BATCH ? settled.findLastIndex((turn) => turn.role === "result") : -1;
-      if (index < 0) return [...settled, { role: "result", creatives, missing, brief, language }];
-      return settled.map((turn, i) => (i === index && turn.role === "result"
-        ? { ...turn, creatives: [...turn.creatives, ...creatives], missing }
-        : turn));
-    });
+    setTurns((t) => withResult(t, { creatives, count, brief, language, final, movedOn: movedOnRef.current }));
     setPhase("done");
   }
 
@@ -281,9 +190,7 @@ export function AdAssistant({ business, opening = null, occasions = [], onFlowSt
         headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
         body: JSON.stringify({
           businessId: business.id, brief, count, language, generationId: newGenerationId, ...(mediaIds.length && count === FULL_BATCH ? { mediaIds } : {}), // #780: a refill can't aim photos at its missing ads yet, so it uses Brand photos
-          sourceFacts: [goal.trim().slice(0, 500), ...answers
-            .filter((answer) => !(answer.options ?? []).includes(answer.answer) && answer.answer !== AI_ANSWER && answer.answer !== RANDOM_ANSWER)
-            .map((answer) => answer.answer.trim().slice(0, 500))].filter(Boolean).slice(0, 12),
+          sourceFacts: sourceFactsFrom(goal, answers),
         }),
       });
       const { status, data: body } = await readCreateResponse(res, (line) => {
@@ -339,49 +246,8 @@ export function AdAssistant({ business, opening = null, occasions = [], onFlowSt
     }
   }
 
-  async function recoverPersistedGeneration(generationId: string, count: number, brief: string, language?: string): Promise<boolean> {
-    for (let attempt = 0; attempt < 15; attempt += 1) {
-      try {
-        const res = await fetch(
-          `/api/creatives/generate?businessId=${encodeURIComponent(business.id)}&generationId=${encodeURIComponent(generationId)}&expectedCount=${count}`,
-          { cache: "no-store" },
-        );
-        if (res.status === 429) {
-          setPhase("chat");
-          setError(tn("assistant.tooManyChecks"));
-          return true;
-        }
-        if (res.ok) {
-          const data = (await res.json()) as {
-            status?: "processing" | "partial" | "complete" | "failed" | "unresolved" | "ended";
-            creatives?: Creative[];
-          };
-          if (data.creatives?.length) {
-            showResult(withLiveEdits(data.creatives!), count, brief, language, data.status !== "partial" && data.status !== "processing");
-            if (data.status === "partial") {
-              setError(tn("assistant.finishedWhileReconnecting"));
-            }
-            return true;
-          }
-          if (data.status === "failed") {
-            setGenerationId(null);
-            setPhase("chat");
-            setError(tn("assistant.attemptFailed"));
-            return true;
-          }
-          if (data.status === "unresolved") {
-            setPhase("chat");
-            setError(tn("assistant.heldForCheck"));
-            return true;
-          }
-        }
-      } catch {
-        // Keep reconciling transient status failures without retrying generation.
-      }
-      await new Promise((resolve) => window.setTimeout(resolve, 2_000));
-    }
-    return false;
-  }
+  const recoverPersistedGeneration = (id: string, count: number, brief: string, language?: string) => recoverGeneration(
+    { businessId: business.id, tn, setPhase, setError, setGenerationId, showResult, withLiveEdits }, id, count, brief, language);
 
   const lastResultIndex = turns.findLastIndex((turn) => turn.role === "result");
   const flowStep = phase === "generating" || phase === "done" || lastResultIndex >= 0 ? "Create" : "Brief";
@@ -415,8 +281,7 @@ export function AdAssistant({ business, opening = null, occasions = [], onFlowSt
     }
     setAnswers(sent.slice(0, -1));
     setTurns((t) => (t.at(-1)?.role === "user" ? t.slice(0, -1) : t));
-    const typed = !(last.options ?? []).includes(last.answer) && last.answer !== AI_ANSWER && last.answer !== RANDOM_ANSWER && !isWriteYourOwnOption(last.answer);
-    setCustom(typed ? last.answer : "");
+    setCustom(isTypedAnswer(last) && !isWriteYourOwnOption(last.answer) ? last.answer : "");
   }
 
   function answer(q: Question, text: string, displayText?: string) {
@@ -473,89 +338,7 @@ export function AdAssistant({ business, opening = null, occasions = [], onFlowSt
   }
 
   if (!started) {
-    const suggestions = creativeRecommendations(business, goal, recentGoals);
-    const quick = Boolean(goal.trim()) && hasCreateFacts(business);
-    return (
-      <section aria-label={t("brief")} className="min-w-0 max-w-2xl">
-        <div>
-          <div className="flex flex-col gap-6">
-            <h2 lang={lang} className="text-xl font-semibold tracking-normal text-slate-950">{t("question")}</h2>
-            {opening && (
-              <div className="rounded-lg bg-slate-50 p-4">
-                <p className="text-sm text-slate-800">{opening.text}</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {opening.moreLikeThis && (
-                    <Button size="sm" variant="outline" lang={lang} onClick={() => { setGoal(opening.moreLikeThis!.goal); setReferenceBrief(opening.moreLikeThis!.referenceBrief); }}>
-                      {t("moreLikeThis")}
-                    </Button>
-                  )}
-                  <Button size="sm" variant="outline" lang={lang} onClick={() => { setGoal(opening.newAngle.goal); setReferenceBrief(undefined); }}>
-                    {t("newAngle")}
-                  </Button>
-                </div>
-              </div>
-            )}
-            {occasions.length > 0 && (
-              <div role="group" aria-labelledby="assistant-occasions" className="flex flex-wrap items-center gap-2">
-                <span id="assistant-occasions" lang={lang} className="flex items-center gap-1.5 text-sm text-slate-600">
-                  <CalendarDays size={15} aria-hidden="true" /> {t("comingUp")}
-                </span>
-                {occasions.map((o) => (
-                  <Button key={o.id} size="sm" variant="outline" className="min-h-11" onClick={() => { setGoal(o.prompt); setReferenceBrief(undefined); }}>
-                    {o.label}
-                  </Button>
-                ))}
-              </div>
-            )}
-            <div className="min-w-0">
-              {/* The question above is the visible label; this keeps the field's own name. */}
-              <label htmlFor="assistant-goal" lang={lang} className="sr-only">{t("goal")}</label>
-              <Textarea
-                id="assistant-goal"
-                value={goal}
-                onChange={(e) => setGoal(e.target.value)}
-                rows={6}
-                maxLength={500}
-                className="rounded-md bg-slate-50/50 p-4 text-base leading-7 focus:bg-white"
-                placeholder={t("goalPlaceholder")}
-              />
-              <p className="mt-2 text-right text-xs tabular-nums text-slate-400" aria-label={t("goalLength")}>{goal.length}/500</p>
-              <div className="mt-5 flex flex-col divide-y divide-slate-100 border-y border-slate-200">
-                {suggestions.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => setGoal(s.prompt)}
-                    className="flex min-h-12 items-center justify-between gap-3 break-words py-3 text-left text-sm text-slate-600 hover:text-blue-700"
-                  >
-                    {s.label}<ArrowRight size={15} className="shrink-0" aria-hidden="true" />
-                  </button>
-                ))}
-              </div>
-              <div className="mt-5">
-                <AdLanguagePicker value={language} onChange={pickLanguage} disabled={loading} label={t("adLanguage")} lang={lang} />
-              </div>
-              <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                {quick ? (
-                  // #1004: the tap below starts the paid run, so say what it will use, with a way to check the brief first.
-                  <p className="flex min-w-0 flex-wrap items-center gap-x-2 text-sm text-slate-600">
-                    <span className="min-w-0 break-words">{createFactsLine(business)}</span>
-                    <button type="button" onClick={() => start(true)} disabled={loading} lang={lang} className="min-h-11 font-medium text-blue-700 hover:underline">{t("editBrief")}</button>
-                  </p>
-                ) : <span aria-hidden="true" />}
-                <div className="flex flex-col items-end gap-1 self-end sm:self-auto">
-                  <Button onClick={() => start()} disabled={!goal.trim()} lang={lang}>
-                    {/* #858: this tap starts the 3 ads straight away, so it says so. */}
-                    {quick ? t("makeThree") : t("start")}
-                  </Button>
-                  {quick && <p lang={lang} className="text-xs text-slate-500">{t("aboutTwoMinutes")}</p>}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    );
+    return <AssistantStart t={t} lang={lang} business={business} goal={goal} setGoal={setGoal} opening={opening} occasions={occasions} recentGoals={recentGoals} setReferenceBrief={setReferenceBrief} language={language} pickLanguage={pickLanguage} loading={loading} start={start} />;
   }
 
   return (
@@ -588,18 +371,7 @@ export function AdAssistant({ business, opening = null, occasions = [], onFlowSt
               onMakeMissing={i === lastResultIndex && phase !== "generating" && !loading ? makeMissing : undefined}
               brand={business}
             />
-            {i === 0 && quickBrief && (
-              <details className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600">
-                <summary lang={lang} className="flex min-h-11 cursor-pointer items-center font-medium text-slate-800">{t("whatIllWrite")}</summary>
-                <p className="mt-1 whitespace-pre-line">{quickBrief}</p>
-                <div className="mt-2 flex flex-wrap items-center gap-3">
-                  <Button size="sm" variant="outline" lang={lang} onClick={editQuickBrief} disabled={phase === "generating" || loading}>
-                    <Pencil className="h-4 w-4" /> {t("editBrief")}
-                  </Button>
-                  {phase === "generating" && <span lang={lang} className="text-xs text-slate-500">{t("editLater")}</span>}
-                </div>
-              </details>
-            )}
+            {i === 0 && quickBrief && <QuickBrief t={t} lang={lang} brief={quickBrief} busy={phase === "generating" || loading} generating={phase === "generating"} onEdit={editQuickBrief} />}
             </Fragment>
           ))}
 
@@ -617,75 +389,7 @@ export function AdAssistant({ business, opening = null, occasions = [], onFlowSt
           )}
         </div>
 
-        {phase === "review" && prepared && (
-          <section aria-label={t("reviewBrief")} className="min-w-0 border-t border-slate-200 pt-4">
-            <label htmlFor="prepared-brief" lang={lang} className="text-sm font-semibold text-slate-900">{t("creativeBrief")}</label>
-            <Textarea id="prepared-brief" value={prepared.brief} onChange={(event) => setPrepared({ ...prepared, brief: event.target.value, recommendations: undefined })} maxLength={2000} rows={7} className="mt-3 w-full" />
-            <div className="mt-3">
-              <AdLanguagePicker value={language} onChange={pickLanguage} disabled={loading} label={t("adLanguage")} lang={lang} />
-            </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-              <Button variant="outline" lang={lang} onClick={() => reset(goal, prepared.brief)} disabled={loading}><Pencil className="h-4 w-4" /> {t("reviseGoal")}</Button>
-              <Button lang={lang} onClick={() => generate(prepared.brief.trim(), language)} disabled={loading || !prepared.brief.trim()}><Sparkles className="h-4 w-4" /> {t("generateThree")}</Button>
-            </div>
-          </section>
-        )}
-
-        {error && (
-          <Alert variant="error">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span>{error}</span>
-              <div className="flex flex-wrap gap-2">
-                {lastAction?.type === "step" && (
-                  <Button size="sm" variant="outline" lang={lang} onClick={changeAnswer} disabled={loading}>
-                    <Pencil className="h-4 w-4" /> {t("changeAnswer")}
-                  </Button>
-                )}
-                {lastAction && (
-                  <Button size="sm" variant="outline" lang={lang} onClick={retry} disabled={loading}>
-                    <RotateCcw className="h-4 w-4" /> {t(generationId ? "checkSaved" : "tryAgain")}
-                  </Button>
-                )}
-              </div>
-            </div>
-          </Alert>
-        )}
-
-        {phase === "chat" && !generationId && (
-          <div className="flex justify-end">
-            <Button size="sm" variant="ghost" lang={lang} onClick={() => reset()} disabled={loading}>
-              <RotateCcw className="h-4 w-4" /> {t("startOver")}
-            </Button>
-          </div>
-        )}
-
-        {phase === "done" && (
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href="/studio" lang={lang} className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-blue-700 hover:bg-slate-100">
-              {t("reviewAds")}
-            </Link>
-            <Button variant="ghost" lang={lang} onClick={() => reset()} disabled={stillMaking > 0} className="min-h-11">
-              <RotateCcw className="h-4 w-4" aria-hidden="true" /> {t("makeAnother")}
-            </Button>
-          </div>
-        )}
-        {phase === "done" && selectedIds.length > 0 && (
-          // #847: one primary for the whole result, pinned where a phone's thumb is.
-          <div className="sticky bottom-3 z-20 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-[0_10px_30px_rgba(16,24,40,0.12)] backdrop-blur">
-            <span lang={lang} className="text-sm text-slate-700">{t("selected", { count: selectedIds.length })}</span>
-            {/* #1004: straight to Review; the composer prepares it once it has settled. #1152: one primary step,
-                not a second "Review" beside "Review ads". */}
-            <Link href={`/campaigns?new=1&creatives=${selectedIds.join(",")}&review=1`} lang={lang} className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover">
-              {t("nextCampaign")} <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-          </div>
-        )}
-        {phase === "done" && (
-          <section aria-labelledby="more-ad-ideas" className="flex flex-col divide-y divide-slate-100 border-t border-slate-200">
-            <h3 id="more-ad-ideas" lang={lang} className="pb-1 pt-4 text-sm font-medium text-slate-500">{t("moreIdeas")}</h3>
-            {(prepared?.recommendations?.length ? prepared.recommendations : creativeFollowUps()).map((suggestion) => <button key={suggestion.label} type="button" onClick={() => reset(suggestion.prompt, prepared?.brief ?? goal)} disabled={stillMaking > 0} className="flex min-h-12 items-center justify-between gap-3 break-words py-3 text-left text-sm text-slate-700 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50">{suggestion.label}<ArrowRight size={15} className="shrink-0" aria-hidden="true" /></button>)}
-          </section>
-        )}
+        <AssistantFooter t={t} lang={lang} phase={phase} loading={loading} prepared={prepared} setPrepared={setPrepared} language={language} pickLanguage={pickLanguage} goal={goal} error={error} canChangeAnswer={lastAction?.type === "step"} canRetry={Boolean(lastAction)} generationId={generationId} stillMaking={stillMaking} selectedIds={selectedIds} changeAnswer={changeAnswer} retry={retry} reset={reset} generate={generate} />
       </div>
     </section>
   );
