@@ -146,7 +146,7 @@ describe("Home workspace", () => {
     expect(within(list).queryByRole("link", { name: "Run old" })).toBeNull();
     unmount();
     render(<WorkspaceHome {...empty} business={business} now={now} campaigns={campaigns} locale="hi" />);
-    expect(screen.getByText("Meta में डिलीट हुआ है। अगर अब भी चाहिए, तो Campaigns से फिर से चलाएँ।")).toBeInTheDocument();
+    expect(screen.getByText("Meta में डिलीट हुआ है। अगर अब भी चाहिए, तो कैंपेन से फिर से चलाएँ।")).toBeInTheDocument();
   });
 
   it("#1903 (CPO #1601): paused in Meta takes the status line; a budget raised in Meta shows for a week, a lower one stays on Campaigns (EN and HI)", () => {

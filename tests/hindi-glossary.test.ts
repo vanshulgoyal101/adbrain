@@ -6,9 +6,11 @@ import hi from "../messages/hi.json";
 // product names such as "ऐड अकाउंट" and "ऐड सेट" stay as Meta shows them.
 const GLOSSARY: { term: string; use: string; avoid: RegExp[] }[] = [
   { term: "ad", use: "विज्ञापन", avoid: [/ऐड(?! (अकाउंट|सेट))/u] },
-  { term: "campaign", use: "कैंपेन", avoid: [/अभियान/u, /कैम्पेन/u, /\bcampaigns?\b/u] },
+  { term: "campaign", use: "कैंपेन", avoid: [/अभियान/u, /कैम्पेन/u, /\bcampaigns?\b/iu] },
   { term: "enquiry", use: "पूछताछ", avoid: [/इन्क्वायरी|इंक्वायरी|एन्क्वायरी/u] },
   { term: "sale", use: "बिक्री", avoid: [/वेबसाइट खरीद/u] },
+  { term: "spend", use: "खर्च", avoid: [/व्यय|ख़र्च|खर्चा/u] },
+  { term: "each", use: "हर", avoid: [/प्रत्येक/u] },
   { term: "click", use: "क्लिक", avoid: [/क्लीक|क्लिक्स/u] },
   { term: "install", use: "इंस्टॉल", avoid: [/इन्स्टॉल|इंस्टाल/u] },
   { term: "budget", use: "बजट", avoid: [/बजेट/u] },
@@ -36,6 +38,19 @@ const keysOf = (node: unknown, path = ""): string[] =>
 describe("Hindi glossary", () => {
   it("keeps every key the English file has (a word swap must not touch keys)", () => {
     expect(keysOf(hi).sort()).toEqual(keysOf(en).sort());
+  });
+
+  it("leaves no English in tonight's new Hindi words (brand names and tags aside)", () => {
+    const tonight = /^(home\.|enquiries\.(export|bulk|list)\.|notices\.studioTexts\.share|create\.starters|campaigns\.card\.)/;
+    const allowed = new Set(["AdBrain", "Meta", "WhatsApp", "Instagram", "Facebook", "Ads", "Manager", "IST", "CSV", "Send", "strong"]);
+    const english = strings
+      .filter((s) => tonight.test(s.path))
+      .flatMap((s) =>
+        (s.text.replace(/\{[^}]*\}/g, "").match(/[A-Za-z]{2,}/g) ?? [])
+          .filter((w) => !allowed.has(w))
+          .map((w) => `${s.path}: ${w}`),
+      );
+    expect(english).toEqual([]);
   });
 
   for (const { term, use, avoid } of GLOSSARY) {
