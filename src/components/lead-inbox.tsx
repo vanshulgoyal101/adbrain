@@ -1,14 +1,13 @@
 "use client";
 
 import { checkLaterLine, enquiriesWaitLine, throttleActive } from "@/lib/campaign/meta-wait";
-import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Inbox, Loader2, MessageCircle, Phone, Search, X, Save, Pencil, ChevronDown, SlidersHorizontal, UserCheck, MoreHorizontal } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { EnquiryStatusNotice, leadName, useLeadErasure } from "@/components/enquiry-erasure";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Status } from "@/components/ui/status";
 import { useNotices } from "@/i18n/notices";
 import { enquiriesTranslator, enquiryAge, type Words } from "@/i18n/words";
@@ -24,39 +23,14 @@ import { isWaiting } from "@/lib/leads/waiting";
 import { leadAnswers } from "@/lib/leads/answers";
 import styles from "./lead-inbox.module.css";
 import { LeadInboxEmpty, LeadInboxSkeleton } from "@/components/lead-inbox-empty";
+import { LeadReplyDialog } from "@/components/lead-inbox/reply-dialog";
+import { useWide, initials } from "@/components/lead-inbox/use-wide";
+import { readLeadSyncTime, saveLeadSyncTime } from "@/components/lead-inbox/sync-time";
 import { LeadSyncStatus } from "@/components/lead-sync-status";
 
 const LEADS_FRESH_MS = 15 * 60_000;
 
-function readLeadSyncTime(key: string): number {
-  try { return Number(localStorage.getItem(key)); } catch { return 0; }
-}
-
-function saveLeadSyncTime(key: string, completedAt: number) {
-  try { localStorage.setItem(key, String(completedAt)); } catch { return; }
-}
-
-
 type InboxView = "waiting" | "all" | "customers";
-
-/** #1260 slice 4: two panes (list + the selected person) from 1280 px; server and first paint are one pane. */
-const WIDE = "(min-width: 1280px)";
-function useWide(): boolean {
-  return useSyncExternalStore(
-    (change) => {
-      const query = typeof window !== "undefined" ? window.matchMedia?.(WIDE) : undefined;
-      query?.addEventListener("change", change);
-      return () => query?.removeEventListener("change", change);
-    },
-    () => Boolean(window.matchMedia?.(WIDE).matches),
-    () => false,
-  );
-}
-
-function initials(name: string | null): string {
-  const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
-  return words.length ? (words[0][0] + (words.length > 1 ? words.at(-1)![0] : "")).toUpperCase() : "?";
-}
 
 export function LeadInbox({
   businessName,
@@ -601,26 +575,7 @@ export function LeadInbox({
         )}
         </div>
       )}
-      <Dialog open={Boolean(replyInfo)} onOpenChange={(open) => { if (!open) setReplyLeadId(null); }}>
-        {replyLead && replyInfo && <DialogContent className="sm:max-w-md">
-          <div className="flex items-start justify-between gap-2 px-4 pt-4">
-            <div className="min-w-0 pt-2">
-              <DialogTitle className="text-[17px] font-semibold leading-6 text-slate-900">{t(replyInfo.choices.kind === "follow-up" ? "reply.followUp" : "reply.choose")}</DialogTitle>
-              <DialogDescription className="mt-1 text-sm text-slate-600">{t("reply.description", { name: replyInfo.name })}</DialogDescription>
-            </div>
-            <DialogClose aria-label={t("reply.close")} />
-          </div>
-          <ul className="flex flex-col gap-2 p-4">
-            {replyInfo.choices.texts.map((text) => <li key={text}>
-              <a href={whatsappReplyLink(replyLead.phone, text) ?? undefined} target="_blank" rel="noopener noreferrer"
-                onClick={() => { markContacted(replyLead); setReplyLeadId(null); }}
-                className="flex min-h-11 items-start gap-2 rounded-lg border border-slate-300 px-3 py-2.5 text-[15px] leading-[22px] text-slate-800 hover:border-primary hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-                <MessageCircle size={16} className="mt-[3px] shrink-0 text-primary" aria-hidden="true" /><span>{text}</span>
-              </a>
-            </li>)}
-          </ul>
-        </DialogContent>}
-      </Dialog>
+      <LeadReplyDialog lead={replyLead} info={replyInfo} t={t} onContacted={markContacted} onClose={() => setReplyLeadId(null)} />
       {page.nextCursor && <Button variant="outline" disabled={page.loading} onClick={page.loadMore}>{page.loading ? <Loader2 size={16} className="animate-spin" /> : <ChevronDown size={16} />}{t("list.loadMore")}</Button>}
     </div>
   );
