@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import en from "../messages/en.json";
 import hi from "../messages/hi.json";
 
 // One Hindi form per core term. "avoid" lists spellings we replaced; Meta
@@ -24,7 +25,16 @@ const strings: { path: string; text: string }[] = [];
   }
 })(hi, "");
 
+const keysOf = (node: unknown, path = ""): string[] =>
+  node && typeof node === "object"
+    ? Object.entries(node).flatMap(([k, v]) => keysOf(v, path ? `${path}.${k}` : k))
+    : [path];
+
 describe("Hindi glossary", () => {
+  it("keeps every key the English file has (a word swap must not touch keys)", () => {
+    expect(keysOf(hi).sort()).toEqual(keysOf(en).sort());
+  });
+
   for (const { term, use, avoid } of GLOSSARY) {
     it(`uses ${use} for "${term}"`, () => {
       const hits = strings
