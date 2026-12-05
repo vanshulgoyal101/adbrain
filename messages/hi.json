@@ -55,7 +55,8 @@
     "weekAddEnquiriesAction": "पूछताछ जोड़ें",
     "weekRunAgainAction": "फिर से चलाएँ",
     "weekDismiss": "इस हफ़्ते के लिए छिपाएँ",
-    "noImage": "कोई तस्वीर नहीं"
+    "noImage": "कोई तस्वीर नहीं",
+    "unverifiedLegacy": "असत्यापित पुरानी घटना"
   },
   "workQueue": {
     "brandTitle": "अपना बिज़नेस सेट करें",
@@ -513,7 +514,8 @@
       "done": "हो गया",
       "needsAction": "काम बाकी है",
       "opensMeta": "(Meta नए टैब में खुलेगा)"
-    }
+    },
+    "alertsLanguageEn": "English (अंग्रेज़ी)"
   },
   "pilotDay7": {
     "question": "पहले हफ़्ते के बाद एक सवाल: क्या आप AdBrain चालू रखने के लिए ₹999 महीना देंगे?",
@@ -1726,7 +1728,8 @@
       "checkOffline": "Meta पर पूछताछ नहीं देखी जा सकी। अपना इंटरनेट कनेक्शन जाँचें।",
       "imported": "Meta से {count} नई पूछताछ आई।",
       "someUnchecked": "Meta पर कुछ पूछताछ नहीं देखी जा सकीं। नीचे वाली सेव हैं; फिर से देखने के लिए अभी देखें दबाएँ।",
-      "deleteCampaignFailed": "पूछताछ हटाई नहीं जा सकी। फिर से कोशिश करें।"
+      "deleteCampaignFailed": "पूछताछ हटाई नहीं जा सकी। फिर से कोशिश करें।",
+      "deleteItem": "इसकी पूछताछ हटाएँ"
     },
     "createStream": {
       "adNumber": "विज्ञापन {n}"
@@ -1991,7 +1994,8 @@
       "howItWorksExample": "AdBrain कैसे काम करता है (उदाहरण)",
       "passed": "ठीक है",
       "needsFixing": "ठीक करना है",
-      "openPrivacyRequests": "खुले प्राइवेसी अनुरोध"
+      "openPrivacyRequests": "खुले प्राइवेसी अनुरोध",
+      "typeYourOwn": "अपना जवाब लिखें…"
     },
     "metaConnectSteps": {
       "selectionReplace": "इससे इस वर्कस्पेस का सेव किया हुआ खाता और पेज बदल जाएगा।",
@@ -2018,6 +2022,15 @@
       "finishConnection": "कनेक्शन पूरा करें",
       "returnToApp": "AdBrain पर लौटें",
       "continueInApp": "AdBrain में आगे बढ़ें"
+    },
+    "whatsappSetup": {
+      "notLinkedBefore": "अभी कोई WhatsApp नंबर जुड़ा नहीं है।",
+      "yourBusiness": "आपका बिज़नेस",
+      "notLinkedAfter": "पेज बताता है कि नंबर कैसे जोड़ें।",
+      "checking": "आपके WhatsApp नंबर जाँचे जा रहे हैं...",
+      "checkedAtReview": "समीक्षा तैयार करते समय AdBrain आपका WhatsApp नंबर जाँचता है।",
+      "businessUnavailable": "कुछ WhatsApp Business नंबर जाँचे नहीं जा सके। फिर कोशिश करें या अपने पेज का नंबर चुनें।",
+      "readyIntro": "आपके विज्ञापन पर टैप करने वाले लोग आपके WhatsApp पर पहुँचते हैं। ये कदम उन्हें संदेश भेजने तक ले जाते हैं।"
     }
   },
   "enquiries": {
@@ -2443,7 +2456,9 @@
       "call": "ग्राहकों को आपका स्वागत मैसेज और Call now बटन दिखेगा।",
       "ready": "ग्राहकों को आपका स्वागत मैसेज और भेजने के लिए तैयार {text} दिखेगा।",
       "welcome": "ग्राहकों को आपका स्वागत मैसेज दिखेगा।"
-    }
+    },
+    "callNow": "अभी कॉल करें",
+    "messagePlaceholder": "संदेश"
   },
   "create": {
     "title": "विज्ञापन बनाएँ",

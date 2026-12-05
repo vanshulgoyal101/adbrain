@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useNotices } from "@/i18n/notices";
 import { Label } from "@/components/ui/input";
 import { pickWhatsAppNumber, selectedWhatsAppNumberChoice } from "@/lib/campaign/manual-draft-input";
 import { wantedWhatsAppMask } from "@/services/whatsapp-number-selection";
@@ -73,12 +74,13 @@ export function WhatsAppNumberPicker({ options, selected, wanted, businessUnavai
   checking?: boolean;
   onChoose: (choice: WhatsAppNumberChoice) => void;
 }) {
+  const tn = useNotices();
   if (!options.length) {
     return <div className="flex min-w-0 flex-col gap-1.5">
       <p role="status" className="text-sm text-slate-600">
         {notLinked
-          ? <>No WhatsApp number is linked yet. <Link href="/brand" className="font-medium text-blue-700 underline">Your business</Link> shows how to link one.</>
-          : checking ? "Checking your WhatsApp numbers..." : "AdBrain checks your WhatsApp number when you prepare the review."}
+          ? <>{tn("whatsappSetup.notLinkedBefore")} <Link href="/brand" className="font-medium text-blue-700 underline">{tn("whatsappSetup.yourBusiness")}</Link> {tn("whatsappSetup.notLinkedAfter")}</>
+          : checking ? tn("whatsappSetup.checking") : tn("whatsappSetup.checkedAtReview")}
       </p>
     </div>;
   }
@@ -104,7 +106,7 @@ export function WhatsAppNumberPicker({ options, selected, wanted, businessUnavai
         </option>
       ))}
     </select>
-    {businessUnavailable && <p role="status" className="text-sm text-slate-600">Some WhatsApp Business numbers could not be checked. Try again or choose your Page number.</p>}
+    {businessUnavailable && <p role="status" className="text-sm text-slate-600">{tn("whatsappSetup.businessUnavailable")}</p>}
     {businessUnavailable && !selected && page && <button
       type="button"
       className="min-h-11 max-w-full self-start text-left text-sm font-medium text-blue-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"

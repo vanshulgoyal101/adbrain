@@ -33,24 +33,6 @@
     },
     {
       "rule": "C6-english-fallbacks",
-      "from": "src/components/campaign-chat/turns.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/campaigns/activation-review-panel.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/campaigns/prepare-review-panel.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
       "from": "src/components/claim-business.tsx",
       "to": "English fallback texts",
       "lines": 1
@@ -167,7 +149,7 @@
       "rule": "C7-english-jsx-text",
       "from": "src/components/brand-basics-card.tsx",
       "to": "English JSX texts",
-      "lines": 3
+      "lines": 2
     },
     {
       "rule": "C7-english-jsx-text",
@@ -190,12 +172,6 @@
     {
       "rule": "C7-english-jsx-text",
       "from": "src/components/brand-save-bar.tsx",
-      "to": "English JSX texts",
-      "lines": 1
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/brand-tracking-card.tsx",
       "to": "English JSX texts",
       "lines": 1
     },
@@ -231,30 +207,6 @@
     },
     {
       "rule": "C7-english-jsx-text",
-      "from": "src/components/campaigns/activation-review-panel.tsx",
-      "to": "English JSX texts",
-      "lines": 8
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/campaigns/campaign-card.tsx",
-      "to": "English JSX texts",
-      "lines": 2
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/campaigns/composer-panel.tsx",
-      "to": "English JSX texts",
-      "lines": 23
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/campaigns/prepare-review-panel.tsx",
-      "to": "English JSX texts",
-      "lines": 10
-    },
-    {
-      "rule": "C7-english-jsx-text",
       "from": "src/components/create-progress.tsx",
       "to": "English JSX texts",
       "lines": 1
@@ -285,12 +237,6 @@
     },
     {
       "rule": "C7-english-jsx-text",
-      "from": "src/components/enquiry-erasure.tsx",
-      "to": "English JSX texts",
-      "lines": 1
-    },
-    {
-      "rule": "C7-english-jsx-text",
       "from": "src/components/generation-details.tsx",
       "to": "English JSX texts",
       "lines": 6
@@ -300,18 +246,6 @@
       "from": "src/components/instructions.tsx",
       "to": "English JSX texts",
       "lines": 4
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/lead-inbox/detail-pane.tsx",
-      "to": "English JSX texts",
-      "lines": 2
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/lead-inbox/follow-up-cell.tsx",
-      "to": "English JSX texts",
-      "lines": 1
     },
     {
       "rule": "C7-english-jsx-text",
@@ -327,45 +261,9 @@
     },
     {
       "rule": "C7-english-jsx-text",
-      "from": "src/components/meta-connect/connected-step.tsx",
-      "to": "English JSX texts",
-      "lines": 2
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/meta-connect/disconnected-step.tsx",
-      "to": "English JSX texts",
-      "lines": 2
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/meta-connect/meta-connect-completion.tsx",
-      "to": "English JSX texts",
-      "lines": 3
-    },
-    {
-      "rule": "C7-english-jsx-text",
       "from": "src/components/meta-connect/meta-connect-dialog.tsx",
       "to": "English JSX texts",
-      "lines": 2
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/meta-connect/meta-connect-pilot.tsx",
-      "to": "English JSX texts",
-      "lines": 2
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/meta-connect/recovery-step.tsx",
-      "to": "English JSX texts",
-      "lines": 2
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/meta-connect/selection-step.tsx",
-      "to": "English JSX texts",
-      "lines": 2
+      "lines": 1
     },
     {
       "rule": "C7-english-jsx-text",
@@ -389,7 +287,7 @@
       "rule": "C7-english-jsx-text",
       "from": "src/components/production-checkout.tsx",
       "to": "English JSX texts",
-      "lines": 19
+      "lines": 18
     },
     {
       "rule": "C7-english-jsx-text",
@@ -406,12 +304,6 @@
     {
       "rule": "C7-english-jsx-text",
       "from": "src/components/setup-go-live.tsx",
-      "to": "English JSX texts",
-      "lines": 1
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/setup-spine.tsx",
       "to": "English JSX texts",
       "lines": 1
     },
@@ -459,12 +351,6 @@
     },
     {
       "rule": "C7-english-jsx-text",
-      "from": "src/components/ui/confirm-dialog.tsx",
-      "to": "English JSX texts",
-      "lines": 1
-    },
-    {
-      "rule": "C7-english-jsx-text",
       "from": "src/components/verdict-gallery-card.tsx",
       "to": "English JSX texts",
       "lines": 2
@@ -472,36 +358,6 @@
     {
       "rule": "C7-english-jsx-text",
       "from": "src/components/weekly-cap-line.tsx",
-      "to": "English JSX texts",
-      "lines": 1
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/whatsapp-alerts.tsx",
-      "to": "English JSX texts",
-      "lines": 1
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/whatsapp-message-card.tsx",
-      "to": "English JSX texts",
-      "lines": 2
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/whatsapp-number-picker.tsx",
-      "to": "English JSX texts",
-      "lines": 3
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/whatsapp-ready.tsx",
-      "to": "English JSX texts",
-      "lines": 1
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/workspace-home.tsx",
       "to": "English JSX texts",
       "lines": 1
     }

@@ -53,7 +53,7 @@ export function CampaignEnquiryDeleteItem({ campaign, askConfirm, onError, onNot
   }
 
   return <DropdownMenuItem variant="danger" onSelect={() => void deleteEnquiries()}>
-    <Trash2 className="h-4 w-4" aria-hidden="true" /> Delete its enquiries
+    <Trash2 className="h-4 w-4" aria-hidden="true" /> {tn("enquiries.deleteItem")}
   </DropdownMenuItem>;
 }
 

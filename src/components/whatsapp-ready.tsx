@@ -2,6 +2,7 @@
 
 import { useId, useSyncExternalStore } from "react";
 import { MessageCircle } from "lucide-react";
+import { useNotices } from "@/i18n/notices";
 
 /**
  * #493: people opened WhatsApp from the ad and left (#157: 12 opened, 1 messaged). These live in the
@@ -28,6 +29,7 @@ function subscribe(onChange: () => void) {
 }
 
 export function WhatsAppReadyChecklist({ businessId }: { businessId: string }) {
+  const tn = useNotices();
   const key = `whatsapp-ready:${businessId}`;
   const titleId = useId();
   // The server (and first client render) sees nothing ticked, so hydration matches.
@@ -56,7 +58,7 @@ export function WhatsAppReadyChecklist({ businessId }: { businessId: string }) {
           {/* #1154: optional tips, so no "0 of 4" that reads like a blocker; the count shows once one is done. */}
           {done.length > 0 && <span className="text-sm text-slate-600">{done.length} of {ITEMS.length} done</span>}
         </summary>
-        <p className="text-sm text-slate-600">People who tap your ad land in your WhatsApp. These make them send the message.</p>
+        <p className="text-sm text-slate-600">{tn("whatsappSetup.readyIntro")}</p>
         <ul className="mt-2 flex flex-col pb-2">
           {ITEMS.map((item) => (
             <li key={item.id}>
