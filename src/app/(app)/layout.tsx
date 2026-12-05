@@ -12,7 +12,8 @@ import { supportWhatsAppUrl } from "@/lib/support";
 import { namespaceMessages } from "@/i18n/locale";
 import { requestLocale } from "@/i18n/request-locale";
 import { NoticesProvider } from "@/i18n/notices";
-import { CLIENT_WORD_NAMESPACES, ClientWordsProvider, type ClientWords } from "@/i18n/client-words";
+import { CLIENT_WORD_NAMESPACES } from "@/i18n/client-word-namespaces";
+import { ClientWordsProvider, type ClientWords } from "@/i18n/client-words";
 
 export const metadata = {
   robots: { index: false, follow: false, googleBot: { index: false, follow: false } },
