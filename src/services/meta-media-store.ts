@@ -42,7 +42,7 @@ export function supabaseMetaMediaReader(database: Reader): Pick<MetaMediaStore, 
   };
 }
 
-export function supabaseMetaMediaStore(admin: Admin): MetaMediaStore {
+function supabaseMetaMediaStore(admin: Admin): MetaMediaStore {
   return {
     ...supabaseMetaMediaReader(admin),
     async insert(row) {
@@ -61,7 +61,7 @@ export function supabaseMetaMediaStore(admin: Admin): MetaMediaStore {
 }
 
 /** The signed link Meta pulls an owner's video from (its private bucket, `media-video` for videos: #748). */
-export async function signedMediaUrl(admin: Admin, asset: MediaAsset): Promise<string> {
+async function signedMediaUrl(admin: Admin, asset: MediaAsset): Promise<string> {
   const { data, error } = await admin.storage.from(mediaBucket(asset.kind)).createSignedUrl(asset.path, VIDEO_URL_SECONDS);
   if (error || !data?.signedUrl) throw new Error("Couldn't prepare the video for Meta.");
   return data.signedUrl;

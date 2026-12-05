@@ -19,7 +19,7 @@ export function printedNumberDiffers(printed: string | null | undefined, chatNum
 }
 
 /** The chat number as the picture prints it: "+91 98765 44842" for India, the E.164 form otherwise. */
-export function printableChatNumber(chatNumber: string): string {
+function printableChatNumber(chatNumber: string): string {
   const india = /^\+91(\d{5})(\d{5})$/.exec(chatNumber);
   return india ? `+91 ${india[1]} ${india[2]}` : chatNumber;
 }

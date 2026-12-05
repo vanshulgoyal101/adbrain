@@ -22,7 +22,7 @@ export type AppChoice = { appId: string; os: AppOs; storeUrl: string | null | un
 const STORE_HOSTS: Record<AppOs, string> = { android: "play.google.com", ios: "apps.apple.com" };
 
 /** The comparable form of an official store link, or null when it isn't one (https only, exact store host, no credentials or port). */
-export function normalizeStoreUrl(raw: string, os?: AppOs): string | null {
+function normalizeStoreUrl(raw: string, os?: AppOs): string | null {
   try {
     const url = new URL(raw.trim());
     if (url.protocol !== "https:" || url.username || url.password || url.port) return null;

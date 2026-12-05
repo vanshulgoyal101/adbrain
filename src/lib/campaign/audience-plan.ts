@@ -9,7 +9,7 @@ export type AudiencePlanReply = {
   data: { ready?: boolean; fallback?: boolean; targeting?: unknown; error?: string; questions?: { question: string }[]; handoff?: { message: string } };
 };
 
-export const AUDIENCE_PLAN_FAILED = "We couldn't suggest who should see your ads. Try again, or choose the area yourself.";
+const AUDIENCE_PLAN_FAILED = "We couldn't suggest who should see your ads. Try again, or choose the area yourself.";
 
 export function needsAudiencePlan(input: Pick<DraftInput, "targeting">): boolean {
   return input.targeting.age?.mode === "ai" || !input.targeting.audience;

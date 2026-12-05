@@ -3,7 +3,7 @@ import type { ConceptInput, CreativeConcept } from "@/lib/creative/concept";
 import { FreeImageBusyError, type ImageAttempt } from "@/lib/imageGen/types";
 import type { GeneratedVariant } from "./generate";
 
-export const BATCH_REUSE = "batch_reuse";
+const BATCH_REUSE = "batch_reuse";
 
 /** The fields of generate's CreativeImageError (imported as a value it would be a cycle). */
 type ImageFailure = { cause?: unknown; usage: GeneratedVariant["llmUsage"]; imageAttempts: ImageAttempt[]; concept: CreativeConcept };
@@ -45,7 +45,7 @@ export function batchPictures(size: number) {
 }
 
 /** This ad's own concept and copy over a sibling's picture: no new image call, $0, marked `batch_reuse`. */
-export function reuseSiblingPicture(input: ConceptInput, failure: ImageFailure, sibling: GeneratedVariant): GeneratedVariant {
+function reuseSiblingPicture(input: ConceptInput, failure: ImageFailure, sibling: GeneratedVariant): GeneratedVariant {
   const { concept } = failure;
   return {
     concept,

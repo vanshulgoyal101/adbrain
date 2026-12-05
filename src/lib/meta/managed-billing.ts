@@ -102,7 +102,7 @@ const FUNDED_STATES = ["funded", "whatsapp_linked", "ready"];
 const STOPPED_STATES = ["failed", "offboarding", "offboarded"];
 const PAYER_ROLE = "EMPLOYEE";
 /** Invites go out from a child under the AdBrain BP: refuse a new address while this many are unaccepted, so it can't send spam. */
-export const MAX_PENDING_INVITES = 3;
+const MAX_PENDING_INVITES = 3;
 const PAYER_TASKS = ["MANAGE"];
 // Same as provisioning: one call can chain 6 Graph requests at 15 s each.
 const LEASE_SECONDS = 300;

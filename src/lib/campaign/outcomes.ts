@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { ConversionGoal } from "@/lib/campaign/website-tracking";
 
-export const campaignDestinationSchema = z.enum(["instant_form", "whatsapp", "call", "website", "mixed", "unknown"]);
+const campaignDestinationSchema = z.enum(["instant_form", "whatsapp", "call", "website", "mixed", "unknown"]);
 export type CampaignDestination = z.infer<typeof campaignDestinationSchema>;
 
 /**

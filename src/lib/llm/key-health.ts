@@ -62,7 +62,7 @@ export type ModelHealth = { provider: string; model: string; status: "listed" | 
 type ModelEnv = Env & { GEMINI_MODEL: string; GROQ_MODEL: string; OPENROUTER_MODEL: string; OPENROUTER_IMAGE_MODEL: string };
 type ModelList = { url: string; headers: Record<string, string>; ids: (body: unknown) => string[]; id?: (model: string) => string };
 
-export function configuredModels(env: ModelEnv): { provider: string; model: string }[] {
+function configuredModels(env: ModelEnv): { provider: string; model: string }[] {
   const has = (keys: string[]) => keys.some(Boolean);
   return [
     ...(has(env.GROQ_API_KEYS) && env.GROQ_MODEL ? [{ provider: "groq", model: env.GROQ_MODEL }] : []),

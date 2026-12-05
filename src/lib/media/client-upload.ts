@@ -46,7 +46,7 @@ export function scaledSize(width: number, height: number, max = MEDIA_MAX_LONG_S
 }
 
 /** Decodes with the photo's own rotation, paints on white (transparent PNGs) and saves a JPEG. */
-export const browserCodec: Codec = async (file, maxSide) => {
+const browserCodec: Codec = async (file, maxSide) => {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   try {
     const size = scaledSize(bitmap.width, bitmap.height, maxSide);

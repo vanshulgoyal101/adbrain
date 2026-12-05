@@ -8,9 +8,9 @@ import { completeJSON, type ChatMessage, type CompletionOptions, type ProviderAt
  */
 export type PhotoNotes = { description: string; visibleText: string | null };
 
-export const PHOTO_DESCRIPTION_MAX = 300;
-export const PHOTO_TEXT_MAX = 300;
-export const DESCRIBE_TIMEOUT_MS = 20_000;
+const PHOTO_DESCRIPTION_MAX = 300;
+const PHOTO_TEXT_MAX = 300;
+const DESCRIBE_TIMEOUT_MS = 20_000;
 export const DESCRIBE_PROMPT_VERSION = "media-describe-v1";
 
 // Loose on length: an overlong answer is clipped below, not thrown away after it was paid for.
@@ -20,7 +20,7 @@ export const describeReplySchema = z.object({
 });
 
 /** Clip at a word boundary so a long answer still reads as words. */
-export function clipWords(text: string, max: number): string {
+function clipWords(text: string, max: number): string {
   const flat = text.normalize("NFC").replace(/\s+/g, " ").trim();
   if (flat.length <= max) return flat;
   const cut = flat.slice(0, max - 1);

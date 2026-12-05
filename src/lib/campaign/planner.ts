@@ -24,7 +24,7 @@ export interface CampaignPlan {
 }
 
 export type PlannerQuestionType = "single" | "multi" | "text";
-export const plannerTopics = ["location", "radius", "budget", "offer", "audience", "exclusions", "creative", "lead_form", "compliance"] as const;
+const plannerTopics = ["location", "radius", "budget", "offer", "audience", "exclusions", "creative", "lead_form", "compliance"] as const;
 export type PlannerTopic = typeof plannerTopics[number];
 
 /** A structured question the UI renders as selectable options (Copilot-style). */

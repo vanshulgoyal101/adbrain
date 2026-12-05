@@ -3,7 +3,7 @@
  * campaign's card would freeze at the pause minute. After a pause the results are read again once a day
  * later and once at Meta's 7-day attribution window, then left as final.
  */
-export const PAUSED_FOLLOW_UPS_MS = [1, 7].map((days) => days * 86_400_000);
+const PAUSED_FOLLOW_UPS_MS = [1, 7].map((days) => days * 86_400_000);
 
 /** AdBrain's own pauses: the owner's (card or Ads page) and its spend-cap or capped-run stops. */
 export const PAUSE_ACTIONS = ["campaign.pause", "spend.auto_paused"] as const;

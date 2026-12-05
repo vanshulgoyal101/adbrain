@@ -6,7 +6,7 @@ import { formatMoney } from "@/lib/format";
 import { campaignsTranslator, type Words } from "@/i18n/words";
 
 /** Meta's guidance the CPO set for #744: more ads than this share a small budget too thinly. */
-export const MAX_ADS = 6;
+const MAX_ADS = 6;
 
 export type ChoosableAd = {
   id: string;

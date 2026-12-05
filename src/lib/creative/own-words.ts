@@ -15,9 +15,9 @@ import type { Business, Creative, Database, Json } from "@/lib/types";
  * #780 slice 2b, "I'll write them": the owner's own words on library media. No AI call, so nothing is spent; the
  * words pass the same claim and policy checks before the batch is saved.
  */
-export const OWN_WORDS_VERSION = "own-words-1";
+const OWN_WORDS_VERSION = "own-words-1";
 
-export const ownWordsItemSchema = editableCopySchema.extend({
+const ownWordsItemSchema = editableCopySchema.extend({
   mediaId: z.string().uuid(),
   /** Draw the headline and main text's first line on the photo (Add my offer); otherwise the photo is used as is. */
   offer: z.boolean().default(false),

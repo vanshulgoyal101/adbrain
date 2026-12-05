@@ -54,7 +54,7 @@ export type StoredAdResult = {
 export const AD_RESULT_COLUMNS = "meta_ad_id, ad_name, effective_status, delivered, impressions, link_clicks, conversations, leads, landing_page_views, conversions, conversion_value, spend_paise, synced_at";
 
 /** A stored ad's headline result; null means a website conversion count is not available yet. */
-export function storedAdResult(row: StoredAdResult, destination: string | null | undefined, objective?: string | null): number | null {
+function storedAdResult(row: StoredAdResult, destination: string | null | undefined, objective?: string | null): number | null {
   const field = outcomeDefinition(destination, objective).adField;
   if (field === "conversions") return row.conversions ?? null;
   return row[field] ?? 0;

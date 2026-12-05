@@ -8,7 +8,7 @@ import type { Creative } from "@/lib/types";
  */
 export const SETUP_PICKS = 2;
 /** A full setup batch. */
-export const SETUP_BATCH = 3;
+const SETUP_BATCH = 3;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);

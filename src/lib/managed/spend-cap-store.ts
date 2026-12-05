@@ -10,7 +10,7 @@ import { getProductionPaymentConfig } from "@/lib/payments/production-config";
  */
 
 /** Longer than any pass: a few Meta calls with their own timeouts inside a 60 s function. */
-export const SPEND_CAP_LEASE_SECONDS = 120;
+const SPEND_CAP_LEASE_SECONDS = 120;
 
 export type RecordedSpendCapDecision = { action: "set" | "keep" | "freeze" | "stop"; capPaise: number; roomPaise: number };
 export interface SpendCapInputs { mediaThisAccountPaise: number; mediaOtherAccountsPaise: number; taxRateBps: number }
