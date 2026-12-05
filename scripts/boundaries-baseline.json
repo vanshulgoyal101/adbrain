@@ -701,7 +701,7 @@
       "rule": "C4-file-size",
       "from": "src/components/lead-inbox.tsx",
       "to": "> 400 lines",
-      "lines": 582
+      "lines": 556
     },
     {
       "rule": "C4-file-size",
@@ -725,7 +725,7 @@
       "rule": "C4-file-size",
       "from": "src/lib/creative/concept.ts",
       "to": "> 400 lines",
-      "lines": 518
+      "lines": 427
     },
     {
       "rule": "C4-file-size",
