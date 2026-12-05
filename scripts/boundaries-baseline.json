@@ -69,21 +69,9 @@
     },
     {
       "rule": "C7-english-jsx-text",
-      "from": "src/components/production-checkout.tsx",
-      "to": "English JSX texts",
-      "lines": 18
-    },
-    {
-      "rule": "C7-english-jsx-text",
       "from": "src/components/setup-go-live.tsx",
       "to": "English JSX texts",
       "lines": 1
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/test-checkout.tsx",
-      "to": "English JSX texts",
-      "lines": 9
     }
   ]
 }
