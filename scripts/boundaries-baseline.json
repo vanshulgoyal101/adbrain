@@ -31,12 +31,6 @@
     },
     {
       "rule": "C6-english-fallbacks",
-      "from": "src/app/(app)/loading.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
       "from": "src/app/(app)/settings/privacy-requests/page.tsx",
       "to": "English fallback texts",
       "lines": 1
@@ -122,12 +116,6 @@
     {
       "rule": "C6-english-fallbacks",
       "from": "src/components/meta-connect/meta-connect-dialog.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/meta-connect/recovery-step.tsx",
       "to": "English fallback texts",
       "lines": 1
     },

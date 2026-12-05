@@ -1768,6 +1768,32 @@
       "passed": "Passed",
       "needsFixing": "Needs fixing",
       "openPrivacyRequests": "Open privacy requests"
+    },
+    "metaConnectSteps": {
+      "selectionReplace": "This changes the saved account and Page for this workspace.",
+      "confirmReplacement": "Confirm replacement",
+      "useSelected": "Use selected business",
+      "useAnother": "Use another Facebook account",
+      "issuesLabel": "Connection issues",
+      "checkAgain": "Check again",
+      "reconnect": "Reconnect Meta",
+      "freshCheck": "Meta readiness still needs a fresh check before anything can run.",
+      "reviewActivation": "Review activation",
+      "continueReview": "Continue to review",
+      "change": "Change",
+      "intro": "You sign in to Facebook, then pick the business and Page your ads will run from. We never post or spend without your OK.",
+      "connectBusiness": "Connect Business",
+      "settings": "Settings",
+      "pilotTitle": "Meta connection",
+      "manage": "Manage connection",
+      "connectMeta": "Connect Meta",
+      "connectedTitle": "Connected to Meta",
+      "finishTitle": "Finish connecting Meta",
+      "connectedBody": "Your account is connected. No ads have been started.",
+      "needsAttention": "Your connection still needs attention.",
+      "finishConnection": "Finish connection",
+      "returnToApp": "Return to AdBrain",
+      "continueInApp": "Continue in AdBrain"
     }
   },
   "enquiries": {
