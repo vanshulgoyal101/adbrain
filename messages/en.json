@@ -1177,6 +1177,7 @@
       "refreshFailed": "Couldn't refresh results.",
       "refreshOffline": "Couldn't refresh results — check your connection.",
       "paused": "Campaign paused.",
+      "tryAgain": "Try again",
       "updateFailed": "Couldn't update the campaign.",
       "updateOffline": "Couldn't update the campaign — check your connection.",
       "deleteTitle": "Delete \"{name}\"?",
