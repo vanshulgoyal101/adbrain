@@ -52,6 +52,7 @@ export interface WorkspaceHomeProps {
   brandMeter?: ReactNode;
   /** #1668: the streamed Monday "last week" card. */
   weekSummary?: ReactNode;
+  yesterday?: ReactNode;
   /** #1650: the day-7 'would you pay ₹999 a month?' card, when it's due. */
   pilotQuestion?: ReactNode;
   /** #2036: the weekly results card for WhatsApp Status, when it's offered. */
@@ -84,6 +85,7 @@ export function WorkspaceHome({
   adReview = null,
   rejectedAds,
   weekSummary,
+  yesterday,
   pilotQuestion,
   resultsCard,
   brandMeter,
@@ -143,6 +145,7 @@ export function WorkspaceHome({
       )}
       {adReview?.kind === "rejected" && rejectedAds}
       {/* #3055: on a phone the answer comes first; the Monday card, results card and pilot question wait below the next step. */}
+      {yesterday && <div className="empty:hidden max-sm:order-2">{yesterday}</div>}
       {weekSummary && <div className="empty:hidden max-sm:order-2">{weekSummary}</div>}
       {resultsCard && <div className="empty:hidden max-sm:order-2">{resultsCard}</div>}
       {pilotQuestion && <div className="empty:hidden max-sm:order-2">{pilotQuestion}</div>}

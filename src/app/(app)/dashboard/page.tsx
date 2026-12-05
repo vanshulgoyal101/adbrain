@@ -19,6 +19,8 @@ import { getMetaConnection } from "@/services/meta-access";
 import { metaWaitFor } from "@/services/meta-throttle";
 import { HomeRejectedAds } from "@/components/home-rejected-ads";
 import { HomeWeekCard } from "@/components/home-week-card";
+import { HomeYesterday } from "@/components/home-yesterday";
+import { loadYesterday } from "@/lib/home/yesterday";
 import { loadWeekSummary } from "@/lib/home/week-summary-load";
 import { PilotDay7Card } from "@/components/pilot-day7-card";
 import { homeCustomers, homeResults } from "@/lib/campaign/home-results";
@@ -107,7 +109,7 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
   // #764: the Home results row; an unreadable result leaves the row out, never the page.
   const launched = campaigns.filter((campaign) => campaign.meta_campaign_id).map((campaign) => campaign.id);
   const newest = newestLiveCampaign(campaigns);
-  const [results, replyMinutes, waiting, firstEnquiry, newestAdStatuses, week, metaWaitUntil] = await Promise.all([
+  const [results, replyMinutes, waiting, firstEnquiry, newestAdStatuses, week, yesterday, metaWaitUntil] = await Promise.all([
     // #1624: with the logged real enquiries and customers, so Home can ask which chats were real.
     launched.length ? getLatestResultsWithEnquiries(launched).catch(() => ({})) : {},
     // #1049: an unreadable reply time leaves the line out, never the page.
@@ -121,6 +123,11 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
     // #1668: last week's card, read beside the rest; unreadable, empty or slower than 600 ms leaves it out, never the page.
     business && launched.length ? Promise.race([
       loadWeekSummary(business.id, campaigns).catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 600)),
+    ]) : null,
+    // #701: yesterday from the stored per-day figures; unreadable, empty or slower than 600 ms leaves it out.
+    business && launched.length ? Promise.race([
+      createClient().then((supabase) => loadYesterday(supabase, campaigns.filter((campaign) => campaign.meta_campaign_id))).catch(() => null),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), 600)),
     ]) : null,
     // #1838: while Meta asks us to wait, the results line says the numbers may be old.
@@ -163,6 +170,7 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
         </Suspense>
       )}
       weekSummary={week && <HomeWeekCard summary={week} locale={locale} />}
+      yesterday={yesterday && <HomeYesterday summary={yesterday} locale={locale} />}
       locale={locale}
       audit={[]}
       spend={null}
