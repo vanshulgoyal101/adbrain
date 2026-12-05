@@ -1,10 +1,9 @@
 "use client";
 import { useNotices } from "@/i18n/notices";
 import { createAdsTranslator, type Words } from "@/i18n/words";
-import { takePendingIdea } from "@/lib/ideas/pending";
 
 import { Fragment, useEffect, useRef, useState } from "react";
-import { Loader2, Pencil } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { applyCreateLine, CreateProgress, orderBySlots, readCreateResponse, type LiveAd } from "@/components/create-progress";
 import { AssistantFooter } from "@/components/ad-assistant/footer";
 import { QuickBrief } from "@/components/ad-assistant/quick-brief";
@@ -17,8 +16,7 @@ import { restoreDraft, type LastAction } from "@/components/ad-assistant/restore
 import { recoverGeneration } from "@/components/ad-assistant/recover";
 import { TurnView } from "@/components/ad-assistant/turn-view";
 import type { Question } from "@/components/ad-assistant/turn";
-import { FULL_BATCH, clearDraft, isCreateLanguage, readDraft, writeDraft, type PreparedBrief, type Turn } from "@/lib/creative/assistant-draft";
-import { Button } from "@/components/ui/button";
+import { FULL_BATCH, clearDraft, isCreateLanguage, writeDraft, type PreparedBrief, type Turn } from "@/lib/creative/assistant-draft";
 import { useMounted } from "@/lib/use-mounted";
 import type { InterviewAnswer } from "@/lib/creative/interview";
 import { isWriteYourOwnOption } from "@/lib/creative/interview-options";
