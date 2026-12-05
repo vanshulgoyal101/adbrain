@@ -20,6 +20,8 @@ import { metaWaitFor } from "@/services/meta-throttle";
 import { HomeRejectedAds } from "@/components/home-rejected-ads";
 import { HomeWeekCard } from "@/components/home-week-card";
 import { HomeYesterday } from "@/components/home-yesterday";
+import { HomeNeedsYou } from "@/components/home-needs-you";
+import { loadNeedsYou } from "@/lib/home/needs-you";
 import { loadYesterday } from "@/lib/home/yesterday";
 import { loadWeekSummary } from "@/lib/home/week-summary-load";
 import { PilotDay7Card } from "@/components/pilot-day7-card";
@@ -109,7 +111,7 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
   // #764: the Home results row; an unreadable result leaves the row out, never the page.
   const launched = campaigns.filter((campaign) => campaign.meta_campaign_id).map((campaign) => campaign.id);
   const newest = newestLiveCampaign(campaigns);
-  const [results, replyMinutes, waiting, firstEnquiry, newestAdStatuses, week, yesterday, metaWaitUntil] = await Promise.all([
+  const [results, replyMinutes, waiting, firstEnquiry, newestAdStatuses, week, yesterday, needsYouItems, metaWaitUntil] = await Promise.all([
     // #1624: with the logged real enquiries and customers, so Home can ask which chats were real.
     launched.length ? getLatestResultsWithEnquiries(launched).catch(() => ({})) : {},
     // #1049: an unreadable reply time leaves the line out, never the page.
@@ -130,6 +132,11 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
       createClient().then((supabase) => loadYesterday(supabase, campaigns.filter((campaign) => campaign.meta_campaign_id))).catch(() => null),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), 600)),
     ]) : null,
+    // #3334: what needs the owner today. TODO(#3321): pass the stored Meta account problem once it is persisted.
+    business && launched.length ? Promise.race([
+      createClient().then((supabase) => loadNeedsYou(supabase, { businessId: business.id, campaigns })).catch(() => []),
+      new Promise<never[]>((resolve) => setTimeout(() => resolve([]), 600)),
+    ]) : [],
     // #1838: while Meta asks us to wait, the results line says the numbers may be old.
     business && launched.length ? metaWaitFor(business.id) : null,
   ]);
@@ -170,6 +177,7 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
         </Suspense>
       )}
       weekSummary={week && <HomeWeekCard summary={week} locale={locale} />}
+      needsYou={needsYouItems.length > 0 && <HomeNeedsYou items={needsYouItems} locale={locale} />}
       yesterday={yesterday && <HomeYesterday summary={yesterday} locale={locale} />}
       locale={locale}
       audit={[]}
