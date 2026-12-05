@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { actionableOwned, NAG_MS, quietNags, commentsSince, HANDOFF_LOOKBACK_MS, missedHandoffs, backlogReads, dueWake, lastWordOn, scanBacklog, startupView, scheduledRead, OWNS_WORK, createGitHubApi, readyPool, redShared, myPulls, failedOnMine, conflictLine, mainArrival, TRAIN_RULE, BORROWS_DEV, boardRow, systemicFailures, snoozedUntil, latestWord, linkedIssues, lowQueues, matchers, nextItem, freshComments, offTrack, rateBackoffMs, roleCard, unsavedWork, waitingOnMe } from "../scripts/wait-for-work.mjs";
+import { actionableOwned, NAG_MS, nagKey, quietNags, commentsSince, HANDOFF_LOOKBACK_MS, missedHandoffs, backlogReads, dueWake, lastWordOn, scanBacklog, startupView, scheduledRead, OWNS_WORK, createGitHubApi, readyPool, redShared, myPulls, failedOnMine, conflictLine, mainArrival, TRAIN_RULE, BORROWS_DEV, boardRow, systemicFailures, snoozedUntil, latestWord, linkedIssues, lowQueues, matchers, nextItem, freshComments, offTrack, rateBackoffMs, roleCard, unsavedWork, waitingOnMe } from "../scripts/wait-for-work.mjs";
 
 describe("PR reviews count as the latest word (#423)", () => {
   it("picks a review posted after the last comment, and ignores empty approvals", () => {
@@ -754,6 +754,13 @@ describe("report an unchanged owned item once, then wait (#3084)", () => {
     const nagged = { "3011:https://x/c1": t - 60_000 };
     expect(quietNags([item(3011)], new Map([[3011, "https://x/c2"]]), nagged, t).map((i: { number: number }) => i.number)).toEqual([3011]);
     expect(quietNags([item(3011), item(9)], new Map(), {}, t).map((i: { number: number }) => i.number)).toEqual([3011, 9]);
+  });
+  it("reports at once after a label change or reopen with no new comment", () => {
+    const before = nagKey({ number: 2984, updated_at: "2026-12-05T08:00:00Z" });
+    const nagged = { [`2984:${before}`]: t - 60_000 };
+    const reopened = nagKey({ number: 2984, updated_at: "2026-12-05T08:20:00Z" });
+    expect(quietNags([item(2984)], new Map([[2984, before]]), nagged, t)).toEqual([]);
+    expect(quietNags([item(2984)], new Map([[2984, reopened]]), nagged, t).map((i: { number: number }) => i.number)).toEqual([2984]);
   });
 });
 
