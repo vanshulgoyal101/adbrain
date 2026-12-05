@@ -124,8 +124,7 @@ async function generate(req: Request, live?: LiveCreate) {
   if (!parsed.success)
     return NextResponse.json(
       {
-        error:
-          "A businessId, brief (up to 2000 characters), count (1-6), and valid format are required.",
+        error: await ownerError("creativeGenerateInputInvalid"),
       },
       { status: 400 },
     );
@@ -156,8 +155,7 @@ async function generate(req: Request, live?: LiveCreate) {
   if (schemaError)
     return NextResponse.json(
       {
-        error:
-          "Creative generation needs its database migration. No generation was started.",
+        error: await ownerError("creativeGenerateNeedsMigration"),
       },
       { status: 503 },
     );

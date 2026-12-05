@@ -39,7 +39,7 @@ async function handlePOST(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: await ownerError("signInRequired") }, { status: 401 });
   }
 
   const { data: campaign } = await supabase
@@ -48,7 +48,7 @@ async function handlePOST(
     .eq("id", id)
     .maybeSingle();
   if (!campaign) {
-    return NextResponse.json({ error: "Campaign not found" }, { status: 404 });
+    return NextResponse.json({ error: await ownerError("campaignNotFound") }, { status: 404 });
   }
   if (!campaign.meta_campaign_id) {
     return NextResponse.json(
@@ -114,7 +114,7 @@ async function handlePOST(
       const raw = campaign.raw && typeof campaign.raw === "object" && !Array.isArray(campaign.raw) ? campaign.raw : {};
       const { data: ended } = await saveCampaign({ businessId: campaign.business_id, userId: user.id },
         { status: "completed", raw: { ...raw, metaStatus: err.metaStatus, metaGoneAt: new Date().toISOString() } }, id).catch(() => ({ data: null }));
-      return NextResponse.json({ error: `${err.message} AdBrain moved it to ended campaigns.`, gone: err.metaStatus, campaign: ended ?? null }, { status: 410 });
+      return NextResponse.json({ error: await ownerError(err.metaStatus === "DELETED" ? "campaignGoneDeleted" : "campaignGoneArchived"), gone: err.metaStatus, campaign: ended ?? null }, { status: 410 });
     }
     const enforcement = await enforceAutoPauseWithStatus(campaign.business_id);
     if (err instanceof ConnectionAccessError) {
