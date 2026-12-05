@@ -8,6 +8,8 @@ import { ownerAlertsConfig, recategorisedTemplates, sendText } from "@/lib/alert
 import { helpText, ownerLanguage, replyConfirmation, resultsText } from "@/lib/alerts/reply-text";
 
 export const runtime = "nodejs";
+/** #3279: Meta's deliveries are a few KB; anything larger is refused before it is read or signed. */
+const MAX_BODY_BYTES = 262_144;
 
 /** #701: Meta's subscribe handshake for AdBrain's alerts number. */
 export const GET = observeRoute("/api/whatsapp/webhook", "GET", async (request: Request) => {
@@ -25,7 +27,9 @@ export const GET = observeRoute("/api/whatsapp/webhook", "GET", async (request: 
  * #1139: a template Meta moves (or will move) out of UTILITY is blocked, so no alert goes out on it.
  */
 export const POST = observeRoute("/api/whatsapp/webhook", "POST", async (request: Request) => {
+  if (Number(request.headers.get("content-length")) > MAX_BODY_BYTES) return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
   const raw = await request.text();
+  if (raw.length > MAX_BODY_BYTES) return NextResponse.json({ error: "Request body is too large." }, { status: 413 });
   if (!validWebhookSignature(raw, request.headers.get("x-hub-signature-256"), getEnv().META_APP_SECRET)) {
     return NextResponse.json({ error: "Invalid signature." }, { status: 401 });
   }
