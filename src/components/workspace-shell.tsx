@@ -9,6 +9,7 @@ import { SignOutButton } from "@/components/sign-out-button";
 import { HelpOnWhatsApp, SupportLinkProvider } from "@/components/support-link";
 import { LEGAL_LINKS } from "@/lib/legal-links";
 import { usePoll } from "@/lib/use-poll";
+import { useUnseenTitle } from "@/lib/use-unseen-title";
 import type { AppLocale } from "@/i18n/locale";
 import styles from "./workspace-shell.module.css";
 
@@ -51,6 +52,8 @@ export function WorkspaceShell({ children, email, ownerId, businessId, businessN
   const viewedKey = businessId ? `lead-viewed:${ownerId}:${businessId}` : null;
   const inInbox = pathname === "/leads" || pathname.startsWith("/leads/");
   const unseenCount = !inInbox && unseen?.key === viewedKey && readViewedAt(viewedKey) === unseen.since ? unseen.count : 0;
+
+  useUnseenTitle(unseenCount);
 
   useEffect(() => {
     if (!viewedKey || !inInbox) return;
