@@ -54,22 +54,22 @@ export function ComposerPanel({ s }: { s: ComposerScope }) {
         <>
           {/* #1164: one exit above the page (Close); starting over lives with the setup it discards. */}
           <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3">
-            <h2 className="text-[17px] font-semibold text-slate-950">New campaign</h2>
-            {showComposer && <Button variant="ghost" size="sm" onClick={startNewCampaign}><Trash2 className="h-4 w-4" aria-hidden="true" />Discard and start new</Button>}
+            <h2 className="text-[17px] font-semibold text-slate-950">{tc("composer.title")}</h2>
+            {showComposer && <Button variant="ghost" size="sm" onClick={startNewCampaign}><Trash2 className="h-4 w-4" aria-hidden="true" />{tc("composer.discard")}</Button>}
           </div>
           {approved.length > 0 && connectedForDraft ? (
             <p aria-label={tn("labels.launchPreflight")} className="flex items-start gap-2 pb-1 text-sm text-slate-600">
               <CheckCircle2 className="mt-0.5 h-4 w-4 flex-none text-emerald-600" aria-hidden="true" />
-              <span>{approved.length} approved {approved.length === 1 ? "ad" : "ads"}, Meta connected. Created paused: nothing spends until you activate.</span>
+              <span>{tc("composer.preflightSummary", { count: approved.length })}</span>
             </p>
           ) : <section
             aria-label={tn("labels.launchPreflight")}
             className="grid gap-3 border-y border-slate-200 py-4 sm:grid-cols-3"
           >
             {[
-              ["Ads", approved.length ? `${approved.length} approved` : "Needs approval", Boolean(approved.length)],
-              ["Meta connection", connectedForDraft ? "Connected" : "Not connected", connectedForDraft],
-              ["Safety", "Created paused", true],
+              [tc("composer.checkAds"), approved.length ? tc("composer.adsApproved", { count: approved.length }) : tc("composer.adsNeedApproval"), Boolean(approved.length)],
+              [tc("composer.checkMeta"), connectedForDraft ? tc("composer.connected") : tc("composer.notConnected"), connectedForDraft],
+              [tc("composer.checkSafety"), tc("composer.createdPaused"), true],
             ].map(([label, value, ready]) => (
               <div key={label as string} className="flex items-start gap-3 py-2">
                 <CheckCircle2 className={cn("mt-0.5 h-4 w-4 flex-none", ready ? "text-emerald-600" : "text-amber-600")} />
@@ -80,19 +80,19 @@ export function ComposerPanel({ s }: { s: ComposerScope }) {
               </div>
             ))}
           </section>}
-          {!connectedForDraft && <p className="-mt-1 mb-2"><HelpOnWhatsApp label="Stuck connecting Meta? Help on WhatsApp" /></p>}
+          {!connectedForDraft && <p className="-mt-1 mb-2"><HelpOnWhatsApp label={tc("composer.stuckHelp")} /></p>}
           <div className="my-4 flex flex-col gap-4 sm:flex-row sm:gap-8">
           <fieldset disabled={preparing || creating} className="flex flex-wrap gap-2">
-            <legend className="mb-2 text-xs font-medium text-slate-500">Campaign setup</legend>
-            {[["manual", "Choose settings"], ["guided", "Plan with AdBrain"]].map(([value, label]) => <label key={value} className={cn("flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm", creationMode === value ? "border-blue-300 bg-blue-50 text-blue-700" : "border-slate-200")}><input ref={value === "guided" ? guidedModeRef : undefined} type="radio" name="creation-mode" value={value} checked={creationMode === value} onChange={() => setCreationMode(value)} className="accent-blue-600" />{label}</label>)}
+            <legend className="mb-2 text-xs font-medium text-slate-500">{tc("composer.setup")}</legend>
+            {[["manual", tc("composer.modeManual")], ["guided", tc("composer.modeGuided")]].map(([value, label]) => <label key={value} className={cn("flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm", creationMode === value ? "border-blue-300 bg-blue-50 text-blue-700" : "border-slate-200")}><input ref={value === "guided" ? guidedModeRef : undefined} type="radio" name="creation-mode" value={value} checked={creationMode === value} onChange={() => setCreationMode(value)} className="accent-blue-600" />{label}</label>)}
           </fieldset>
           <DestinationChoice value={destination} offerWebsite={internal} words={campaignWords} disabled={preparing || creating || destinationRecoveryLocked} describedBy={showDestinationLock ? "destination-lock-reason" : undefined}
             onChange={(value) => { if (!unresolvedRecovery()) { destinationChosenRef.current = true; setDestination(value); setPrepareReview(null); } }} />
           </div>
-          {showDestinationLock && <p id="destination-lock-reason" role="status" className="mb-4 text-sm text-amber-800">Destination is locked until the previous campaign request is resolved.</p>}
+          {showDestinationLock && <p id="destination-lock-reason" role="status" className="mb-4 text-sm text-amber-800">{tc("composer.destinationLocked")}</p>}
           {showComposer && destination === "whatsapp" && <div className="mb-4"><WhatsAppReadyChecklist businessId={business.id} />
             {/* #1171 (QA): WhatsApp stays the default; an owner without a linked number can still run ads today. */}
-            {whatsappStatus?.state !== "ready" && <Button type="button" variant="ghost" className="mt-1 h-11 px-0 text-blue-700" disabled={preparing || creating || destinationRecoveryLocked} onClick={() => switchDestination("instant_form")}>No WhatsApp number yet? Use an Instant form for now</Button>}
+            {whatsappStatus?.state !== "ready" && <Button type="button" variant="ghost" className="mt-1 h-11 px-0 text-blue-700" disabled={preparing || creating || destinationRecoveryLocked} onClick={() => switchDestination("instant_form")}>{tc("composer.noWhatsappYet")}</Button>}
           </div>}
           {showComposer && creationMode === "manual" && destination === "website" && <div className="mb-4"><WebsiteDestinationFields website={business.website} words={campaignWords} goalChoice={{ value: websiteGoal, tracking: undefined, onChange: (value) => { setWebsiteGoal(value); if (!unresolvedRecovery()) setPrepareReview(null); }, copy: websiteCopy.goals, disabled: preparing || creating || destinationRecoveryLocked }} /></div>}
           {showComposer && creationMode === "guided" && <CampaignChat
@@ -119,13 +119,11 @@ export function ComposerPanel({ s }: { s: ComposerScope }) {
             {approved.length === 0 ? (
               <div className="flex flex-col items-start gap-3 py-2">
                 <p className="text-sm text-slate-500">
-                  You need at least one approved creative before you can launch.
-                  Head to the Creative Studio, generate a few ads, and approve
-                  the ones you like.
+                  {tc("composer.needApproved")}
                 </p>
                 <Link href="/studio">
                   <Button variant="outline" size="sm">
-                    <Sparkles className="h-4 w-4" /> Go to Creative Studio
+                    <Sparkles className="h-4 w-4" /> {tc("composer.goStudio")}
                   </Button>
                 </Link>
               </div>
@@ -158,7 +156,7 @@ export function ComposerPanel({ s }: { s: ComposerScope }) {
                   />}
                   {editingAd && (
                     <section aria-label={tn("labels.editAd")} className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-3">
-                      <p className="mb-1 truncate text-sm font-medium text-slate-800">Editing: {adDraft?.headline ?? editingAd.headline}</p>
+                      <p className="mb-1 truncate text-sm font-medium text-slate-800">{tc("composer.editing", { headline: adDraft?.headline ?? editingAd.headline ?? "" })}</p>
                       {adDraftUnsaved && <div className="mb-2"><UnsavedPreviewBadge /></div>}
                       <CreativeEditor
                         key={editingAd.id}
@@ -189,7 +187,7 @@ export function ComposerPanel({ s }: { s: ComposerScope }) {
 
                 <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-3">
                   <div className="flex min-w-0 flex-col gap-1.5">
-                    <Label htmlFor="name">Campaign name</Label>
+                    <Label htmlFor="name">{tc("composer.campaignName")}</Label>
                     <Input
                       id="name"
                       ref={nameInputRef}
@@ -210,8 +208,8 @@ export function ComposerPanel({ s }: { s: ComposerScope }) {
                     <CampaignLeadFormSelect
                       value={leadFormId} forms={availableForms} error={placedError?.at === "leadform" ? placedError.message : undefined}
                       onChange={(id) => { setLeadFormId(id); if (placedError?.at === "leadform") setPlacedError(null); }}
-                      placeholder={connectedForDraft ? "Choose a lead form" : "Connect Meta to choose a form"}
-                      hint={autoReviewPending && !leadFormId && !formsLoading && availableForms.length > 1 ? "Choose the form for these enquiries, and Review opens." : undefined}
+                      placeholder={connectedForDraft ? tc("composer.chooseForm") : tc("composer.connectToChoose")}
+                      hint={autoReviewPending && !leadFormId && !formsLoading && availableForms.length > 1 ? tc("composer.chooseFormHint") : undefined}
                     />
                   )}
                   {destination === "whatsapp" && <WhatsAppNumberPicker
@@ -222,11 +220,11 @@ export function ComposerPanel({ s }: { s: ComposerScope }) {
                   />}
                   {destination === "whatsapp" && <div className="flex min-w-0 flex-col gap-1.5">
                     {/* #840: which WhatsApp message this campaign sends; the language picker drives only the suggestion. */}
-                    <span className="text-sm font-medium leading-none text-slate-900">WhatsApp message</span>
+                    <span className="text-sm font-medium leading-none text-slate-900">{tc("composer.whatsappMessage")}</span>
                     <p className="text-sm text-slate-700">
-                      {whatsappMessage ? "Edited for this campaign" : savedWhatsAppMessage ? "Your saved message" : "Suggested message"}
+                      {whatsappMessage ? tc("composer.messageEdited") : savedWhatsAppMessage ? tc("composer.messageSaved") : tc("composer.messageSuggested")}
                       {" · "}
-                      <button id="whatsapp-message" type="button" onClick={() => setMessageEditorOpen(true)} className="inline-flex min-h-11 items-center font-medium text-blue-700 underline">Edit for this campaign</button>
+                      <button id="whatsapp-message" type="button" onClick={() => setMessageEditorOpen(true)} className="inline-flex min-h-11 items-center font-medium text-blue-700 underline">{tc("composer.editForCampaign")}</button>
                     </p>
                     {messageEditorOpen && (() => {
                       const ads = adsFor(selected);
@@ -246,36 +244,36 @@ export function ComposerPanel({ s }: { s: ComposerScope }) {
                     })()}
                   </div>}
                   {destination === "whatsapp" && !whatsappMessage && !savedWhatsAppMessage && <div className="flex min-w-0 flex-col gap-1.5">
-                    <Label htmlFor="whatsapp-language">Message language</Label>
+                    <Label htmlFor="whatsapp-language">{tc("composer.messageLanguage")}</Label>
                     <select
                       id="whatsapp-language"
                       value={whatsappLanguage}
                       onChange={(e) => { setWhatsAppLanguage(e.target.value as WhatsAppLanguage); if (!unresolvedRecovery()) setPrepareReview(null); }}
                       className="h-11 w-full min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-3 text-sm outline-none focus:border-blue-500"
                     >
-                      <option value="ad">Same as the ad</option>
-                      <option value="en">English</option>
-                      <option value="hi">Hindi (हिंदी)</option>
-                      <option value="hinglish">Hinglish</option>
-                      <option value="pa">Punjabi (ਪੰਜਾਬੀ)</option>
+                      <option value="ad">{tc("composer.langAd")}</option>
+                      <option value="en">{tc("composer.langEn")}</option>
+                      <option value="hi">{tc("composer.langHi")}</option>
+                      <option value="hinglish">{tc("composer.langHinglish")}</option>
+                      <option value="pa">{tc("composer.langPa")}</option>
                     </select>
-                    <p className="text-xs text-slate-500">The short message a customer sends you in one tap.</p>
+                    <p className="text-xs text-slate-500">{tc("composer.messageLanguageHint")}</p>
                   </div>}
                 </div>
 
                 {/* #761: what to expect, from AdBrain's own runs (#588 ledger; #1307: facts with n until 20 results). #1038: no lead-form figure until AdBrain has run lead forms. */}
                 <p className="-mt-2 text-xs text-slate-500">
-                  {destination === "website" ? tc("destination.expectWebsite") : <>What to expect: {destination === "whatsapp"
+                  {destination === "website" ? tc("destination.expectWebsite") : <>{tc("composer.expectPrefix")} {destination === "whatsapp"
                     ? whatsappExpectation(whatsappLedger ?? undefined)
-                    : <>AdBrain hasn&apos;t run enough instant-form campaigns yet to quote a cost per enquiry.</>} {REVIEW_AND_SPEND}</>}
+                    : tc("composer.expectInstant")} {REVIEW_AND_SPEND}</>}
                 </p>
 
-                {destination === "instant_form" && formsLoading && <p role="status" className="text-sm text-slate-500">Loading lead forms...</p>}
+                {destination === "instant_form" && formsLoading && <p role="status" className="text-sm text-slate-500">{tc("composer.loadingForms")}</p>}
                 {destination === "instant_form" && formsError && (
                   <Alert variant="warning">
-                    Couldn’t load lead forms: {formsError}
+                    {tc("composer.formsError", { error: formsError })}
                     <Button variant="outline" onClick={() => setFormsRetry(current => current + 1)} disabled={formsLoading}>
-                      <RefreshCw className="h-4 w-4" aria-hidden="true" /> Retry lead forms
+                      <RefreshCw className="h-4 w-4" aria-hidden="true" /> {tc("composer.retryForms")}
                     </Button>
                   </Alert>
                 )}
@@ -283,13 +281,13 @@ export function ComposerPanel({ s }: { s: ComposerScope }) {
                 <details id="who-sees-it" open={whoOpen} onToggle={(event) => setWhoOpen(event.currentTarget.open)} className="group border-y border-slate-200">
                   <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 [&::-webkit-details-marker]:hidden">
                     <ChevronRight className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-open:rotate-90" aria-hidden="true" />
-                    <span className="text-sm font-medium text-slate-900">Change who sees it</span>
-                    <span className="min-w-0 truncate text-xs text-slate-500 max-sm:hidden">Goal, places, age, gender, A/B test</span>
+                    <span className="text-sm font-medium text-slate-900">{tc("composer.whoSees")}</span>
+                    <span className="min-w-0 truncate text-xs text-slate-500 max-sm:hidden">{tc("composer.whoSeesHint")}</span>
                   </summary>
                 <div className="flex flex-col gap-4 pb-4 pt-2">
                 <div className="flex flex-col gap-2">
-                  <div><Label htmlFor="campaign-goal">Campaign goal</Label><Input id="campaign-goal" value={draftGoal} onChange={(event) => setDraftGoal(event.target.value)} placeholder={tn("labels.goalHint")} /></div>
-                  <Label className="mt-4">Audience &amp; location</Label>
+                  <div><Label htmlFor="campaign-goal">{tc("composer.goal")}</Label><Input id="campaign-goal" value={draftGoal} onChange={(event) => setDraftGoal(event.target.value)} placeholder={tn("labels.goalHint")} /></div>
+                  <Label className="mt-4">{tc("composer.audienceLocation")}</Label>
                   <TargetingControls words={campaignWords}
                     value={targeting}
                     onDecide={(field) => void requestAudienceRecommendation(field)}
@@ -298,19 +296,19 @@ export function ComposerPanel({ s }: { s: ComposerScope }) {
                     plannedAreas={plannedAreas}
                     plannedExclusions={plannedExclusions}
                     areaFields={<>
-                      <div><Label htmlFor="planned-areas">Planned areas</Label><Textarea id="planned-areas" rows={2} placeholder={tn("labels.placesHint")} value={includedNames} onChange={(event) => { setIncludedNames(event.target.value); setPrepareReview(null); }} className="mt-1 rounded-md p-2" /></div>
-                      <div><Label htmlFor="planned-exclusions">Excluded areas</Label><Textarea id="planned-exclusions" rows={2} placeholder={tn("labels.placesHint")} value={excludedNames} onChange={(event) => { setExcludedNames(event.target.value); setPrepareReview(null); }} className="mt-1 rounded-md p-2" /></div>
+                      <div><Label htmlFor="planned-areas">{tc("composer.plannedAreas")}</Label><Textarea id="planned-areas" rows={2} placeholder={tn("labels.placesHint")} value={includedNames} onChange={(event) => { setIncludedNames(event.target.value); setPrepareReview(null); }} className="mt-1 rounded-md p-2" /></div>
+                      <div><Label htmlFor="planned-exclusions">{tc("composer.excludedAreas")}</Label><Textarea id="planned-exclusions" rows={2} placeholder={tn("labels.placesHint")} value={excludedNames} onChange={(event) => { setExcludedNames(event.target.value); setPrepareReview(null); }} className="mt-1 rounded-md p-2" /></div>
                     </>}
                   />
                   <Button id="recommend-audience" variant="outline" onClick={() => void requestAudienceRecommendation()} disabled={preparing || selected.size === 0 || budget <= 0}>
-                    <Sparkles className="h-4 w-4" aria-hidden="true" /> Recommend audience
+                    <Sparkles className="h-4 w-4" aria-hidden="true" /> {tc("composer.recommend")}
                   </Button>
                   {targeting.audience && <div className="space-y-3 border-t border-slate-200 pt-3">
                     <p className="text-sm text-slate-700">{targeting.audience.rationale}</p>
-                    <div><Label htmlFor="audience-interests">Interests (up to 5, one per line)</Label>
+                    <div><Label htmlFor="audience-interests">{tc("composer.interests")}</Label>
                       <Textarea id="audience-interests" rows={3} value={targeting.audience.interestNames.join("\n")} onChange={(event) => setTargeting({ ...targeting, audience: { ...targeting.audience!, interestNames: event.target.value.split("\n") } })} className="mt-1 rounded-md p-2" />
                     </div>
-                    <p className="text-xs text-slate-500">Interest signals are not verified ownership or purchase intent. Meta may expand detailed targeting for lead optimization.</p>
+                    <p className="text-xs text-slate-500">{tc("composer.interestsNote")}</p>
                   </div>}
                 </div>
 
@@ -332,7 +330,13 @@ export function ComposerPanel({ s }: { s: ComposerScope }) {
                     weeklyCap={composerCap}
                     animateImage={internal && animateImage}
                     onAnimateImage={internal ? (value) => { setAnimateImage(value); setPrepareReview(null); } : undefined}
-                    audience={`${audiencePreview}; ${targeting.ageMode === "manual" ? `ages ${targeting.ageMin}-${targeting.ageMax === 65 ? "65+" : targeting.ageMax}` : "ages picked by AdBrain when you check"}; ${{ all: "All genders", men: "Men", women: "Women" }[targeting.gender ?? "all"]}; ${targeting.cityScope === "city_only" ? "city only (no added radius)" : `city radius ${targeting.radiusKm} km`}${targeting.audience?.interestNames.length ? `; interests: ${targeting.audience.interestNames.join(", ")}` : ""}`}
+                    audience={[
+                      audiencePreview,
+                      targeting.ageMode === "manual" ? tc("composer.ageManual", { min: targeting.ageMin, max: targeting.ageMax === 65 ? tc("composer.ageMax65") : targeting.ageMax }) : tc("composer.ageAi"),
+                      { all: tc("composer.genderAll"), men: tc("composer.genderMen"), women: tc("composer.genderWomen") }[targeting.gender ?? "all"],
+                      targeting.cityScope === "city_only" ? tc("composer.cityOnly") : tc("composer.cityRadius", { km: targeting.radiusKm }),
+                      ...(targeting.audience?.interestNames.length ? [tc("composer.interestsList", { names: targeting.audience.interestNames.join(", ") })] : []),
+                    ].join("; ")}
                   />
                   {previewAds.length > 0 && (
                     <section aria-label={tc("review.previewEachAd")} className="min-w-0">
@@ -353,7 +357,7 @@ export function ComposerPanel({ s }: { s: ComposerScope }) {
                 {placedError?.at === "composer" && <p ref={placedErrorRef} role="alert" className="scroll-mt-24 text-sm font-medium text-red-800">{placedError.message}</p>}
                 <div className="flex flex-wrap items-center gap-3">
                   <Button variant="outline" onClick={() => void prepareManualCampaign(false)} disabled={preparing || creating}>
-                    <Save className="h-4 w-4" aria-hidden="true" /> Save draft
+                    <Save className="h-4 w-4" aria-hidden="true" /> {tc("composer.saveDraft")}
                   </Button>
                   {/* #772: incomplete stays tappable (aria-disabled, so telemetry skips it) and says what's missing beside the control. */}
                   <Button data-product-event="campaign.review" onClick={() => void prepareManualCampaign()} disabled={preparing} aria-disabled={selected.size === 0 || budget <= 0 || composerCap?.exceeds || Boolean(pilotLimitError) || undefined}>
@@ -362,10 +366,10 @@ export function ComposerPanel({ s }: { s: ComposerScope }) {
                     ) : (
                       <CheckCircle2 className="h-4 w-4" />
                     )}
-                    Check my campaign (nothing spends)
+                    {tc("composer.check")}
                   </Button>
                 </div>
-                <details className="border-t border-slate-200 pt-3"><summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-slate-500">After campaign creation</summary><HowItWorks /></details>
+                <details className="border-t border-slate-200 pt-3"><summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-slate-500">{tc("composer.afterCreation")}</summary><HowItWorks /></details>
               </>
             )}
             </fieldset>
@@ -373,7 +377,7 @@ export function ComposerPanel({ s }: { s: ComposerScope }) {
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <p role="status" className="text-sm text-slate-600">{preparationStage}</p>
                 <Button variant="outline" onClick={() => stopPreparation()}>
-                  <X className="h-4 w-4" aria-hidden="true" /> Stop preparation
+                  <X className="h-4 w-4" aria-hidden="true" /> {tc("composer.stop")}
                 </Button>
               </div>
             )}
