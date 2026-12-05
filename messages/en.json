@@ -2272,7 +2272,7 @@
       "title": "Your ad is live",
       "review": "Meta reviews the ad first, usually within a day. Nothing is shown to customers until it passes.",
       "first": "The first enquiries usually arrive within 1 to 3 days after it starts showing.",
-      "alerts": "You get a WhatsApp alert for each enquiry, and one results line every day.",
+      "alerts": "If WhatsApp alerts are on in Settings, you get an alert for each enquiry and one results line every day.",
       "cta": "See my campaigns"
     }
   },
