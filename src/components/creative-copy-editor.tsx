@@ -1,6 +1,6 @@
 "use client";
 import { useNotices, useNoticeGroup } from "@/i18n/notices";
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { LivePicture, type PicturePreview } from "@/components/live-picture";
 import { updateCreativeCopy, type CopyEditResult } from "@/app/(app)/studio/actions";
 import { BackgroundEditor } from "@/components/creative-background-editor";
@@ -61,6 +61,9 @@ function CreativeCopyEditor({
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
   useEffect(() => onBusy?.(saving), [saving, onBusy]);
+  // The Save button is disabled while saving, which drops focus; a failure hands it to the message.
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (error) errorRef.current?.focus(); }, [error]);
   useEffect(() => onDraft?.(copy), [copy, onDraft]);
   useEffect(() => () => onDraft?.(null), [onDraft]);
   const field = (key: keyof EditableCopy) => `copy-${creative.id}-${key}`;
@@ -144,7 +147,7 @@ function CreativeCopyEditor({
         </Select>
       </div>
       {error && (
-        <p className="text-xs text-red-600" role="alert">
+        <p ref={errorRef} tabIndex={-1} className="text-xs text-red-600 outline-none" role="alert">
           {error}
         </p>
       )}
@@ -359,14 +362,22 @@ export function CreativeEditor({
   return (
     <div className="flex flex-col gap-3">
       <div role="tablist" aria-label={tn("labels.whatToEdit")} className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
-        {tabs.map(([id, label]) => (
+        {tabs.map(([id, label], index) => (
           <button
             key={id}
             type="button"
             role="tab"
             aria-selected={tab === id}
+            tabIndex={tab === id ? 0 : -1}
             disabled={busy}
             onClick={() => setTab(id)}
+            onKeyDown={(event) => {
+              const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+              const target = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : step ? (index + step + tabs.length) % tabs.length : -1;
+              if (target < 0) return;
+              event.preventDefault();
+              (event.currentTarget.parentElement?.children[target] as HTMLElement | undefined)?.focus();
+            }}
             className={cn(
               "min-h-9 rounded-md px-1 py-1 text-xs font-medium leading-tight transition-colors disabled:opacity-60 sm:text-sm",
               tab === id ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800",
