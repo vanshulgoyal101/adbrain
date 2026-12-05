@@ -69,22 +69,22 @@ export function ManagedPageStep({ attemptId, onLinked }: { attemptId: string; on
     }
   }
 
-  if (busy === "load") return <p role="status" className="flex items-center gap-2 text-sm text-slate-600"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Finding your Facebook Pages…</p>;
+  if (busy === "load") return <p role="status" className="flex items-center gap-2 text-sm text-slate-600"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{tn("managedPage.finding")}</p>;
 
   const linkedPage = data?.linked ? data.pages.find((page) => page.id === data.linked!.pageId) : undefined;
   return (
-    <section aria-label="Your Facebook Page" className="flex flex-col gap-3">
+    <section aria-label={tn("managedPage.section")} className="flex flex-col gap-3">
       {data?.linked ? (
         <p role="status" className="flex items-center gap-2 text-sm font-medium text-green-800">
-          <CheckCircle2 className="h-5 w-5" aria-hidden="true" />{linkedPage?.name ?? tn("managedPage.yourPage")} is linked. Your ads will run from it.
+          <CheckCircle2 className="h-5 w-5" aria-hidden="true" />{tn("managedPage.linked", { name: linkedPage?.name ?? tn("managedPage.yourPage") })}
         </p>
       ) : data?.pages.length ? (
         <>
-          <p className="text-sm text-slate-700">Choose the Page your ads should come from.</p>
+          <p className="text-sm text-slate-700">{tn("managedPage.choose")}</p>
           <ul className="flex flex-col gap-2">
             {data.pages.map((page) => (
               <li key={page.id}>
-                <Button variant="outline" className="w-full justify-start" disabled={busy !== null} onClick={() => void link(page)} aria-label={`Use ${page.name}`}>
+                <Button variant="outline" className="w-full justify-start" disabled={busy !== null} onClick={() => void link(page)} aria-label={tn("managedPage.use", { name: page.name })}>
                   {busy === page.id ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}{page.name}
                 </Button>
               </li>
@@ -92,16 +92,16 @@ export function ManagedPageStep({ attemptId, onLinked }: { attemptId: string; on
           </ul>
         </>
       ) : (
-        <p className="text-sm text-slate-700">Your ads need a Facebook Page for your business. Create one on Facebook (about 2 minutes), then come back and check again.</p>
+        <p className="text-sm text-slate-700">{tn("managedPage.needPage")}</p>
       )}
       {!data?.linked && (
         <div className="flex flex-wrap gap-2">
           <a href={data?.createUrl ?? "https://www.facebook.com/pages/create/"} target="_blank" rel="noopener noreferrer"
             className="inline-flex h-11 items-center gap-2 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-900 hover:bg-slate-50">
-            <ExternalLink className="h-4 w-4" aria-hidden="true" />Create a Page on Facebook
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />{tn("managedPage.create")}
           </a>
           <Button variant="quiet" onClick={() => void checkAgain()} disabled={busy !== null}>
-            {busy === "check" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-4 w-4" aria-hidden="true" />}Check again
+            {busy === "check" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-4 w-4" aria-hidden="true" />}{tn("managedPage.checkAgain")}
           </Button>
         </div>
       )}

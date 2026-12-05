@@ -62,4 +62,10 @@ describe("<ManagedPageStep> (#523)", () => {
     render(<NoticesProvider words={{ locale: "hi", messages: hi.notices }}><ManagedPageStep attemptId={attemptId} /></NoticesProvider>);
     expect(await screen.findByText(hi.notices.managedPage.loadFailed)).toBeInTheDocument();
   });
+
+  it("shows the linked line in the owner's language", async () => {
+    linked = { pageId: "111", state: "page_linked" };
+    render(<NoticesProvider words={{ locale: "hi", messages: hi.notices }}><ManagedPageStep attemptId={attemptId} /></NoticesProvider>);
+    expect(await screen.findByText("Solaride Mohali जुड़ गया है। आपके विज्ञापन इसी से चलेंगे।")).toBeInTheDocument();
+  });
 });
