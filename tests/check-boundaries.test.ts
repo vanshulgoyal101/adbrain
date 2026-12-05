@@ -42,10 +42,14 @@ describe("check-boundaries (#2070)", () => {
   });
 
   it("fails a baseline that grew against the base branch, even when it matches the code", () => {
-    const result = compare([ui, money], [ui, money], [ui]);
+    const result = compare([ui, money], [ui, money], [ui, edge("R6-money-not-in-adapters", "src/lib/meta/old.ts", "src/lib/managed/spend-cap-wiring.ts")]);
     expect(result.ok).toBe(false);
     expect(result.grown).toEqual([money]);
-    expect(report(result)).toContain("| R6-money-not-in-adapters | 1 | 1 | +1 |");
+    expect(report(result)).toContain("| R6-money-not-in-adapters | 1 | 1 | 0 |");
+  });
+
+  it("accepts the first baseline of a rule the base branch has no entry of (#3185)", () => {
+    expect(compare([ui, money], [ui, money], [ui]).grown).toEqual([]);
   });
 
   it("passes a slice that shrinks the baseline and prints the shrink", () => {

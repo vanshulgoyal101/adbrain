@@ -54,7 +54,8 @@
     "weekOpenCampaigns": "कैंपेन खोलें",
     "weekAddEnquiriesAction": "पूछताछ जोड़ें",
     "weekRunAgainAction": "फिर से चलाएँ",
-    "weekDismiss": "इस हफ़्ते के लिए छिपाएँ"
+    "weekDismiss": "इस हफ़्ते के लिए छिपाएँ",
+    "noImage": "कोई तस्वीर नहीं"
   },
   "workQueue": {
     "brandTitle": "अपना बिज़नेस सेट करें",
@@ -1745,7 +1746,28 @@
       "adsBeingCreated": "बन रहे विज्ञापन",
       "adsCreated": "बन चुके विज्ञापन",
       "done": "हो गया",
-      "inProgress": "चल रहा है"
+      "inProgress": "चल रहा है",
+      "launchPreflight": "लॉन्च से पहले की जाँच",
+      "editAd": "विज्ञापन बदलें",
+      "goalHint": "मौजूदा ऑफ़र के लिए काम की पूछताछ",
+      "placesHint": "हर लाइन में एक जगह",
+      "activationReview": "कैंपेन चालू करने की समीक्षा",
+      "deliveryWarnings": "Meta डिलीवरी की चेतावनियाँ",
+      "setupSteps": "सेटअप के चरण",
+      "download": "डाउनलोड",
+      "copyLink": "लिंक कॉपी करें",
+      "open": "खोलें",
+      "sampleAds": "नमूना विज्ञापन",
+      "close": "बंद करें",
+      "previousAd": "पिछला विज्ञापन",
+      "nextAd": "अगला विज्ञापन",
+      "howItWorks": "AdBrain कैसे काम करता है",
+      "previousStep": "पिछला चरण",
+      "nextStep": "अगला चरण",
+      "howItWorksExample": "AdBrain कैसे काम करता है (उदाहरण)",
+      "passed": "ठीक है",
+      "needsFixing": "ठीक करना है",
+      "openPrivacyRequests": "खुले प्राइवेसी अनुरोध"
     }
   },
   "enquiries": {

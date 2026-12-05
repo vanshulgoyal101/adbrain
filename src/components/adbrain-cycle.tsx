@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Check, Pause, Play, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import styles from "./adbrain-cycle.module.css";
+import { useNotices } from "@/i18n/notices";
 
 const STOPS = [
   { id: "brand", title: "Tell us about your business" },
@@ -84,6 +85,7 @@ function Screen({ id }: { id: StopId }) {
  */
 /** `fill` drops the phone frame and fills its container (the full-screen phone intro). */
 export function AdbrainCycle({ className, showSteps = false, fill = false }: { className?: string; showSteps?: boolean; fill?: boolean }) {
+  const tn = useNotices();
   const [index, setIndex] = useState(0);
   const [held, setHeld] = useState(false);
   const [stopped, setStopped] = useState(false);
@@ -96,7 +98,7 @@ export function AdbrainCycle({ className, showSteps = false, fill = false }: { c
       <div
         role="region"
         aria-roledescription="carousel"
-        aria-label="How AdBrain works"
+        aria-label={tn("labels.howItWorks")}
         className={cn(styles.stories, paused && styles.paused)}
         onPointerEnter={(event) => { if (event.pointerType === "mouse") setHeld(true); }}
         onPointerLeave={() => setHeld(false)}
@@ -123,8 +125,8 @@ export function AdbrainCycle({ className, showSteps = false, fill = false }: { c
           <p className={styles.stopTitle}><span className="sr-only">Step {index + 1} of {STOPS.length}: </span>{stop.title}</p>
           <div key={stop.id} className={styles.screen}><Screen id={stop.id} /></div>
         </div>
-        <button type="button" className={styles.prev} onClick={() => go(index - 1)} aria-label="Previous step" />
-        <button type="button" className={styles.next} onClick={() => go(index + 1)} aria-label="Next step" />
+        <button type="button" className={styles.prev} onClick={() => go(index - 1)} aria-label={tn("labels.previousStep")} />
+        <button type="button" className={styles.next} onClick={() => go(index + 1)} aria-label={tn("labels.nextStep")} />
       </div>
       {showSteps && (
         <ol className={styles.steps}>
@@ -137,7 +139,7 @@ export function AdbrainCycle({ className, showSteps = false, fill = false }: { c
       )}
       <div className={styles.still}>
       <p className={styles.example}>Example</p>
-      <ol aria-label="How AdBrain works (example)">
+      <ol aria-label={tn("labels.howItWorksExample")}>
         {STOPS.map((item) => (
           <li key={item.id}>
             <p className={styles.stopTitle}>{item.title}</p>

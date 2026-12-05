@@ -106,5 +106,144 @@
       "to": "src/lib/meta/whatsapp-status-shared.ts"
     }
   ],
-  "checks": []
+  "checks": [
+    {
+      "rule": "C6-english-fallbacks",
+      "from": "src/app/(app)/assets/page.tsx",
+      "to": "English fallback texts",
+      "lines": 1
+    },
+    {
+      "rule": "C6-english-fallbacks",
+      "from": "src/app/(app)/brand/page.tsx",
+      "to": "English fallback texts",
+      "lines": 1
+    },
+    {
+      "rule": "C6-english-fallbacks",
+      "from": "src/app/(app)/loading.tsx",
+      "to": "English fallback texts",
+      "lines": 1
+    },
+    {
+      "rule": "C6-english-fallbacks",
+      "from": "src/app/(app)/settings/privacy-requests/page.tsx",
+      "to": "English fallback texts",
+      "lines": 1
+    },
+    {
+      "rule": "C6-english-fallbacks",
+      "from": "src/components/billing-tabs.tsx",
+      "to": "English fallback texts",
+      "lines": 1
+    },
+    {
+      "rule": "C6-english-fallbacks",
+      "from": "src/components/brand-assets.tsx",
+      "to": "English fallback texts",
+      "lines": 1
+    },
+    {
+      "rule": "C6-english-fallbacks",
+      "from": "src/components/campaign-chat/turns.tsx",
+      "to": "English fallback texts",
+      "lines": 1
+    },
+    {
+      "rule": "C6-english-fallbacks",
+      "from": "src/components/campaigns/activation-review-panel.tsx",
+      "to": "English fallback texts",
+      "lines": 1
+    },
+    {
+      "rule": "C6-english-fallbacks",
+      "from": "src/components/campaigns/prepare-review-panel.tsx",
+      "to": "English fallback texts",
+      "lines": 1
+    },
+    {
+      "rule": "C6-english-fallbacks",
+      "from": "src/components/claim-business.tsx",
+      "to": "English fallback texts",
+      "lines": 1
+    },
+    {
+      "rule": "C6-english-fallbacks",
+      "from": "src/components/creative-background-editor.tsx",
+      "to": "English fallback texts",
+      "lines": 1
+    },
+    {
+      "rule": "C6-english-fallbacks",
+      "from": "src/components/customer-balance.tsx",
+      "to": "English fallback texts",
+      "lines": 2
+    },
+    {
+      "rule": "C6-english-fallbacks",
+      "from": "src/components/demo-llm-usage.tsx",
+      "to": "English fallback texts",
+      "lines": 1
+    },
+    {
+      "rule": "C6-english-fallbacks",
+      "from": "src/components/instructions.tsx",
+      "to": "English fallback texts",
+      "lines": 1
+    },
+    {
+      "rule": "C6-english-fallbacks",
+      "from": "src/components/managed/managed-onboarding.tsx",
+      "to": "English fallback texts",
+      "lines": 1
+    },
+    {
+      "rule": "C6-english-fallbacks",
+      "from": "src/components/marketing-home.tsx",
+      "to": "English fallback texts",
+      "lines": 1
+    },
+    {
+      "rule": "C6-english-fallbacks",
+      "from": "src/components/meta-connect/dialog-helpers.tsx",
+      "to": "English fallback texts",
+      "lines": 1
+    },
+    {
+      "rule": "C6-english-fallbacks",
+      "from": "src/components/meta-connect/meta-connect-dialog.tsx",
+      "to": "English fallback texts",
+      "lines": 1
+    },
+    {
+      "rule": "C6-english-fallbacks",
+      "from": "src/components/meta-connect/recovery-step.tsx",
+      "to": "English fallback texts",
+      "lines": 1
+    },
+    {
+      "rule": "C6-english-fallbacks",
+      "from": "src/components/public-chrome.tsx",
+      "to": "English fallback texts",
+      "lines": 3
+    },
+    {
+      "rule": "C6-english-fallbacks",
+      "from": "src/components/setup-go-live.tsx",
+      "to": "English fallback texts",
+      "lines": 1
+    },
+    {
+      "rule": "C6-english-fallbacks",
+      "from": "src/components/ui/color-field.tsx",
+      "to": "English fallback texts",
+      "lines": 1
+    },
+    {
+      "rule": "C6-english-fallbacks",
+      "from": "src/components/ui/phone-field.tsx",
+      "to": "English fallback texts",
+      "lines": 1
+    }
+  ]
 }

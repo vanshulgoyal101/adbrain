@@ -116,7 +116,7 @@ export function PrivacyOperatorQueue() {
     finally { setBusy(false); }
   }
 
-  return <section aria-label="Open privacy requests" className="space-y-3">
+  return <section aria-label={tn("labels.openPrivacyRequests")} className="space-y-3">
     {error && <Alert variant="error">{error} <button type="button" className="underline" onClick={() => window.location.reload()}>Reload</button></Alert>}
     {!requests && !error && <p role="status" className="text-sm text-slate-600">Loading requests</p>}
     {requests?.length === 0 && <p className="text-sm text-slate-600">No open requests.</p>}

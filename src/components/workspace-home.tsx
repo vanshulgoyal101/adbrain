@@ -312,7 +312,7 @@ export function WorkspaceHome({
                           loading="lazy"
                         />
                       ) : (
-                        <ImageIcon className="text-slate-400" aria-label="No image" />
+                        <ImageIcon className="text-slate-400" aria-label={t("noImage")} />
                       )}
                     </div>
                     <p className="mt-1.5 text-xs text-slate-600 group-hover:text-blue-700">

@@ -28,9 +28,11 @@ import { CampaignLeadFormSelect } from "@/components/campaign-lead-form-select";
 import { HelpOnWhatsApp } from "@/components/support-link";
 import { cn } from "@/lib/utils";
 import { CampaignTestOptions } from "@/components/campaign-test-options";
+import { useNotices } from "@/i18n/notices";
 
 /** The New campaign setup: the manual form and the guided chat, rendered from the campaigns screen's state. */
 export function ComposerPanel({ s }: { s: ComposerScope }) {
+  const tn = useNotices();
   const {
   abTest, adDraft, adDraftUnsaved, adEditNotes, adPicture, adsFor, adsLanguage, animateImage, approved, audiencePreview, autoReviewPending,
   availableForms, budget, business, campaignWords, composerAdSetCount, composerCap, connectedForDraft, creating, creationMode, destination,
@@ -56,12 +58,12 @@ export function ComposerPanel({ s }: { s: ComposerScope }) {
             {showComposer && <Button variant="ghost" size="sm" onClick={startNewCampaign}><Trash2 className="h-4 w-4" aria-hidden="true" />Discard and start new</Button>}
           </div>
           {approved.length > 0 && connectedForDraft ? (
-            <p aria-label="Launch preflight" className="flex items-start gap-2 pb-1 text-sm text-slate-600">
+            <p aria-label={tn("labels.launchPreflight")} className="flex items-start gap-2 pb-1 text-sm text-slate-600">
               <CheckCircle2 className="mt-0.5 h-4 w-4 flex-none text-emerald-600" aria-hidden="true" />
               <span>{approved.length} approved {approved.length === 1 ? "ad" : "ads"}, Meta connected. Created paused: nothing spends until you activate.</span>
             </p>
           ) : <section
-            aria-label="Launch preflight"
+            aria-label={tn("labels.launchPreflight")}
             className="grid gap-3 border-y border-slate-200 py-4 sm:grid-cols-3"
           >
             {[
@@ -155,7 +157,7 @@ export function ComposerPanel({ s }: { s: ComposerScope }) {
                       ready: tc("picker.prepared"), error: tc("picker.prepareFailed"), retry: tc("targeting.retry") }}
                   />}
                   {editingAd && (
-                    <section aria-label="Edit ad" className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-3">
+                    <section aria-label={tn("labels.editAd")} className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-3">
                       <p className="mb-1 truncate text-sm font-medium text-slate-800">Editing: {adDraft?.headline ?? editingAd.headline}</p>
                       {adDraftUnsaved && <div className="mb-2"><UnsavedPreviewBadge /></div>}
                       <CreativeEditor
@@ -286,7 +288,7 @@ export function ComposerPanel({ s }: { s: ComposerScope }) {
                   </summary>
                 <div className="flex flex-col gap-4 pb-4 pt-2">
                 <div className="flex flex-col gap-2">
-                  <div><Label htmlFor="campaign-goal">Campaign goal</Label><Input id="campaign-goal" value={draftGoal} onChange={(event) => setDraftGoal(event.target.value)} placeholder="Qualified enquiries for the current offer" /></div>
+                  <div><Label htmlFor="campaign-goal">Campaign goal</Label><Input id="campaign-goal" value={draftGoal} onChange={(event) => setDraftGoal(event.target.value)} placeholder={tn("labels.goalHint")} /></div>
                   <Label className="mt-4">Audience &amp; location</Label>
                   <TargetingControls words={campaignWords}
                     value={targeting}
@@ -296,8 +298,8 @@ export function ComposerPanel({ s }: { s: ComposerScope }) {
                     plannedAreas={plannedAreas}
                     plannedExclusions={plannedExclusions}
                     areaFields={<>
-                      <div><Label htmlFor="planned-areas">Planned areas</Label><Textarea id="planned-areas" rows={2} placeholder="One place per line" value={includedNames} onChange={(event) => { setIncludedNames(event.target.value); setPrepareReview(null); }} className="mt-1 rounded-md p-2" /></div>
-                      <div><Label htmlFor="planned-exclusions">Excluded areas</Label><Textarea id="planned-exclusions" rows={2} placeholder="One place per line" value={excludedNames} onChange={(event) => { setExcludedNames(event.target.value); setPrepareReview(null); }} className="mt-1 rounded-md p-2" /></div>
+                      <div><Label htmlFor="planned-areas">Planned areas</Label><Textarea id="planned-areas" rows={2} placeholder={tn("labels.placesHint")} value={includedNames} onChange={(event) => { setIncludedNames(event.target.value); setPrepareReview(null); }} className="mt-1 rounded-md p-2" /></div>
+                      <div><Label htmlFor="planned-exclusions">Excluded areas</Label><Textarea id="planned-exclusions" rows={2} placeholder={tn("labels.placesHint")} value={excludedNames} onChange={(event) => { setExcludedNames(event.target.value); setPrepareReview(null); }} className="mt-1 rounded-md p-2" /></div>
                     </>}
                   />
                   <Button id="recommend-audience" variant="outline" onClick={() => void requestAudienceRecommendation()} disabled={preparing || selected.size === 0 || budget <= 0}>
