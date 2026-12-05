@@ -1,7 +1,7 @@
 import { observeRoute, currentRequestId } from "@/lib/observability/logger";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { commitSelectedConnection } from "@/lib/meta/connection-repository";
+import { commitSelectedConnection } from "@/services/meta-connections";
 import { canUseMetaConnect } from "@/services/meta-access";
 
 export const runtime = "nodejs";

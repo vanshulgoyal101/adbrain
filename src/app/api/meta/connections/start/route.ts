@@ -9,7 +9,7 @@ import {
 import {
   createBrowserBinding,
   createConnectionAttempt,
-} from "@/lib/meta/connection-repository";
+} from "@/services/meta-connections";
 import {
   ConnectionAccessError,
   getConnectionStatus,

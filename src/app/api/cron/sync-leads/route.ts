@@ -2,7 +2,7 @@ import { observeRoute } from "@/lib/observability/logger";
 import { NextResponse } from "next/server";
 import { getEnv } from "@/lib/env";
 import { CHECKPOINT_RACE, LeadSyncError, syncMetaLeads } from "@/lib/leads/sync";
-import { friendlyMetaError, MetaThrottledError } from "@/lib/meta/client";
+import { friendlyMetaError, MetaThrottledError } from "@/services/meta-client";
 import { appThrottledUntil, recordThrottle, throttledBusinesses } from "@/services/meta-throttle";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireScheduledBusiness, withMetaConnection } from "@/lib/meta/connection-access";

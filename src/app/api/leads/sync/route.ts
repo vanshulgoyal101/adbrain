@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { logEvent } from "@/lib/audit";
 import { z } from "zod";
 import { LeadSyncError, syncMetaLeads } from "@/lib/leads/sync";
-import { friendlyMetaError } from "@/lib/meta/client";
+import { friendlyMetaError } from "@/services/meta-client";
 import {
   ConnectionAccessError,
   requireOwnedBusiness,

@@ -1,7 +1,7 @@
 import { observeRoute, currentRequestId } from "@/lib/observability/logger";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getConnectionAttempt } from "@/lib/meta/connection-repository";
+import { getConnectionAttempt } from "@/services/meta-connections";
 import { retryConnectionDiscovery } from "@/lib/meta/retry-discovery";
 import { canUseMetaConnect } from "@/services/meta-access";
 
