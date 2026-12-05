@@ -137,8 +137,8 @@ dispatched (team supervisor, pushes) or run by pg_cron.
 | Workflow `scheduled-jobs.yml` | `7 * * * *` (hourly, #2899) | The backup scheduler and alerts above |
 | Workflow `create-smoke.yml` | `37 3 * * *` | Daily 3-ad `--create` smoke, all $0 (#2145, #2899). Picture and Prepare remain manual dispatch modes while CPU usage is measured; the dispatch fallback is Create-only |
 | Workflow `production-guard.yml` | `30 3 * * *` | Daily read-only core smoke ([Production guard](releasing-recovery.md#production-guard)) |
-| Workflow `production-drift.yml` | `*/15 * * * *` | Fails when main HEAD isn't live 15 minutes after it landed (also on every main push) |
-| Workflow `deploy-train.yml` | `11,41 * * * *` | Promotes a green `next` to `main` (#461; also on every `next` push) |
+| Workflow `production-drift.yml` | `7 * * * *` | Fails when main HEAD isn't live 15 minutes after it landed (also on every main push) |
+| Workflow `deploy-train.yml` | `11 */2 * * *` | Promotes a green `next` to `main` (#461; also on every `next` push) |
 | Workflow `db-backup.yml` | `30 21 * * *` | Nightly database backup (#884; [Backups](backups.md)) |
 | Workflow `model-review-reminder.yml` | `17 4 * * 1` | Weekly; opens a model review issue once the last is 21 days old (#388) |
 | Vercel `/api/cron/keepalive` | `0 6 * * *` | Keepalive (Hobby allows daily at most) |

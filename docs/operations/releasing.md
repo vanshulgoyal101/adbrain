@@ -204,7 +204,7 @@ exclude entire test directories or suppress uninvestigated findings.
 Vercel Hobby allows 100 production deploys a day, and every push to `main` is one
 (#461). So PRs merge into **`next`**, which Vercel doesn't deploy, and
 [deploy-train.yml](../../.github/workflows/deploy-train.yml) promotes it:
-- On every push to `next` (and at :11/:41 as a backup), if `next` has commits `main`
+- On every push to `next` (and every 2 hours at :11 as a backup; Hobby traffic caps, #2899), if `next` has commits `main`
   lacks, it waits until 60 minutes after the last train (#2899), then promotes the **newest commit on
   `next` with build, test, core and secrets all green** (CI runs on every push to `next`), so a
   tip still in CI doesn't hold back what is green (#2528). Only `next`'s own (first-parent)

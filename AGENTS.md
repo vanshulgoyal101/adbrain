@@ -33,7 +33,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Speed
 
-- Develop fast, directly in production, as long as the core is not broken: small slice, PR, auto-merge on green CI, smoke production, move on. Slowed only by the core check, production smoke, money and secrets. Don't ask permission for routine steps; report a real blocker once with the exact missing action and work on something else.
+- Develop fast, directly in production, as long as the core is not broken: small slice, PR, auto-merge on green CI, move on. Slowed only by the core check, money and secrets. **No developer smokes against production** (Hobby traffic caps, #2899): test on preview or local; DevOps runs the one core smoke per deploy and QA walks production once per release. Don't ask permission for routine steps; report a real blocker once with the exact missing action and work on something else.
 - Mistakes are fine if reversible (revert, `gh pr reopen`, `gh issue reopen`, branches kept).
 - Outcome first: work the next item that makes the core loop work in production, takes an outside pilot live, or lowers cost per enquiry; not ticket count.
 - **Product over process (owner, Dec 4).** While production is down, no new team-tooling work (supervisor, waiter, watchdog, metrics, process docs) except a fix for something that stops workers today. Every worker's queue is product work on the core loop; the ranked list is on #580.
@@ -75,7 +75,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Branches and deployments
 
-- Branch from current `origin/next`, PR to `next`, `gh pr merge <n> --auto --squash` (sync and promotion PRs use `--merge`). `main` is production; the deploy train promotes a green `next` at most every 15 minutes. Don't wait for it: check the flow before merging, smoke production on your next pass, never sleep or poll for a deploy. Hotfixes and migration/money releases go to `main` (DevOps or CTO; label `hotfix`). Required checks: build, test, core, secrets.
+- Branch from current `origin/next`, PR to `next`, `gh pr merge <n> --auto --squash` (sync and promotion PRs use `--merge`). `main` is production; the deploy train promotes a green `next` at most every 2 hours (cron `11 */2 * * *`, 60-minute gap). Don't wait for it: check the flow before merging, never sleep or poll for a deploy, and don't smoke production yourself. Hotfixes and migration/money releases go to `main` (DevOps or CTO; label `hotfix`). Required checks: build, test, core, secrets.
 - Low-risk PRs auto-merge on green CI. `core-approval` holds PRs touching Meta, launch, money or migrations until QA, Reviewer or the CTO approves the head. Hold a PR with `gh pr merge <n> --disable-auto`.
 - Migrations, production settings and rollbacks go through DevOps. Never force-push or run `npm run db:push` against production.
 - Update the matching doc in the same PR when you change a route, schema or setting.
