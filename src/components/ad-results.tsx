@@ -8,6 +8,7 @@ import { resultNounKey } from "@/lib/campaign/verdict";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { creativeThumbnailUrl } from "@/lib/creative/thumbnail";
+import { ShareCreativeButton } from "@/components/share-creative-button";
 import { ageText, verdictTranslator, type Words } from "@/i18n/words";
 
 const SHOWN = 3;
@@ -29,7 +30,7 @@ const adLabel = (ad: Named, t: T) => ad.creative?.headline || ad.name || t("ads.
 function Row({ ad, unit, t }: { ad: AdResultView; unit: Unit; t: T }) {
   const image = ad.creative?.imageUrl;
   return (
-    <li className="flex min-h-14 items-center justify-between gap-4 py-2.5 text-sm">
+    <li className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5 text-sm">
       <span className="flex min-w-0 items-center gap-3">
         {image && (
           <img
@@ -54,6 +55,8 @@ function Row({ ad, unit, t }: { ad: AdResultView; unit: Unit; t: T }) {
         {ad.conversionValue != null && <span className="mt-0.5 block text-xs text-slate-500">{t("ads.value", { value: formatMoney(ad.conversionValue) })}</span>}
         {ad.returnOnSpend !== undefined && <span className="mt-0.5 block text-xs text-slate-500">{t("ads.return", { value: ad.returnOnSpend.toFixed(2) })}</span>}
       </span>
+      {/* #3333: the ad's picture and headline go to the phone's share sheet; where files can't be shared it downloads. */}
+      {image && <ShareCreativeButton creative={{ headline: ad.creative?.headline ?? null, primary_text: null, image_url: image }} variant="outline" className="basis-full sm:max-w-xs" data-product-event="creative.share" />}
     </li>
   );
 }

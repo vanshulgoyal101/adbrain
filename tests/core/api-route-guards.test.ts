@@ -71,7 +71,7 @@ const ROUTES: Record<string, Entry> = {
   "feedback/pilot-day7": { kind: "owner", methods: ["POST"] },
   "internal/meta-traffic": { kind: "session", methods: ["POST"], why: "session: email allowlist, rate-limited, 404 in production without it (#1723)" },
   "internal/test-session": { kind: "secret", methods: ["POST"], why: "#2574: TEST_SESSION_SECRET bearer (constant time, ≥ 32 chars) and a TEST_SESSION_EMAILS allowlist; 404 when unset" },
-  "leads": { kind: "session", methods: ["DELETE", "GET"], why: "session: RLS client (the owner's own leads)" },
+  "leads": { kind: "session", methods: ["DELETE", "GET", "PATCH"], why: "session: RLS client (the owner's own leads)" },
   "leads/[id]": { kind: "session", methods: ["DELETE", "PATCH"], why: "session: RLS client (the owner's own leads); DELETE runs leads_erase as the caller (#1761)" },
   "leads/export": { kind: "session", methods: ["GET"], why: "session: RLS client (the owner's own leads), same auth as /api/leads" },
   "leads/sync": { kind: "owner", methods: ["POST"] },
