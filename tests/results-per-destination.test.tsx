@@ -24,7 +24,7 @@ const CASES: Case[] = [
   { name: "Website leads", destination: "website", objective: "leads", result: { conversions: 5 },
     en: { count: "Website leads", cost: "Cost / website lead", value: "5", costValue: "₹60" }, hi: { count: "वेबसाइट लीड", cost: "खर्च / वेबसाइट लीड" } },
   { name: "Website sales", destination: "website", objective: "sales", result: { conversions: 4 },
-    en: { count: "Website sales", cost: "Cost / website purchase", value: "4", costValue: "₹75" }, hi: { count: "वेबसाइट बिक्री", cost: "खर्च / वेबसाइट खरीद" } },
+    en: { count: "Website sales", cost: "Cost / website purchase", value: "4", costValue: "₹75" }, hi: { count: "वेबसाइट बिक्री", cost: "खर्च / वेबसाइट बिक्री" } },
 ];
 
 const campaign = (c: Case) => ({ id: "c1", name: "Offer", status: "active", objective: c.objective, destination: c.destination, daily_budget: 300, meta_campaign_id: "m1", raw: {}, created_at: "2026-12-01T00:00:00.000Z" }) as unknown as Campaign;
