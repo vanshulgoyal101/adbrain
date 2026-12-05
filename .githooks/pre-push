@@ -19,7 +19,7 @@ fail=0
 log="$(mktemp)"
 echo "pre-push: ${#files[@]} changed file(s): lint, boundaries, related tests"
 node node_modules/eslint/bin/eslint.js --no-warn-ignored "${files[@]}" || fail=1
-node scripts/check-boundaries.mjs --base origin/next >"$log" 2>&1 || { cat "$log"; fail=1; }
+node scripts/check-boundaries.mjs --base "$base" >"$log" 2>&1 || { cat "$log"; fail=1; }
 node node_modules/vitest/vitest.mjs related "${files[@]}" --run --reporter=dot --passWithNoTests --maxWorkers=2 >"$log" 2>&1 \
   || { grep -vE '^\{"source"' "$log" | tail -40; fail=1; }
 rm -f "$log"
