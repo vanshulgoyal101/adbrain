@@ -5,8 +5,8 @@ import type { DraftDTO } from "@/lib/campaign/connect-contracts";
 import type { CampaignSpend } from "@/lib/campaign/spend";
 import type { WhatsAppLanguage } from "@/lib/campaign/whatsapp-greeting";
 import type { WhatsAppTemplate } from "@/lib/campaign/whatsapp-template";
-import type { WhatsAppNumberSource } from "@/lib/meta/whatsapp-status-shared";
-import type { LeadForm } from "@/lib/meta/client";
+import type { WhatsAppNumberSource } from "@/lib/types/campaign";
+import type { AdReview, LeadForm } from "@/lib/meta/client";
 import type { Business, Campaign, CampaignResult, Creative } from "@/lib/types";
 
 export type ComposerSetup = {
@@ -68,3 +68,5 @@ export type CampaignsProps = {
   /** #2273: the team's own accounts see the no-Facebook-Reels test control (internal-accounts.ts). */
   internal?: boolean;
 };
+
+export type { AdReview, LeadForm };

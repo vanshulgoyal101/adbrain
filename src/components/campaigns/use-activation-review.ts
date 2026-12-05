@@ -7,11 +7,14 @@ import { freeRoomPaise, type AccountFunding } from "@/lib/campaign/funding-check
 import { formatMoney } from "@/lib/format";
 import type { campaignsTranslator } from "@/i18n/words";
 import type { useNotices } from "@/i18n/notices";
-import type { CampaignDeliverySnapshot } from "@/lib/meta/client";
+import type { z } from "zod";
 import type { ConnectIntent, ConnectionDTO } from "@/lib/meta/connect-contracts";
 import type { Business, Campaign } from "@/lib/types";
 
 /** The clock, read in an event handler (#1333); kept outside the hook for the compiler purity rule. */
+/** What Meta reports for a campaign: its ad sets and ads and their statuses. */
+export type DeliverySnapshot = z.infer<typeof campaignDeliverySnapshotSchema>;
+
 const currentTime = () => Date.now();
 
 type CardError = { id: string; message: string; adsManager?: boolean };
@@ -38,7 +41,7 @@ export function useActivationReview({ business, tc, tn, setError, setCardError, 
   }, [reviewOpens]);
   const [reviewConnection, setReviewConnection] = useState<ConnectionDTO | null>(null);
   const [activationDigest, setActivationDigest] = useState<string | null>(null);
-  const [activationDelivery, setActivationDelivery] = useState<CampaignDeliverySnapshot | null>(null);
+  const [activationDelivery, setActivationDelivery] = useState<DeliverySnapshot | null>(null);
   const [activationFunding, setActivationFunding] = useState<AccountFunding | null>(null);
   // #759: only an operator-funded business must set an account spending limit; an owner's own account needn't.
   const [spendLimitRequired, setSpendLimitRequired] = useState(true);
@@ -46,7 +49,7 @@ export function useActivationReview({ business, tc, tn, setError, setCardError, 
   const [activationLearning, setActivationLearning] = useState<{ costPerResultRupees: number | null; pausedAt: string | null; now: number } | null>(null);
   // #1055: ads the owner paused from the campaign card; they stay paused when it's turned back on.
   const [keptPaused, setKeptPaused] = useState<string[]>([]);
-  const deliveryChildren = (delivery: CampaignDeliverySnapshot) => [...delivery.adSets, ...delivery.ads];
+  const deliveryChildren = (delivery: DeliverySnapshot) => [...delivery.adSets, ...delivery.ads];
   const activationCapped = !!activationDelivery && deliveryChildren(activationDelivery).every(child => child.status === "PAUSED");
   const activationReady = !!activationDelivery && (activationCapped || deliveryChildren(activationDelivery).every(child => child.status === "ACTIVE" || keptPaused.includes(child.id)));
   const activationCapPaise = Math.round((activationReview?.daily_budget ?? 0) * 100) * capDays;
@@ -59,7 +62,7 @@ export function useActivationReview({ business, tc, tn, setError, setCardError, 
     : [];
   const [statusChangingId, setStatusChangingId] = useState<string | null>(null);
 
-  async function buildActivationDigest(campaign: Campaign, connection: ConnectionDTO, delivery: CampaignDeliverySnapshot, days?: number): Promise<string> {
+  async function buildActivationDigest(campaign: Campaign, connection: ConnectionDTO, delivery: DeliverySnapshot, days?: number): Promise<string> {
     const payload = activationConfirmationPayload(campaign, connection, delivery, days);
     if (!crypto.subtle) throw new Error(tn("goLive.confirmUnavailable"));
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(payload));

@@ -6,7 +6,7 @@ import { formatMoney, formatMoneyExact } from "@/lib/format";
 import { committedWords, freeRoomPaise, type AccountFunding } from "@/lib/campaign/funding-check";
 import type { WeeklyCapNotice } from "@/lib/campaign/spend";
 import { activateTrustLine } from "@/lib/trust-lines";
-import type { CampaignDeliverySnapshot } from "@/lib/meta/client";
+import type { DeliverySnapshot } from "@/components/campaigns/use-activation-review";
 import type { ConnectionDTO } from "@/lib/meta/connect-contracts";
 import type { Campaign } from "@/lib/types";
 import type { RefObject } from "react";
@@ -19,7 +19,7 @@ export function ActivationReviewPanel({
   panelRef: RefObject<HTMLDivElement | null>;
   campaign: Campaign;
   connection: ConnectionDTO | null;
-  delivery: CampaignDeliverySnapshot | null;
+  delivery: DeliverySnapshot | null;
   funding: AccountFunding | null;
   capped: boolean;
   ready: boolean;
