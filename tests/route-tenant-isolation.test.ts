@@ -236,6 +236,7 @@ const ROUTES: Row[] = [
   { route: "campaigns/[id]", method: "PATCH", params: { id: "$campaign" }, body: { status: "paused" } },
   { route: "campaigns/[id]", method: "DELETE", params: { id: "$campaign" } },
   { route: "campaigns/[id]/ads", method: "GET", params: { id: "$campaign" } },
+  { route: "campaigns/[id]/days", method: "GET", params: { id: "$campaign" } },
   { route: "campaigns/[id]/ads/[adId]", method: "PATCH", params: { id: "$campaign", adId: "$ad" }, body: { change: { headline: "New headline" }, idempotencyKey: EDIT_KEY } },
   { route: "campaigns/[id]/ads/[adId]/status", method: "POST", params: { id: "$campaign", adId: "$ad" }, body: { action: "pause" } },
   { route: "campaigns/[id]/audience", method: "POST", params: { id: "$campaign" }, body: { change: { gender: "all" }, idempotencyKey: EDIT_KEY } },

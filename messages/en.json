@@ -286,6 +286,19 @@
       "unavailable": "Results couldn't be loaded. Try reloading this page.",
       "unmatched": "Some ad results couldn't be linked to a photo or saved ad."
     },
+    "days": {
+      "title": "Last 7 days",
+      "caption": "Spend and {nouns} for each of the last 7 days",
+      "day": "Day",
+      "spend": "Spent",
+      "results": "{nouns}",
+      "today": "{date} (today, so far)",
+      "none": "No spend in the last 7 days.",
+      "loading": "Loading the last 7 days…",
+      "loadFailed": "Couldn't load the last 7 days.",
+      "tryAgain": "Try again",
+      "updated": "Updated {age}"
+    },
     "ads": {
       "title": "Which ad worked",
       "ad": "Ad",
