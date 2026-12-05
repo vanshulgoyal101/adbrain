@@ -1,25 +1,21 @@
 "use client";
 
-import { startTransition, useCallback, useEffect, useEffectEvent, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useEffectEvent, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { CampaignEnquiryFeedback } from "@/components/enquiry-erasure";
 import { HowItWorks } from "@/components/campaign-parts";
-import { CampaignMarkedFigures } from "@/components/campaign-marked-figures";
 import { useCampaignList } from "@/lib/meta-connect-ui/use-campaign-list";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   CheckCircle2,
   ChevronRight,
-  FileText,
   Loader2,
   Plus,
   RefreshCw,
   Sparkles,
   Search,
   Save,
-  MoreHorizontal,
   Trash2,
   X,
 } from "lucide-react";
@@ -32,16 +28,10 @@ import { suggestedQuestions } from "@/lib/campaign/whatsapp-questions";
 import { whatsappTemplateSchema, type WhatsAppTemplate } from "@/lib/campaign/whatsapp-template";
 import { redrewChatNumber } from "@/lib/creative/chat-number";
 import { CampaignWhatsAppMessageDialog } from "@/components/campaign-whatsapp-message-dialog";
-import { AdReviewBadge } from "@/components/ad-review-badge";
 import { draftFromSuggestion, draftFromTemplate, type Suggested } from "@/components/whatsapp-message-card";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Badge,
-  Card,
-  CardContent,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import {
   TargetingControls,
@@ -49,32 +39,27 @@ import {
   type TargetingValue,
 } from "@/components/targeting-controls";
 import { CampaignChat } from "@/components/campaign-chat";
-import { AdResults } from "@/components/ad-results";
-import { RejectedAds, rejectedMetaMessage } from "@/components/rejected-ads";
-import { EditAudienceDialog } from "@/components/edit-audience-dialog";
-import { createClient as createBrowserClient } from "@/lib/supabase/client";
-import { CampaignRunControl } from "@/components/campaign-run-control";
 import type { CampaignsProps, ComposerSetup } from "@/components/campaigns/types";
-import type { AdReview, LeadForm } from "@/lib/meta/client";
 import { BudgetField } from "@/components/campaigns/budget-field";
 import { useActivationReview } from "@/components/campaigns/use-activation-review";
 import { ActivationReviewPanel } from "@/components/campaigns/activation-review-panel";
 import { WHATSAPP_LINK_URL } from "@/lib/meta/setup-checklist";
+import { CampaignEditDialogs } from "@/components/campaigns/campaign-edit-dialogs";
+import { CampaignListHeader } from "@/components/campaigns/campaign-list-header";
+import { fetchDraftForms, useComposerLookups } from "@/components/campaigns/use-composer-lookups";
+import { useCampaignSync } from "@/components/campaigns/use-campaign-sync";
+import { useCampaignCardActions } from "@/components/campaigns/use-campaign-card-actions";
+import { CampaignCard } from "@/components/campaigns/campaign-card";
 import { PrepareReviewPanel, type PrepareReviewState } from "@/components/campaigns/prepare-review-panel";
-import { EditBudgetDialog } from "@/components/edit-budget-dialog";
-import { applyBudget, budgetFormStart } from "@/lib/campaign/budget-edit-form";
-import { EditAdDialog } from "@/components/edit-ad-dialog";
-import { OWNER_WORDS } from "@/lib/copy/owner-words";
+import { budgetFormStart } from "@/lib/campaign/budget-edit-form";
 import { CampaignLaunchReview } from "@/components/campaign-launch-review";
 import { PlacementPreview } from "@/components/placement-preview";
 import { brandDestination } from "@/lib/brand/usable";
 import { DestinationChoice, WebsiteDestinationFields, type ComposerDestination } from "@/components/campaign-destination";
 import { weeklyCapWords } from "@/components/weekly-cap-line";
-import { WhatsAppEnquiries } from "@/components/whatsapp-enquiries";
 import { CampaignAdPicker } from "@/components/campaign-ad-picker";
 import { VideoPrepare, type VideoPreparationState } from "@/components/video-prepare";
 import type { PicturePreview } from "@/components/live-picture";
-import { campaignStatus, Status } from "@/components/ui/status";
 import { CopyEditNotice, CreativeEditor, UnsavedPreviewBadge, sameAdText, savedAdText, type AdText, type CopyEditNotes } from "@/components/creative-copy-editor";
 import { MetaConnectDialog } from "@/components/meta-connect/meta-connect-dialog";
 import {
@@ -91,53 +76,35 @@ import type { DraftDTO, DraftInput, OperationDTO, ReviewDTO } from "@/lib/campai
 import { fetchAudiencePlan, needsAudiencePlan, plannedTargeting, type AudiencePlanReply } from "@/lib/campaign/audience-plan";
 import { campaignNameDate, defaultCampaignName, draftForSelection } from "@/lib/campaign/draft-name";
 import { REVIEW_AND_SPEND, whatsappExpectation } from "@/lib/campaign/expectations";
-import { campaignDestination } from "@/lib/campaign/outcomes";
 import { creativeThumbnailUrl } from "@/lib/creative/thumbnail";
 import { websiteTrackingCopy } from "@/i18n/website-tracking";
 import { useCampaignPreparation } from "@/lib/meta-connect-ui/use-campaign-preparation";
-import { preparedAudienceForm, targetingFromEditor, withPreparedAudienceForm, targetingToEditor } from "@/lib/campaign/editor-targeting";
+import { targetingFromEditor, targetingToEditor } from "@/lib/campaign/editor-targeting";
 import { buildManualDraftInput } from "@/lib/campaign/manual-draft-input";
 import { parseWhatsAppStatus, type WhatsAppStatus } from "@/lib/meta/whatsapp-status-shared";
 import type { ConnectIntent, ConnectionDTO } from "@/lib/meta/connect-contracts";
-import type { Campaign, CampaignResult, Creative, Json } from "@/lib/types";
+import type { Campaign, Creative } from "@/lib/types";
 import { effectiveDailyBudget, weeklyCapNotice, type CampaignSpend } from "@/lib/campaign/spend";
 import { campaignAdCount, campaignAdSetCount, MEDIA_PILOT_AD_LIMIT } from "@/lib/campaign/ad-count";
-import { reviewableCampaign, runningNow } from "@/lib/campaign/activation";
-import { lastCampaignComparison } from "@/lib/campaign/card-verdict";
-import { WAITING_COLUMNS, WAITING_DAYS, waitingByCampaign, type WaitingLeadRow } from "@/lib/leads/waiting";
+import { runningNow } from "@/lib/campaign/activation";
 import { CampaignConnectPrompt, CampaignRecoveryNotice } from "@/components/campaign-review-notices";
 import { CampaignLeadFormSelect } from "@/components/campaign-lead-form-select";
-import { CampaignCardMenu } from "@/components/campaign-card-menu";
-import { CardResults, ResultsAge } from "@/components/campaign-card-results";
-import { InstantFormVerdict } from "@/components/campaign-instant-form-verdict";
-import { ageText, campaignsTranslator, verdictTranslator } from "@/i18n/words";
+import { campaignsTranslator } from "@/i18n/words";
 import { useNotices } from "@/i18n/notices";
 import { CampaignSyncNotice } from "@/components/campaign-sync-notice";
-import { campaignAttention } from "@/lib/campaign/health";
-import { skippedCampaignLines, type SkippedCampaign } from "@/lib/campaign/sync-skips";
 import type { RerunPrefill } from "@/lib/campaign/rerun";
 import { readCampaignRecovery, recoveryStorageKey, writeCampaignRecovery, type CampaignRecovery } from "@/lib/meta-connect-ui/recovery";
 import { HelpOnWhatsApp } from "@/components/support-link";
 import { cn } from "@/lib/utils";
-import { resultsWaitLine, throttleActive } from "@/lib/campaign/meta-wait";
 import { useMounted } from "@/lib/use-mounted";
 import { refreshIfStale, staleCampaignIds } from "@/lib/campaign/results-freshness";
-import { GONE_LINES, OUTSIDE_LINES, budgetChangedInMeta, endTimeChangedInMeta, goneInMeta, madeOutsideAdBrain, pausedInMeta } from "@/lib/campaign/gone-in-meta";
+import { goneInMeta } from "@/lib/campaign/gone-in-meta";
 import { CampaignTestOptions } from "@/components/campaign-test-options";
-import { formatDay, formatMoney } from "@/lib/format";
-import { audiencePlanKey, keptLeadForm, readLeadFormMemory, readSyncTime, refreshNotice, saveLeadFormMemory, saveSyncTime } from "@/lib/campaign/campaigns-memory";
+import { formatMoney } from "@/lib/format";
+import { audiencePlanKey, keptLeadForm, readLeadFormMemory, saveLeadFormMemory } from "@/lib/campaign/campaigns-memory";
 
 const subscribeNever = () => () => {};
 
-const LEAD_FORMS_FRESH_MS = 60_000;
-const CAMPAIGNS_FRESH_MS = 15 * 60_000;
-
-async function fetchDraftForms(fallback: string, signal?: AbortSignal, fresh = false): Promise<LeadForm[]> {
-  const response = await fetch(`/api/campaigns/lead-forms${fresh ? "?fresh=1" : ""}`, { cache: "no-store", signal });
-  const data = await response.json() as { forms?: LeadForm[]; error?: string };
-  if (!response.ok || data.error || !Array.isArray(data.forms)) throw new Error(data.error ?? fallback);
-  return data.forms;
-}
 
 const BACKGROUND_PLAN_DELAY_MS = 1500;
 const MAX_BACKGROUND_PLANS = 3;
@@ -232,7 +199,6 @@ function BusinessCampaigns({
   const [formsLoading, setFormsLoading] = useState(false);
   const [formsError, setFormsError] = useState(leadFormError);
   const [formsRetry, setFormsRetry] = useState(0);
-  const formsFreshnessRef = useRef<{ ownerId: string; businessId: string; retry: number; fetchedAt: number } | null>(null);
   const [connectedForDraft, setConnectedForDraft] = useState(metaReady);
   const [customName, setName] = useState<string | null>(initialSetup?.name ?? null);
   // #1151: client-only, so the server render (UTC) and the owner's browser never disagree on the day.
@@ -259,8 +225,6 @@ function BusinessCampaigns({
   const [creating, setCreating] = useState(false);
   const [sendingNew, setSendingNew] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // #1286: sync news has its own line under 'Your campaigns', so a late answer never moves the list.
-  const [syncError, setSyncError] = useState<string | null>(null);
   // #667: a composer or review error shows beside the control that needs fixing, not in the page banner far above it.
   const [placedError, setPlacedError] = useState<{ at: "leadform" | "budget" | "ads" | "composer" | "review"; message: string } | null>(null);
   const placedErrorRef = useRef<HTMLParagraphElement | null>(null);
@@ -299,11 +263,13 @@ function BusinessCampaigns({
   // #671: a refresh always answers on the card, even when Meta's numbers didn't move.
   const [cardNotice, setCardNotice] = useState<{ id: string; message: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [syncDetails, setSyncDetails] = useState<{ notice: string; lines: string[] } | null>(null);
   const [askConfirm, confirmDialog] = useConfirm();
   const { campaigns, setCampaigns, results, setResults, campaignQuery, setCampaignQuery, statusFilter, setStatusFilter,
     nextListCursor, listLoading, loadCampaignPage, replaceCampaignPage } = useCampaignList({
     ownerId: business.owner_id, businessId: business.id, initialCampaigns, initialResults, initialNextCursor, renderId, onError: setError,
+  });
+  const { syncFromMeta, syncing, syncError, syncDetails, lastSynced } = useCampaignSync({
+    tc, campaignWords, scope, adAccountId, metaReady, clearErrors, replaceCampaignPage, setNotice,
   });
   const [showComposer, setShowComposer] = useState(initialSetup?.showComposer ?? (fromReview || initialCampaigns.length === 0));
   const [creationMode, setCreationMode] = useState(initialSetup?.creationMode ?? "manual");
@@ -409,7 +375,6 @@ function BusinessCampaigns({
     ? weeklyCapNotice(otherLiveBudgets(activationReview.id), activationReview.daily_budget ?? 0, weeklyCap.capRupees)
     : null;
   const [summaries, setSummaries] = useState<Record<string, string>>({});
-  const [refreshingId, setRefreshingId] = useState<string | null>(null);
   // #1003: stale live results refresh quietly on open, once per campaign per visit, one at a time.
   const [updatingIds, setUpdatingIds] = useState<string[]>([]);
   const backgroundTried = useRef(new Set<string>());
@@ -431,11 +396,6 @@ function BusinessCampaigns({
       }
     })();
   }, [campaigns, results, setCampaigns, setResults]);
-  const [syncing, setSyncing] = useState(false);
-  const [lastSynced, setLastSynced] = useState<Date | null>(null);
-  const syncStorageKey = `campaign-sync:${scope}:${adAccountId}`;
-  const syncCursorRef = useRef<string | null>(null);
-  const syncSkippedRef = useRef<{ count: number; named: SkippedCampaign[] }>({ count: 0, named: [] });
   const selectedLeadForm = availableForms.find((form) => form.id === leadFormId);
   const plannedAreas = includedNames.split("\n").map((value) => value.trim()).filter(Boolean);
   const plannedExclusions = excludedNames.split("\n").map((value) => value.trim()).filter(Boolean);
@@ -474,31 +434,11 @@ function BusinessCampaigns({
   }
 
   async function refreshDraftForms(signal?: AbortSignal) {
-    const forms = await fetchDraftForms(formsLoadFailed, signal);
+    const forms = await fetchDraftForms<(typeof availableForms)[number]>(formsLoadFailed, signal);
     if (signal?.aborted) return;
     setAvailableForms(forms);
     setLeadFormId(current => keptLeadForm(current, forms, readLeadFormMemory(leadFormMemoryKey)));
   }
-
-  useEffect(() => {
-    if (!showComposer || !connectedForDraft || destination !== "instant_form") return;
-    const freshness = formsFreshnessRef.current;
-    if (freshness?.ownerId === business.owner_id && freshness.businessId === business.id &&
-      freshness.retry === formsRetry && Date.now() - freshness.fetchedAt < LEAD_FORMS_FRESH_MS) return;
-    formsFreshnessRef.current = null;
-    const controller = new AbortController();
-    startTransition(() => { setFormsLoading(true); setFormsError(null); });
-    // #271: after a retry or reconnect, skip the server's ten-minute form cache.
-    void fetchDraftForms(formsLoadFailed, controller.signal, formsRetry > 0).then(forms => {
-      if (controller.signal.aborted) return;
-      formsFreshnessRef.current = { ownerId: business.owner_id, businessId: business.id, retry: formsRetry, fetchedAt: Date.now() };
-      setAvailableForms(forms);
-      setLeadFormId(current => keptLeadForm(current, forms, readLeadFormMemory(leadFormMemoryKey)));
-    }).catch(() => { if (!controller.signal.aborted) setFormsError(formsUnavailable); }).finally(() => {
-      if (!controller.signal.aborted) setFormsLoading(false);
-    });
-    return () => controller.abort();
-  }, [showComposer, connectedForDraft, business.id, business.owner_id, formsRetry, destination, leadFormMemoryKey, formsLoadFailed, formsUnavailable]);
 
   useEffect(() => {
     if (!showComposer || !connectedForDraft) return;
@@ -506,22 +446,15 @@ function BusinessCampaigns({
     void fetch(`/api/meta/whatsapp?businessId=${encodeURIComponent(business.id)}`, { cache: "no-store", signal: controller.signal })
       .then(async (response) => parseWhatsAppStatus(response.ok ? await response.json() : null))
       .catch((): WhatsAppStatus => ({ state: "unavailable" }))
-      .then((status) => {
-        if (controller.signal.aborted) return;
-        setWhatsAppStatus(status);
-      });
+      .then((status) => { if (!controller.signal.aborted) setWhatsAppStatus(status); });
     return () => controller.abort();
   }, [showComposer, connectedForDraft, business.id]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    void createMetaConnectClient().drafts(business.id, controller.signal).then((drafts) => {
-      if (!controller.signal.aborted) setSavedDrafts(drafts);
-    }).catch((reason) => {
-      if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : draftsLoadFailed);
-    });
-    return () => controller.abort();
-  }, [business.id, draftsLoadFailed]);
+  useComposerLookups({
+    ids: { businessId: business.id, ownerId: business.owner_id }, showComposer, connectedForDraft, destination, leadFormMemoryKey,
+    formsLoadFailed, formsUnavailable, draftsLoadFailed, formsRetry, setAvailableForms, setLeadFormId, setFormsLoading, setFormsError,
+    setSavedDrafts, setError,
+  });
 
   useEffect(() => {
     const saved = readCampaignRecovery(window.sessionStorage, recoveryKey, business.id);
@@ -795,54 +728,6 @@ function BusinessCampaigns({
       });
     }
   }
-
-  async function syncFromMeta(background = false) {
-    setSyncing(true);
-    clearErrors();
-    setSyncError(null);
-    try {
-      const cursor = syncCursorRef.current;
-      const res = await fetch(`/api/campaigns/sync${cursor ? `?after=${encodeURIComponent(cursor)}` : ""}`, { method: "POST" });
-      const data = (await res.json()) as {
-        campaigns?: Campaign[];
-        error?: string;
-        nextCursor?: string | null;
-        pageCursor?: string | null;
-        skipped?: number;
-        skippedCampaigns?: SkippedCampaign[];
-      };
-      if (res.ok && Array.isArray(data.campaigns)) {
-        replaceCampaignPage(data.campaigns, data.pageCursor ?? null);
-        const before = cursor ? syncSkippedRef.current : { count: 0, named: [] };
-        syncSkippedRef.current = { count: before.count + (data.skipped ?? 0), named: [...before.named, ...(data.skippedCampaigns ?? [])] };
-        syncCursorRef.current = data.nextCursor ?? null;
-        if (!data.nextCursor) {
-          const completedAt = new Date();
-          setLastSynced(completedAt);
-          saveSyncTime(syncStorageKey, completedAt.getTime());
-        }
-        const { count: skippedCount, named } = syncSkippedRef.current;
-        // #847: an automatic sync that finished with nothing to report stays quiet, so the list doesn't jump on load.
-        if (!background || data.nextCursor) { const text = `${tc(data.nextCursor ? "sync.more" : "sync.done")}${skippedCount ? ` ${tc("sync.unchangedCount", { n: skippedCount })}` : ""}`; setNotice(text); setSyncDetails(skippedCount ? { notice: text, lines: skippedCampaignLines(named, skippedCount, campaignWords) } : null); } else setSyncDetails(skippedCount ? { notice: tc("sync.unchangedCount", { n: skippedCount }), lines: [] } : null);
-      } else {
-        setSyncError(data.error ?? tc("sync.failed"));
-      }
-    } catch {
-      setSyncError(tc("sync.offline"));
-    } finally {
-      setSyncing(false);
-    }
-  }
-
-  const syncStaleCampaigns = useEffectEvent(() => { void syncFromMeta(true); });
-  useEffect(() => {
-    if (!metaReady) return;
-    const completedAt = readSyncTime(syncStorageKey);
-    const age = Date.now() - completedAt;
-    if (completedAt > 0 && age >= 0 && age < CAMPAIGNS_FRESH_MS) return;
-    const timer = window.setTimeout(syncStaleCampaigns, 0);
-    return () => window.clearTimeout(timer);
-  }, [metaReady, syncStorageKey]);
 
   function useSelectedAds(ids: string[]) {
     if (!unresolvedRecovery()) setPrepareReview(null);
@@ -1217,108 +1102,15 @@ function BusinessCampaigns({
     }
   }
 
-  async function refresh(id: string) {
-    setRefreshingId(id);
-    clearErrors();
-    setCardError(null);
-    setCardNotice(null);
-    const previous = results[id];
-    try {
-      const res = await fetch(`/api/campaigns/${id}/refresh`, {
-        method: "POST",
-      });
-      const data = (await res.json()) as {
-        result?: CampaignResult;
-        summary?: string;
-        review?: AdReview[] | null;
-        error?: string;
-        protectionConfirmed?: boolean;
-        gone?: string;
-        campaign?: Campaign | null;
-      };
-      if (res.status === 410 && data.gone) {
-        setEndedHere((ids) => new Set(ids).add(id));
-        if (data.campaign) setCampaigns((list) => list.map((item) => (item.id === id ? data.campaign! : item)));
-        setCardNotice({ id, message: data.error ?? tc("notices.gone") });
-      } else if (res.ok) {
-        if (data.result) setResults((p) => ({ ...p, [id]: data.result! }));
-        // #1903: Refresh found it paused or its budget changed in Meta Ads Manager.
-        if (data.campaign) setCampaigns((list) => list.map((item) => (item.id === id ? data.campaign! : item)));
-        setCardNotice({ id, message: refreshNotice(previous, data.result, tc) });
-        if (data.summary) setSummaries((p) => ({ ...p, [id]: data.summary! }));
-        if (data.review) setReviews((p) => ({ ...p, [id]: data.review! }));
-        if (data.protectionConfirmed === false) setCardError({ id, message: tc("notices.protection") });
-      } else {
-        setCardError({ id, message: data.error ?? tc("notices.refreshFailed") });
-      }
-    } catch {
-      setCardError({ id, message: tc("notices.refreshOffline") });
-    } finally {
-      setRefreshingId(null);
-    }
-  }
-
-  function adsLink(campaign: Campaign) {
-    const account = (campaign.meta_ad_account_id ?? adAccountId).replace(/^act_/, "").trim();
-    const url = new URL("https://adsmanager.facebook.com/adsmanager/manage/campaigns/");
-    if (/^\d+$/.test(account)) {
-      url.searchParams.set("act", account);
-      if (campaign.meta_campaign_id) url.searchParams.set("selected_campaign_ids", campaign.meta_campaign_id);
-    }
-    return url.toString();
-  }
-
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const { refresh, adsLink, deleteCampaign, refreshingId, deletingId, reviews, waitingReplies, weakAdCards, weakAdShown } = useCampaignCardActions({
+    tc, adAccountId, campaigns, results, askConfirm, clearErrors, setCampaigns, setResults, setSummaries, setEndedHere, setCardError, setCardNotice,
+  });
   // #773: the paused campaign whose audience is being edited.
   const [audienceEdit, setAudienceEdit] = useState<Campaign | null>(null);
-  // #1274: enquiries waiting for a reply by the inbox's rule (#1260), per running campaign (owners read their own leads).
-  const [waitingReplies, setWaitingReplies] = useState<Record<string, number>>({});
-  // #1274 slice 2c: cards whose sentence already offers the pause; their "Which ad worked" doesn't repeat it.
-  const [weakAdCards, setWeakAdCards] = useState<string[]>([]);
-  const weakAdShown = useCallback((campaignId: string, shown: boolean) =>
-    setWeakAdCards((ids) => shown === ids.includes(campaignId) ? ids : shown ? [...ids, campaignId] : ids.filter((id) => id !== campaignId)), []);
-  const liveIds = campaigns.filter(c => c.status === "active").map(c => c.id).sort().join(",");
-  useEffect(() => {
-    if (!liveIds) return;
-    let live = true;
-    try {
-      void createBrowserClient().from("leads").select(WAITING_COLUMNS).in("campaign_id", liveIds.split(","))
-        .eq("workflow_status", "new").is("first_contacted_at", null)
-        .gte("created_at", new Date(Date.now() - WAITING_DAYS * 86_400_000).toISOString()).limit(500)
-        .then(({ data }) => {
-          if (!live || !Array.isArray(data)) return;
-          setWaitingReplies(waitingByCampaign(data as WaitingLeadRow[]));
-        }, () => undefined);
-    } catch { /* no browser Supabase config (tests) */ }
-    return () => { live = false; };
-  }, [liveIds]);
   const [budgetEdit, setBudgetEdit] = useState<{ campaign: Campaign; start: NonNullable<ReturnType<typeof budgetFormStart>> } | null>(null);
   const [adEdit, setAdEdit] = useState<Campaign | null>(null);
   // #1274: the card's "Edit the ad" (no chats yet) opens the same editor with a hint about the last line.
   const [adEditHint, setAdEditHint] = useState<string | undefined>(undefined);
-  const [reviews, setReviews] = useState<Record<string, AdReview[]>>({});
-
-  async function deleteCampaign(c: Campaign) {
-    if (!(await askConfirm({ title: tc("notices.deleteTitle", { name: c.name ?? tc("card.thisCampaign") }), description: tc("notices.deleteBody"), confirmLabel: tc("card.delete"), tone: "danger" }))) {
-      return;
-    }
-    setDeletingId(c.id);
-    clearErrors();
-    setCardError(null);
-    try {
-      const res = await fetch(`/api/campaigns/${c.id}`, { method: "DELETE" });
-      if (res.ok) {
-        setCampaigns((prev) => prev.filter((x) => x.id !== c.id));
-      } else {
-        const data = (await res.json()) as { error?: string };
-        setCardError({ id: c.id, message: data.error ?? tc("notices.deleteFailed") });
-      }
-    } catch {
-      setCardError({ id: c.id, message: tc("notices.deleteOffline") });
-    } finally {
-      setDeletingId(null);
-    }
-  }
 
   const savedDraftsBlock = savedDrafts.length > 0 && (
     <details aria-label={tc("header.savedDrafts")} className="group border-y border-slate-200 py-3">
@@ -1749,58 +1541,10 @@ function BusinessCampaigns({
       </div>
 
       <div>
-        <div className="mb-3 flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <h2 className="text-lg font-semibold text-slate-900">
-            {tc("header.title")}{" "}
-            <span className="font-normal text-slate-400">
-              ({liveCount})
-            </span>
-          </h2>
-          {metaReady && (
-            <div className="flex flex-wrap items-center gap-2">
-              {liveCount > 0 && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger aria-label={tc("header.listActions")}
-                    className="inline-flex size-11 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-                    <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent>
-                    <DropdownMenuItem asChild>
-                      <a href="/api/campaigns/report" download><FileText className="h-4 w-4" aria-hidden="true" /> {tc("header.exportReport")}</a>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-              <Button
-                size="sm"
-                variant="outline"
-                className="min-w-28 whitespace-nowrap max-sm:h-11"
-                onClick={() => syncFromMeta()}
-                data-product-event="campaign.sync"
-                disabled={syncing}
-              >
-                {syncing ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <RefreshCw className="h-4 w-4" />
-                )}
-                <span className="grid text-left"><span aria-hidden={syncing || undefined} className={syncing ? "invisible col-start-1 row-start-1" : "col-start-1 row-start-1"}>{tc("header.sync")}</span><span aria-hidden={!syncing || undefined} className={syncing ? "col-start-1 row-start-1" : "invisible col-start-1 row-start-1"}>{tc("header.syncing")}</span></span>
-              </Button>
-            </div>
-          )}
-        </div>
-        {/* #1286: one line, always there (two lines' room on a phone), for sync news: a late answer never moves the list. */}
-        {metaReady && <p data-sync-status aria-live="polite" className="-mt-1 mb-3 min-h-10 text-xs text-slate-500 sm:min-h-5">
-          {syncError ? <span className="font-medium text-danger">{syncError}</span> : lastSynced && !syncing ? `${tc("header.synced", { age: ageText(verdictTranslator(verdictWords), lastSynced.toISOString()) })}${syncDetails && syncDetails.notice !== notice ? ` · ${syncDetails.notice}` : ""}` : null}
-        </p>}
-        {(() => {
-          const ready = !(showComposer && destination === "whatsapp") && campaigns.some((c) => !goneInMeta(c) && campaignDestination(c, results[c.id]) === "whatsapp");
-          return ready && <div className="mb-4"><WhatsAppReadyChecklist businessId={business.id} /></div>;
-        })()}
-        {showListTools && <div className="mb-5 flex flex-wrap gap-2">
-          <div className="flex min-w-0 flex-1 basis-40 items-center gap-2 rounded-md border border-slate-300 px-3"><Search size={16} className="shrink-0 text-slate-400" aria-hidden="true" /><input type="search" aria-label={tc("filters.search")} placeholder={tc("filters.search")} value={campaignQuery} onChange={event => setCampaignQuery(event.target.value)} className="h-[42px] w-full min-w-0 bg-transparent text-sm outline-none" /></div>
-          <select aria-label={tc("filters.status")} value={statusFilter} onChange={event => setStatusFilter(event.target.value)} className="h-11 rounded-md border border-slate-300 bg-white px-3 text-sm">{(["all", "active", "paused", "draft", "completed"] as const).map(value => <option key={value} value={value}>{tc(`filters.${value}`)}</option>)}</select>
-        </div>}
+        <CampaignListHeader tc={tc} businessId={business.id} metaReady={metaReady} liveCount={liveCount} syncing={syncing} syncError={syncError}
+          syncDetails={syncDetails} lastSynced={lastSynced} notice={notice} verdictWords={verdictWords} syncFromMeta={syncFromMeta}
+          campaigns={campaigns} results={results} whatsappSuppressed={showComposer && destination === "whatsapp"} showListTools={showListTools}
+          campaignQuery={campaignQuery} setCampaignQuery={setCampaignQuery} statusFilter={statusFilter} setStatusFilter={setStatusFilter} />
         {liveCount === 0 && !campaignQuery && statusFilter === "all" && (
           <div className="flex flex-col items-center gap-3 border-y border-slate-200 py-12 text-center">
             <h3 className="font-semibold text-slate-900">{tc(hasHistory ? "empty.noneRunning" : "empty.none")}</h3>
@@ -1810,163 +1554,19 @@ function BusinessCampaigns({
         )}
         {campaigns.length === 0 && !campaignQuery && statusFilter === "all" ? null : visibleCampaigns.length === 0 ? <div className="flex flex-col items-center gap-3 border-y border-slate-200 py-12"><Search aria-hidden="true" className="text-slate-400" /><h3 className="font-semibold">{tc("filters.noMatch")}</h3><Button variant="outline" onClick={() => { setCampaignQuery(""); setStatusFilter("all"); }}>{tc("filters.clear")}</Button></div> : (
           <div className="flex flex-col border-t border-slate-200">
-            {audienceEdit && (
-              <EditAudienceDialog
-                campaignId={audienceEdit.id}
-                campaignName={audienceEdit.name ?? `${business.name} — ${audienceEdit.objective}`}
-                running={audienceEdit.status === "active"} prepared={preparedAudienceForm(audienceEdit.raw)}
-                onClose={() => { setAudienceEdit(null); }}
-                onSaved={(message, form) => { const id = audienceEdit.id; setCampaigns(list => list.map(item => item.id === id ? withPreparedAudienceForm(item, form ?? null) : item)); setCardNotice({ id, message }); setAudienceEdit(null); }} words={campaignWords}
-              />
-            )}
-            {budgetEdit && (
-              <EditBudgetDialog
-                campaignId={budgetEdit.campaign.id}
-                campaignName={budgetEdit.campaign.name ?? `${business.name} — ${budgetEdit.campaign.objective}`}
-                start={budgetEdit.start} words={campaignWords}
-                onClose={() => { setBudgetEdit(null); }}
-                onSaved={(message, after) => {
-                  const id = budgetEdit.campaign.id;
-                  setCampaigns((list) => list.map((item) => (item.id === id ? applyBudget(item, after) : item)));
-                  setCardNotice({ id, message });
-                  setBudgetEdit(null);
-                }}
-              />
-            )}
-            {adEdit && (
-              <EditAdDialog
-                campaign={adEdit}
-                campaignName={adEdit.name ?? `${business.name} — ${adEdit.objective}`}
-                creatives={approved}
-                hint={adEditHint} words={campaignWords}
-                onClose={() => { setAdEdit(null); setAdEditHint(undefined); }}
-                onSaved={(message, { adId, change }) => {
-                  // Mirror the server's raw.adWords, so reopening the editor shows the new words.
-                  setCampaigns((list) => list.map((item) => {
-                    if (item.id !== adEdit.id) return item;
-                    const raw = (item.raw && typeof item.raw === "object" && !Array.isArray(item.raw) ? item.raw : {}) as Record<string, Json>;
-                    const words = (raw.adWords && typeof raw.adWords === "object" && !Array.isArray(raw.adWords) ? raw.adWords : {}) as Record<string, Json>;
-                    const previous = (words[adId] && typeof words[adId] === "object" ? words[adId] : {}) as Record<string, Json>;
-                    return { ...item, raw: { ...raw, adWords: { ...words, [adId]: { ...previous, ...change } } } };
-                  }));
-                  setCardNotice({ id: adEdit.id, message });
-                  setAdEdit(null);
-                  setAdEditHint(undefined);
-                }}
-              />
-            )}
+            <CampaignEditDialogs business={business} approved={approved} campaignWords={campaignWords} audienceEdit={audienceEdit} setAudienceEdit={setAudienceEdit}
+              budgetEdit={budgetEdit} setBudgetEdit={setBudgetEdit} adEdit={adEdit} setAdEdit={setAdEdit} adEditHint={adEditHint} setAdEditHint={setAdEditHint}
+              setCampaigns={setCampaigns} setCardNotice={setCardNotice} />
             {[liveCampaigns, goneCampaigns].map((list, folded) => {
-            const cards = list.map((c) => {
-              const r = results[c.id];
-              const outcome = campaignDestination(c, r);
-              const attention = campaignAttention(c);
-              // #662: only a campaign AdBrain launched can be reviewed and resumed here.
-              // #1903: paused in Meta Ads Manager is resumed there too.
-              const resumeElsewhere = (c.status === "paused" && !!c.meta_campaign_id && !reviewableCampaign(c)) || pausedInMeta(c);
-              const budgetChange = budgetChangedInMeta(c);
-              const budgetEditable = !!c.meta_campaign_id && (c.status === "paused" || (c.status === "active" && budgetFormStart(c)?.capped)) && !!reviewableCampaign(c) && !!budgetFormStart(c);
-              return (
-                <article key={c.id} aria-labelledby={`campaign-${c.id}-name`} className="flex flex-col gap-3 border-b border-slate-200 py-5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <h3 id={`campaign-${c.id}-name`} className="min-w-0 wrap-break-word font-semibold text-slate-900">
-                          {c.name ?? `${business.name} — ${c.objective}`}
-                        </h3>
-                        <Status tone={campaignStatus(c).tone} className="text-sm text-slate-600">
-                          {campaignStatus(c).label}
-                        </Status>
-                        {reviews[c.id]?.length ? <AdReviewBadge reviews={reviews[c.id]} words={verdictWords} /> : null}
-                        {attention ? <Badge className="bg-red-50 text-red-800">{tc("card.attention")}</Badge> : null}
-                        {madeOutsideAdBrain(c) ? <Badge className="bg-slate-100 text-slate-700">{OWNER_WORDS.madeOutside}</Badge> : null}
-                      </div>
-                      <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
-                        <span className="basis-full text-sm text-slate-500 sm:basis-auto">
-                          {c.daily_budget != null ? tc("card.perDay", { money: formatMoney(c.daily_budget) }) : c.objective}
-                        </span>
-                        {/* #1588: the card says it has no numbers yet, under its budget, not a line after the list. */}
-                        {!r && c.meta_campaign_id && !folded && <span className="basis-full text-sm text-slate-500">{tc("card.noResults")}</span>}
-                        <CampaignRunControl
-                          status={c.status} onMetaCampaign={!!c.meta_campaign_id}
-                          resumeElsewhere={resumeElsewhere} pausedInMeta={pausedInMeta(c)} adsHref={adsLink(c)}
-                          busy={statusChangingId === c.id}
-                          labels={{ resumeOnlyOwn: tc("card.resumeOnlyOwn"), resumeInAdsManager: tc("card.resumeInAdsManager"), pause: tc("card.pause"), resume: tc("card.resume") }}
-                          onToggle={() => setCampaignStatus(c, c.status === "active" ? "paused" : "active")}
-                        />
-                        {/* #1600 (Designer #1633): nothing to fetch for a campaign deleted in Meta; ⋯ stays. */}
-                        {goneInMeta(c) !== "Deleted in Meta" && <Button
-                          variant="outline"
-                          onClick={() => refresh(c.id)}
-                          aria-label={tc("card.refresh")}
-                          disabled={refreshingId === c.id || updatingIds.includes(c.id)}
-                        >
-                          {refreshingId === c.id || updatingIds.includes(c.id) ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <RefreshCw className="h-4 w-4" />
-                          )}
-                          {/* #417: the visible text is the label, or its short form on a phone. */}
-                          <span className="sm:hidden">{tc("card.refreshShort")}</span><span className="hidden sm:inline">{tc("card.refresh")}</span>
-                        </Button>}
-                        <CampaignCardMenu
-                          c={c} r={r} adsHref={adsLink(c)} deleting={deletingId === c.id} budgetEditable={!!budgetEditable} tc={tc} askConfirm={askConfirm}
-                          onEditAudience={() => setAudienceEdit(c)} onEditBudget={() => setBudgetEdit({ campaign: c, start: budgetFormStart(c)! })}
-                          onEditAd={() => setAdEdit(c)} onDelete={() => void deleteCampaign(c)} onError={setCardError} onNotice={setCardNotice}
-                        />
-                      </div>
-                    </div>
-                    {attention ? <p className="text-sm font-medium text-red-800">{attention}</p> : null}
-                    {/* #1600 (CPO #1601): said only once Meta reports it deleted; results up to then stay below. */}
-                    {goneInMeta(c) === "Deleted in Meta" ? <p className="text-sm text-slate-700">{GONE_LINES.deleted}</p> : null}
-                    {/* #1903 (CPO #1601, Designer #1633): changes made in Meta Ads Manager; amber only when the budget went up. */}
-                    {pausedInMeta(c) ? <p className="text-sm text-slate-700">{OUTSIDE_LINES.paused}</p> : null}
-                    {budgetChange ? (
-                      <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 border-l-2 pl-3", budgetChange.raised ? "border-warning" : "border-slate-300")}>
-                        <p className="text-sm text-slate-700">{OUTSIDE_LINES.budget(formatMoney(budgetChange.nowRupees), formatMoney(budgetChange.wasRupees))}</p>
-                        {budgetEditable && <Button variant="outline" data-product-event="campaign.edit_budget" onClick={() => setBudgetEdit({ campaign: c, start: budgetFormStart(c)! })}>Change budget</Button>}
-                      </div>
-                    ) : null}
-                    {endTimeChangedInMeta(c) ? <p className="border-l-2 border-slate-300 pl-3 text-sm text-slate-700">{OUTSIDE_LINES.endTime(formatDay(endTimeChangedInMeta(c)!.now))}</p> : null}
-                    <CampaignEnquiryFeedback error={cardError?.id === c.id ? cardError : undefined} adsManagerUrl={cardError?.id === c.id && cardError.adsManager ? adsLink(c) : undefined} adsManagerLabel={tc("card.openAdsManager")} />
-                    <CampaignEnquiryFeedback notice={cardNotice?.id === c.id && cardError?.id !== c.id ? cardNotice : undefined} />
-
-                    {/* CPO (#1255): a weak ad outranks 1-of-N rejected (it costs money; a rejected ad doesn't). */}
-                    {reviews[c.id]?.length && !(weakAdCards.includes(c.id) && reviews[c.id].some((review) => review.state !== "rejected")) ? (
-                      <RejectedAds reviews={reviews[c.id]} spend={r?.spend ?? 0} running={c.status === "active"} vertical={business.vertical} adsManagerUrl={c.meta_campaign_id ? adsLink(c) : undefined} ownDetails={!r} words={verdictWords}
-                        onEditAd={c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (c.meta_ad_ids?.length ?? 0) > 0
-                          ? (hint) => { setAdEditHint(hint); setAdEdit(c); } : undefined} />
-                    ) : null}
-                    {r && (
-                      // #1274 (#1255): one sentence, one number, one action; the figures stay under Details.
-                      <CardResults campaign={c} result={r} outcome={outcome} comparison={lastCampaignComparison(c, campaigns, results)}
-                        waiting={waitingReplies[c.id] ?? 0} onRunAgain={() => void runAgain(c)} runAgainBusy={rerunBusy === c.id}
-                        metaMessage={reviews[c.id] ? rejectedMetaMessage(reviews[c.id], business.vertical) : null}
-                        onEditAd={c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (c.meta_ad_ids?.length ?? 0) > 0
-                          ? () => { setAdEditHint(tc("card.editAdHint")); setAdEdit(c); } : undefined}
-                        adsManagerUrl={c.meta_campaign_id ? adsLink(c) : undefined} perAd={adResults} onWeakAd={weakAdShown} words={verdictWords} />
-                    )}
-                    {r && mounted && <ResultsAge fetchedAt={r.fetched_at} updating={updatingIds.includes(c.id)} tc={tc} words={verdictWords} />}
-                    {r && mounted && c.meta_campaign_id && throttleActive(metaWaitUntil) && <p className="text-xs text-slate-600">{resultsWaitLine(Date.now() - new Date(r.fetched_at).getTime())}</p>}
-                    {adResults && r && c.meta_campaign_id && <AdResults campaignId={c.id} destination={outcome} websiteGoal={outcome === "website" && (c.objective === "leads" || c.objective === "sales") ? c.objective : undefined} words={verdictWords} offerPause={!weakAdCards.includes(c.id)} onRunAgain={() => void runAgain(c)} runAgainBusy={rerunBusy === c.id} runAgainError={rerunError?.id === c.id ? rerunError.message : null} />}
-                    {r && <CampaignMarkedFigures result={r} vertical={business.vertical} tc={tc} />}
-                    {/* #847: a stopped card with no chats, enquiries or customers has nothing to log. A running one always can:
-                        Meta's chat count lags and under-counts (#1003, #499). */}
-                    {r && outcome === "whatsapp" && (c.status === "active" || r.conversations !== 0 || (r.real_enquiries ?? 0) > 0 || (r.customers ?? 0) > 0) && (
-                      <WhatsAppEnquiries campaignId={c.id} spend={r.spend} enquiries={r.real_enquiries ?? 0} calls={r.calls ?? 0}
-                        onLogged={(count) => setResults((p) => (p[c.id] ? { ...p, [c.id]: { ...p[c.id], real_enquiries: count } } : p))}
-                        onCustomers={(customers, count, booked) => setResults((p) => (p[c.id] ? { ...p, [c.id]: { ...p[c.id], customers, real_enquiries: count, ...(booked === undefined ? {} : { booked }) } } : p))} />
-                    )}
-                    {r && outcome === "instant_form" && (
-                      <InstantFormVerdict
-                        result={r} status={c.status} pausedElsewhere={pausedInMeta(c)} resumeElsewhere={resumeElsewhere}
-                        nextStepLabel="Next step:" tc={tc}
-                      />
-                    )}
-                    {summaries[c.id] && !(r && outcome === "instant_form" && !(r.spend > 0)) && (
-                      <p className="text-sm text-slate-600">{summaries[c.id]}</p>
-                    )}
-                </article>
-              );
-            });
+            const cards = list.map((c) => (
+              <CampaignCard key={c.id} c={c} folded={Boolean(folded)} tc={tc} business={business} results={results} setResults={setResults} campaigns={campaigns}
+                reviews={reviews} summaries={summaries} verdictWords={verdictWords} adResults={adResults} metaWaitUntil={metaWaitUntil} mounted={mounted}
+                adsLink={adsLink} statusChangingId={statusChangingId} refreshingId={refreshingId} updatingIds={updatingIds} deletingId={deletingId}
+                rerunBusy={rerunBusy} rerunError={rerunError} waitingReplies={waitingReplies} weakAdCards={weakAdCards} cardError={cardError} cardNotice={cardNotice}
+                askConfirm={askConfirm} setCampaignStatus={setCampaignStatus} refresh={refresh} deleteCampaign={deleteCampaign} runAgain={runAgain} weakAdShown={weakAdShown}
+                onEditAudience={setAudienceEdit} onEditBudget={(campaign) => setBudgetEdit({ campaign, start: budgetFormStart(campaign)! })}
+                onEditAd={(campaign, hint) => { setAdEditHint(hint); setAdEdit(campaign); }} setCardError={setCardError} setCardNotice={setCardNotice} />
+            ));
             return folded // #2150: Saved drafts (actionable) come before the Deleted fold (history).
               ? list.length > 0 && [!showComposer && savedDraftsBlock && <div key="drafts" className="-mt-px">{savedDraftsBlock}</div>, <details key="gone" className="group border-b border-slate-200"><summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-medium text-slate-600 [&::-webkit-details-marker]:hidden"><ChevronRight className="h-4 w-4 text-slate-500 transition-transform group-open:rotate-90" aria-hidden="true" />{tc("list.deleted", { n: list.length })}</summary>{cards}</details>]
               : cards;
