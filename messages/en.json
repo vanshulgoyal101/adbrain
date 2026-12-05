@@ -1098,6 +1098,7 @@
         "needs_action": "Needs action",
         "running": "Running",
         "in_review": "In review",
+        "draft": "Draft",
         "paused": "Paused",
         "ended": "Ended"
       },

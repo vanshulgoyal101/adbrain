@@ -35,7 +35,8 @@ type AdReviews = Parameters<typeof rejectedMetaMessage>[0];
 /** #3304: one short word in the owner's language; a Meta-side pause or deletion keeps its own words. */
 function statusWord(c: Campaign, reviews: AdReviews | undefined, tc: ReturnType<typeof campaignsTranslator>): string {
   if (goneInMeta(c) || pausedInMeta(c)) return campaignStatus(c).label;
-  return tc(`card.status.${listGroup(c, { reviews })}`);
+  const group = listGroup(c, { reviews });
+  return tc(`card.status.${group === "paused" && c.status === "draft" ? "draft" : group}`);
 }
 
 /** Read at render time only after mount (the line is gated on `mounted`), so server and client markup agree. */

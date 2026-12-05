@@ -32,8 +32,8 @@ describe("Campaigns list order (#3304)", () => {
   it("says one short status word in English and Hindi", () => {
     const en = campaignsTranslator();
     const hi = campaignsTranslator({ locale: "hi", messages: namespaceMessages("hi", "campaigns") });
-    const words = (t: typeof en) => ["needs_action", "running", "in_review", "paused", "ended"].map((g) => t(`card.status.${g}` as never));
-    expect(words(en)).toEqual(["Needs action", "Running", "In review", "Paused", "Ended"]);
-    expect(words(hi)).toEqual(["ध्यान दें", "चल रहा है", "रिव्यू में", "रुका हुआ", "खत्म"]);
+    const words = (t: typeof en) => ["needs_action", "running", "in_review", "paused", "draft", "ended"].map((g) => t(`card.status.${g}` as never));
+    expect(words(en)).toEqual(["Needs action", "Running", "In review", "Paused", "Draft", "Ended"]);
+    expect(words(hi)).toEqual(["ध्यान दें", "चल रहा है", "रिव्यू में", "रुका हुआ", "ड्राफ़्ट", "खत्म"]);
   });
 });
