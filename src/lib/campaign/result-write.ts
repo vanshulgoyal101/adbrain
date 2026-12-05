@@ -21,7 +21,6 @@ export function campaignResultValues(campaignId: string, insights: CampaignInsig
     ...(insights.conversionGoal ? {
       conversions: insights.conversions ?? null,
       conversion_value: insights.conversionValue ?? null,
-      cost_per_conversion: insights.costPerConversion ?? null,
     } : {}),
   };
 }

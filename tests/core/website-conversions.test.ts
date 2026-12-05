@@ -40,7 +40,7 @@ describe("core: website conversions from Meta insights (#2716)", () => {
       landingPageViews: 84, linkClicks: 90, conversionGoal: "leads", conversions: 3, conversionValue: 4497, costPerConversion: 400,
     })).toMatchObject({
       campaign_id: "campaign", destination: "website", landing_page_views: 84,
-      conversions: 3, conversion_value: 4497, cost_per_conversion: 400,
+      conversions: 3, conversion_value: 4497,
     });
   });
   it("leads: counts the pixel lead once, keeps page views and clicks, and has no value when Meta sends none", () => {
