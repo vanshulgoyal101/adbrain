@@ -319,11 +319,11 @@ export const STALE_PR_MIN = 60;
 
 /**
  * CTO on-track check: workers with queued work who neither signed a comment nor updated one
- * of their PRs (push, review) in QUIET_MIN minutes, and open PRs untouched for STALE_PR_MIN
+ * of their PRs (push, review, merge) in QUIET_MIN minutes, and open PRs untouched for STALE_PR_MIN
  * minutes. PR activity counts so nobody posts status just to look busy (#3052).
  * `comments` are recent repo comments (any order); `now` is epoch ms.
  */
-export function offTrack({ issues, comments, prs, now }) {
+export function offTrack({ issues, comments, prs, closedPrs = /** @type {any[]} */ ([]), now }) {
   const counts = queueCounts(issues);
   const lastSeen = {};
   const seen = (r, iso) => { const t = Date.parse(iso); if (!(lastSeen[r] >= t)) lastSeen[r] = t; };
@@ -332,7 +332,8 @@ export function offTrack({ issues, comments, prs, now }) {
   }
   for (const r of WORKERS) {
     const owned = new Set(issues.filter((i) => i.number && (i.labels ?? []).some((l) => (typeof l === "string" ? l : l.name) === `owner:${r}`)).map((i) => i.number));
-    for (const pr of myPulls(prs, r, owned)) seen(r, pr.updated_at);
+    // A merged PR is the best sign of work; only open PRs can go stale (below).
+    for (const pr of myPulls([...prs, ...closedPrs], r, owned)) seen(r, pr.updated_at);
   }
   const quiet = WORKERS.filter((r) => counts[r] > 0 && !(now - (lastSeen[r] ?? 0) < QUIET_MIN * 60_000))
     .map((r) => ({ role: r, minutes: lastSeen[r] ? Math.floor((now - lastSeen[r]) / 60_000) : null }));
@@ -1014,7 +1015,7 @@ try {
 if (role === "cto") {
   try {
     const recent = await api(`repos/${repo}/issues/comments?since=${new Date(Date.now() - 3 * 3_600_000).toISOString()}&sort=created&direction=desc&per_page=100`);
-    const { quiet, stale } = offTrack({ issues: await openIssues(), comments: recent, prs: await api(`repos/${repo}/pulls?state=open&per_page=100`), now: Date.now() });
+    const { quiet, stale } = offTrack({ issues: await openIssues(), comments: recent, prs: await api(`repos/${repo}/pulls?state=open&per_page=100`), closedPrs: await api(`repos/${repo}/pulls?state=closed&sort=updated&direction=desc&per_page=30`), now: Date.now() });
     const lines = [
       ...quiet.map(({ role: r, minutes }) => `Off track? ${NAMES[r]} has queued work but no comment, push or PR update in ${minutes ?? "180+"} min: check their issue/PR and nudge or unblock`),
       ...stale.map(({ number, title, minutes }) => `Stale PR #${number} (${minutes} min untouched): ${title}`),
