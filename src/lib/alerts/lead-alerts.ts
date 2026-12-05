@@ -1,3 +1,4 @@
+import { translator } from "@/i18n/locale";
 import { leadAnswers } from "@/lib/leads/answers";
 import { answersLine, deliverOwnerAlert, type AlertConfig, type AlertLanguage, type AlertStore } from "@/lib/alerts/sender";
 
@@ -18,8 +19,6 @@ export type AlertLead = {
 
 export { leadAnswers };
 
-const NOT_GIVEN: Record<AlertLanguage, string> = { en: "not given", hi: "नहीं दिया" };
-
 /** "+919800000009" → "+91 98000 00009"; WhatsApp turns it into a tap-to-call link. */
 export function displayPhone(phone: string | null): string | null {
   if (!phone) return null;
@@ -30,7 +29,7 @@ export function displayPhone(phone: string | null): string | null {
 
 /** `adbrain_lead_alert` body: {{1}} business, {{2}} name, {{3}} phone, {{4}} answers, {{5}} ad. */
 export function leadAlertParams(businessName: string, lead: AlertLead, language: AlertLanguage): string[] {
-  const missing = NOT_GIVEN[language];
+  const missing = translator(language, "alerts")("notGiven");
   const answers = leadAnswers(lead.field_data);
   return [
     businessName.trim() || "AdBrain",

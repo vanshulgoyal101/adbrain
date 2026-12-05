@@ -2749,5 +2749,19 @@
     "ownSavedSome": "{saved} of {total} ads saved. Make the rest again from the library.",
     "ownSaveFailed": "Couldn't save your ads. Try again.",
     "ownSavePending": "Your ads are still being saved. Wait a moment, then try again."
+  },
+  "alerts": {
+    "notGiven": "not given",
+    "unnamedAd": "Unnamed ad",
+    "person": "{n} {count, plural, =1 {person} other {people}}",
+    "whatsappTap": "WhatsApp {count, plural, =1 {tap} other {taps}}",
+    "click": "{count, plural, =1 {click} other {clicks}}",
+    "each": "₹{amount} each",
+    "noneYet": "none yet",
+    "adsEach": "each",
+    "adsLine": "Ads so far: {spend} spent, {chats} {chatCount, plural, =1 {chat} other {chats}}, {real} real {realCount, plural, =1 {enquiry} other {enquiries}}{each}.",
+    "weekNone": "No enquiries were logged in AdBrain in the last 7 days.",
+    "weekSome": "Last 7 days: {total} {totalCount, plural, =1 {enquiry} other {enquiries}}, {real} real, {booked} booked or customer.",
+    "fullDetails": "Full details are in AdBrain."
   }
 }

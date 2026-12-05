@@ -1,5 +1,6 @@
 import { bestAd, type AdResult } from "@/lib/meta/insights";
 import type { AlertLanguage } from "@/lib/alerts/sender";
+import { translator } from "@/i18n/locale";
 
 /**
  * #1022 (#701 slice 3): the daily results line, `adbrain_daily_results`, sent at 09:00 IST with
@@ -34,8 +35,10 @@ type CampaignDay = { whatsapp: boolean; ads: AdResult[] };
 
 const rupees = (amount: number) => Math.round(amount).toLocaleString("en-IN");
 
+const DATE_LOCALE: Record<AlertLanguage, string> = { en: "en-GB", hi: "hi-IN" };
+
 function dayLabel(day: string, language: AlertLanguage): string {
-  return new Intl.DateTimeFormat(language === "hi" ? "hi-IN" : "en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })
+  return new Intl.DateTimeFormat(DATE_LOCALE[language], { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })
     .format(new Date(`${day}T00:00:00Z`)).replace(",", "");
 }
 
@@ -44,10 +47,11 @@ function dayLabel(day: string, language: AlertLanguage): string {
  * cost wins a tie); with no enquiries, the ad with the most WhatsApp taps (or link clicks).
  */
 function highlight(campaigns: CampaignDay[], language: AlertLanguage): string {
+  const t = translator(language, "alerts");
   const ads = campaigns.flatMap((campaign) => campaign.ads.map((ad) => ({ ad, whatsapp: campaign.whatsapp })));
-  const named = (ad: AdResult) => `'${(ad.name?.trim() || (language === "hi" ? "बिना नाम का विज्ञापन" : "Unnamed ad")).slice(0, 60)}'`;
+  const named = (ad: AdResult) => `'${(ad.name?.trim() || t("unnamedAd")).slice(0, 60)}'`;
   // #1720 (CPO): the count is people who messaged or filled a form, so not "enquiries".
-  const people = (count: number) => language === "hi" ? `${count} ${count === 1 ? "व्यक्ति" : "लोग"}` : `${count} ${count === 1 ? "person" : "people"}`;
+  const people = (count: number) => t("person", { n: String(count), count });
   const best = bestAd(ads.map(({ ad }) => ad));
   const top = best ?? ads.map(({ ad }) => ad).filter((ad) => ad.results > 0)
     .sort((left, right) => right.results - left.results || (left.costPerResult ?? Infinity) - (right.costPerResult ?? Infinity))[0];
@@ -55,7 +59,7 @@ function highlight(campaigns: CampaignDay[], language: AlertLanguage): string {
   const tapped = ads.map(({ ad, whatsapp }) => ({ ad, taps: whatsapp ? ad.whatsappOpens ?? ad.clicks : ad.clicks, whatsapp }))
     .filter(({ taps }) => taps > 0).sort((left, right) => right.taps - left.taps)[0];
   if (!tapped) return "—";
-  const unit = tapped.whatsapp ? (language === "hi" ? "WhatsApp टैप" : `WhatsApp ${tapped.taps === 1 ? "tap" : "taps"}`) : (language === "hi" ? "क्लिक" : tapped.taps === 1 ? "click" : "clicks");
+  const unit = t(tapped.whatsapp ? "whatsappTap" : "click", { count: tapped.taps });
   return `${named(tapped.ad)} (${tapped.taps} ${unit})`;
 }
 
@@ -73,8 +77,7 @@ export function dailyTotals(campaigns: CampaignDay[]): DailyTotals {
 export function dailyResultsParams(input: { businessName: string; day: string; campaigns: CampaignDay[] }, language: AlertLanguage): string[] | null {
   const { spend, enquiries } = dailyTotals(input.campaigns);
   if (Math.round(spend) <= 0 && enquiries === 0) return null;
-  const each = enquiries > 0
-    ? (language === "hi" ? `₹${rupees(spend / enquiries)} प्रति व्यक्ति` : `₹${rupees(spend / enquiries)} each`)
-    : (language === "hi" ? "अभी कोई नहीं" : "none yet");
+  const t = translator(language, "alerts");
+  const each = enquiries > 0 ? t("each", { amount: rupees(spend / enquiries) }) : t("noneYet");
   return [input.businessName.trim().slice(0, 60) || "your business", dayLabel(input.day, language), rupees(spend), String(enquiries), each, highlight(input.campaigns, language)];
 }
