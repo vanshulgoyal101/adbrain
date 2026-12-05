@@ -65,7 +65,7 @@ export function ShareCreativeButton({
         onFocus={() => void prefetch().catch(() => undefined)}
         onClick={share}
         disabled={busy || !creative.image_url}
-        className="h-11 w-full"
+        className="h-auto min-h-11 w-full py-1.5 leading-snug text-balance"
         {...rest}
       >
         <Share2 className="h-4 w-4" /> {tx("share")}
