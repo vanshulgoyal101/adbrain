@@ -23,6 +23,7 @@ export function WhatsAppAlerts({ businessId, initial, locale = "en" }: { busines
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [link, setLink] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // Save uses aria-disabled, not disabled: after a save it has nothing left to do, and a disabled button drops keyboard focus.
   const changed = draft.leadAlerts !== settings.leadAlerts || draft.dailyResults !== settings.dailyResults || draft.language !== settings.language;
 
   const save = () => startTransition(async () => {
@@ -75,8 +76,8 @@ export function WhatsAppAlerts({ businessId, initial, locale = "en" }: { busines
         </select>
       </label>
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" variant="outline" disabled={pending || !changed} onClick={save}>{t("alertsSave")}</Button>
-        {message?.ok && <p role="status" className="text-sm text-slate-600">{message.text}</p>}
+        <Button type="button" variant="outline" aria-disabled={pending || !changed || undefined} onClick={() => { if (!pending && changed) save(); }}>{t("alertsSave")}</Button>
+        <p role="status" className="text-sm text-slate-600">{message?.ok ? message.text : ""}</p>
       </div>
     </div>
     {confirmed && numberStep}
