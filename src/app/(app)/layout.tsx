@@ -4,7 +4,9 @@ import { redirect } from "next/navigation";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { ProductTelemetry } from "@/components/product-telemetry";
 import { getPrimaryBusiness, getUser, hasLaunchedCampaign } from "@/lib/supabase/queries";
-import Loading from "./loading";
+import { ListLoadingShape } from "@/components/ui/list-loading-shape";
+import { WorkspaceLoadingView } from "@/components/ui/workspace-loading";
+import en from "../../../messages/en.json";
 import { getEnv } from "@/lib/env";
 import { supportWhatsAppUrl } from "@/lib/support";
 import { namespaceMessages } from "@/i18n/locale";
@@ -24,7 +26,7 @@ export default function AppLayout({
   // not after the page streams in (3 round trips on a slow phone network).
   const storage = getEnv().NEXT_PUBLIC_SUPABASE_URL;
   if (storage) preconnect(new URL(storage).origin);
-  return <Suspense fallback={<Loading />}><AuthenticatedWorkspace>{children}</AuthenticatedWorkspace></Suspense>;
+  return <Suspense fallback={<WorkspaceLoadingView label={en.shell.loadingWorkspace}><ListLoadingShape /></WorkspaceLoadingView>}><AuthenticatedWorkspace>{children}</AuthenticatedWorkspace></Suspense>;
 }
 
 async function AuthenticatedWorkspace({ children }: { children: React.ReactNode }) {
