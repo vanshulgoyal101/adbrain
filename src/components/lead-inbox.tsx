@@ -23,6 +23,7 @@ import { isWaiting } from "@/lib/leads/waiting";
 import { leadAnswers } from "@/lib/leads/answers";
 import styles from "./lead-inbox.module.css";
 import { LeadInboxEmpty, LeadInboxSkeleton } from "@/components/lead-inbox-empty";
+import { LeadDetailPane } from "@/components/lead-inbox/detail-pane";
 import { LeadReplyDialog } from "@/components/lead-inbox/reply-dialog";
 import { useWide, initials } from "@/components/lead-inbox/use-wide";
 import { readLeadSyncTime, saveLeadSyncTime } from "@/components/lead-inbox/sync-time";
@@ -544,35 +545,8 @@ export function LeadInbox({
             </tbody>
           </table>
         </div>
-        {selectedLead && detail && (
-          <aside className={styles.detail} aria-label={t("lead.from", { name: detail.name })}>
-            <div className={styles.detailHead}>
-              <span className={styles.detailAvatar} aria-hidden="true">{initials(leadName(selectedLead))}</span>
-              <div className="min-w-0">
-                <h3>{leadName(selectedLead) ?? t("lead.unnamed")}</h3>
-                <p><span className={styles.detailState} data-state={detail.state}>{detail.stateLabel}</span>{detail.meta && ` · ${detail.meta}`}</p>
-              </div>
-            </div>
-            {!isMetaTestLead(selectedLead) && detail.state !== "customer" && <div className="flex flex-wrap gap-2">
-              {whatsappAction(selectedLead, detail, "inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-white hover:bg-primary-hover",
-                <><MessageCircle size={16} aria-hidden="true" />{t("lead.whatsapp")}</>)}
-              {selectedLead.phone && <a href={`tel:${selectedLead.phone}`} onClick={() => markContacted(selectedLead)}
-                className="inline-flex min-h-11 items-center gap-2 rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-800 hover:bg-slate-50">
-                <Phone size={16} aria-hidden="true" />{t("lead.call")}</a>}
-              {detail.first && <Button type="button" variant="outline" className="min-h-11" data-product-event="lead.customer" disabled={!!marking || saving}
-                onClick={() => void setCustomer(selectedLead, "customer", detail.current)}><UserCheck size={16} aria-hidden="true" />{t("lead.becameCustomer")}</Button>}
-            </div>}
-            {detail.whatsapp && detail.choices.kind === "generic" && detail.state !== "customer" && <section>
-              <h4>{t("lead.opensWith")}</h4>
-              <p className={styles.detailMessage}>{detail.replyText}</p>
-            </section>}
-            {answers.length > 0 && <section>
-              <h4>{t("lead.answers")}</h4>
-              <dl className={styles.answers}>{answers.map(({ question, answer }) => <div key={question}><dt>{question}</dt><dd>{answer}</dd></div>)}</dl>
-            </section>}
-            <div><Button type="button" variant="danger" size="sm" className="min-h-11" disabled={saving} onClick={() => void deleteLead(selectedLead)}>{t("lead.delete")}</Button></div>
-          </aside>
-        )}
+        {selectedLead && detail && <LeadDetailPane lead={selectedLead} detail={detail} answers={answers} t={t} saving={saving} marking={!!marking}
+          whatsappAction={(className, content) => whatsappAction(selectedLead, detail, className, content)} markContacted={markContacted} setCustomer={setCustomer} deleteLead={deleteLead} />}
         </div>
       )}
       <LeadReplyDialog lead={replyLead} info={replyInfo} t={t} onContacted={markContacted} onClose={() => setReplyLeadId(null)} />
