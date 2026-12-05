@@ -14,6 +14,8 @@ import { useMounted } from "@/lib/use-mounted";
 import type { Lead } from "@/lib/types";
 import { useLeadList } from "@/lib/leads/use-lead-list";
 import type { WorkflowStatus } from "@/lib/leads/filters";
+import type { InboxUrlFilters } from "@/lib/leads/inbox-url";
+import { useInboxFilters } from "@/components/lead-inbox/use-inbox-filters";
 import { formatReplyTime, type ReplyLanguage } from "@/lib/leads/first-reply";
 import { isMetaTestLead } from "@/lib/leads/test-lead";
 import { isWaiting } from "@/lib/leads/waiting";
@@ -58,8 +60,13 @@ export function LeadInbox({
   addEnquiryFor = null,
   metaWaitUntil = null,
   words,
+  campaigns = [],
+  initialFilters = { status: "all", campaign: "" },
 }: {
   businessName: string;
+  /** #3315: the business's campaigns for the campaign filter, and the filters the address carried. */
+  campaigns?: { id: string; name: string }[];
+  initialFilters?: InboxUrlFilters;
   /** #1049: the business's first offer and language, for the pre-filled first WhatsApp reply. */
   offer?: string | null;
   language?: ReplyLanguage;
@@ -95,16 +102,16 @@ export function LeadInbox({
   const [query, setQuery] = useState("");
   const [contactFilter, setContactFilter] = useState("all");
   const [sort, setSort] = useState("newest");
-  const [status, setStatus] = useState("all");
+  const { status, setStatus, campaign, setCampaign } = useInboxFilters(initialFilters);
   // On a phone the three selects sit behind one Filter button (#376).
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const activeFilters = [contactFilter !== "all", status !== "all", sort !== "newest"].filter(Boolean).length;
+  const activeFilters = [contactFilter !== "all", status !== "all", Boolean(campaign), sort !== "newest"].filter(Boolean).length;
   const [marking, setMarking] = useState<string | null>(null);
   const [customerNotice, setCustomerNotice] = useState<{ lead: Lead; previous: WorkflowStatus; status: WorkflowStatus; undone?: boolean } | null>(null);
   const syncStorageKey = syncScope ? `lead-sync:${syncScope}` : null;
   const searchField = useRef<HTMLInputElement>(null);
   // #1260: Waiting (default when anyone waits) · All (search and filters) · Customers.
-  const [view, setView] = useState<InboxView>(summary?.waiting ? "waiting" : "all");
+  const [view, setView] = useState<InboxView>(summary?.waiting && initialFilters.status === "all" && !initialFilters.campaign ? "waiting" : "all");
   const [openedAt] = useState(() => Date.now());
   const [emptyOnArrival] = useState(() => chatsEmpty && initialLeads.length === 0 && (allTotal ?? 0) === 0);
   const wide = useWide();
@@ -121,7 +128,9 @@ export function LeadInbox({
     page.refresh();
   });
   // A row the owner just contacted stays in Waiting this visit, showing 'Contacted in …'.
-  const visible = view === "waiting" ? page.leads.filter((lead) => isWaiting(lead, openedAt) || contactedAt[`${lead.business_id}:${lead.id}`]) : page.leads;
+  // TODO(#3315): the campaign filter works on the loaded pages; the server query (get_lead_page) has no campaign argument yet.
+  const byCampaign = view === "all" && campaign ? page.leads.filter((lead) => lead.campaign_id === campaign) : page.leads;
+  const visible = view === "waiting" ? page.leads.filter((lead) => isWaiting(lead, openedAt) || contactedAt[`${lead.business_id}:${lead.id}`]) : byCampaign;
   const { leads, askedCount } = useMemo(() => groupAskedAgain(visible), [visible]);
   const contactedNow = page.leads.filter((lead) => isWaiting(lead, openedAt) && contactedAt[`${lead.business_id}:${lead.id}`]).length;
   const waiting = summary?.waiting == null ? null : Math.max(0, summary.waiting - (view === "waiting" ? contactedNow : 0));
@@ -129,11 +138,12 @@ export function LeadInbox({
   const realShown = leads.filter((lead) => !isMetaTestLead(lead)).length;
   const mounted = useMounted();
 
-  const hasFilters = view === "all" && Boolean(query || contactFilter !== "all" || status !== "all");
+  const hasFilters = view === "all" && Boolean(query || contactFilter !== "all" || status !== "all" || campaign);
   function clearFilters() {
     setQuery("");
     setContactFilter("all");
     setStatus("all");
+    setCampaign("");
   }
 
 
@@ -233,9 +243,9 @@ export function LeadInbox({
       <p aria-live="polite" className={warning || notice ? "text-sm text-slate-600" : "sr-only"}>{warning ?? notice}</p>
       {page.error && <Alert variant="error">{page.error} <button type="button" onClick={page.refresh}>{t("list.retry")}</button></Alert>}
 
-      {view === "all" && <LeadToolbar t={t} query={query} setQuery={setQuery} contactFilter={contactFilter} setContactFilter={setContactFilter} status={status} setStatus={setStatus}
+      {view === "all" && <LeadToolbar t={t} query={query} setQuery={setQuery} contactFilter={contactFilter} setContactFilter={setContactFilter} status={status} setStatus={setStatus} campaign={campaign} setCampaign={setCampaign} campaigns={campaigns}
         sort={sort} setSort={setSort} filtersOpen={filtersOpen} setFiltersOpen={setFiltersOpen} activeFilters={activeFilters} hasFilters={hasFilters} realShown={realShown}
-        total={page.total} loading={page.loading} showClear={leads.length > 0} onClear={clearFilters} searchField={searchField} />}
+        total={campaign ? realShown : page.total} loading={page.loading} showClear={leads.length > 0} onClear={clearFilters} searchField={searchField} />}
 
       {selected && <FollowUpEditor lead={selected} t={t} dirty={Boolean(dirty)} saving={saving} saved={saved} saveError={saveError} draftStatus={draftStatus} setDraftStatus={setDraftStatus}
         draftNote={draftNote} setDraftNote={setDraftNote} setSaved={setSaved} editorField={editorField} onSubmit={saveFollowUp} onClose={closeEditor} />}

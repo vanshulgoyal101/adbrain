@@ -2416,6 +2416,8 @@
       "hasContact": "Has contact details",
       "missingContact": "Missing contact details",
       "workflow": "Workflow status",
+      "campaign": "Campaign",
+      "allCampaigns": "All campaigns",
       "allStatuses": "All follow-up statuses",
       "sort": "Sort enquiries",
       "newest": "Newest first",
