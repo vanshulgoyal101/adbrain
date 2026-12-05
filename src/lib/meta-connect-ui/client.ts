@@ -1,3 +1,4 @@
+import { reportSignedOut } from "@/lib/signed-out";
 import { z } from "zod";
 import {
   createCampaignRequestSchema,
@@ -89,6 +90,7 @@ export function createMetaConnectClient({
       cache: "no-store",
       headers: { Accept: "application/json", ...init.headers },
     });
+    if (response.status === 401) reportSignedOut();
     const body = await readJson(response);
     const envelope = apiResultSchema(schema as never).safeParse(body);
 
