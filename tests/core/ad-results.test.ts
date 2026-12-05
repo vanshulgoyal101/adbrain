@@ -3,7 +3,8 @@ import recorded from "./fixtures/meta/ad-results.json";
 import { MetaClient } from "@/lib/meta/client";
 import { bestAd, decodeAdResults, type AdResult } from "@/lib/meta/insights";
 import { adResultViews, saveAdResults, type StoredAdResult } from "@/lib/campaign/ad-results-store";
-import { endTimeChangedInMeta, metaCapEndTime, metaDailyBudgetPaise, outsideChanges, OUTSIDE_LINES } from "@/lib/campaign/gone-in-meta";
+import { endTimeChangedInMeta, metaCapEndTime, metaDailyBudgetPaise, outsideChanges } from "@/lib/campaign/gone-in-meta";
+import { campaignsTranslator } from "@/i18n/words";
 import { cappedRunEnded, runningNow } from "@/lib/campaign/activation";
 import { cardVerdictInput } from "@/lib/campaign/card-verdict";
 import { poolAssetResults, type AssetAdResult } from "@/lib/campaign/asset-results";
@@ -151,7 +152,7 @@ describe("core: end date changed in Meta Ads Manager (#2290)", () => {
     expect(cappedRunEnded(next.raw, between)).toBe(false);
     expect(runningNow({ status: "active", raw: next.raw }, between)).toBe(true);
     expect(card(next.raw, between)?.status).toBe("active");
-    expect(OUTSIDE_LINES.endTime("29 Oct")).toBe("End date changed in Meta Ads Manager: now 29 Oct.");
+    expect(campaignsTranslator()("card.metaEndTime", { date: "29 Oct" })).toBe("End date changed in Meta Ads Manager: now 29 Oct.");
     expect(endTimeChangedInMeta({ raw: next.raw })?.now).toBe(metaEnd);
     // Mirrored once: the next read of the same answer changes nothing.
     expect(outsideChanges({ ...stored, raw: next.raw }, metaState!, [cappedSet], seen)).toBeNull();

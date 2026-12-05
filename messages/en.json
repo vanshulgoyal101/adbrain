@@ -1190,7 +1190,12 @@
       "pausedResume": "Paused — nothing has spent. Resume when you're ready.",
       "waitingDelivery": "Waiting for Meta to start delivery.",
       "nothingSpent": "Nothing has spent yet.",
-      "editAdHint": "Tell people what happens after the tap, e.g. 'Tap, then press Send'."
+      "editAdHint": "Tell people what happens after the tap, e.g. 'Tap, then press Send'.",
+      "madeOutside": "Made outside AdBrain",
+      "metaDeleted": "This campaign was deleted in Meta Ads Manager, so it can't run or be changed here. Nothing more will spend. Its results up to then stay below.",
+      "metaPaused": "This was paused in Meta Ads Manager. Nothing is spending.",
+      "metaBudget": "The daily budget was changed in Meta Ads Manager: now {now} a day (was {was}).",
+      "metaEndTime": "End date changed in Meta Ads Manager: now {date}."
     },
     "notices": {
       "preparationTimedOut": "Campaign preparation timed out. {detail}",
