@@ -719,7 +719,7 @@
       "rule": "C4-file-size",
       "from": "src/lib/meta/client.ts",
       "to": "> 400 lines",
-      "lines": 2280
+      "lines": 2273
     },
     {
       "rule": "C4-file-size",

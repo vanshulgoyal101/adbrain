@@ -12,11 +12,12 @@ import { isTokenFailure, reauthEntry, type ReauthEntry } from "@/lib/meta/reauth
 import { readStoredCampaignBinding } from "@/lib/campaign/binding";
 import { saveCampaign, saveCampaignHealth, saveCampaignResult } from "@/lib/campaign/trusted-write";
 import { saveOutsideChanges } from "@/lib/campaign/outside-changes";
-import { CampaignGoneError, MetaError, MetaThrottledError, metaErrorCode } from "@/lib/meta/client";
+import { CampaignGoneError, MetaError, MetaThrottledError, metaErrorCode, optionalAdResultsFailure } from "@/lib/meta/client";
 import { appThrottledUntil, recordThrottle, throttledBusinesses } from "@/services/meta-throttle";
 import { ConnectionAccessError } from "@/lib/meta/connection-access-error";
 import { assessCampaignHealth, readCampaignHealth, type CampaignHealth } from "@/lib/campaign/health";
 import { PAUSE_ACTIONS, pausedResultsReadDue } from "@/lib/campaign/paused-results";
+import { campaignResultValues } from "@/lib/campaign/result-write";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -105,22 +106,11 @@ async function handleGET(request: Request) {
       }, async meta => ({
         insights: await meta.getCampaignInsights(campaign.meta_campaign_id!),
         review: paused ? null : await meta.readAdReview(campaign.meta_campaign_id!).catch(() => null),
-        // #783: per-ad results ride along; a failure keeps the last stored rows.
-        ads: adResultsEnabled() ? await meta.getAdResults(campaign.meta_campaign_id!).catch(() => null) : null,
+        // #783: ordinary per-ad failures keep the last rows; throttling and expired credentials must surface.
+        ads: adResultsEnabled() ? await meta.getAdResults(campaign.meta_campaign_id!).catch(optionalAdResultsFailure) : null,
       }));
       const { error: resultError } = await saveCampaignResult(context, {
-        campaign_id: campaign.id,
-        destination: insights.destination ?? "unknown",
-        period_start: insights.periodStart ?? null,
-        period_end: insights.periodEnd ?? null,
-        impressions: insights.impressions,
-        clicks: insights.clicks,
-        leads: insights.leads,
-        spend: insights.spend,
-        cpl: insights.cpl,
-        ...(insights.conversations !== undefined ? { conversations: insights.conversations, cost_per_conversation: insights.costPerConversation ?? null, whatsapp_opens: insights.whatsappOpens ?? null } : {}),
-        ...(insights.landingPageViews !== undefined ? { landing_page_views: insights.landingPageViews } : {}),
-        ...(insights.linkClicks !== undefined ? { link_clicks: insights.linkClicks } : {}),
+        ...campaignResultValues(campaign.id, insights),
       });
       if (resultError) throw new Error("Result storage unavailable.");
       if (ads) await refreshAdAssetResults(admin as unknown as SupabaseClient, { businessId: campaign.business_id, campaign, ads });
