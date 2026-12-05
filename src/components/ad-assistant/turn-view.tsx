@@ -2,7 +2,8 @@
 import { useRef } from "react";
 import { Bot, RotateCcw, Send, Shuffle, Wand2 } from "lucide-react";
 import { ResultCard } from "@/components/ad-assistant/result-card";
-import { AI_ANSWER, RANDOM_ANSWER, type Question, type Turn } from "@/components/ad-assistant/turn";
+import { AI_ANSWER, RANDOM_ANSWER, type Question } from "@/components/ad-assistant/turn";
+import type { Turn } from "@/lib/creative/assistant-draft";
 import { Button } from "@/components/ui/button";
 import { isWriteYourOwnOption } from "@/lib/creative/interview-options";
 import type { Business, Creative } from "@/lib/types";
