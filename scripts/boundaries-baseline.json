@@ -1,35 +1,4 @@
 {
   "cruiser": [],
-  "checks": [
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/demo-llm-usage.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/marketing-home.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/public-chrome.tsx",
-      "to": "English fallback texts",
-      "lines": 3
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/adbrain-cycle.tsx",
-      "to": "English JSX texts",
-      "lines": 16
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/demo-llm-usage.tsx",
-      "to": "English JSX texts",
-      "lines": 1
-    }
-  ]
+  "checks": []
 }
