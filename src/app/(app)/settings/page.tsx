@@ -31,7 +31,7 @@ import { repTransferState } from "@/lib/prospect/transfer-server";
 import { isRazorpayTestEnabled } from "@/lib/payments/razorpay-test";
 import { isProductionPaymentConfigured } from "@/lib/payments/production-config";
 import { getCustomerBalance } from "@/lib/payments/customer-balance";
-import { toCustomerBalanceView } from "@/lib/payments/customer-balance-contracts";
+import { toCustomerBalanceView } from "@/lib/payments-shared/customer-balance-contracts";
 import { requireOwnedBusiness } from "@/services/meta-connection";
 import { readPreferenceState } from "@/lib/preferences/store";
 import { listOwnPrivacyRequests, privacyOperatorAllowed } from "@/lib/privacy-requests";

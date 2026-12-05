@@ -9,7 +9,7 @@ import {
   DEFAULT_PAYMENT_ALLOCATION_POLICY,
   PAYMENT_ALLOCATION_VERSION,
   type PaymentAllocationPolicy,
-} from "@/lib/payments/allocation";
+} from "@/lib/payments-shared/allocation";
 
 describe("payment allocation", () => {
   it("keeps the annual total contract separate from pre-tax quote-v1", () => {

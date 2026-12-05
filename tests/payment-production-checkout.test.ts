@@ -7,7 +7,7 @@ import { POST as webhook } from "@/app/api/payments/live/webhook/route";
 import { POST as reconcile } from "@/app/api/payments/live/reconcile/route";
 import { POST as operator } from "@/app/api/payments/live/operator/route";
 import { getProductionCollectionPolicy, PRICING_V2_APPROVED_AT, productionPaymentPolicySchema, quoteForPaymentPolicy } from "@/lib/payments/production-config";
-import { createAnnualPaymentQuote, type ProductionPaymentQuote } from "@/lib/payments/allocation";
+import { createAnnualPaymentQuote, type ProductionPaymentQuote } from "@/lib/payments-shared/allocation";
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), getUser: vi.fn(), own: vi.fn(), rateLimit: vi.fn(), createOrder: vi.fn(), fetchOrder: vi.fn(),
   findOrder: vi.fn(), fetchPayment: vi.fn(), fetchOrderPayments: vi.fn(), createRefund: vi.fn(), fetchRefund: vi.fn(), fetchRefunds: vi.fn(),

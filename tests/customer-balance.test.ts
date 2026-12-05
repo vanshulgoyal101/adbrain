@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CustomerBalanceError, getCustomerBalance, observeCustomerCosts, reserveCustomerCampaign } from "@/lib/payments/customer-balance";
 import { ConnectionAccessError } from "@/lib/meta/connection-access";
 import { GET, POST } from "@/app/api/payments/customer-balance/route";
-import { customerRefundAllocationSchema } from "@/lib/payments/customer-balance-contracts";
+import { customerRefundAllocationSchema } from "@/lib/payments-shared/customer-balance-contracts";
 
 const mocks = vi.hoisted(() => {
   const query = { select: vi.fn(), eq: vi.fn(), maybeSingle: vi.fn() };

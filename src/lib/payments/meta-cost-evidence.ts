@@ -1,7 +1,7 @@
 import { withMetaConnection, type AuthorizedBusiness } from "@/lib/meta/connection-access";
 import { readStoredCampaignBinding } from "@/lib/campaign/binding";
 import { observeCustomerCosts, settleCustomerCosts } from "./customer-balance";
-import type { CustomerBalance } from "./customer-balance-contracts";
+import type { CustomerBalance } from "@/lib/payments-shared/customer-balance-contracts";
 
 type RunningCampaign = { id: string; status: string | null; meta_campaign_id: string | null };
 

@@ -12,7 +12,7 @@ import { MetaConnectDialog } from "@/components/meta-connect/meta-connect-dialog
 import { SetupSpine } from "@/components/setup-spine";
 import { WeeklyCapLine } from "@/components/weekly-cap-line";
 import { BUDGET_PRESETS } from "@/lib/campaign/budget";
-import { capWithGstPaise } from "@/lib/payments/allocation";
+import { capWithGstPaise } from "@/lib/payments-shared/allocation";
 import { goLive, type GoLiveResult, type GoLiveStep } from "@/lib/campaign/setup-go-live-flow";
 import { weeklyCapNotice, type CampaignSpend } from "@/lib/campaign/spend";
 import { creativeThumbnailUrl } from "@/lib/creative/thumbnail";

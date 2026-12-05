@@ -6,7 +6,7 @@ import { TestCheckout } from "@/components/test-checkout";
 import { ProductionCheckout } from "@/components/production-checkout";
 import { CustomerBalance } from "@/components/customer-balance";
 import { BillingTabs, type BillingTab } from "@/components/billing-tabs";
-import type { CustomerBalanceView as Balance } from "@/lib/payments/customer-balance-contracts";
+import type { CustomerBalanceView as Balance } from "@/lib/payments-shared/customer-balance-contracts";
 
 type BillingConnection = Pick<MetaConnection, "adAccountId" | "ready" | "pending" | "expired">;
 

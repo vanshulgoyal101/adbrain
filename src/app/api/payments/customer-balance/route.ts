@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ConnectionAccessError, requireOwnedBusiness, withMetaConnection } from "@/services/meta-connection";
 import { getCustomerBalance, observeCustomerCosts, reconcileCustomerCosts, reconcileCustomerRefund, reserveCustomerCampaign } from "@/lib/payments/customer-balance";
 import { readStoredCampaignBinding } from "@/lib/campaign/binding";
-import { customerCostEvidenceSchema, customerRefundAllocationSchema, toCustomerBalanceView } from "@/lib/payments/customer-balance-contracts";
+import { customerCostEvidenceSchema, customerRefundAllocationSchema, toCustomerBalanceView } from "@/lib/payments-shared/customer-balance-contracts";
 import { getProductionPaymentConfig } from "@/lib/payments/production-config";
 import { paymentJsonBody, paymentReply } from "@/lib/payments/checkout-request";
 import { rateLimitResponse } from "@/lib/security/rate-limit";
