@@ -13,6 +13,7 @@ export function AppLanguage({ initial, labels }: { initial: AppLocale; labels: {
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
 
+  // aria-disabled, not disabled: a disabled button drops the keyboard focus while the choice saves.
   function choose(next: AppLocale) {
     if (next === locale) return;
     const previous = locale;
@@ -31,9 +32,9 @@ export function AppLanguage({ initial, labels }: { initial: AppLocale; labels: {
     </div>
     <div className="flex flex-wrap gap-2">
       {CHOICES.map((choice) => (
-        <button key={choice.locale} type="button" lang={choice.locale} aria-pressed={locale === choice.locale} disabled={pending}
-          onClick={() => choose(choice.locale)}
-          className="inline-flex min-h-11 items-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground">
+        <button key={choice.locale} type="button" lang={choice.locale} aria-pressed={locale === choice.locale} aria-disabled={pending || undefined}
+          onClick={() => { if (!pending) choose(choice.locale); }}
+          className="inline-flex min-h-11 items-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 aria-disabled:opacity-60 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground">
           {choice.name}
         </button>
       ))}
