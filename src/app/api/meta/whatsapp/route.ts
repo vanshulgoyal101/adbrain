@@ -3,7 +3,7 @@ import { z } from "zod";
 import { ownerError } from "@/i18n/request-locale";
 import { observeRoute } from "@/lib/observability/logger";
 import { ConnectionAccessError, requireOwnedBusiness } from "@/services/meta-connection";
-import { isWhatsAppThrottleError, readWhatsAppStatus } from "@/lib/meta/whatsapp-status";
+import { isWhatsAppThrottleError, readWhatsAppStatus } from "@/services/meta-whatsapp-status";
 import { rateLimitResponse } from "@/lib/security/rate-limit";
 
 export const runtime = "nodejs";

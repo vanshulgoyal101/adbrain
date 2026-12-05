@@ -18,15 +18,15 @@ import {
   buildCandidateDTOs,
   buildDiscoveryPairs,
   decideSelection,
-} from "@/lib/meta/selection";
-import { verifyState } from "@/lib/meta/oauth";
+} from "@/services/meta-oauth";
+import { verifyState } from "@/services/meta-oauth";
 import {
   exchangeCodeForToken,
   exchangeForLongLivedToken,
   inspectMetaToken,
   oauthRedirectUri,
   discoverMetaAssets,
-} from "@/lib/meta/oauth";
+} from "@/services/meta-oauth";
 
 export const runtime = "nodejs";
 

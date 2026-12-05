@@ -5,7 +5,7 @@ import { getEnv } from "@/lib/env";
 import {
   connectIntentSchema,
   type ConnectIntent,
-} from "@/lib/meta/connect-contracts";
+} from "@/services/meta-connect-contracts";
 import {
   createBrowserBinding,
   createConnectionAttempt,
@@ -21,7 +21,7 @@ import {
   oauthRedirectUri,
   signState,
   verifyState,
-} from "@/lib/meta/oauth";
+} from "@/services/meta-oauth";
 import { createClient } from "@/lib/supabase/server";
 import { canUseMetaConnect } from "@/services/meta-access";
 

@@ -2,9 +2,9 @@ import { ownerError } from "@/i18n/request-locale";
 import { observeRoute } from "@/lib/observability/logger";
 import { NextResponse, type NextRequest } from "next/server";
 import { getEnv } from "@/lib/env";
-import { connectIntentSchema, type ConnectIntent } from "@/lib/meta/connect-contracts";
+import { connectIntentSchema, type ConnectIntent } from "@/services/meta-connect-contracts";
 import { ConnectionAccessError, requireOwnedBusiness } from "@/services/meta-connection";
-import { startSelectionChange } from "@/lib/meta/change-selection";
+import { startSelectionChange } from "@/services/meta-oauth";
 import { canUseMetaConnect } from "@/services/meta-access";
 import { createClient } from "@/lib/supabase/server";
 
