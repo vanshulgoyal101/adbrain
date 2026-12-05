@@ -512,6 +512,11 @@
     },
     {
       "rule": "R1-ui-no-channels",
+      "from": "src/components/campaign-lead-form-select.tsx",
+      "to": "src/lib/meta/client.ts"
+    },
+    {
+      "rule": "R1-ui-no-channels",
       "from": "src/components/campaigns.tsx",
       "to": "src/lib/meta/client.ts"
     },
@@ -689,7 +694,7 @@
       "rule": "C4-file-size",
       "from": "src/components/campaigns.tsx",
       "to": "> 400 lines",
-      "lines": 2494
+      "lines": 2482
     },
     {
       "rule": "C4-file-size",
