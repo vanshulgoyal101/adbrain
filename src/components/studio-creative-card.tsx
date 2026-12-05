@@ -237,7 +237,7 @@ export function CreativeCard({
             }}
             data-product-event="creative.edit"
             disabled={pending || regenerating}
-            className="h-11 shrink-0"
+            className="h-auto min-h-11 shrink-0 py-1.5 leading-snug"
           >
             <Pencil className="h-4 w-4" /> {tx("edit")}
           </Button>
@@ -247,7 +247,7 @@ export function CreativeCard({
             onClick={toggleApprove}
             data-product-event={approved ? "creative.unapprove" : "creative.approve"}
             disabled={pending || regenerating}
-            className="h-11 flex-1"
+            className="h-auto min-h-11 flex-1 py-1.5 leading-snug text-balance"
           >
             {approved ? (
               <>
