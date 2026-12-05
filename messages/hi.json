@@ -1155,7 +1155,10 @@
         "in_review": "रिव्यू में",
         "draft": "ड्राफ़्ट",
         "paused": "रुका हुआ",
-        "ended": "खत्म"
+        "ended": "खत्म",
+        "deletedInMeta": "Meta में डिलीट",
+        "archivedInMeta": "Meta में आर्काइव",
+        "pausedInMeta": "Meta में रुका"
       },
       "attention": "ध्यान दें",
       "perDay": "{money} रोज़",

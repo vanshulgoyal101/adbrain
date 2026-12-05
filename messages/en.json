@@ -1155,7 +1155,10 @@
         "in_review": "In review",
         "draft": "Draft",
         "paused": "Paused",
-        "ended": "Ended"
+        "ended": "Ended",
+        "deletedInMeta": "Deleted in Meta",
+        "archivedInMeta": "Archived in Meta",
+        "pausedInMeta": "Paused in Meta"
       },
       "attention": "Needs attention",
       "perDay": "{money} a day",
