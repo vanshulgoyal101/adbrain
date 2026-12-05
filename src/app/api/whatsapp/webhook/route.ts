@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { alertCommand, inboundTexts, replyChoice, validWebhookSignature } from "@/lib/alerts/owner-alerts";
 import { supabaseAlertStore } from "@/lib/alerts/alert-store";
 import { ownerAlertsConfig, recategorisedTemplates, sendText } from "@/lib/alerts/sender";
-import { replyConfirmation, resultsText } from "@/lib/alerts/reply-text";
+import { helpText, ownerLanguage, replyConfirmation, resultsText } from "@/lib/alerts/reply-text";
 
 export const runtime = "nodejs";
 
@@ -50,7 +50,14 @@ export const POST = observeRoute("/api/whatsapp/webhook", "POST", async (request
       continue;
     }
     const command = alertCommand(message.text);
-    if (!command) continue;
+    if (!command) {
+      // #3251: help only for a verified owner (the results read is null for any other number), in their saved language.
+      const { data, error } = await admin.rpc("owner_alert_results", { p_phone: message.from });
+      const language = error ? null : ownerLanguage(data);
+      const config = ownerAlertsConfig();
+      if (config && language) await sendText(config, { to: message.from, text: helpText(language) }).catch(() => undefined);
+      continue;
+    }
     if (command.kind === "results") {
       // #2908: a reply to the owner's own message, from stored enquiries only (no Meta call, ₹0 inside the window).
       const { data, error } = await admin.rpc("owner_alert_results", { p_phone: message.from });

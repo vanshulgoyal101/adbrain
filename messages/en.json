@@ -2789,7 +2789,8 @@
     "adsLine": "Ads so far: {spend} spent, {chats} {chatCount, plural, =1 {chat} other {chats}}, {real} real {realCount, plural, =1 {enquiry} other {enquiries}}{each}.",
     "weekNone": "No enquiries were logged in AdBrain in the last 7 days.",
     "weekSome": "Last 7 days: {total} {totalCount, plural, =1 {enquiry} other {enquiries}}, {real} real, {booked} booked or customer.",
-    "fullDetails": "Full details are in AdBrain."
+    "fullDetails": "Full details are in AdBrain.",
+    "help": "Reply RESULTS for your last 7 days. Reply STOP to turn alerts off. To answer a new-enquiry alert, reply to it with 1 (real enquiry) or 2 (not real)."
   },
   "site": {
     "chrome": {
