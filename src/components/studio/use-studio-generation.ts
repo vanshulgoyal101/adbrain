@@ -156,7 +156,7 @@ export function useStudioGeneration({ business, brief, count, language, format, 
         if ([400, 401, 403, 404, 409, 422, 429].includes(res.status)) {
           clearIntent();
           setError(data.error ?? tn("studio.startFailed"));
-        } else await recover();
+        } else await recover(data.error);
         return;
       }
       acceptResults(data.creatives ?? []);

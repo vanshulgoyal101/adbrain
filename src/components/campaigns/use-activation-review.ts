@@ -78,7 +78,7 @@ export function useActivationReview({ business, tc, tn, setError, setCardError, 
     try {
       const deliveryResponse = await fetch(`/api/campaigns/${campaign.id}`, { cache: "no-store", signal: AbortSignal.timeout(REVIEW_TIMEOUT_MS) });
       const review = await deliveryResponse.json() as { delivery?: unknown; funding?: unknown; spendLimitRequired?: unknown; learning?: { costPerResultRupees?: unknown; pausedAt?: unknown }; keptPaused?: unknown; error?: string };
-      if (!deliveryResponse.ok) throw new OwnerMessage(deliveryResponse.status < 500 && review.error ? review.error : tn("goLive.deliveryReviewUnavailable"));
+      if (!deliveryResponse.ok) throw new OwnerMessage(review.error ?? tn("goLive.deliveryReviewUnavailable"));
       const delivery = campaignDeliverySnapshotSchema.parse(review.delivery);
       const funding = review.funding === undefined ? null : accountFundingSchema.parse(review.funding);
       // #208: a capped run needs only cap + GST; one day opens the dialog, PATCH enforces the chosen days.
@@ -164,7 +164,7 @@ export function useActivationReview({ business, tc, tn, setError, setCardError, 
         }
       } else {
         const data = (await res.json()) as { error?: string; code?: string };
-        fail(res.status < 500 && data.error ? data.error : tc("notices.updateFailed"), data.code === "META_REAUTH" && Boolean(c.meta_campaign_id));
+        fail(data.error ?? tc("notices.updateFailed"), data.code === "META_REAUTH" && Boolean(c.meta_campaign_id));
       }
     } catch {
       fail(tc("notices.updateOffline"));

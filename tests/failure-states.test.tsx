@@ -12,7 +12,8 @@ import hi from "../messages/hi.json";
 /** #3219: Create's generate, Review's load and Launch's submit each end in one owner-language sentence, never raw error text or a stuck state. */
 const RAW = "raw-boom-9f3 TypeError: Failed to fetch";
 const failures = {
-  "server error": () => vi.fn(async () => new Response(JSON.stringify({ error: RAW }), { status: 500 })),
+  // A gateway page, not our JSON: the server's own `error` sentences are owner-worded and pass through (e.g. the pause failure that names Ads Manager).
+  "server error": () => vi.fn(async () => new Response(`<html>${RAW}</html>`, { status: 500 })),
   timeout: () => vi.fn(async () => { throw new DOMException(RAW, "TimeoutError"); }),
   offline: () => vi.fn(async () => { throw new TypeError(RAW); }),
 } as const;

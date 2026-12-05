@@ -321,7 +321,7 @@ describe("<Studio> generation", () => {
     expect(screen.getByText("Cut your power bill")).toBeInTheDocument();
   });
 
-  it("shows one calm sentence, not the server's raw reason, for a failed generation (#3219)", async () => {
+  it("surfaces the server's reason for a failed generation", async () => {
     global.fetch = vi.fn().mockResolvedValue({
       ok: false,
       json: async () => ({ error: "No LLM API keys configured." }),
@@ -334,9 +334,8 @@ describe("<Studio> generation", () => {
     fireEvent.click(screen.getByRole("button", { name: /generate ads/i }));
 
     expect(
-      await screen.findByRole("alert"),
-    ).toHaveTextContent("Your ads may still be on their way");
-    expect(screen.queryByText(/No LLM API keys/)).toBeNull();
+      await screen.findByText("No LLM API keys configured."),
+    ).toBeInTheDocument();
   });
 
   it("handles a dropped connection", async () => {
