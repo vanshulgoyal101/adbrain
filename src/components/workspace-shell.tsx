@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Brain, Building2, ChevronRight, Menu, Plus, X } from "lucide-react";
 import { Nav, type ShellLabels } from "@/components/nav";
-import en from "../../messages/en.json";
 import { SignOutButton } from "@/components/sign-out-button";
 import { HelpOnWhatsApp, SupportLinkProvider } from "@/components/support-link";
 import { LEGAL_LINKS } from "@/lib/legal-links";
@@ -29,9 +28,9 @@ function saveViewedAt(key: string, time: string) {
 
 const UNSEEN_POLL_MS = 120_000;
 
-export function WorkspaceShell({ children, email, ownerId, businessId, businessName, supportUrl = null, firstAd = false, labels = en.shell, locale = "en" }: {
+export function WorkspaceShell({ children, email, ownerId, businessId, businessName, supportUrl = null, firstAd = false, labels, locale = "en" }: {
   /** #1877: the app bar and menu in the owner's language. */
-  labels?: ShellLabels;
+  labels: ShellLabels;
   /** #1895: marks those words with their language. */
   locale?: AppLocale;
   /** #1272: no campaign has gone live yet, so + continues the setup (/create resumes the saved step). */

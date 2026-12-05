@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import en from "../messages/en.json";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Nav } from "@/components/nav";
 import { WorkspaceShell } from "@/components/workspace-shell";
@@ -23,7 +24,7 @@ describe("<Nav>", () => {
   it("shows saved enquiries before the first visit", async () => {
     const fetcher = vi.fn<(url: string) => Promise<Response>>(async () => Response.json({ count: 4 }));
     vi.stubGlobal("fetch", fetcher);
-    render(<WorkspaceShell email={null} businessName="Fixture" ownerId="owner" businessId="business"><p>Workspace</p></WorkspaceShell>);
+    render(<WorkspaceShell labels={en.shell} email={null} businessName="Fixture" ownerId="owner" businessId="business"><p>Workspace</p></WorkspaceShell>);
     expect(await within(screen.getByRole("navigation", { name: "Workspace navigation" })).findByText("4")).toBeInTheDocument();
     expect(new URL(fetcher.mock.calls[0][0], "http://localhost").searchParams.get("since")).toBe("1970-01-01T00:00:00.000Z");
   });
@@ -34,7 +35,7 @@ describe("<Nav>", () => {
     localStorage.setItem(key, new Date(importedAt - 60_000).toISOString());
     const fetcher = vi.fn(async (url: string) => Response.json({ count: new Date(new URL(url, "http://localhost").searchParams.get("since")!).getTime() < importedAt ? 2 : 0 }));
     vi.stubGlobal("fetch", fetcher);
-    const shell = () => <WorkspaceShell email="owner@example.invalid" businessName="Fixture" ownerId="owner" businessId="business"><p>Workspace</p></WorkspaceShell>;
+    const shell = () => <WorkspaceShell labels={en.shell} email="owner@example.invalid" businessName="Fixture" ownerId="owner" businessId="business"><p>Workspace</p></WorkspaceShell>;
     const view = render(shell());
     const navigation = within(screen.getByRole("navigation", { name: "Workspace navigation" }));
     expect(await navigation.findByText("2")).toBeInTheDocument();
@@ -55,7 +56,7 @@ describe("<Nav>", () => {
     const fetcher = vi.fn(async () => new Response(null, { status: statuses.shift() ?? 200, headers: { "Retry-After": "300" } }));
     vi.stubGlobal("fetch", fetcher);
     try {
-      render(<WorkspaceShell email={null} businessName="Fixture" ownerId="owner" businessId="business"><p>Workspace</p></WorkspaceShell>);
+      render(<WorkspaceShell labels={en.shell} email={null} businessName="Fixture" ownerId="owner" businessId="business"><p>Workspace</p></WorkspaceShell>);
       await act(async () => { await vi.advanceTimersByTimeAsync(0); });
       expect(fetcher).toHaveBeenCalledTimes(1);
       await act(async () => { await vi.advanceTimersByTimeAsync(299_000); });
@@ -76,7 +77,7 @@ describe("<Nav>", () => {
     const fetcher = vi.fn(async () => Response.json({ count: 1 }));
     vi.stubGlobal("fetch", fetcher);
     try {
-      render(<WorkspaceShell email={null} businessName="Fixture" ownerId="owner" businessId="business"><p>Workspace</p></WorkspaceShell>);
+      render(<WorkspaceShell labels={en.shell} email={null} businessName="Fixture" ownerId="owner" businessId="business"><p>Workspace</p></WorkspaceShell>);
       await act(async () => { await vi.advanceTimersByTimeAsync(10 * 60_000); });
       expect(fetcher).not.toHaveBeenCalled();
 
@@ -113,7 +114,7 @@ describe("<Nav>", () => {
       }
       return Promise.resolve(Response.json({ count: 0 }));
     }));
-    const shell = (businessId: string) => <WorkspaceShell email={null} businessName="Fixture" ownerId="owner" businessId={businessId}><p>Workspace</p></WorkspaceShell>;
+    const shell = (businessId: string) => <WorkspaceShell labels={en.shell} email={null} businessName="Fixture" ownerId="owner" businessId={businessId}><p>Workspace</p></WorkspaceShell>;
     const view = render(shell("business-a"));
     await waitFor(() => expect(oldSignal).toBeDefined());
     view.rerender(shell("business-b"));
@@ -123,7 +124,7 @@ describe("<Nav>", () => {
   });
 
   it.each(["mouseEnter", "focus", "touchStart"] as const)("enables full destination prefetch on %s while leaving other links at their default", (event) => {
-    render(<Nav />);
+    render(<Nav labels={en.shell} />);
     const link = screen.getByRole("link", { name: "Campaigns" });
     expect(link).toHaveAttribute("data-prefetch", "null");
     fireEvent[event](link);
@@ -133,21 +134,21 @@ describe("<Nav>", () => {
   });
 
   it("does not warm the current section", () => {
-    render(<Nav />);
+    render(<Nav labels={en.shell} />);
     fireEvent.mouseEnter(screen.getByRole("link", { name: "Home" }));
     expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("data-prefetch", "null");
   });
 
   it("acknowledges pending navigation without changing the link label or icon dimensions", () => {
     linkState.pending = true;
-    render(<Nav />);
+    render(<Nav labels={en.shell} />);
     const link = screen.getByRole("link", { name: "Home" });
     expect(screen.getByText("Home")).toHaveAttribute("aria-busy", "true");
     expect(link.querySelector("svg")).toHaveClass("h-4", "w-4", "animate-spin");
   });
 
   it("links to every section of the app", () => {
-    render(<Nav />);
+    render(<Nav labels={en.shell} />);
     const expected: [string, string][] = [
       ["Home", "/dashboard"],
       ["Create ads", "/create"],
@@ -168,7 +169,7 @@ describe("<Nav>", () => {
 
   it("highlights only the current section", () => {
     pathname.mockReturnValue("/campaigns");
-    render(<Nav />);
+    render(<Nav labels={en.shell} />);
     expect(screen.getByRole("link", { name: "Campaigns" })).toHaveClass(ACTIVE);
     expect(screen.getByRole("link", { name: "Campaigns" })).toHaveAttribute(
       "aria-current",
@@ -182,14 +183,14 @@ describe("<Nav>", () => {
 
   it("keeps the section highlighted on nested routes", () => {
     pathname.mockReturnValue("/campaigns/abc123");
-    render(<Nav />);
+    render(<Nav labels={en.shell} />);
     expect(screen.getByRole("link", { name: "Campaigns" })).toHaveClass(ACTIVE);
   });
 
   it("does not highlight a section that merely shares a prefix", () => {
     // "/create" must not light up "/campaigns" (or vice versa).
     pathname.mockReturnValue("/create");
-    render(<Nav />);
+    render(<Nav labels={en.shell} />);
     expect(screen.getByRole("link", { name: "Create ads" })).toHaveClass(ACTIVE);
     expect(screen.getByRole("link", { name: "Campaigns" })).not.toHaveClass(
       ACTIVE,
@@ -197,7 +198,7 @@ describe("<Nav>", () => {
   });
 
   it("switches to a horizontal layout for the mobile header", () => {
-    const { container } = render(<Nav orientation="horizontal" />);
+    const { container } = render(<Nav orientation="horizontal" labels={en.shell} />);
     expect(container.querySelector("nav")).toHaveClass("flex-row");
     expect(screen.getByRole("link", { name: "Create ads" })).toHaveClass(
       "text-slate-600",
@@ -221,7 +222,7 @@ describe("Help on WhatsApp (#796)", () => {
   it("shows the link in the sidebar and the phone menu only when a number is set", () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ count: 0 })));
     const url = "https://wa.me/917009764842?text=AdBrain%20help%3A%20Fixture";
-    const view = render(<WorkspaceShell email={null} businessName="Fixture" ownerId="owner" businessId="business" supportUrl={url}><p>Workspace</p></WorkspaceShell>);
+    const view = render(<WorkspaceShell labels={en.shell} email={null} businessName="Fixture" ownerId="owner" businessId="business" supportUrl={url}><p>Workspace</p></WorkspaceShell>);
     const links = screen.getAllByRole("link", { name: "Help on WhatsApp", hidden: true });
     expect(links.length).toBeGreaterThanOrEqual(1);
     for (const link of links) {
@@ -229,13 +230,13 @@ describe("Help on WhatsApp (#796)", () => {
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
     }
-    view.rerender(<WorkspaceShell email={null} businessName="Fixture" ownerId="owner" businessId="business"><p>Workspace</p></WorkspaceShell>);
+    view.rerender(<WorkspaceShell labels={en.shell} email={null} businessName="Fixture" ownerId="owner" businessId="business"><p>Workspace</p></WorkspaceShell>);
     expect(screen.queryByRole("link", { name: "Help on WhatsApp", hidden: true })).toBeNull();
   });
 
   it("#1166: the first screen after sign-up names itself 'Get started', not 'Workspace'", () => {
     pathname.mockReturnValue("/onboarding");
-    render(<WorkspaceShell email={null} businessName="Fixture" ownerId="owner" businessId="business"><p>Onboarding</p></WorkspaceShell>);
+    render(<WorkspaceShell labels={en.shell} email={null} businessName="Fixture" ownerId="owner" businessId="business"><p>Onboarding</p></WorkspaceShell>);
     expect(screen.getByText("Get started", { selector: "strong" })).toBeInTheDocument();
     expect(screen.queryByText("Workspace", { selector: "strong" })).toBeNull();
   });
@@ -283,7 +284,7 @@ describe("Hindi app bar and menu (#1877)", () => {
 
   it("adds no lang attribute in English", () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ count: 0 })));
-    const { container } = render(<WorkspaceShell email={null} businessName="Fixture" ownerId="owner" businessId="business"><p>Workspace</p></WorkspaceShell>);
+    const { container } = render(<WorkspaceShell labels={en.shell} email={null} businessName="Fixture" ownerId="owner" businessId="business"><p>Workspace</p></WorkspaceShell>);
     expect(container.querySelector("[lang]")).toBeNull();
   });
 });
