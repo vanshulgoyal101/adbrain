@@ -12,7 +12,6 @@ import { reviewBlockerAlternative, reviewBlockerFix } from "@/lib/campaign/revie
 import { handoffRate } from "@/lib/campaign/whatsapp-handoff";
 import type { ConnectionDTO } from "@/lib/meta/connect-contracts";
 import type { DraftDTO, OperationDTO, ReviewDTO } from "@/lib/campaign/connect-contracts";
-import { WHATSAPP_LINK_URL } from "@/lib/meta/setup-checklist";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Business, Campaign, CampaignResult, Creative } from "@/lib/types";
@@ -38,9 +37,10 @@ export function PrepareReviewPanel({
   preparing, creating, rewritingAsks, operation, operationChecking, recoveryPending, sendingNew,
   placedError, placedErrorRef, adsFor, adsLanguage, openConnect, switchDestination, jumpToFix,
   prepareManualCampaign, loadPrepareReview, checkExistingOperation, createPreparedCampaign,
-  rewriteQuotedAsks, startNewCampaign, switchToWhatsApp, editMessage,
+  rewriteQuotedAsks, startNewCampaign, switchToWhatsApp, editMessage, whatsappLinkUrl,
 }: {
   tc: ReturnType<typeof campaignsTranslator>;
+  whatsappLinkUrl: string;
   campaignWords?: Words<"campaigns">;
   business: Business;
   campaigns: Campaign[];
@@ -137,7 +137,7 @@ export function PrepareReviewPanel({
                   // #1301: an unverified number gets one plain next step, a link and a re-check (the same preflight read).
                   <span className="block text-slate-700">
                     {tc("review.facts.whatsappUnverifiedStep")}{" "}
-                    <a href={WHATSAPP_LINK_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-medium text-blue-700 underline">{tc("review.facts.openWhatsAppSettings")}</a>{" "}
+                    <a href={whatsappLinkUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-medium text-blue-700 underline">{tc("review.facts.openWhatsAppSettings")}</a>{" "}
                     <button type="button" className="inline-flex min-h-11 items-center font-medium text-blue-700 underline disabled:opacity-60"
                       disabled={prepareReview.status !== "ready"}
                       onClick={() => void loadPrepareReview(prepareReview.draft, prepareReview.connection).catch(() => undefined)}>{tc("review.checkAgain")}</button>

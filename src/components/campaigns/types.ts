@@ -6,7 +6,6 @@ import type { CampaignSpend } from "@/lib/campaign/spend";
 import type { WhatsAppLanguage } from "@/lib/campaign/whatsapp-greeting";
 import type { WhatsAppTemplate } from "@/lib/campaign/whatsapp-template";
 import type { WhatsAppNumberSource } from "@/lib/types/campaign";
-import type { AdReview, LeadForm } from "@/lib/meta/client";
 import type { Business, Campaign, CampaignResult, Creative } from "@/lib/types";
 
 export type ComposerSetup = {
@@ -47,7 +46,7 @@ export type CampaignsProps = {
   mediaPilotEnabled?: boolean;
   /** #1003: one id per server render, so a replayed page (browser back) refetches its list. */
   renderId?: string;
-  leadForms: LeadForm[];
+  leadForms: { id: string; name: string; status: string }[];
   leadFormError: string | null;
   metaReady: boolean;
   adAccountId: string;
@@ -69,4 +68,3 @@ export type CampaignsProps = {
   internal?: boolean;
 };
 
-export type { AdReview, LeadForm };

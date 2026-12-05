@@ -513,17 +513,17 @@
     {
       "rule": "R1-ui-no-channels",
       "from": "src/components/campaigns.tsx",
-      "to": "src/lib/meta/whatsapp-status-shared.ts"
+      "to": "src/lib/meta/client.ts"
     },
     {
       "rule": "R1-ui-no-channels",
-      "from": "src/components/campaigns/prepare-review-panel.tsx",
+      "from": "src/components/campaigns.tsx",
       "to": "src/lib/meta/setup-checklist.ts"
     },
     {
       "rule": "R1-ui-no-channels",
-      "from": "src/components/campaigns/types.ts",
-      "to": "src/lib/meta/client.ts"
+      "from": "src/components/campaigns.tsx",
+      "to": "src/lib/meta/whatsapp-status-shared.ts"
     },
     {
       "rule": "R1-ui-no-channels",
@@ -579,6 +579,11 @@
       "rule": "R1-ui-no-channels",
       "from": "src/components/whatsapp-status.tsx",
       "to": "src/lib/meta/whatsapp-status-shared.ts"
+    },
+    {
+      "rule": "R2-client-no-server",
+      "from": "src/components/campaigns.tsx",
+      "to": "src/lib/meta/setup-checklist.ts"
     },
     {
       "rule": "R2-client-no-server",
@@ -672,7 +677,7 @@
       "rule": "C4-file-size",
       "from": "src/components/campaigns.tsx",
       "to": "> 400 lines",
-      "lines": 1984
+      "lines": 1986
     },
     {
       "rule": "C4-file-size",

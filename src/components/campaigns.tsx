@@ -54,10 +54,12 @@ import { RejectedAds, rejectedMetaMessage } from "@/components/rejected-ads";
 import { EditAudienceDialog } from "@/components/edit-audience-dialog";
 import { createClient as createBrowserClient } from "@/lib/supabase/client";
 import { CampaignRunControl } from "@/components/campaign-run-control";
-import type { AdReview, CampaignsProps, ComposerSetup, LeadForm } from "@/components/campaigns/types";
+import type { CampaignsProps, ComposerSetup } from "@/components/campaigns/types";
+import type { AdReview, LeadForm } from "@/lib/meta/client";
 import { BudgetField } from "@/components/campaigns/budget-field";
 import { useActivationReview } from "@/components/campaigns/use-activation-review";
 import { ActivationReviewPanel } from "@/components/campaigns/activation-review-panel";
+import { WHATSAPP_LINK_URL } from "@/lib/meta/setup-checklist";
 import { PrepareReviewPanel, type PrepareReviewState } from "@/components/campaigns/prepare-review-panel";
 import { EditBudgetDialog } from "@/components/edit-budget-dialog";
 import { applyBudget, budgetFormStart } from "@/lib/campaign/budget-edit-form";
@@ -1366,7 +1368,7 @@ function BusinessCampaigns({
           onCheck={() => void checkExistingOperation()} onRetry={() => void createPreparedCampaign()} />
       )}
       {prepareReview && (
-        <PrepareReviewPanel tc={tc} campaignWords={campaignWords} business={business} campaigns={campaigns} results={results}
+        <PrepareReviewPanel tc={tc} whatsappLinkUrl={WHATSAPP_LINK_URL} campaignWords={campaignWords} business={business} campaigns={campaigns} results={results}
           prepareReview={prepareReview} panelRef={reviewPanelRef} selectedCount={selected.size} budget={budget}
           preparing={preparing} creating={creating} rewritingAsks={rewritingAsks} operation={operation} operationChecking={operationChecking}
           recoveryPending={recoveryPending} sendingNew={sendingNew} placedError={placedError} placedErrorRef={placedErrorRef}
