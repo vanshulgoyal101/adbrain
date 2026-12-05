@@ -948,12 +948,6 @@
       "from": "src/components/test-checkout.tsx",
       "to": "English fallback texts",
       "lines": 9
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/workspace-home.tsx",
-      "to": "English fallback texts",
-      "lines": 1
     }
   ]
 }
