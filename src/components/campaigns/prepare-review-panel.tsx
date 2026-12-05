@@ -167,7 +167,7 @@ export function PrepareReviewPanel({
           )}
           {/* #419 2(b): Meta's new-advertiser guidance, as plain notes; never blocks the send. */}
           {prepareReview.review.planWarnings?.length ? (
-            <ul className="mt-3 space-y-1 text-amber-800" aria-label="Before you send">
+            <ul className="mt-3 space-y-1 text-amber-800" aria-label={tc("review.beforeYouSend")}>
               {prepareReview.review.planWarnings.map((warning) => (
                 <li key={warning} className="flex items-start gap-1.5">
                   <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -177,13 +177,13 @@ export function PrepareReviewPanel({
                     {warning === WHATSAPP_PICTURE_ON_FORM && (
                       <button type="button" className="ml-1 min-h-11 font-medium text-blue-700 underline"
                         onClick={switchToWhatsApp}>
-                        Switch to WhatsApp
+                        {tc("review.switchToWhatsApp")}
                       </button>
                     )}
                     {warning === QUOTED_ASK_WITH_QUESTIONS && (
                       <button type="button" className="ml-1 min-h-11 font-medium text-blue-700 underline disabled:opacity-50" disabled={rewritingAsks || preparing}
                         onClick={() => void rewriteQuotedAsks(prepareReview.draft.input.creativeIds)}>
-                        {rewritingAsks ? "Changing the last line…" : "Change the last line"}
+                        {rewritingAsks ? tc("review.changingLastLine") : tc("review.changeLastLine")}
                       </button>
                     )}
                   </span>
@@ -195,24 +195,24 @@ export function PrepareReviewPanel({
             {prepareReview.review.canCreatePaused && prepareReview.review.planHash && !operation && (!recoveryPending || sendingNew) && (
               <Button data-product-event="campaign.create" onClick={() => void createPreparedCampaign()} disabled={creating}>
                 {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />}
-                {creating ? "Sending to Meta…" : "Send to Meta (paused)"}
+                {creating ? tc("review.sending") : tc("review.sendToMeta")}
               </Button>
             )}
             {operation && (operation.state === "pending" || operation.state === "running") && (
               <>
-                <span className="text-sm font-normal">Campaign operation is processing.</span>
+                <span className="text-sm font-normal">{tc("review.processing")}</span>
                 <Button size="sm" variant="outline" onClick={() => void checkExistingOperation()} disabled={operationChecking}>
                   {operationChecking ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                  Check status
+                  {tc("review.checkStatus")}
                 </Button>
               </>
             )}
-            {operation?.state === "succeeded" && <span className="text-sm font-normal">Paused campaign created. Review it before activation.</span>}
-            {operation?.state === "failed" && <span className="text-sm font-normal">The operation failed before completion. Review the draft and start a new reviewed attempt.</span>}
+            {operation?.state === "succeeded" && <span className="text-sm font-normal">{tc("review.createdPaused")}</span>}
+            {operation?.state === "failed" && <span className="text-sm font-normal">{tc("review.opFailed")}</span>}
             {operation?.state === "needs_reconciliation" && (
               <>
-                <span className="text-sm font-normal">Meta only partly created this campaign. Do not retry it. Everything it made is paused, so nothing can spend. Sync brings it in if it has an ad set; an empty campaign shows only in Ads Manager.</span>
-                <Button size="sm" variant="outline" onClick={startNewCampaign}>Start a new campaign</Button>
+                <span className="text-sm font-normal">{tc("review.partial")}</span>
+                <Button size="sm" variant="outline" onClick={startNewCampaign}>{tc("review.startNew")}</Button>
               </>
             )}
           </div>

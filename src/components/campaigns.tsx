@@ -298,7 +298,7 @@ function BusinessCampaigns({
       <CampaignSyncNotice ref={noticeRef} notice={notice} details={syncDetails?.notice === notice ? syncDetails.lines : []} detailsLabel={tc("sync.details")} />
       {!connectedForDraft && <CampaignConnectPrompt tc={tc} onConnect={openConnect} />}
       {activationReview && (
-        <ActivationReviewPanel panelRef={activationReviewRef} campaign={activationReview} connection={reviewConnection} delivery={activationDelivery}
+        <ActivationReviewPanel tc={tc} locale={campaignWords?.locale ?? "en"} panelRef={activationReviewRef} campaign={activationReview} connection={reviewConnection} delivery={activationDelivery}
           funding={activationFunding} capped={activationCapped} ready={activationReady} funded={activationFunded} digest={activationDigest}
           cap={activationCap} capPaise={activationCapPaise} capDays={capDays} onCapDays={setCapDays} keptPaused={keptPaused}
           learningWarnings={learningWarnings} spendLimitRequired={spendLimitRequired} statusChanging={statusChangingId === activationReview.id}
