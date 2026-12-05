@@ -22,7 +22,7 @@ class OwnerMessage extends Error {}
 
 const REVIEW_TIMEOUT_MS = 15_000;
 
-type CardError = { id: string; message: string; adsManager?: boolean };
+type CardError = { id: string; message: string; adsManager?: boolean; retry?: () => void };
 
 /** The activation review (#208): its delivery, funding and cap state, and the calls that open it and change a campaign's status. */
 export function useActivationReview({ business, tc, tn, setError, setCardError, clearErrors, setCampaigns, setNotice, setConnectOpen, setConnectionIntent }: {
@@ -66,6 +66,7 @@ export function useActivationReview({ business, tc, tn, setError, setCardError, 
     ? activationWarnings({ capDays: activationCapped ? capDays : null, dailyBudgetRupees: activationReview.daily_budget ?? 0, ...activationLearning })
     : [];
   const [statusChangingId, setStatusChangingId] = useState<string | null>(null);
+  const changing = useRef(new Set<string>());
   // #3264: set after an activation is accepted, so the owner sees what happens next.
   const [launched, setLaunched] = useState(false);
 
@@ -138,9 +139,16 @@ export function useActivationReview({ business, tc, tn, setError, setCardError, 
     const reviewedDigest = reviewedDays ? await buildActivationDigest(c, reviewConnection!, activationDelivery!, reviewedDays) : activationDigest;
     const reviewedConnection = reviewConnection;
     // Activation is confirmed from the review panel at the top; a pause is tapped on the card.
-    const fail = (message: string, adsManager = false) => confirmed ? setError(message) : setCardError({ id: c.id, message, adsManager });
+    // #3310: one change per campaign at a time, so a double tap sends one call.
+    if (changing.current.has(c.id)) return;
+    changing.current.add(c.id);
+    const retry = () => void setCampaignStatus(c, next, confirmed);
+    const fail = (message: string, adsManager = false) => confirmed ? setError(message) : setCardError({ id: c.id, message, adsManager, retry });
     setStatusChangingId(c.id);
     clearErrors();
+    // The card shows the new state at once; a failed call puts the old one back.
+    setCampaigns((prev) => prev.map((x) => (x.id === c.id ? { ...x, status: next } : x)));
+    const rollBack = () => setCampaigns((prev) => prev.map((x) => (x.id === c.id && x.status === next ? { ...x, status: c.status } : x)));
     try {
       const res = await fetch(`/api/campaigns/${c.id}`, {
         method: "PATCH",
@@ -150,9 +158,6 @@ export function useActivationReview({ business, tc, tn, setError, setCardError, 
           : { status: "paused" }),
       });
       if (res.ok) {
-        setCampaigns((prev) =>
-          prev.map((x) => (x.id === c.id ? { ...x, status: next } : x)),
-        );
         setNotice(next === "active"
           ? reviewedDays
             ? `Activated with a ${formatMoney((c.daily_budget ?? 0) * reviewedDays)} total limit on Meta for ${reviewedDays} ${reviewedDays === 1 ? "day" : "days"}. Meta reviews the ads before they deliver.`
@@ -167,11 +172,14 @@ export function useActivationReview({ business, tc, tn, setError, setCardError, 
         }
       } else {
         const data = (await res.json()) as { error?: string; code?: string };
+        rollBack();
         fail(data.error ?? tc("notices.updateFailed"), data.code === "META_REAUTH" && Boolean(c.meta_campaign_id));
       }
     } catch {
+      rollBack();
       fail(tc("notices.updateOffline"));
     } finally {
+      changing.current.delete(c.id);
       setStatusChangingId(null);
     }
   }
