@@ -683,7 +683,7 @@
       "rule": "C4-file-size",
       "from": "src/components/ad-assistant.tsx",
       "to": "> 400 lines",
-      "lines": 1134
+      "lines": 816
     },
     {
       "rule": "C4-file-size",
@@ -701,7 +701,7 @@
       "rule": "C4-file-size",
       "from": "src/components/creative-copy-editor.tsx",
       "to": "> 400 lines",
-      "lines": 534
+      "lines": 407
     },
     {
       "rule": "C4-file-size",
@@ -946,12 +946,6 @@
     {
       "rule": "C6-english-fallbacks",
       "from": "src/app/(app)/settings/privacy-requests/page.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/ad-assistant.tsx",
       "to": "English fallback texts",
       "lines": 1
     },
