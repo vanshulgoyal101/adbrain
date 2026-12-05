@@ -1,6 +1,7 @@
 import { GRAPH } from "@/lib/meta/graph-version";
 import { createHmac, randomUUID } from "node:crypto";
 import { getEnv } from "@/lib/env";
+import { readBusinessProfile } from "@/lib/business-access-records";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/types";
 import { decryptMetaToken, encryptMetaToken, fromPostgresBytea, toPostgresBytea } from "./token-store";
@@ -117,7 +118,7 @@ export function runnerDeps(businessId: string, userId: string): RunnerDeps {
     },
     release: async (leaseId) => (await admin.rpc("managed_meta_account_release", { p_business_id: businessId, p_lease_id: leaseId })).data === true,
     business: async () => {
-      const { data, error } = await admin.from("businesses").select("name, vertical").eq("id", businessId).maybeSingle();
+      const { data, error } = await readBusinessProfile(businessId);
       if (error || !data) throw fail("business read", error);
       return { name: data.name, category: data.vertical };
     },

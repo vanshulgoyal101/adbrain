@@ -524,11 +524,6 @@
       "rule": "R2-client-no-server",
       "from": "src/components/whatsapp-status.tsx",
       "to": "src/lib/meta/whatsapp-status-shared.ts"
-    },
-    {
-      "rule": "R6-money-not-in-adapters",
-      "from": "src/lib/meta/connection-access.ts",
-      "to": "src/lib/managed/spend-cap-wiring.ts"
     }
   ],
   "checks": [
@@ -536,31 +531,6 @@
       "rule": "C1-graph-urls-in-meta",
       "from": "src/lib/alerts/sender.ts",
       "to": "graph.facebook.com"
-    },
-    {
-      "rule": "C2-adapter-own-data",
-      "from": "src/lib/meta/connection-access.ts",
-      "to": "table:businesses"
-    },
-    {
-      "rule": "C2-adapter-own-data",
-      "from": "src/lib/meta/connection-access.ts",
-      "to": "table:campaign_drafts"
-    },
-    {
-      "rule": "C2-adapter-own-data",
-      "from": "src/lib/meta/connection-access.ts",
-      "to": "table:campaign_operations"
-    },
-    {
-      "rule": "C2-adapter-own-data",
-      "from": "src/lib/meta/managed-provision-runner.ts",
-      "to": "table:businesses"
-    },
-    {
-      "rule": "C2-adapter-own-data",
-      "from": "src/lib/meta/reauth.ts",
-      "to": "table:campaigns"
     }
   ]
 }

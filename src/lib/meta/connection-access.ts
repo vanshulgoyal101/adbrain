@@ -18,6 +18,8 @@ import { observeIdentity } from "@/lib/observability/context";
 import { recordProductEvent, withEventScope } from "@/lib/observability/logger";
 import { getManagedAccount, hasManagedAssets, isManagedReady, managedConnection, managedCredentials, type ManagedAccount } from "./managed-account";
 import { ConnectionAccessError } from "./connection-access-error";
+import { readBusinessOwner, readCampaignOperation, readDraftOwnership } from "@/lib/business-access-records";
+import { requireManagedSpendRoom } from "@/services/managed-activation";
 import { requestIsFenced } from "@/lib/security/smoke-fence-server";
 
 const authorizedBusinessBrand = Symbol("authorized-business");
@@ -44,11 +46,7 @@ export async function requireOwnedBusiness(
   } = await supabase.auth.getUser();
   if (!user) throw new ConnectionAccessError("UNAUTHENTICATED", "Sign in required.");
 
-  const { data: business, error } = await supabase
-    .from("businesses")
-    .select("id, owner_id")
-    .eq("id", businessId)
-    .maybeSingle();
+  const { data: business, error } = await readBusinessOwner(supabase, businessId);
   if (error) throw new ConnectionAccessError("UNAVAILABLE", "Business access could not be checked.");
   if (!business) throw new ConnectionAccessError("NOT_FOUND", "Business not found.");
   if (business.owner_id !== user.id) {
@@ -65,7 +63,7 @@ export async function requireOwnedBusiness(
 
 export async function requireCampaignWorkerActor(operationId: string): Promise<AuthorizedBusiness> {
   const database = createAdminClient();
-  const { data: operation, error } = await database.from("campaign_operations").select("*").eq("id", operationId).maybeSingle();
+  const { data: operation, error } = await readCampaignOperation(operationId);
   if (error || !operation || operation.state !== "running" || !operation.lease_until || !Number.isFinite(Date.parse(operation.lease_until)) || Date.parse(operation.lease_until) <= Date.now()) {
     throw new ConnectionAccessError("CONFLICT", "Worker operation is not currently claimed.");
   }
@@ -73,8 +71,8 @@ export async function requireCampaignWorkerActor(operationId: string): Promise<A
     throw new ConnectionAccessError("FORBIDDEN", "Worker operation required.");
   }
   const [{ data: business, error: businessError }, { data: draft, error: draftError }] = await Promise.all([
-    database.from("businesses").select("id, owner_id").eq("id", operation.business_id).maybeSingle(),
-    database.from("campaign_drafts").select("business_id, owner_id, version").eq("id", operation.draft_id).maybeSingle(),
+    readBusinessOwner(database, operation.business_id),
+    readDraftOwnership(operation.draft_id),
   ]);
   if (businessError || draftError || !business || !draft || draft.business_id !== business.id || draft.owner_id !== business.owner_id || draft.version !== operation.draft_version) {
     throw new ConnectionAccessError("FORBIDDEN", "Worker draft ownership or version changed.");
@@ -249,10 +247,7 @@ async function withConnectionCredentials<Result>(
     if (!credentials) throw new ConnectionAccessError("UNAVAILABLE", "Managed Meta credentials are unavailable.");
     // #522: new delivery needs a current Meta spending limit with room on the child account.
     if (options.purpose === "activate" && isManagedReady(managed)) {
-      const { managedSpendCapGate } = await import("@/lib/managed/spend-cap-wiring");
-      const gate = await managedSpendCapGate(context, managed).catch(() => "updating" as const);
-      if (gate === "no_room") throw new ConnectionAccessError("UNAVAILABLE", "Your managed ad account has no spending room left. Add funds to run ads.");
-      if (gate !== "allowed") throw new ConnectionAccessError("UNAVAILABLE", "Your managed ad account's spending limit is being updated. Try again in a minute.");
+      await requireManagedSpendRoom(context, managed);
     }
     return execute(credentials, connection);
   }
@@ -347,11 +342,7 @@ export async function requireScheduledBusiness(
     throw new ConnectionAccessError("FORBIDDEN", "Verified scheduler context required.");
   }
   const supabase = createAdminClient();
-  const { data: business, error } = await supabase
-    .from("businesses")
-    .select("id, owner_id")
-    .eq("id", businessId)
-    .maybeSingle();
+  const { data: business, error } = await readBusinessOwner(supabase, businessId);
   if (error || !business) {
     throw new ConnectionAccessError("NOT_FOUND", "Business not found.");
   }
