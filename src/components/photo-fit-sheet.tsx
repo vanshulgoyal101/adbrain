@@ -3,7 +3,6 @@ import { useNotices, useNoticeGroup } from "@/i18n/notices";
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { createClient } from "@/lib/supabase/client";
 import type { PhotoFit } from "@/lib/creative/fit-photo";
 import { cn } from "@/lib/utils";
 
@@ -111,14 +110,13 @@ export function useBrandPhotos(businessId: string): string[] {
   const [photos, setPhotos] = useState<string[]>([]);
   useEffect(() => {
     let alive = true;
-    void Promise.resolve(
-      createClient()
-        .from("brand_assets")
-        .select("url")
-        .eq("business_id", businessId)
-        .eq("type", "product_photo")
-        .order("created_at", { ascending: false })
-        .limit(12),
+    void import("@/lib/supabase/client").then(({ createClient }) => createClient()
+      .from("brand_assets")
+      .select("url")
+      .eq("business_id", businessId)
+      .eq("type", "product_photo")
+      .order("created_at", { ascending: false })
+      .limit(12),
     ).then(({ data }) => {
       if (alive) setPhotos((data ?? []).map((row) => row.url));
     }).catch(() => undefined);

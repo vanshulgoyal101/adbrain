@@ -6,14 +6,15 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { saveAlertSettings, startAlertVerification } from "@/app/(app)/settings/whatsapp-alerts-actions";
 import type { AlertSettings } from "@/lib/alerts/alert-settings";
-import { translator, type AppLocale } from "@/i18n/locale";
+import type { AppLocale } from "@/i18n/locale";
+import { useWords } from "@/i18n/client-words";
 
 /**
  * #701: Settings → WhatsApp alerts. Each new enquiry within a minute and one daily results line,
  * on the owner's own WhatsApp, only after they confirm the number by sending START. STOP ends both.
  */
 export function WhatsAppAlerts({ businessId, initial, locale = "en" }: { businessId: string; initial: AlertSettings; locale?: AppLocale }) {
-  const t = translator(locale, "settings");
+  const t = useWords(locale, "settings");
   const [settings, setSettings] = useState(initial);
   // #1720 (CPO): before the first save, both on and in the app's language; nothing sends until the number sends START.
   const [draft, setDraft] = useState(initial.saved === false
