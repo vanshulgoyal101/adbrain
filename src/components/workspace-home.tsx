@@ -104,7 +104,7 @@ export function WorkspaceHome({
   const places = business?.locations.length ? business.locations.join(", ") : null;
 
   return (
-    <div className="space-y-8" lang={locale === "en" ? undefined : locale}>
+    <div className="flex flex-col gap-8" lang={locale === "en" ? undefined : locale}>
       <header className="min-w-0">
         <h1 className="break-words text-2xl font-semibold tracking-[-0.01em] text-slate-950">
           {business?.name ?? t("welcome")}
@@ -134,9 +134,10 @@ export function WorkspaceHome({
         <p role="status" aria-label={t("metaReview")} className="text-sm text-slate-900">{t("metaChecking")}</p>
       )}
       {adReview?.kind === "rejected" && rejectedAds}
-      {weekSummary}
-      {resultsCard}
-      {pilotQuestion}
+      {/* #3055: on a phone the answer comes first; the Monday card, results card and pilot question wait below the next step. */}
+      {weekSummary && <div className="empty:hidden max-sm:order-2">{weekSummary}</div>}
+      {resultsCard && <div className="empty:hidden max-sm:order-2">{resultsCard}</div>}
+      {pilotQuestion && <div className="empty:hidden max-sm:order-2">{pilotQuestion}</div>}
 
       {stale.length > 0 && <StaleResultsRefresher campaignIds={stale} />}
       {summary && (
@@ -161,14 +162,17 @@ export function WorkspaceHome({
           </div>
           <dl className="flex flex-wrap gap-x-8 gap-y-5 sm:gap-x-16">
             {[
-              { label: summary.chatsOnly ? t("chats") : t("enquiries"), value: String(summary.enquiries) },
-              { label: t("spent"), value: formatMoney(summary.spend) },
-              { label: summary.chatsOnly ? t("perChat") : t("perEnquiry"), value: summary.perEnquiry === null ? null : formatMoney(summary.perEnquiry) },
+              { label: summary.chatsOnly ? t("chats") : t("enquiries"), value: String(summary.enquiries), lead: false },
+              { label: t("spent"), value: formatMoney(summary.spend), lead: false },
+              { label: summary.chatsOnly ? t("perChat") : t("perEnquiry"), value: summary.perEnquiry === null ? null : formatMoney(summary.perEnquiry), lead: true },
             ].map((metric) => (
-              <div key={metric.label} className="flex shrink-0 flex-col-reverse">
+              // #3055: on a phone the cost per enquiry is the one big number, first; the other two sit beside it, smaller.
+              <div key={metric.label} className={`flex flex-col-reverse ${metric.lead ? "max-sm:order-first max-sm:basis-full" : "shrink-0"}`}>
                 <dt className="mt-1 text-xs text-slate-600">{metric.label}</dt>
-                <dd className="whitespace-nowrap text-3xl font-medium tabular-nums tracking-[-0.02em] text-slate-950 sm:text-4xl">
-                  {metric.value ?? <span className="text-slate-400" aria-label={t("notYet")}>—</span>}
+                <dd className={`whitespace-nowrap font-medium tabular-nums tracking-[-0.02em] text-slate-950 sm:text-4xl ${metric.lead ? "text-4xl" : "text-xl sm:text-3xl"}`}>
+                  {metric.value ?? (summary.enquiries === 0
+                    ? <span className="text-xl text-slate-600 sm:text-3xl">{t(summary.chatsOnly ? "noChatsYet" : "noEnquiriesYet")}</span>
+                    : <span className="text-slate-400" aria-label={t("notYet")}>—</span>)}
                 </dd>
               </div>
             ))}
@@ -194,7 +198,7 @@ export function WorkspaceHome({
         </section>
       )}
 
-      <div className={business ? "grid gap-x-12 gap-y-8 xl:grid-cols-[minmax(0,1fr)_360px]" : undefined}>
+      <div className={business ? "grid gap-x-12 gap-y-8 max-sm:order-1 xl:grid-cols-[minmax(0,1fr)_360px]" : "max-sm:order-1"}>
         <div className="min-w-0 space-y-8">
           <section aria-labelledby="work-title">
             <h2 id="work-title" className="sr-only">{t("nextStep")}</h2>
@@ -319,7 +323,7 @@ export function WorkspaceHome({
         )}
       </div>
 
-      {activity ?? <RecentActivity audit={audit} locale={locale} />}
+      <div className="empty:hidden max-sm:order-3">{activity ?? <RecentActivity audit={audit} locale={locale} />}</div>
     </div>
   );
 }

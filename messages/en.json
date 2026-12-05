@@ -14,6 +14,8 @@
     "spent": "Spent",
     "perEnquiry": "Per enquiry",
     "notYet": "Not yet",
+    "noEnquiriesYet": "No enquiries yet",
+    "noChatsYet": "No chats yet",
     "untitledCampaign": "Untitled campaign",
     "contactTime": "You usually contact people within <strong>{time}</strong> (last 30 days).",
     "seeEnquiries": "See enquiries",

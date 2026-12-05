@@ -14,6 +14,8 @@
     "spent": "खर्च",
     "perEnquiry": "हर पूछताछ पर",
     "notYet": "अभी नहीं",
+    "noEnquiriesYet": "अभी तक कोई पूछताछ नहीं",
+    "noChatsYet": "अभी तक कोई चैट नहीं",
     "untitledCampaign": "बिना नाम का कैंपेन",
     "contactTime": "आप आमतौर पर <strong>{time}</strong> में संपर्क करते हैं (पिछले 30 दिन)।",
     "seeEnquiries": "पूछताछ देखें",
