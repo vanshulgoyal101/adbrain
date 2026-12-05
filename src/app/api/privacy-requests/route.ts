@@ -13,7 +13,7 @@ const noStore = { "Cache-Control": "no-store" };
 export const GET = observeRoute("/api/privacy-requests", "GET", async () => {
   const client = await createClient();
   const { data: { user } } = await client.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: await ownerError("signInRequired") }, { status: 401 });
   const { data, error } = await client.from("privacy_requests").select(fields).eq("owner_id", user.id)
     .order("created_at", { ascending: false }).limit(20);
   if (error) return NextResponse.json({ error: await ownerError("privacyUnavailable") }, { status: 503 });
@@ -23,7 +23,7 @@ export const GET = observeRoute("/api/privacy-requests", "GET", async () => {
 export const POST = observeRoute("/api/privacy-requests", "POST", async (request: Request) => {
   const client = await createClient();
   const { data: { user } } = await client.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: await ownerError("signInRequired") }, { status: 401 });
   if (request.headers.get("origin") !== new URL(request.url).origin) {
     return NextResponse.json({ error: await ownerError("reloadPage") }, { status: 403 });
   }

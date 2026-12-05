@@ -711,36 +711,6 @@
     },
     {
       "rule": "C5-english-errors",
-      "from": "src/app/api/campaigns/[id]/route.ts",
-      "to": "English error literals",
-      "lines": 1
-    },
-    {
-      "rule": "C5-english-errors",
-      "from": "src/app/api/campaigns/lead-forms/route.ts",
-      "to": "English error literals",
-      "lines": 1
-    },
-    {
-      "rule": "C5-english-errors",
-      "from": "src/app/api/campaigns/operations/[id]/route.ts",
-      "to": "English error literals",
-      "lines": 4
-    },
-    {
-      "rule": "C5-english-errors",
-      "from": "src/app/api/campaigns/plan/route.ts",
-      "to": "English error literals",
-      "lines": 1
-    },
-    {
-      "rule": "C5-english-errors",
-      "from": "src/app/api/campaigns/sync/route.ts",
-      "to": "English error literals",
-      "lines": 3
-    },
-    {
-      "rule": "C5-english-errors",
       "from": "src/app/api/creatives/generate/route.ts",
       "to": "English error literals",
       "lines": 2
@@ -798,24 +768,6 @@
       "from": "src/app/api/payments/customer-balance/route.ts",
       "to": "English error literals",
       "lines": 4
-    },
-    {
-      "rule": "C5-english-errors",
-      "from": "src/app/api/privacy-requests/route.ts",
-      "to": "English error literals",
-      "lines": 2
-    },
-    {
-      "rule": "C5-english-errors",
-      "from": "src/app/api/results-card/route.ts",
-      "to": "English error literals",
-      "lines": 4
-    },
-    {
-      "rule": "C5-english-errors",
-      "from": "src/app/api/spend-limits/route.ts",
-      "to": "English error literals",
-      "lines": 1
     },
     {
       "rule": "C6-english-fallbacks",

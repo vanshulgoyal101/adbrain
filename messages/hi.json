@@ -1493,7 +1493,14 @@
     "viewedTimeInvalid": "देखने का समय सही नहीं है।",
     "syncRequestInvalid": "सही syncId दें या खाली रिक्वेस्ट भेजें।",
     "businessInvalid": "बिज़नेस सही नहीं है।",
-    "preferenceRequestInvalid": "पसंद की रिक्वेस्ट सही नहीं है।"
+    "preferenceRequestInvalid": "पसंद की रिक्वेस्ट सही नहीं है।",
+    "operationNotFound": "ऑपरेशन नहीं मिला।",
+    "operationAccessUnchecked": "ऑपरेशन की पहुँच जाँची नहीं जा सकी।",
+    "operationStatusUnchecked": "ऑपरेशन की स्थिति जाँची नहीं जा सकी।",
+    "chooseBusiness": "बिज़नेस चुनें।",
+    "chooseAction": "कोई कार्रवाई चुनें।",
+    "resultsCardNone": "इस हफ़्ते कोई नतीजों का कार्ड नहीं है।",
+    "syncCursorInvalid": "सिंक कर्सर सही नहीं है।"
   },
   "notices": {
     "studio": {

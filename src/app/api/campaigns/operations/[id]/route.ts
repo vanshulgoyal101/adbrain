@@ -1,4 +1,5 @@
 import { observeRoute, currentRequestId } from "@/lib/observability/logger";
+import { ownerError } from "@/i18n/request-locale";
 import { NextResponse } from "next/server";
 import { operationDtoSchema } from "@/lib/campaign/connect-contracts";
 import { getPersistedOperationStatus, operationToDTO } from "@/lib/campaign/operation-store";
@@ -40,7 +41,7 @@ async function handleGET(
   const requestId = currentRequestId();
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return errorResponse(requestId, 401, "UNAUTHENTICATED", "Sign in required.");
+  if (!user) return errorResponse(requestId, 401, "UNAUTHENTICATED", await ownerError("signInRequired"));
 
   const { id } = await params;
   const { data: row, error } = await supabase
@@ -48,7 +49,7 @@ async function handleGET(
     .select("*")
     .eq("id", id)
     .maybeSingle();
-  if (error || !row) return errorResponse(requestId, 404, "NOT_FOUND", "Operation not found.");
+  if (error || !row) return errorResponse(requestId, 404, "NOT_FOUND", await ownerError("operationNotFound"));
 
   try {
     await requireOwnedBusiness(row.business_id);
@@ -69,7 +70,7 @@ async function handleGET(
         status >= 500,
       );
     }
-    return errorResponse(requestId, 503, "UNAVAILABLE", "Operation access could not be checked.", true);
+    return errorResponse(requestId, 503, "UNAVAILABLE", await ownerError("operationAccessUnchecked"), true);
   }
 
   try {
@@ -77,6 +78,6 @@ async function handleGET(
     const data = operationDtoSchema.parse(operationToDTO(operation, operationBlockers(operation.state)));
     return NextResponse.json({ ok: true, data, requestId }, { headers: { "Cache-Control": "no-store" } });
   } catch {
-    return errorResponse(requestId, 503, "UNAVAILABLE", "Operation status could not be checked.", true);
+    return errorResponse(requestId, 503, "UNAVAILABLE", await ownerError("operationStatusUnchecked"), true);
   }
 }
