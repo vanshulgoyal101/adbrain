@@ -27,7 +27,7 @@ export function leadRowInfo(l: Lead, { first, current, whenLabel, t, words, busi
   // #1260: one state word per row: New → Contacted in {m} → Customer.
   // #1819: Meta's test lead isn't someone waiting (the counts leave it out), so it says what it is.
   const state = isMetaTestLead(l) ? "test" : current === "customer" ? "customer" : current === "closed" ? "closed" : first ? "contacted" : current === "new" ? "new" : "other";
-  const stateLabel = state === "test" ? t("state.test") : state === "new" ? t("status.new") : state === "contacted" ? contactedLabel(contactMinutes, words) : state === "closed" ? t("state.notInterested") : t(`status.${current}`);
+  const stateLabel = state === "test" ? t("state.test") : state === "new" ? t("status.new") : state === "contacted" ? contactedLabel(contactMinutes, words) : state === "closed" ? t("status.closed") : t(`status.${current}`);
   // #1819: no WhatsApp/Call line and no Became a customer, so ⋯ sits on the name row instead of alone on a line.
   const noActions = state === "test" || state === "customer" || (state === "new" && !l.phone);
   const city = isMetaTestLead(l) ? null : l.city;

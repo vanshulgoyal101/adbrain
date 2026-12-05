@@ -43,7 +43,7 @@ export function LeadFollowUpCell({ lead: l, info, current, t, saving, marking, w
                     {l.email && <a href={`mailto:${l.email}`}>{t("lead.email")}</a>}
                   </>}
                   {current !== "closed" && current !== "customer" && !isMetaTestLead(l) && <button type="button" disabled={!!marking || saving}
-                    onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); void setCustomer(l, "closed", current); }}>{t("state.notInterested")}</button>}
+                    onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); void setCustomer(l, "closed", current); }}>{t("status.closed")}</button>}
                   <button type="button" disabled={saving} onClick={event => { const menu = event.currentTarget.closest("details"); menu?.removeAttribute("open"); editLead(l, menu?.querySelector("summary") ?? event.currentTarget); }}>{t("lead.edit")}</button>
                   <button type="button" className="text-danger" disabled={saving} onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); void deleteLead(l); }}>{t("lead.delete")}</button>
                 </div>

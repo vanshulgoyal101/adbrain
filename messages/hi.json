@@ -2321,7 +2321,7 @@
       "qualified": "रुचि पक्की",
       "booked": "बुक हुई",
       "customer": "ग्राहक",
-      "closed": "बंद"
+      "closed": "रुचि नहीं"
     },
     "view": {
       "label": "दिखाएँ",
@@ -2337,7 +2337,6 @@
     },
     "state": {
       "test": "Meta का टेस्ट",
-      "notInterested": "रुचि नहीं",
       "contacted": "संपर्क किया",
       "contactedIn": "{time} में संपर्क किया",
       "contactedAfter": "{days, plural, one {{days} दिन बाद संपर्क किया} other {{days} दिन बाद संपर्क किया}}"
@@ -2823,6 +2822,9 @@
   "alerts": {
     "exampleBusiness": "आपका बिज़नेस",
     "dailyLine": "{business}, {date}: ₹{spent} खर्च, {people}, {each}। सबसे अच्छा विज्ञापन: {best}",
+    "replyReal": "सेव हो गया: {status} मार्क किया, असली पूछताछ। फ़ॉलो-अप के लिए AdBrain में पूछताछ खोलें।",
+    "replyNotReal": "सेव हो गया: {status} मार्क किया, असली पूछताछ नहीं।",
+    "replyUnchanged": "यह पूछताछ AdBrain में आगे बढ़ चुकी है, इसलिए मैंने इसे वैसा ही रहने दिया।",
     "notGiven": "नहीं दिया",
     "unnamedAd": "बिना नाम का विज्ञापन",
     "person": "{n} {count, plural, =1 {व्यक्ति} other {लोग}}",

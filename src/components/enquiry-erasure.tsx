@@ -83,9 +83,8 @@ export function EnquiryStatusNotice({ notice, marking, onUndo, words }: {
   words?: Words<"enquiries">;
 }) {
   const t = enquiriesTranslator(words);
-  const previous = words?.locale === "hi"
-    ? notice.previous === "closed" ? t("state.notInterested") : t(`status.${notice.previous}`)
-    : notice.previous;
+  // The same word every screen uses (#3308); English reads it mid-sentence in lower case.
+  const previous = words?.locale === "hi" ? t(`status.${notice.previous}`) : t(`status.${notice.previous}`).toLowerCase();
   return <p role="status" className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
     {notice.undone
       ? t("erase.backTo", { who: leadName(notice.lead) ?? t("erase.this"), status: previous })
