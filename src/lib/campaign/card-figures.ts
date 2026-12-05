@@ -29,7 +29,7 @@ export function cardFigures(outcome: CampaignDestination, r: Figures, objective?
   const cost = definition.costField ? r[definition.costField] : count && count > 0 ? Number(r.spend) / count : null;
   return {
     label: conversions && count === null ? "figures.unavailable" : definition.figure, value: count != null ? formatNumber(count) : "—",
-    costLabel: definition.costFigure, cost: count != null && cost != null ? formatMoney(cost) : "—",
+    costLabel: definition.costFigure, cost: count != null && cost != null && cost > 0 ? formatMoney(cost) : "—",
     ...(outcome === "website" ? {
       linkClicks: r.link_clicks != null ? formatNumber(r.link_clicks) : "—",
       cpc: r.link_clicks != null && r.link_clicks > 0 ? formatMoney(Number(r.spend) / r.link_clicks) : "—",
