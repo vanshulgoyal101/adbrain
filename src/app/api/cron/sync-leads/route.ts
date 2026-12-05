@@ -6,7 +6,7 @@ import { friendlyMetaError, MetaThrottledError } from "@/services/meta-client";
 import { appThrottledUntil, recordThrottle, throttledBusinesses } from "@/services/meta-throttle";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireScheduledBusiness, withMetaConnection } from "@/services/meta-connection";
-import { isTokenFailure, reauthEntry, recordMetaErrors, type ReauthEntry } from "@/lib/meta/reauth";
+import { isTokenFailure, reauthEntry, recordMetaErrors, type ReauthEntry } from "@/services/meta-reauth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readAllByCursor } from "@/lib/supabase/queries";
 import { ownerAlertsConfig } from "@/lib/alerts/sender";

@@ -17,66 +17,6 @@
     },
     {
       "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/[id]/route.ts",
-      "to": "src/lib/meta/service-area.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/lead-forms/route.ts",
-      "to": "src/lib/meta/lead-form-cache.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/plan/route.ts",
-      "to": "src/lib/meta/lead-form-cache.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/cron/enforce-spend/route.ts",
-      "to": "src/lib/meta/managed-account.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/cron/enforce-spend/route.ts",
-      "to": "src/lib/meta/reauth.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/cron/meta-parent-health/route.ts",
-      "to": "src/lib/meta/parent.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/cron/refresh-results/route.ts",
-      "to": "src/lib/meta/connection-access-error.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/cron/refresh-results/route.ts",
-      "to": "src/lib/meta/reauth.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/cron/sync-leads/route.ts",
-      "to": "src/lib/meta/reauth.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/managed/onboarding/route.ts",
-      "to": "src/lib/meta/managed-attempt.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/managed/whatsapp/route.ts",
-      "to": "src/lib/meta/managed-attempt.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/managed/whatsapp/route.ts",
-      "to": "src/lib/meta/managed-whatsapp.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
       "from": "src/components/campaigns.tsx",
       "to": "src/lib/meta/setup-checklist.ts"
     },

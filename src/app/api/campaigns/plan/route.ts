@@ -16,7 +16,7 @@ import { createClient } from "@/lib/supabase/server";
 import { websiteOpenFor } from "@/lib/campaign/website-gate";
 import type { Json } from "@/lib/types";
 import { listEditableDrafts } from "@/lib/campaign/draft-repository";
-import { cachedLeadForms } from "@/lib/meta/lead-form-cache";
+import { cachedLeadForms } from "@/services/meta-campaign-data";
 import { preferenceContext } from "@/lib/preferences/store";
 import {
   getActiveInstructionsText,
