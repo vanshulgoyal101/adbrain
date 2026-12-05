@@ -677,7 +677,7 @@
       "rule": "C4-file-size",
       "from": "src/lib/meta/client.ts",
       "to": "> 400 lines",
-      "lines": 1951
+      "lines": 1606
     },
     {
       "rule": "C5-english-errors",
