@@ -222,6 +222,12 @@ describe("<LeadInbox> table", () => {
     expect(screen.getByText("WhatsApp chat (added by you)")).toBeInTheDocument();
   });
 
+  it("names the ad's form on the phone row so the owner sees which ad it came from (#1226)", () => {
+    render(<LeadInbox businessName="Solaride" initialLeads={[lead()]} metaReady />);
+    const row = document.querySelector("tr[data-lead]") as HTMLElement;
+    expect(row.querySelector("span[class*=rowMeta]")?.textContent).toContain("Rooftop solar enquiry");
+  });
+
   it("makes an email-only enquiry actionable", () => {
     render(<LeadInbox businessName="Form Studio" initialLeads={[lead({ phone: null })]} metaReady />);
     expect(screen.getByRole("link", { name: "asha@example.com" })).toHaveAttribute("href", "mailto:asha@example.com");
