@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { AdLanguagePicker } from "@/components/ad-language-picker";
 import { applyCreateLine, CreateProgress, orderBySlots, readCreateResponse, type LiveAd } from "@/components/create-progress";
+import { ResultCard } from "@/components/ad-assistant/result-card";
 import { TurnView } from "@/components/ad-assistant/turn-view";
 import { AI_ANSWER, RANDOM_ANSWER, type Question, type Turn } from "@/components/ad-assistant/turn";
 import { Alert } from "@/components/ui/alert";
