@@ -91,7 +91,7 @@ describe("POST /api/whatsapp/webhook (#701)", () => {
     const raw = JSON.stringify(delivery([text("919811112222", "STOP")]));
     const url = "http://localhost/api/whatsapp/webhook";
     expect((await POST(new Request(url, { method: "POST", body: raw }))).status).toBe(401);
-    const big = JSON.stringify({ filler: "x".repeat(300_000) });
+    const big = JSON.stringify({ filler: "x".repeat(4_300_000) });
     expect((await POST(new Request(url, { method: "POST", body: big, headers: { "x-hub-signature-256": sign(big) } }))).status).toBe(413);
     const broken = "{not json";
     // Signed but unreadable: acknowledged so Meta doesn't retry a body that can never parse.
