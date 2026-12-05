@@ -166,6 +166,14 @@ describe("source checks C1–C6 (#2071, #2337, #1438)", () => {
     expect(compare([], [fallback(3)]).ok).toBe(true);
   });
 
+  it("C7: counts literal English text between tags on owner screens, not translated text or signed-out pages", () => {
+    const text = "<h1>Your ads</h1><p>{t(\"x\")}</p><p>Nothing here yet.</p><b>{n}</b><span>ok</span>";
+    const found = { rule: "C7-english-jsx-text", from: "src/components/x.tsx", to: "English JSX texts", lines: 2 };
+    expect(checkFile("src/components/x.tsx", text)).toEqual([found]);
+    expect(checkFile("src/components/login-form.tsx", text)).toEqual([]);
+    expect(checkFile("src/lib/x.ts", text)).toEqual([]);
+  });
+
   it("a rule the base branch's checker doesn't define yet is compared with itself", () => {
     expect(newRules('const x = "C4-file-size";', [big(900), english(3)])).toEqual([english(3)]);
     expect(newRules('"C4-file-size", "C5-english-errors"', [big(900), english(3)])).toEqual([]);

@@ -1,5 +1,6 @@
 import { OWNER_WORDS } from "@/lib/copy/owner-words";
-import { localeChosen, requestWords, setupWords } from "@/i18n/request-locale";
+import { translator } from "@/i18n/locale";
+import { localeChosen, requestLocale, requestWords, setupWords } from "@/i18n/request-locale";
 import { BrandAssets } from "@/components/brand-assets";
 import { BrandForm } from "@/components/brand-form";
 import { BrandTrackingPanel } from "@/components/brand-tracking-panel";
@@ -28,7 +29,7 @@ export default async function BrandPage({ searchParams }: { searchParams: Promis
   const whatsappWordsPromise = requestWords("whatsappMessage");
   void whatsappWordsPromise.catch((error: unknown) =>
     console.error("[brand.whatsappWords]", error instanceof Error ? error.message : typeof error));
-  const [business, params] = await Promise.all([getPrimaryBusiness(), searchParams]);
+  const [business, params, locale] = await Promise.all([getPrimaryBusiness(), searchParams, requestLocale()]);
   const internalUserPromise = createClient()
     .then((supabase) => supabase.auth.getUser())
     .then(({ data }) => isInternalUser(data.user))
@@ -83,7 +84,7 @@ export default async function BrandPage({ searchParams }: { searchParams: Promis
       <PageHeader
         title={OWNER_WORDS.business}
         description={
-          <p>What AdBrain knows about your business. Every ad and campaign uses it.</p>
+          <p>{translator(locale, "pages")("brandIntro")}</p>
         }
       />
       <nav
