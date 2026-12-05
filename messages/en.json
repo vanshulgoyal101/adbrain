@@ -2267,6 +2267,13 @@
     "signedOut": {
       "body": "You were signed out. Sign in again and you will come back to this step; your work is saved.",
       "action": "Sign in"
+    },
+    "launchNext": {
+      "title": "Your ad is live",
+      "review": "Meta reviews the ad first, usually within a day. Nothing is shown to customers until it passes.",
+      "first": "The first enquiries usually arrive within 1 to 3 days after it starts showing.",
+      "alerts": "You get a WhatsApp alert for each enquiry, and one results line every day.",
+      "cta": "See my campaigns"
     }
   },
   "enquiries": {
