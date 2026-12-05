@@ -2,7 +2,7 @@ import { observeRoute } from "@/lib/observability/logger";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { ConnectionAccessError, requireOwnedBusiness } from "@/lib/meta/connection-access";
+import { ConnectionAccessError, requireOwnedBusiness } from "@/services/meta-connection";
 import { getPrimaryBusiness } from "@/lib/supabase/queries";
 import { logEvent } from "@/lib/audit";
 import { revokeBeforeDisconnect } from "@/services/meta-disconnect";

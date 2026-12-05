@@ -24,7 +24,7 @@ import { adResultsEnabled } from "@/lib/campaign/ad-results-store";
 import { ledgerTotals } from "@/lib/campaign/ledger";
 import { draftDtoSchema, type DraftDTO } from "@/lib/campaign/connect-contracts";
 import { listEditableDrafts } from "@/lib/campaign/draft-repository";
-import { requireOwnedBusiness } from "@/lib/meta/connection-access";
+import { requireOwnedBusiness } from "@/services/meta-connection";
 import { createClient } from "@/lib/supabase/server";
 import { ReadyAdsNextStep } from "@/components/ready-ads-next-step";
 import { isProspectSession } from "@/lib/prospect-session";

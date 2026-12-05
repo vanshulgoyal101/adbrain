@@ -10,7 +10,7 @@ import {
   recheckMetaConnection,
   requireOwnedBusiness,
   withMetaConnection,
-} from "@/lib/meta/connection-access";
+} from "@/services/meta-connection";
 import { getCampaignSpend, getSpendLimits } from "@/lib/supabase/queries";
 import { createClient } from "@/lib/supabase/server";
 import { campaignActivationPatchSchema } from "@/lib/campaign/connect-contracts";

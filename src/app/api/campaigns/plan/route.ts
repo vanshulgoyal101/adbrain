@@ -7,7 +7,7 @@ import { formatAnswers, runPlanner, plannerAnswerSchema, PLANNER_GROQ_MAX_TOKENS
 import { configuredMonthlyTokenLimit, monthlyTokenUsage, persistLLMUsage } from "@/lib/llm/persist";
 import { AllLLMProvidersFailedError, LLMError, NoLLMKeysError } from "@/lib/llm/types";
 import { fallbackAudienceTargeting, plannerPlanToDraftInput, rationaleForMatchedInterests } from "@/lib/campaign/planner-draft";
-import { ConnectionAccessError, requireOwnedBusiness, withMetaConnection } from "@/lib/meta/connection-access";
+import { ConnectionAccessError, requireOwnedBusiness, withMetaConnection } from "@/services/meta-connection";
 import { friendlyMetaError, type LeadForm } from "@/services/meta-client";
 import { rateLimitResponse } from "@/lib/security/rate-limit";
 import { smokeFenceResponse, SmokeFenceError } from "@/lib/security/smoke-fence";

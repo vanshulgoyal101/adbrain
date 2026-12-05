@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { daysSinceLaunch, type PilotDay7Reason, PILOT_DAY7_ANSWERS, PILOT_DAY7_DISMISSED, PILOT_DAY7_EVENT, PILOT_DAY7_REASONS, pilotDay7Visible } from "@/lib/feedback/pilot-day7";
 import { pilotDay7Facts } from "@/lib/feedback/pilot-day7-store";
-import { ConnectionAccessError, requireOwnedBusiness } from "@/lib/meta/connection-access";
+import { ConnectionAccessError, requireOwnedBusiness } from "@/services/meta-connection";
 import { observeRoute, recordProductEvent } from "@/lib/observability/logger";
 import { ownerError } from "@/i18n/request-locale";
 

@@ -15,7 +15,7 @@ import {
   getPersistedOperationStatus,
   operationToDTO,
 } from "@/lib/campaign/operation-store";
-import { ConnectionAccessError, requireOwnedBusiness } from "@/lib/meta/connection-access";
+import { ConnectionAccessError, requireOwnedBusiness } from "@/services/meta-connection";
 import { BUSINESS_ACCESS_ERRORS } from "@/i18n/locale";
 import { ownerWords } from "@/i18n/request-locale";
 import { createAdminClient } from "@/lib/supabase/admin";

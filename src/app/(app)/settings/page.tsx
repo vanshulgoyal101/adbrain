@@ -33,7 +33,7 @@ import { isRazorpayTestEnabled } from "@/lib/payments/razorpay-test";
 import { isProductionPaymentConfigured } from "@/lib/payments/production-config";
 import { getCustomerBalance } from "@/lib/payments/customer-balance";
 import { toCustomerBalanceView } from "@/lib/payments/customer-balance-contracts";
-import { requireOwnedBusiness } from "@/lib/meta/connection-access";
+import { requireOwnedBusiness } from "@/services/meta-connection";
 import { readPreferenceState } from "@/lib/preferences/store";
 import { listOwnPrivacyRequests, privacyOperatorAllowed } from "@/lib/privacy-requests";
 import { SettingsColumns, SettingsLoading } from "./settings-layout";

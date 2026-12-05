@@ -3,7 +3,7 @@ import { observeRoute } from "@/lib/observability/logger";
 import { NextResponse, type NextRequest } from "next/server";
 import { getEnv } from "@/lib/env";
 import { connectIntentSchema, type ConnectIntent } from "@/lib/meta/connect-contracts";
-import { ConnectionAccessError, requireOwnedBusiness } from "@/lib/meta/connection-access";
+import { ConnectionAccessError, requireOwnedBusiness } from "@/services/meta-connection";
 import { startSelectionChange } from "@/lib/meta/change-selection";
 import { canUseMetaConnect } from "@/services/meta-access";
 import { createClient } from "@/lib/supabase/server";

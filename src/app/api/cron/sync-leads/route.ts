@@ -5,7 +5,7 @@ import { CHECKPOINT_RACE, LeadSyncError, syncMetaLeads } from "@/lib/leads/sync"
 import { friendlyMetaError, MetaThrottledError } from "@/services/meta-client";
 import { appThrottledUntil, recordThrottle, throttledBusinesses } from "@/services/meta-throttle";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { requireScheduledBusiness, withMetaConnection } from "@/lib/meta/connection-access";
+import { requireScheduledBusiness, withMetaConnection } from "@/services/meta-connection";
 import { isTokenFailure, reauthEntry, recordMetaErrors, type ReauthEntry } from "@/lib/meta/reauth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readAllByCursor } from "@/lib/supabase/queries";

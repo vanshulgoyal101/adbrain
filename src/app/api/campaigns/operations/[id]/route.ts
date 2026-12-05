@@ -3,7 +3,7 @@ import { ownerError } from "@/i18n/request-locale";
 import { NextResponse } from "next/server";
 import { operationDtoSchema } from "@/lib/campaign/connect-contracts";
 import { getPersistedOperationStatus, operationToDTO } from "@/lib/campaign/operation-store";
-import { ConnectionAccessError, requireOwnedBusiness } from "@/lib/meta/connection-access";
+import { ConnectionAccessError, requireOwnedBusiness } from "@/services/meta-connection";
 import { createClient } from "@/lib/supabase/server";
 import type { Blocker } from "@/lib/meta/connect-contracts";
 

@@ -10,7 +10,7 @@ import {
   isDraftExpired,
   prepareDraftUpdate,
 } from "@/lib/campaign/draft-store";
-import { ConnectionAccessError, requireOwnedBusiness } from "@/lib/meta/connection-access";
+import { ConnectionAccessError, requireOwnedBusiness } from "@/services/meta-connection";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/types";
 import { ownerError } from "@/i18n/request-locale";

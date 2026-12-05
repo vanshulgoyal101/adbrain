@@ -13,7 +13,7 @@ import {
   ConnectionAccessError,
   requireOwnedBusiness,
   withMetaConnection,
-} from "@/lib/meta/connection-access";
+} from "@/services/meta-connection";
 import { readStoredCampaignBinding } from "@/lib/campaign/binding";
 import { ownerRefusal } from "@/lib/campaign/campaign-owner";
 import { resultsStale } from "@/lib/campaign/results-freshness";

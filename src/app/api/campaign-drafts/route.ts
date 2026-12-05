@@ -8,7 +8,7 @@ import {
   draftRecordToDTO,
   prepareDraftCreate,
 } from "@/lib/campaign/draft-store";
-import { ConnectionAccessError, requireOwnedBusiness } from "@/lib/meta/connection-access";
+import { ConnectionAccessError, requireOwnedBusiness } from "@/services/meta-connection";
 import { FENCE_CAPABILITY_HEADER } from "@/lib/security/smoke-fence";
 import { issueDraftCapability } from "@/lib/security/smoke-fence-server";
 import { createClient } from "@/lib/supabase/server";
