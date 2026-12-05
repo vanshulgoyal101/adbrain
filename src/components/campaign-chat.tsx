@@ -10,44 +10,15 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input, Textarea } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/input";
 import type { Campaign } from "@/lib/types";
 import { draftDtoSchema, websiteGoalSchema, type DraftDTO } from "@/lib/campaign/connect-contracts";
 import { useSessionDraft } from "@/lib/use-session-draft";
-import { cn } from "@/lib/utils";
 import type { PlannerQuestion, PlannerAnswer as Answer, PlannerLLMResult } from "@/lib/campaign/planner";
 import type { LeadDestination, WebsiteGoal, WhatsAppNumberSource } from "@/lib/types/campaign";
 import { useNotices } from "@/i18n/notices";
-
-type Turn =
-  | { role: "user"; text: string }
-  | { role: "questions"; questions: PlannerQuestion[] }
-  | { role: "summary"; text: string };
-
-/** The part of the interview worth keeping when the tab changes. */
-interface ChatSession {
-  goal: string;
-  started: boolean;
-  turns: Turn[];
-  collected: Answer[];
-  pending?: { goal: string; answers: Answer[] } | null;
-  handoff?: PlannerLLMResult["handoff"];
-}
-
-function reviveSession(raw: unknown): ChatSession | null {
-  const s = raw as Partial<ChatSession> | null;
-  if (!s || typeof s.goal !== "string" || !Array.isArray(s.turns)) return null;
-  return {
-    goal: s.goal,
-    started: s.started === true,
-    turns: s.turns,
-    collected: Array.isArray(s.collected) && s.collected.every(answer => answer && typeof answer.question === "string" && typeof answer.answer === "string") ? s.collected : [],
-    pending: s.pending && typeof s.pending.goal === "string" && Array.isArray(s.pending.answers)
-      && s.pending.answers.every((answer) => answer && typeof answer.question === "string" && typeof answer.answer === "string")
-      ? s.pending : null,
-    handoff: s.handoff && ["no_progress", "interview_limit"].includes(s.handoff.reason) && typeof s.handoff.message === "string" ? s.handoff : undefined,
-  };
-}
+import { CampaignChatTurns, type ChatDraft } from "@/components/campaign-chat/turns";
+import { reviveSession, type ChatSession } from "@/components/campaign-chat/session";
 
 type CampaignChatProps = {
   businessId: string;
@@ -90,7 +61,7 @@ function CampaignChatSession(props: CampaignChatProps) {
   );
   const { goal, started, turns, collected } = session;
   const setGoal = (v: string) => setSession((s) => ({ ...s, goal: v }));
-  const [draft, setDraft] = useState<Record<string, { picked: string[]; text: string }>>({});
+  const [draft, setDraft] = useState<ChatDraft>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const requestRef = useRef<AbortController | null>(null);
@@ -266,79 +237,7 @@ function CampaignChatSession(props: CampaignChatProps) {
           </>
         ) : (
           <div className="flex flex-col gap-3">
-            {turns.map((turn, i) => {
-              if (turn.role === "user") {
-                return (
-                  <div key={i} className="flex justify-end">
-                    <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-blue-600 px-3.5 py-2 text-sm text-white">
-                      {turn.text}
-                    </div>
-                  </div>
-                );
-              }
-              if (turn.role === "summary") {
-                return (
-                  <Alert key={i} variant="success">
-                    {turn.text}
-                  </Alert>
-                );
-              }
-              const isActive = i === turns.length - 1 && !done;
-              return (
-                <div key={i} className="flex flex-col gap-3">
-                  {turn.questions.map((q) => (
-                    <div
-                      key={q.id + q.question}
-                      className="max-w-[92%] rounded-2xl rounded-bl-sm border border-slate-200 bg-slate-50 p-3.5"
-                    >
-                      <p className="text-sm font-medium text-slate-800">
-                        {q.question}
-                      </p>
-                      {q.help && (
-                        <p className="mt-1 text-xs text-slate-500">{q.help}</p>
-                      )}
-                      {isActive && q.id !== "note" && (
-                        <>
-                          {!!q.options?.length && (
-                            <div className="mt-2 flex flex-wrap gap-1.5">
-                              {q.options.map((opt) => {
-                                const picked = draft[q.id]?.picked.includes(opt);
-                                return (
-                                  <button
-                                    key={opt}
-                                    type="button"
-                                    disabled={loading || Boolean(session.pending)}
-                                    onClick={() => togglePick(q, opt)}
-                                    className={cn(
-                                      "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                                      picked
-                                        ? "border-blue-500 bg-blue-50 text-blue-700"
-                                        : "border-slate-300 text-slate-600 hover:border-slate-400",
-                                    )}
-                                  >
-                                    {opt}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          )}
-                          {(q.allowText || q.type === "text") && (
-                            <Input
-                              aria-label={q.question}
-                              value={draft[q.id]?.text ?? ""}
-                              disabled={loading || Boolean(session.pending)}
-                              onChange={(e) => setText(q, e.target.value)}
-                              placeholder="Type your own…"
-                              className="mt-2"
-                            />
-                          )}
-                        </>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              );
-            })}
+            <CampaignChatTurns turns={turns} done={done} draft={draft} busy={loading || Boolean(session.pending)} onPick={togglePick} onText={setText} />
 
             {loading && (
               <div className="flex items-center gap-2 text-sm text-slate-400">
