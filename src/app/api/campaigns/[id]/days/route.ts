@@ -23,14 +23,14 @@ export const GET = observeRoute("/api/campaigns/[id]/days", "GET", async (
   const { data: campaign } = await supabase.from("campaigns").select("id, destination, objective").eq("id", id).maybeSingle();
   if (!campaign) return apiError(await ownerError("campaignNotFound"), 404);
   const now = new Date();
-  const since = windowStart(now, 14);
+  const since = windowStart(now, 15);
   const [inside, baseline] = await Promise.all([
     supabase.from("campaign_results").select(COLUMNS).eq("campaign_id", id).gte("fetched_at", since).order("fetched_at").limit(1000),
     supabase.from("campaign_results").select(COLUMNS).eq("campaign_id", id).lt("fetched_at", since).order("fetched_at", { ascending: false }).limit(1),
   ]);
   if (inside.error || baseline.error) return apiError("Results are unavailable. Try again.", 503);
   const snapshots = [...(baseline.data ?? []), ...(inside.data ?? [])] as DaySnapshot[];
-  const fortnight = lastDays(snapshots, now, campaign.destination, campaign.objective, 14);
+  const fortnight = lastDays(snapshots, now, campaign.destination, campaign.objective, 15);
   return NextResponse.json({
     ok: true,
     days: fortnight.slice(-7),

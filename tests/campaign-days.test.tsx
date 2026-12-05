@@ -92,15 +92,20 @@ describe("<CampaignDays> (#3317)", () => {
 });
 
 describe("weekComparison (#3335)", () => {
-  // Cumulative: 400 / 4 by the end of 28 Nov, 1000 / 10 by the end of 4 Dec (last 7 days: 600 / 6 against 400 / 4 before).
-  const fortnight = (snaps: DaySnapshot[]) => lastDays(snaps, NOW, "whatsapp", null, 14);
-  const base = [snap("2026-11-21T18:00:00Z", 0, 0), snap("2026-11-28T18:00:00Z", 400, 4), snap("2026-12-04T18:00:00Z", 1000, 10)];
+  // Cumulative: 400 / 4 by the end of 27 Nov, 1000 / 10 by the end of 4 Dec (28 Nov to 4 Dec: 600 / 6 against 400 / 4 before).
+  const fortnight = (snaps: DaySnapshot[]) => lastDays(snaps, NOW, "whatsapp", null, 15);
+  const base = [snap("2026-11-20T18:00:00Z", 0, 0), snap("2026-11-27T18:00:00Z", 400, 4), snap("2026-12-04T18:00:00Z", 1000, 10)];
 
   it("sets this week against last week and says up", () => {
     const result = weekComparison(fortnight(base));
     expect(result?.thisWeek).toEqual({ spend: 600, results: 6 });
     expect(result?.lastWeek).toEqual({ spend: 400, results: 4 });
     expect(result?.direction).toBe("up");
+  });
+
+  it("leaves today so far out, so a morning is not short a day", () => {
+    const morning = [...base, snap("2026-12-05T01:00:00Z", 1050, 10)];
+    expect(weekComparison(fortnight(morning))?.thisWeek).toEqual({ spend: 600, results: 6 });
   });
 
   it("counts a partial week as it stands, and says down or the same", () => {
