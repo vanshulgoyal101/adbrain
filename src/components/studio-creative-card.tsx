@@ -130,7 +130,7 @@ export function CreativeCard({
               }
             }}
             src={creativeThumbnailUrl(creative.image_url)}
-            alt={creative.headline ?? "Ad creative"}
+            alt={creative.headline ?? tn("studio.adCreativeAlt")}
             className="relative h-full w-full object-contain"
             // The selected ad is the page's largest paint on a phone (#360): fetch it while the HTML parses.
             loading="eager"

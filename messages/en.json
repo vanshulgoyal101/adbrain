@@ -1445,7 +1445,10 @@
       "approvalFailed": "Couldn't update approval. Try again.",
       "approvalOffline": "Couldn't update approval. Check your connection and try again.",
       "deleteFailed": "Couldn't delete this ad. Try again.",
-      "deleteOffline": "Couldn't delete this ad. Check your connection and try again."
+      "deleteOffline": "Couldn't delete this ad. Check your connection and try again.",
+      "adCreativeAlt": "Ad creative",
+      "noPrimaryText": "No primary text",
+      "noHeadline": "No headline"
     },
     "assistant": {
       "earlierRunning": "Your earlier ads may still be being made. Check Review for saved ads before starting more.",

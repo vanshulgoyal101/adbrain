@@ -1,5 +1,6 @@
 "use client";
 
+import { useNotices } from "@/i18n/notices";
 import { ImageIcon } from "lucide-react";
 import { savedCreativeDescription } from "@/lib/creative/concept";
 import { Status } from "@/components/ui/status";
@@ -15,7 +16,7 @@ export function CreativePreview({
   creative: Creative;
   onClose: () => void;
 }) {
-
+  const tn = useNotices();
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className="scrollbar-stable max-w-5xl overflow-y-scroll">
@@ -36,7 +37,7 @@ export function CreativePreview({
             {creative.image_url ? (
               <img
                 src={creative.image_url}
-                alt={creative.headline ?? "Ad creative"}
+                alt={creative.headline ?? tn("studio.adCreativeAlt")}
                 className="max-h-[62vh] w-full max-w-[620px] object-contain shadow-sm"
               />
             ) : (
@@ -64,7 +65,7 @@ export function CreativePreview({
                   Primary text
                 </p>
                 <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-700">
-                  {creative.primary_text || "No primary text"}
+                  {creative.primary_text || tn("studio.noPrimaryText")}
                 </p>
               </div>
               <div className="border-t border-slate-200 pt-5">
@@ -72,7 +73,7 @@ export function CreativePreview({
                   Headline
                 </p>
                 <p className="mt-2 font-semibold text-slate-950">
-                  {creative.headline || "No headline"}
+                  {creative.headline || tn("studio.noHeadline")}
                 </p>
               </div>
               {savedCreativeDescription(creative.generation) && (
