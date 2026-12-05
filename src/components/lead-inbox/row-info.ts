@@ -18,9 +18,11 @@ export interface RowInfoInput {
   vertical: string | null;
   language: ReplyLanguage;
   ownPhotos: boolean;
+  /** #3297: how many times this person asked within 7 days (newest row of the group). */
+  askedCount?: number;
 }
 
-export function leadRowInfo(l: Lead, { first, current, whenLabel, t, words, businessName, offer, vertical, language, ownPhotos }: RowInfoInput) {
+export function leadRowInfo(l: Lead, { first, current, whenLabel, t, words, businessName, offer, vertical, language, ownPhotos, askedCount }: RowInfoInput) {
   const contactMinutes = first ? (Date.parse(first) - Date.parse(l.created_time ?? l.created_at)) / 60_000 : NaN;
   // #1260: one state word per row: New → Contacted in {m} → Customer.
   // #1819: Meta's test lead isn't someone waiting (the counts leave it out), so it says what it is.
@@ -29,7 +31,7 @@ export function leadRowInfo(l: Lead, { first, current, whenLabel, t, words, busi
   // #1819: no WhatsApp/Call line and no Became a customer, so ⋯ sits on the name row instead of alone on a line.
   const noActions = state === "test" || state === "customer" || (state === "new" && !l.phone);
   const city = isMetaTestLead(l) ? null : l.city;
-  const meta = [l.created_time ? whenLabel(l.created_time) : null, l.source === "whatsapp_manual" ? t("lead.whatsappChat") : l.form_name || null, city].filter(Boolean).join(" · ");
+  const meta = [askedCount && askedCount > 1 ? t("lead.askedAgain", { count: askedCount }) : null, l.created_time ? whenLabel(l.created_time) : null, l.source === "whatsapp_manual" ? t("lead.whatsappChat") : l.form_name || null, city].filter(Boolean).join(" · ");
   const choices = replyChoices({ leadName: leadName(l), businessName, offer, vertical, language, contacted: Boolean(first), ownPhotos });
   const replyText = choices.texts[0] ?? "";
   const whatsapp = isMetaTestLead(l) || !replyText ? null : whatsappReplyLink(l.phone, replyText);

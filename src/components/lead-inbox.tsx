@@ -33,6 +33,7 @@ import { LeadFollowUpCell } from "@/components/lead-inbox/follow-up-cell";
 import { enquiryWhenLabel, leadRowInfo } from "@/components/lead-inbox/row-info";
 import { useLeadEditor } from "@/components/lead-inbox/use-lead-editor";
 import { useLeadSync } from "@/components/lead-inbox/use-lead-sync";
+import { groupAskedAgain } from "@/lib/leads/asked-again";
 import { LeadSyncStatus } from "@/components/lead-sync-status";
 import { readSyncTime } from "@/lib/campaign/campaigns-memory";
 
@@ -120,7 +121,8 @@ export function LeadInbox({
     page.refresh();
   });
   // A row the owner just contacted stays in Waiting this visit, showing 'Contacted in …'.
-  const leads = view === "waiting" ? page.leads.filter((lead) => isWaiting(lead, openedAt) || contactedAt[`${lead.business_id}:${lead.id}`]) : page.leads;
+  const visible = view === "waiting" ? page.leads.filter((lead) => isWaiting(lead, openedAt) || contactedAt[`${lead.business_id}:${lead.id}`]) : page.leads;
+  const { leads, askedCount } = useMemo(() => groupAskedAgain(visible), [visible]);
   const contactedNow = page.leads.filter((lead) => isWaiting(lead, openedAt) && contactedAt[`${lead.business_id}:${lead.id}`]).length;
   const waiting = summary?.waiting == null ? null : Math.max(0, summary.waiting - (view === "waiting" ? contactedNow : 0));
   // #1149: Meta's test leads are listed (labelled) but not counted; the server's total leaves them out too.
@@ -177,7 +179,7 @@ export function LeadInbox({
 
   const whenLabel = (createdTime: string | null) => enquiryWhenLabel(t, createdTime, mounted, now);
 
-  const rowInfo = (l: Lead) => leadRowInfo(l, { first: firstContact(l), current: statusOf(l), whenLabel, t, words, businessName, offer, vertical, language, ownPhotos });
+  const rowInfo = (l: Lead) => leadRowInfo(l, { first: firstContact(l), current: statusOf(l), whenLabel, t, words, businessName, offer, vertical, language, ownPhotos, askedCount: askedCount[l.id] });
   // #1945: one generic reply opens WhatsApp straight away; a segment's choices open the sheet first.
   function whatsappAction(l: Lead, info: ReturnType<typeof rowInfo>, className: string | undefined, content: ReactNode) {
     if (!info.whatsapp) return null;

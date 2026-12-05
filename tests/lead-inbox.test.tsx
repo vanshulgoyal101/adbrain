@@ -7,6 +7,8 @@ import type { Lead } from "@/lib/types";
 import { NoticesProvider } from "@/i18n/notices";
 import hi from "../messages/hi.json";
 
+// Enquiries from one number within a week show as one row (#3297), so each fixture id gets its own number.
+const phoneFor = (id: string) => (id === "l1" ? "+919876543210" : `+91987${String([...id].reduce((sum, ch) => sum * 31 + ch.charCodeAt(0), 7) % 10_000_000).padStart(7, "0")}`);
 const lead = (over: Partial<Lead> = {}): Lead =>
   ({
     id: "l1",
@@ -16,7 +18,7 @@ const lead = (over: Partial<Lead> = {}): Lead =>
     form_id: "f1",
     form_name: "Rooftop solar enquiry",
     full_name: "Asha Verma",
-    phone: "+919876543210",
+    phone: phoneFor(over.id ?? "l1"),
     email: "asha@example.com",
     city: "Jaipur",
     field_data: {},
