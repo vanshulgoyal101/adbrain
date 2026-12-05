@@ -692,12 +692,6 @@
       "lines": 2273
     },
     {
-      "rule": "C4-file-size",
-      "from": "src/lib/meta/oauth.ts",
-      "to": "> 400 lines",
-      "lines": 423
-    },
-    {
       "rule": "C5-english-errors",
       "from": "src/app/api/campaigns/[id]/refresh/route.ts",
       "to": "English error literals",
