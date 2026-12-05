@@ -9,7 +9,6 @@ import {
 } from "@/lib/media/client-upload";
 import { MEDIA_VIDEO_MAX_BYTES, MEDIA_VIDEO_MAX_SECONDS, MEDIA_VIDEO_MIME_TYPES, mediaFitWords } from "@/lib/media/rules";
 import type { MediaView } from "@/lib/media/store";
-import { createClient } from "@/lib/supabase/client";
 import { tusUpload } from "@/lib/media/tus-upload";
 import { MediaUploadPanel } from "@/components/media-upload-panel";
 
@@ -38,7 +37,7 @@ const defaultDeps = (): UploadDeps => ({
   // #2820: videos resume an interrupted transfer (TUS on the signed route); photos stay one small request.
   uploadToSignedUrl: (bucket, path, token, blob, mime) => (MEDIA_VIDEO_MIME_TYPES as readonly string[]).includes(mime)
     ? tusUpload({ storageUrl: `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1`, bucket, path, token, mime }, blob).then(() => ({ error: null }), (error: unknown) => ({ error }))
-    : createClient().storage.from(bucket).uploadToSignedUrl(path, token, blob, { contentType: mime }),
+    : import("@/lib/supabase/client").then(({ createClient }) => createClient().storage.from(bucket).uploadToSignedUrl(path, token, blob, { contentType: mime })),
 });
 
 /**

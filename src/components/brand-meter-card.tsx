@@ -5,7 +5,8 @@ import { CheckCircle2 } from "lucide-react";
 import { saveBrandFact } from "@/app/(app)/brand/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { translator, type AppLocale } from "@/i18n/locale";
+import type { AppLocale } from "@/i18n/locale";
+import { useWords } from "@/i18n/client-words";
 import { BRAND_METER_SNOOZE_COOKIE, meterCounts, type BrandMeter } from "@/lib/brand/meter";
 import { PROOF_CHIPS } from "@/lib/brand/setup-fields";
 import { proofFacts } from "@/lib/creative/proof-line";
@@ -27,8 +28,8 @@ export function BrandMeterCard({ businessId, meter, segment, locale = "en" }: {
   segment: string | null;
   locale?: AppLocale;
 }) {
-  const t = translator(locale, "workQueue");
-  const ts = translator(locale, "setup");
+  const t = useWords(locale, "workQueue");
+  const ts = useWords(locale, "setup");
   const id = useId();
   const [state, setState] = useState<"nudge" | "editing" | "saved" | "hidden">("nudge");
   const [value, setValue] = useState("");

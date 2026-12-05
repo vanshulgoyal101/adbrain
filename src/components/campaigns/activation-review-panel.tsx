@@ -5,7 +5,8 @@ import { WeeklyCapLine } from "@/components/weekly-cap-line";
 import { formatMoney, formatMoneyExact } from "@/lib/format";
 import { committedWords, freeRoomPaise, type AccountFunding } from "@/lib/campaign/funding-check";
 import type { WeeklyCapNotice } from "@/lib/campaign/spend";
-import { ownerErrorIn, type AppLocale } from "@/i18n/locale";
+import type { AppLocale } from "@/i18n/locale";
+import { useWords } from "@/i18n/client-words";
 import type { campaignsTranslator } from "@/i18n/words";
 import type { DeliverySnapshot } from "@/components/campaigns/use-activation-review";
 import type { ConnectionDTO } from "@/lib/meta/connect-contracts";
@@ -41,6 +42,7 @@ export function ActivationReviewPanel({
   onActivate: () => void;
   onCancel: () => void;
 }) {
+  const errorWords = useWords(locale, "errors");
   return (
     <div ref={panelRef} className="scroll-mt-4">
     <CampaignReviewSummary
@@ -62,7 +64,7 @@ export function ActivationReviewPanel({
               {funding.spendCapPaise > 0
                 ? tc(funded ? "activation.fundedRoom" : "activation.fundedRoomShort", {
                   room: formatMoneyExact(freeRoomPaise(funding) / 100), cap: formatMoneyExact(capPaise / 100),
-                  committed: committedWords(funding.committed, undefined, (key, values) => ownerErrorIn(locale, key, values)),
+                  committed: committedWords(funding.committed, undefined, errorWords),
                 })
                 : spendLimitRequired
                   ? tc("activation.setSpendLimit")

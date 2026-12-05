@@ -8,6 +8,7 @@ import { Status } from "@/components/ui/status";
 import type { enquiriesTranslator } from "@/i18n/words";
 import type { Lead } from "@/lib/types";
 import type { WorkflowStatus } from "@/lib/leads/filters";
+import { telHref } from "@/lib/leads/first-reply";
 import { isMetaTestLead } from "@/lib/leads/test-lead";
 import styles from "../lead-inbox.module.css";
 
@@ -38,7 +39,7 @@ export function LeadFollowUpCell({ lead: l, info, current, t, saving, marking, w
                   {/* #1260: once someone isn't waiting, their row shows only Became a customer · ⋯, so the replies live here. */}
                   {state !== "new" && !isMetaTestLead(l) && <>
                     {l.phone && whatsappAction(undefined, t("lead.whatsapp"))}
-                    {l.phone && <a href={`tel:${l.phone}`} onClick={() => markContacted(l)}>{t("lead.call")}</a>}
+                    {telHref(l.phone) && <a href={telHref(l.phone) ?? undefined} onClick={() => markContacted(l)}>{t("lead.call")}</a>}
                     {l.email && <a href={`mailto:${l.email}`}>{t("lead.email")}</a>}
                   </>}
                   {current !== "closed" && current !== "customer" && !isMetaTestLead(l) && <button type="button" disabled={!!marking || saving}

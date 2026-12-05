@@ -87,7 +87,11 @@ export const reviewBlockerReasons = [
 ] as const;
 export type ReviewBlockerReason = (typeof reviewBlockerReasons)[number];
 
+/** Which asset Connect Meta found missing, so the owner reads one sentence in their language. */
+export const connectBlockerReasons = ["CONNECT_NO_AD_ACCOUNT", "CONNECT_NO_PAGE", "CONNECT_PAGE_ACCESS"] as const;
+
 export const blockerSchema = z.object({
+  connectReason: z.enum(connectBlockerReasons).optional(),
   code: errorCodeSchema,
   reason: z.enum(reviewBlockerReasons).optional(),
   message: safeMessage,

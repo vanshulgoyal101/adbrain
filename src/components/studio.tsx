@@ -21,6 +21,7 @@ import type { Business, Creative } from "@/lib/types";
 import { downloadBlob } from "@/lib/download";
 import { useSessionDraft } from "@/lib/use-session-draft";
 import { setAsideIds } from "@/lib/creative/set-aside";
+import { SignedOutNotice } from "@/components/signed-out-notice";
 import { useStudioGeneration } from "@/components/studio/use-studio-generation";
 
 export function Studio({
@@ -158,6 +159,7 @@ export function Studio({
         generating={generating} pending={Boolean(pendingGeneration)} onSubmit={generate}
       />
 
+      <SignedOutNotice />
       {error && <Alert variant="error">{error}</Alert>}
 
       {!empty && (

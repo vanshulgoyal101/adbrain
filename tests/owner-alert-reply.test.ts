@@ -66,7 +66,8 @@ describe("owner replies to a lead alert (#2908)", () => {
     const { POST } = await import("@/app/api/whatsapp/webhook/route");
     expect((await POST(post(delivery([reply("1")])))).status).toBe(200);
     expect((await POST(post(delivery([reply("2", { id: "wamid.other" })])))).status).toBe(200);
-    expect(rpc).toHaveBeenCalledTimes(1);
+    // The bare 1 only looks the sender up for the help reply (#3251); "ignored" names no language, so nothing is sent.
+    expect(rpc.mock.calls.map(([name]) => name)).toEqual(["owner_alert_results", "owner_alert_reply"]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, ExternalLink, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { translator, type AppLocale } from "@/i18n/locale";
+import type { AppLocale } from "@/i18n/locale";
+import { useWords } from "@/i18n/client-words";
 import { adsManagerUrl } from "@/lib/campaign/ads-manager-url";
 import type { Campaign } from "@/lib/types";
 
@@ -20,7 +21,7 @@ type Run = { list: LiveCampaign[]; state: Record<string, RowState> };
  * and the result must still say what happened to every one of them (#2011).
  */
 export function PauseAllAds({ campaigns, locale = "en" }: { campaigns: LiveCampaign[]; locale?: AppLocale }) {
-  const t = translator(locale, "pauseAll");
+  const t = useWords(locale, "pauseAll");
   const router = useRouter();
   const [confirm, confirmDialog] = useConfirm();
   const [run, setRun] = useState<Run | null>(null);
