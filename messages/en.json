@@ -2447,6 +2447,7 @@
       "loading": "Loading enquiries...",
       "loadingLabel": "Loading enquiries",
       "count": "{shown} of {total} enquiries",
+      "download": "Download as spreadsheet",
       "clearFilters": "Clear filters",
       "loadMore": "Load more enquiries",
       "table": "Customer enquiries",
@@ -2459,6 +2460,13 @@
         "followUp": "Follow-up",
         "received": "Received"
       }
+    },
+    "export": {
+      "name": "Name",
+      "phone": "Phone",
+      "campaign": "Campaign",
+      "status": "Status",
+      "received": "Received (IST)"
     },
     "empty": {
       "seeAll": "See all enquiries",
