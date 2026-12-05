@@ -2676,5 +2676,19 @@
     "ownSavedSome": "{total} में से {saved} विज्ञापन सेव हुए। बाक़ी लाइब्रेरी से फिर बनाएँ।",
     "ownSaveFailed": "आपके विज्ञापन सेव नहीं हो सके। फिर कोशिश करें।",
     "ownSavePending": "आपके विज्ञापन अभी सेव हो रहे हैं। थोड़ा इंतज़ार करके फिर कोशिश करें।"
+  },
+  "alerts": {
+    "notGiven": "नहीं दिया",
+    "unnamedAd": "बिना नाम का विज्ञापन",
+    "person": "{n} {count, plural, =1 {व्यक्ति} other {लोग}}",
+    "whatsappTap": "WhatsApp टैप",
+    "click": "क्लिक",
+    "each": "₹{amount} प्रति व्यक्ति",
+    "noneYet": "अभी कोई नहीं",
+    "adsEach": "प्रति असली",
+    "adsLine": "अब तक विज्ञापन: {spend} खर्च, {chats} चैट, {real} असली पूछताछ{each}।",
+    "weekNone": "पिछले 7 दिनों में AdBrain में कोई पूछताछ दर्ज नहीं हुई।",
+    "weekSome": "पिछले 7 दिनों में {total} पूछताछ: {real} असली, {booked} बुक/ग्राहक।",
+    "fullDetails": "पूरा ब्योरा AdBrain में देखें।"
   }
 }

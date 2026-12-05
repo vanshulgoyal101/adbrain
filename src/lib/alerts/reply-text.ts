@@ -1,3 +1,5 @@
+import { translator } from "@/i18n/locale";
+
 /** #2908: the one-line confirmation sent back inside the 24 h window after an owner answers a lead alert. */
 export function replyConfirmation(result: string): string | null {
   if (result === "marked_real") return "Saved: marked as a real enquiry. Open Enquiries in AdBrain to follow up.";
@@ -15,10 +17,9 @@ const rupees = (amount: number) => `₹${Math.round(amount).toLocaleString("en-I
 function adsLine(row: WeekResults): string {
   const { spend, chats, real_all: real } = row;
   if (![spend, chats, real].every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0) || !(spend! > 0)) return "";
-  const each = real! > 0 ? ` (${rupees(spend! / real!)} ${row.language === "hi" ? "प्रति असली" : "each"})` : "";
-  return row.language === "hi"
-    ? ` अब तक विज्ञापन: ${rupees(spend!)} खर्च, ${chats} चैट, ${real} असली पूछताछ${each}।`
-    : ` Ads so far: ${rupees(spend!)} spent, ${chats} ${chats === 1 ? "chat" : "chats"}, ${real} real ${real === 1 ? "enquiry" : "enquiries"}${each}.`;
+  const t = translator(row.language, "alerts");
+  const each = real! > 0 ? ` (${rupees(spend! / real!)} ${t("adsEach")})` : "";
+  return " " + t("adsLine", { spend: rupees(spend!), chats: String(chats), chatCount: chats!, real: String(real), realCount: real!, each });
 }
 
 export function resultsText(data: unknown): string | null {
@@ -26,12 +27,6 @@ export function resultsText(data: unknown): string | null {
   if (!row || (row.language !== "en" && row.language !== "hi") || ![row.total, row.real, row.booked].every((n) => Number.isInteger(n) && (n as number) >= 0)) return null;
   const { total, real, booked } = row as WeekResults;
   const ads = adsLine(row as WeekResults);
-  if (row.language === "hi") {
-    return (total === 0
-      ? "पिछले 7 दिनों में AdBrain में कोई पूछताछ दर्ज नहीं हुई।"
-      : `पिछले 7 दिनों में ${total} पूछताछ: ${real} असली, ${booked} बुक/ग्राहक।`) + ads + (total === 0 ? "" : " पूरा ब्योरा AdBrain में देखें।");
-  }
-  return (total === 0
-    ? "No enquiries were logged in AdBrain in the last 7 days."
-    : `Last 7 days: ${total} ${total === 1 ? "enquiry" : "enquiries"}, ${real} real, ${booked} booked or customer.`) + ads + (total === 0 ? "" : " Full details are in AdBrain.");
+  const t = translator(row.language, "alerts");
+  return (total === 0 ? t("weekNone") : t("weekSome", { total: String(total), totalCount: total, real: String(real), booked: String(booked) })) + ads + (total === 0 ? "" : " " + t("fullDetails"));
 }
