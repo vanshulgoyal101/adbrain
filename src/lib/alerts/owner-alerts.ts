@@ -6,24 +6,44 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  */
 export type AlertCommand = { kind: "start"; code: string } | { kind: "stop" } | { kind: "results" };
 
-const START = /^\s*start\s+([a-f0-9]{10})\s*[.!]?\s*$/i;
-const STOP = /^\s*(stop|unsubscribe|बंद|band|ਬੰਦ)\s*[.!]?\s*$/i;
+/**
+ * #3251: what an owner types is whatever their keyboard gives: Devanagari digits, a nukta or not, caps,
+ * stray spaces, an emoji or a thumbs-up. Compare on a plain form: no emoji or keycap marks, Devanagari
+ * digits as 0-9, nukta dropped, one space between words, lower case.
+ */
+function plain(text: string): string {
+  return text.normalize("NFKC")
+    .replace(/[\u0966-\u096F]/g, (digit) => String(digit.charCodeAt(0) - 0x0966))
+    .replace(/\u093C/g, "")
+    .replace(/[\p{Extended_Pictographic}\uFE0F\u20E3\u200D]/gu, " ")
+    .replace(/\s+/g, " ").trim().toLowerCase();
+}
 
-/** #2908: "results" (or "नतीजे") asks for the last 7 days of enquiries as a free reply. */
-const RESULTS = /^\s*(results?|नतीजे|नतीजा)\s*[.!?]?\s*$/i;
+const START = /^start\s+([a-f0-9]{10})\s*[.!]?$/;
+const STOP = new Set(["stop", "unsubscribe", "बंद", "बन्द", "band", "ਬੰਦ"]);
+
+/** #2908: "results" (or "नतीजे") asks for the last 7 days of enquiries as a free reply; #3251: Hinglish and report too. */
+const RESULTS = new Set(["result", "results", "rizalt", "rijalt", "natije", "nateeje", "nateeja", "natija", "report", "नतीजे", "नतीजा", "रिजल्ट", "रिपोर्ट"]);
+
+/** The word on its own, with at most a closing . ! ? (no "results please": that is not a command). */
+function bare(text: string): string {
+  return plain(text).replace(/\s*[.!?]+$/, "");
+}
 
 export function alertCommand(text: string): AlertCommand | null {
-  const start = START.exec(text);
+  const clean = plain(text);
+  const start = START.exec(clean);
   if (start) return { kind: "start", code: start[1].toUpperCase() };
-  if (STOP.test(text)) return { kind: "stop" };
-  return RESULTS.test(text) ? { kind: "results" } : null;
+  const word = bare(text);
+  if (STOP.has(word)) return { kind: "stop" };
+  return RESULTS.has(word) ? { kind: "results" } : null;
 }
 
 /** #2908: "1" (a real enquiry) or "2" (not real), sent as a reply to a lead alert. Anything else is not an answer. */
 export type ReplyChoice = "real" | "not_real";
 
 export function replyChoice(text: string): ReplyChoice | null {
-  const match = /^\s*([12])\s*[.!]?\s*$/.exec(text);
+  const match = /^([12])$/.exec(bare(text));
   return match ? (match[1] === "1" ? "real" : "not_real") : null;
 }
 

@@ -65,7 +65,7 @@ describe("sign-out failure handling", () => {
     fireEvent.click(button);
     fireEvent.click(button);
     expect(button).toBeDisabled();
-    expect(signOut).toHaveBeenCalledOnce();
+    await waitFor(() => expect(signOut).toHaveBeenCalledOnce());
     finish({ error: null });
     await waitFor(() => expect(push).toHaveBeenCalledWith("/login"));
   });

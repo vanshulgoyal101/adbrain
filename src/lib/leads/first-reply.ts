@@ -38,19 +38,36 @@ export function firstReplyText(input: { leadName?: string | null; businessName: 
   }
 }
 
+/** One number out of what an owner or a form saved: Devanagari digits read, a second number or an extension dropped. */
+function firstNumber(phone: string | null | undefined): string {
+  const ascii = (phone ?? "").replace(/[०-९]/g, (digit) => String("०१२३४५६७८९".indexOf(digit)));
+  return (ascii.split(/[/;,]|\s(?:ext|x)\b/i)[0] ?? "").trim();
+}
+
 /**
  * The lead's number as WhatsApp wants it (country code, digits only), or null. A 10-digit Indian
- * mobile gets 91; a leading 0 is dropped; anything shorter than a full number is refused.
+ * mobile gets 91; a leading 0 or 00 and the 0 after +91 are dropped; anything shorter than a full number is refused.
  */
 export function whatsappDigits(phone: string | null | undefined): string | null {
-  const raw = phone?.trim() ?? "";
+  const raw = firstNumber(phone);
   if (!raw) return null;
   let digits = raw.replace(/\D/g, "");
-  if (!raw.startsWith("+")) {
-    if (/^0\d{10}$/.test(digits)) digits = digits.slice(1);
+  if (/^[^\d]*\+/.test(raw)) {
+    digits = digits.replace(/^(91)0(?=[6-9]\d{9}$)/, "$1");
+  } else {
+    if (digits.startsWith("00")) digits = digits.slice(2).replace(/^(91)0(?=[6-9]\d{9}$)/, "$1");
+    else if (/^0\d{10}$/.test(digits) || /^0(91[6-9]\d{9})$/.test(digits)) digits = digits.slice(1);
     if (/^[6-9]\d{9}$/.test(digits)) digits = `91${digits}`;
   }
   return /^[1-9]\d{9,14}$/.test(digits) ? digits : null;
+}
+
+/** What the Call button dials: the full number when it reads as one, else the digits as saved (a short or landline number); null when there is nothing to dial. */
+export function telHref(phone: string | null | undefined): string | null {
+  const full = whatsappDigits(phone);
+  if (full) return `tel:+${full}`;
+  const digits = firstNumber(phone).replace(/[^\d+]/g, "");
+  return digits.replace(/\D/g, "").length >= 5 ? `tel:${digits}` : null;
 }
 
 export function whatsappReplyLink(phone: string | null | undefined, text: string): string | null {

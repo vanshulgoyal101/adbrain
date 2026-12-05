@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
-import { translator, type AppLocale } from "@/i18n/locale";
+import type { AppLocale } from "@/i18n/locale";
+import { useWords } from "@/i18n/client-words";
 import { formatMoney } from "@/lib/format";
 import { WEEK_SUGGESTION_HREF, type WeekSummary } from "@/lib/home/week-summary";
 
@@ -13,8 +14,8 @@ const ACTION = { quick_questions: "weekOpenCampaigns", add_enquiries: "weekAddEn
 /** #1668 (CPO, #1654): last Monday-to-Sunday on Home, dismissible for the week. */
 export function HomeWeekCard({ summary, locale = "en" }: { summary: WeekSummary; locale?: AppLocale }) {
   const [hidden, setHidden] = useState(false);
+  const t = useWords(locale, "home");
   if (hidden) return null;
-  const t = translator(locale, "home");
   const spend = formatMoney(Math.round(summary.spend));
   return (
     <section aria-labelledby="week-title" className="relative rounded-lg border border-slate-200 bg-white p-4 pr-12">

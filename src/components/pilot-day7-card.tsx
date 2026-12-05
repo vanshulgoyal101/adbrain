@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PILOT_DAY7_REASONS, type PilotDay7Answer } from "@/lib/feedback/pilot-day7";
-import { translator, type AppLocale } from "@/i18n/locale";
+import type { AppLocale } from "@/i18n/locale";
+import { useWords } from "@/i18n/client-words";
 import { formatMoney } from "@/lib/format";
 
 /**
@@ -15,8 +16,8 @@ export function PilotDay7Card({ businessId, locale = "en", customers = null }: {
   /** #2026: what a customer cost, shown above the question once one is marked. */
   customers?: { customers: number; perCustomer: number } | null;
 }) {
-  const t = translator(locale, "pilotDay7");
-  const home = translator(locale, "home");
+  const t = useWords(locale, "pilotDay7");
+  const home = useWords(locale, "home");
   const [answer, setAnswer] = useState<PilotDay7Answer | null>(null);
   const [state, setState] = useState<"asking" | "saving" | "thanks" | "hidden">("asking");
   const [failed, setFailed] = useState(false);

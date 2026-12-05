@@ -2117,7 +2117,15 @@
       "needsAttention": "Your connection still needs attention.",
       "finishConnection": "Finish connection",
       "returnToApp": "Return to AdBrain",
-      "continueInApp": "Continue in AdBrain"
+      "continueInApp": "Continue in AdBrain",
+      "blockerNoAdAccount": "Meta shared no ad account with AdBrain. Reconnect Meta and tick your ad account, or sign in with the profile that runs your ads.",
+      "blockerNoPage": "Meta shared no Facebook Page with AdBrain. Reconnect Meta and tick your Page, or sign in with the profile that manages your Page.",
+      "blockerPageAccess": "Your Facebook profile needs advertising or management access to a Page. Ask the Page's admin to give it, then check again.",
+      "blockerReauth": "This connection has expired. Reconnect Meta to continue with your saved work.",
+      "blockerPermission": "Meta did not grant the access we asked for. Reconnect Meta and allow everything it asks for, including your Page and ad account.",
+      "blockerIncomplete": "Meta has not sent your full list of accounts yet. Check again in a moment.",
+      "blockerBusy": "Meta is busy right now. Wait a few minutes, then try again.",
+      "blockerUnavailable": "The connection could not finish. Check again, or reconnect Meta if it keeps failing."
     },
     "whatsappSetup": {
       "notLinkedBefore": "No WhatsApp number is linked yet.",
@@ -2263,6 +2271,17 @@
       "budget": "Ad budget",
       "payments": "Payments",
       "addMoney": "Add money"
+    },
+    "signedOut": {
+      "body": "You were signed out. Sign in again and you will come back to this step; your work is saved.",
+      "action": "Sign in"
+    },
+    "launchNext": {
+      "title": "Your ad is live",
+      "review": "Meta reviews the ad first, usually within a day. Nothing is shown to customers until it passes.",
+      "first": "The first enquiries usually arrive within 1 to 3 days after it starts showing.",
+      "alerts": "If WhatsApp alerts are on in Settings, you get an alert for each enquiry and one results line every day.",
+      "cta": "See my campaigns"
     }
   },
   "enquiries": {
@@ -2789,6 +2808,96 @@
     "adsLine": "Ads so far: {spend} spent, {chats} {chatCount, plural, =1 {chat} other {chats}}, {real} real {realCount, plural, =1 {enquiry} other {enquiries}}{each}.",
     "weekNone": "No enquiries were logged in AdBrain in the last 7 days.",
     "weekSome": "Last 7 days: {total} {totalCount, plural, =1 {enquiry} other {enquiries}}, {real} real, {booked} booked or customer.",
-    "fullDetails": "Full details are in AdBrain."
+    "fullDetails": "Full details are in AdBrain.",
+    "help": "Reply RESULTS for your last 7 days. Reply STOP to turn alerts off. To answer a new-enquiry alert, reply to it with 1 (real enquiry) or 2 (not real)."
+  },
+  "site": {
+    "chrome": {
+      "home": "AdBrain home",
+      "mainNav": "Main navigation",
+      "signIn": "Sign in",
+      "backHome": "Home",
+      "legalNav": "Resources and legal",
+      "guides": "Guides"
+    },
+    "home": {
+      "skip": "Skip to content",
+      "ideas": "Campaign ideas",
+      "howItWorks": "How it works",
+      "heroAlt": "AdBrain ads for local businesses, including a family restaurant and a boutique",
+      "heroTitle": "Ads that bring customers to your WhatsApp.",
+      "hinglish": "Ad banao, customers paao, seedha WhatsApp par.",
+      "hinglishLang": "hi-Latn",
+      "heroDescription": "Tell AdBrain about your business. It makes 3 Facebook and Instagram ads in about a minute, runs the one you approve within your daily limit, and shows what each chat cost.",
+      "firstAdFree": "Make my first ad free",
+      "seeHow": "See how it works",
+      "heroNote": "Free to try. ₹999 a month after your first month. Your ad money goes to Meta, not to us.",
+      "heroCaption": "Made by AdBrain for example businesses",
+      "cycleTitle": "From your business to WhatsApp chats",
+      "cycleIntro": "One loop: you tell us about your business, approve an ad, and see what every chat cost. The next ads learn from it.",
+      "exampleTitle": "Ads AdBrain made for businesses like yours",
+      "seeAllIdeas": "See all ideas",
+      "ideaAlt": "An AdBrain ad for a {title}: {headline}",
+      "exampleFoot": "Made by AdBrain for example businesses, not customers.",
+      "safetyTitle": "You approve every rupee.",
+      "safetyIntro": "AI does the work. You decide what goes out under your name, who sees it and what you spend.",
+      "support": "Questions? WhatsApp us",
+      "approveTitle": "Approve every ad",
+      "approveBody": "Check the picture, the words and every claim before an ad is used.",
+      "limitTitle": "Your limit, your pause button",
+      "limitBody": "Campaigns start paused with the daily limit you set. Pause any time; Meta's own review still applies.",
+      "pageTitle": "Your own Page, your customers",
+      "pageBody": "Ads run from your Facebook Page and Instagram, and customers message your WhatsApp directly.",
+      "pricing": "Pricing",
+      "faq": "Questions before you start",
+      "getStarted": "Get started"
+    },
+    "cycle": {
+      "stop": {
+        "brand": "Tell us about your business",
+        "ads": "AdBrain makes 3 ads in about a minute",
+        "approve": "You approve the one you like",
+        "live": "It runs on Facebook and Instagram, within your daily limit",
+        "chats": "Customers message you on WhatsApp",
+        "results": "See what you spent and what you got"
+      },
+      "example": "Example",
+      "play": "Play",
+      "pause": "Pause",
+      "step": "Step {n} of {total}: ",
+      "businessName": "Solaride",
+      "business": "Business",
+      "businessValue": "Rooftop solar installer",
+      "area": "Area",
+      "areaValue": "Chandigarh, Mohali, Panchkula",
+      "offer": "Offer",
+      "offerValue": "Free site survey",
+      "reach": "Customers reach you on",
+      "whatsapp": "WhatsApp",
+      "poster1": "Free site survey this week",
+      "poster2": "Subsidy help, start to finish",
+      "approved": "Approved",
+      "approveNote": "Nothing goes live until you approve it.",
+      "active": "Active",
+      "perDay": "₹280 a day",
+      "liveNote": "Stops on its own after 3 days. Pause any time.",
+      "chat1": "Namaste! Mujhe free site survey ke baare mein jaankari chahiye.",
+      "chat2": "Ji zaroor! Aapka area kaunsa hai?",
+      "chat3": "Sector 21, Panchkula",
+      "spent": "Spent",
+      "spentValue": "₹840",
+      "chats": "WhatsApp chats",
+      "chatsValue": "12",
+      "costPerChat": "Cost per chat",
+      "costValue": "₹70",
+      "learns": "Your next 3 ads learn from this"
+    },
+    "demoUsage": {
+      "label": "Demo AI usage",
+      "title": "Ad generation spend",
+      "estimated": "estimated",
+      "calls": "{n} calls",
+      "tokens": "{n} tokens"
+    }
   }
 }

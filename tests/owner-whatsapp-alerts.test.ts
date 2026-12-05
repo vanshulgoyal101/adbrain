@@ -68,6 +68,8 @@ describe("POST /api/whatsapp/webhook (#701)", () => {
     expect(rpc.mock.calls).toEqual([
       ["owner_alert_confirm", { p_code: "A1B2C3D4E5", p_phone: "+919811112222" }],
       ["owner_alert_stop", { p_phone: "+919833334444" }],
+      // #3251: an unknown word only looks the sender up, to answer a verified owner with help.
+      ["owner_alert_results", { p_phone: "+919855556666" }],
     ]);
   });
 

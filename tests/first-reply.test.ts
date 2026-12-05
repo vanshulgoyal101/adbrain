@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contactedLabel, firstReplyText, formatReplyTime, medianReplyMinutes, replyLanguage, whatsappDigits, whatsappReplyLink } from "@/lib/leads/first-reply";
+import { contactedLabel, firstReplyText, formatReplyTime, medianReplyMinutes, replyLanguage, telHref, whatsappDigits, whatsappReplyLink } from "@/lib/leads/first-reply";
 import hi from "../messages/hi.json";
 
 describe("first reply to an enquiry (#1049)", () => {
@@ -35,6 +35,17 @@ describe("first reply to an enquiry (#1049)", () => {
     expect(whatsappDigits("12345")).toBeNull();
     expect(whatsappDigits(null)).toBeNull();
     expect(whatsappReplyLink("9800000009", "Hi Ravi & co?")).toBe("https://wa.me/919800000009?text=Hi%20Ravi%20%26%20co%3F");
+  });
+
+  it("#3278: reads every way an Indian number is saved, and dials the same number", () => {
+    for (const saved of ["+91 98000 00009", "+91-98000-00009", "0091 98000 00009", "91 98000 00009", "098000 00009", "(+91) 98000 00009", "+91 (0) 98000 00009", "091 9800000009", "98000-00009", "+919800000009", "p:+919800000009", "+91 9800000009 ext 2", "98000 00009 / 98111 11111", "९८०००००००९", "+९१ ९८०००००००९"]) {
+      expect(whatsappDigits(saved), saved).toBe("919800000009");
+      expect(telHref(saved), saved).toBe("tel:+919800000009");
+    }
+    expect(telHref("0141 234 567")).toBe("tel:0141234567");
+    expect(telHref("   ")).toBeNull();
+    expect(telHref(null)).toBeNull();
+    expect(telHref("12")).toBeNull();
   });
 
   it("takes the median minutes from enquiry to first reply and words it plainly", () => {

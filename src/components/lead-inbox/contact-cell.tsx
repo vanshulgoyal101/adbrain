@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { MessageCircle, Phone } from "lucide-react";
 import type { enquiriesTranslator } from "@/i18n/words";
 import type { Lead } from "@/lib/types";
-import { formatReplyTime } from "@/lib/leads/first-reply";
+import { formatReplyTime, telHref } from "@/lib/leads/first-reply";
 import { isMetaTestLead } from "@/lib/leads/test-lead";
 import styles from "../lead-inbox.module.css";
 
@@ -18,18 +18,18 @@ export function LeadContactCell({ lead: l, info, t, locale, whatsappAction, mark
           <td role="cell" className={styles.contact}>
             {!isMetaTestLead(l) && l.phone && (
               <a
-                href={`tel:${l.phone}`}
+                href={telHref(l.phone) ?? undefined}
                 className={`${styles.phoneNumber} block text-blue-700 hover:underline`}
               >
                 {l.phone}
               </a>
             )}
-            {!isMetaTestLead(l) && l.phone && (() => {
+            {!isMetaTestLead(l) && telHref(l.phone) && (() => {
               const replied = contactMinutes * 60_000;
               return <div className={`${styles.replyActions} mt-1 flex flex-wrap items-center gap-2`}>
                 {whatsappAction("inline-flex min-h-11 items-center gap-1 rounded-md bg-primary px-3 text-xs font-medium text-white hover:bg-primary-hover",
                   <><MessageCircle size={14} aria-hidden="true" />{t("lead.whatsapp")}</>)}
-                <a href={`tel:${l.phone}`} onClick={() => markContacted(l)}
+                <a href={telHref(l.phone) ?? undefined} onClick={() => markContacted(l)}
                   className="inline-flex min-h-11 items-center gap-1 rounded-md border border-slate-300 px-3 text-xs font-medium text-slate-800 hover:bg-slate-50">
                   <Phone size={14} aria-hidden="true" />{t("lead.call")}</a>
                 {first && <span className={`${styles.repliedLine} block w-full text-xs text-slate-500`}>
