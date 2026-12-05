@@ -1,10 +1,9 @@
 import { Label } from "@/components/ui/input";
-import type { LeadForm } from "@/lib/meta/client";
 
 /** #1004: the lead-form dropdown of the composer; from Create, choosing the form is the last step before Review opens. */
 export function CampaignLeadFormSelect({ value, forms, error, placeholder, hint, onChange }: {
   value: string;
-  forms: LeadForm[];
+  forms: { id: string; name: string }[];
   error?: string;
   placeholder: string;
   hint?: string;

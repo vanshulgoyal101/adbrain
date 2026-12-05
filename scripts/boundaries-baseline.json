@@ -512,11 +512,6 @@
     },
     {
       "rule": "R1-ui-no-channels",
-      "from": "src/components/campaign-lead-form-select.tsx",
-      "to": "src/lib/meta/client.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
       "from": "src/components/campaigns.tsx",
       "to": "src/lib/meta/client.ts"
     },
