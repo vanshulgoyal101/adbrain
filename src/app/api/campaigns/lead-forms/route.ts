@@ -8,7 +8,7 @@ import {
 } from "@/services/meta-connection";
 import { getPrimaryBusiness } from "@/lib/supabase/queries";
 import { createClient } from "@/lib/supabase/server";
-import { cachedLeadForms } from "@/lib/meta/lead-form-cache";
+import { cachedLeadForms } from "@/services/meta-campaign-data";
 import { ownerError } from "@/i18n/request-locale";
 
 export const runtime = "nodejs";

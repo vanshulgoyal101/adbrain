@@ -25,7 +25,7 @@ import { committedWords, fundingShortfall, readFunding } from "@/lib/campaign/fu
 import { formatMoney, formatMoneyExact } from "@/lib/format";
 import { getActivationLearning } from "@/lib/campaign/activation-learning";
 import { recordLaunchCap } from "@/lib/campaign/learnings";
-import { lacksAreaExclusions } from "@/lib/meta/service-area";
+import { lacksAreaExclusions } from "@/services/meta-campaign-data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ownerRefusal } from "@/lib/campaign/campaign-owner";
 import { CampaignEditError } from "@/lib/campaign/edit-service";

@@ -14,8 +14,8 @@ import {
   withMetaConnection,
 } from "@/services/meta-connection";
 import { readStoredCampaignBinding } from "@/lib/campaign/binding";
-import { reauthEntry, type ReauthEntry } from "@/lib/meta/reauth";
-import { managedAccountsEnabled } from "@/lib/meta/managed-account";
+import { reauthEntry, type ReauthEntry } from "@/services/meta-reauth";
+import { managedAccountsEnabled } from "@/services/meta-managed";
 import { sweepManagedSpendCaps } from "@/lib/managed/spend-cap-wiring";
 import {
   DEFAULT_SPEND_LIMITS,
