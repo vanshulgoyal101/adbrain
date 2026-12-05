@@ -141,30 +141,6 @@
     },
     {
       "rule": "C7-english-jsx-text",
-      "from": "src/components/campaign-chat.tsx",
-      "to": "English JSX texts",
-      "lines": 8
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/campaign-destination.tsx",
-      "to": "English JSX texts",
-      "lines": 1
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/campaign-lead-form-select.tsx",
-      "to": "English JSX texts",
-      "lines": 1
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/campaign-parts.tsx",
-      "to": "English JSX texts",
-      "lines": 1
-    },
-    {
-      "rule": "C7-english-jsx-text",
       "from": "src/components/create-progress.tsx",
       "to": "English JSX texts",
       "lines": 1
@@ -255,12 +231,6 @@
     },
     {
       "rule": "C7-english-jsx-text",
-      "from": "src/components/spend-status.tsx",
-      "to": "English JSX texts",
-      "lines": 1
-    },
-    {
-      "rule": "C7-english-jsx-text",
       "from": "src/components/studio-creative-card.tsx",
       "to": "English JSX texts",
       "lines": 6
@@ -288,18 +258,6 @@
       "from": "src/components/test-checkout.tsx",
       "to": "English JSX texts",
       "lines": 9
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/verdict-gallery-card.tsx",
-      "to": "English JSX texts",
-      "lines": 2
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/weekly-cap-line.tsx",
-      "to": "English JSX texts",
-      "lines": 1
     }
   ]
 }

@@ -1,7 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import { AlertTriangle, ShieldAlert } from "lucide-react";
 import type { SpendEvaluation } from "@/lib/campaign/spend";
 import { formatMoney } from "@/lib/format";
+import { useNotices } from "@/i18n/notices";
 
 /** A dashboard banner shown only when spend is approaching or over the cap. */
 export function SpendStatusBanner({
@@ -9,6 +12,7 @@ export function SpendStatusBanner({
 }: {
   evaluation: SpendEvaluation;
 }) {
+  const tn = useNotices();
   if (evaluation.status !== "approaching" && evaluation.status !== "over") {
     return null;
   }
@@ -27,17 +31,17 @@ export function SpendStatusBanner({
       <div className="min-w-0">
         <p className="font-semibold">
           {over
-            ? `You've hit your weekly ad-spend cap of ${formatMoney(evaluation.capRupees ?? 0)}.`
-            : `You're at ${evaluation.pct}% of your weekly ad-spend cap.`}
+            ? tn("labels.spendOverTitle", { cap: formatMoney(evaluation.capRupees ?? 0) })
+            : tn("labels.spendNearTitle", { pct: evaluation.pct })}
         </p>
         <p className="mt-0.5">
-          {formatMoney(evaluation.usedRupees)} of{" "}
-          {formatMoney(evaluation.capRupees ?? 0)} committed this week
-          {over
-            ? ". Pause a campaign or raise the cap to keep spending."
-            : `, ${formatMoney(evaluation.headroomRupees)} left.`}{" "}
+          {tn(over ? "labels.spendUsedOver" : "labels.spendUsedNear", {
+            used: formatMoney(evaluation.usedRupees),
+            cap: formatMoney(evaluation.capRupees ?? 0),
+            left: formatMoney(evaluation.headroomRupees),
+          })}{" "}
           <Link href="/settings" className="font-medium underline">
-            Manage guardrails
+            {tn("labels.manageGuardrails")}
           </Link>
         </p>
       </div>
