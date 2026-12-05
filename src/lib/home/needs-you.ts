@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { lastDays, type DaySnapshot } from "@/lib/campaign/last-seven-days";
-import { readSnapshots } from "@/lib/home/yesterday";
+import type { CampaignSnapshots } from "@/lib/home/campaign-snapshots";
 import { isWaiting, WAITING_COLUMNS, type WaitingLeadRow } from "@/lib/leads/waiting";
 import type { MetaProblem } from "@/lib/meta/account-problem";
 import type { Campaign } from "@/lib/types";
@@ -51,21 +51,21 @@ export function stalledSpend(snapshots: readonly DaySnapshot[], now: Date, campa
   return Math.round(spend) > 0 && days.every((day) => day.results === 0) ? spend : null;
 }
 
-/** Reads with the owner's client (RLS). A failed read of one fact leaves that fact out, never Home. */
+/**
+ * Reads the waiting enquiries with the owner's client (RLS); the campaign figures come from the shared snapshot read.
+ * A failed read of the enquiries leaves that fact out, never Home.
+ */
 export async function loadNeedsYou(
   database: Pick<SupabaseClient, "from">,
-  input: { businessId: string; campaigns: Pick<Campaign, "id" | "name" | "status" | "destination" | "objective" | "meta_campaign_id">[]; metaProblem?: MetaProblem | null },
+  input: { businessId: string; campaigns: Pick<Campaign, "id" | "name" | "status" | "destination" | "objective" | "meta_campaign_id">[]; snapshots: CampaignSnapshots; metaProblem?: MetaProblem | null },
   now = new Date(),
 ): Promise<NeedsYouItem[]> {
-  const running = input.campaigns.filter((campaign) => campaign.status === "active" && campaign.meta_campaign_id);
-  const [waiting, stalled] = await Promise.all([
-    database.from("leads").select(WAITING_COLUMNS).eq("business_id", input.businessId).eq("workflow_status", "new").is("first_contacted_at", null)
-      .lte("created_at", new Date(now.getTime() - WAITING_HOURS * 3_600_000).toISOString()).limit(1000)
-      .then(({ data, error }) => (error ? 0 : waitingOverTwoHours((data ?? []) as WaitingLeadRow[], now.getTime())), () => 0),
-    Promise.all(running.map(async (campaign) => {
-      const spend = stalledSpend(await readSnapshots(database, campaign.id, now, STALLED_DAYS + 1), now, campaign);
-      return spend === null ? null : { campaignId: campaign.id, name: campaign.name ?? "", spend };
-    }).map((read) => read.catch(() => null))),
-  ]);
-  return needsYou({ waitingOverTwoHours: waiting, stalled: stalled.filter((entry) => entry !== null), metaProblem: input.metaProblem });
+  const waiting = await database.from("leads").select(WAITING_COLUMNS).eq("business_id", input.businessId).eq("workflow_status", "new").is("first_contacted_at", null)
+    .lte("created_at", new Date(now.getTime() - WAITING_HOURS * 3_600_000).toISOString()).limit(1000)
+    .then(({ data, error }) => (error ? 0 : waitingOverTwoHours((data ?? []) as WaitingLeadRow[], now.getTime())), () => 0);
+  const stalled = input.campaigns.filter((campaign) => campaign.status === "active" && campaign.meta_campaign_id).flatMap((campaign) => {
+    const spend = stalledSpend(input.snapshots.get(campaign.id) ?? [], now, campaign);
+    return spend === null ? [] : [{ campaignId: campaign.id, name: campaign.name ?? "", spend }];
+  });
+  return needsYou({ waitingOverTwoHours: waiting, stalled, metaProblem: input.metaProblem });
 }
