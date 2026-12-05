@@ -1,11 +1,13 @@
 import { Circle } from "lucide-react";
 import { OWNER_WORDS } from "@/lib/copy/owner-words";
+import { useNoticeGroup } from "@/i18n/notices";
 
 export function BrandPreview({ message, facts, checks }: {
   message: string;
   facts: [string, string][];
   checks: { label: string; ready: boolean; href?: string }[];
 }) {
+  const tx = useNoticeGroup("brandTexts");
   const readyCount = checks.filter((check) => check.ready).length;
 
   return (
@@ -22,7 +24,7 @@ export function BrandPreview({ message, facts, checks }: {
             {readyCount} of {checks.length} ready
           </span>
         </div>
-        <p className="mt-1 text-sm text-slate-500">What every ad will use. It updates as you type.</p>
+        <p className="mt-1 text-sm text-slate-500">{tx("previewIntro")}</p>
         {readyCount < checks.length && (
           <ul className="mt-3 flex flex-col">
             {checks.filter((check) => !check.ready).map((check) => (

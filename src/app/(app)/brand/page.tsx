@@ -30,6 +30,8 @@ export default async function BrandPage({ searchParams }: { searchParams: Promis
   void whatsappWordsPromise.catch((error: unknown) =>
     console.error("[brand.whatsappWords]", error instanceof Error ? error.message : typeof error));
   const [business, params, locale] = await Promise.all([getPrimaryBusiness(), searchParams, requestLocale()]);
+  const tn = translator(locale, "notices");
+  const tb = (key: string): string => tn(`brandTexts.${key}` as never);
   const internalUserPromise = createClient()
     .then((supabase) => supabase.auth.getUser())
     .then(({ data }) => isInternalUser(data.user))
@@ -88,16 +90,16 @@ export default async function BrandPage({ searchParams }: { searchParams: Promis
         }
       />
       <nav
-        aria-label="Business sections"
+        aria-label={tb("sections")}
         className="mt-5 flex gap-2 overflow-x-auto border-y border-slate-200/80 py-2 pr-10 text-sm [mask-image:linear-gradient(to_right,#000_calc(100%-40px),transparent)] md:pr-0 md:[mask-image:none]"
       >
         {[
-          ["Basics", "brand-identity"],
-          ["Contact details", "brand-contact"],
-          ["Brand details", "brand-creative"],
-          ...(showMessage ? [["WhatsApp message", "brand-whatsapp"]] : []),
-          ["Ad instructions", "brand-guidance"],
-          ["Brand assets", "brand-assets"],
+          [tb("basics"), "brand-identity"],
+          [tb("contactDetails"), "brand-contact"],
+          [tb("brandDetails"), "brand-creative"],
+          ...(showMessage ? [[tb("whatsappMessage"), "brand-whatsapp"]] : []),
+          [tb("adInstructions"), "brand-guidance"],
+          [tb("brandAssets"), "brand-assets"],
         ].map(([label, href]) => (
           <a
             key={href}

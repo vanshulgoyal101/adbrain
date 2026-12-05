@@ -1,5 +1,5 @@
 "use client";
-import { useNotices } from "@/i18n/notices";
+import { useNotices, useNoticeGroup } from "@/i18n/notices";
 
 import { OWNER_WORDS } from "@/lib/copy/owner-words";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,13 +16,14 @@ export function BrandContactAndDetailsCards({ fields, set, errors }: {
   set: <K extends keyof FieldsState>(key: K, value: string) => void;
   errors: Partial<Record<string, string>>;
 }) {
+  const tx = useNoticeGroup("brandTexts");
   const tn = useNotices();
   return (
     <>
       <div id="brand-contact" className="scroll-mt-6">
       <Card>
         <CardHeader>
-          <CardTitle as="h2">Contact details</CardTitle>
+          <CardTitle as="h2">{tx("contactDetails")}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <p className="text-sm text-slate-500 sm:col-span-2">
@@ -66,7 +67,7 @@ export function BrandContactAndDetailsCards({ fields, set, errors }: {
       <div id="brand-creative" className="scroll-mt-6">
       <Card>
         <CardHeader>
-          <CardTitle as="h2">Brand details</CardTitle>
+          <CardTitle as="h2">{tx("brandDetails")}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           {/* #681: what ads need first (area, offer); styling after, so a phone reaches them sooner. */}

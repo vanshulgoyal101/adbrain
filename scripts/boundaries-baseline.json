@@ -3,19 +3,7 @@
   "checks": [
     {
       "rule": "C6-english-fallbacks",
-      "from": "src/app/(app)/brand/page.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
       "from": "src/components/billing-tabs.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/brand-assets.tsx",
       "to": "English fallback texts",
       "lines": 1
     },
@@ -39,18 +27,6 @@
     },
     {
       "rule": "C6-english-fallbacks",
-      "from": "src/components/meta-connect/dialog-helpers.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/meta-connect/meta-connect-dialog.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
       "from": "src/components/public-chrome.tsx",
       "to": "English fallback texts",
       "lines": 3
@@ -58,18 +34,6 @@
     {
       "rule": "C6-english-fallbacks",
       "from": "src/components/setup-go-live.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/ui/color-field.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/ui/phone-field.tsx",
       "to": "English fallback texts",
       "lines": 1
     },
@@ -82,42 +46,6 @@
     {
       "rule": "C7-english-jsx-text",
       "from": "src/components/billing-tabs.tsx",
-      "to": "English JSX texts",
-      "lines": 1
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/brand-assets.tsx",
-      "to": "English JSX texts",
-      "lines": 3
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/brand-basics-card.tsx",
-      "to": "English JSX texts",
-      "lines": 2
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/brand-details-cards.tsx",
-      "to": "English JSX texts",
-      "lines": 2
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/brand-form.tsx",
-      "to": "English JSX texts",
-      "lines": 1
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/brand-preview.tsx",
-      "to": "English JSX texts",
-      "lines": 1
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/brand-save-bar.tsx",
       "to": "English JSX texts",
       "lines": 1
     },
@@ -138,12 +66,6 @@
       "from": "src/components/managed-billing.tsx",
       "to": "English JSX texts",
       "lines": 10
-    },
-    {
-      "rule": "C7-english-jsx-text",
-      "from": "src/components/meta-connect/meta-connect-dialog.tsx",
-      "to": "English JSX texts",
-      "lines": 1
     },
     {
       "rule": "C7-english-jsx-text",

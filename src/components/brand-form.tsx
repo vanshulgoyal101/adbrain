@@ -12,10 +12,11 @@ import { BrandBasicsCard } from "@/components/brand-basics-card";
 import { BrandContactAndDetailsCards } from "@/components/brand-details-cards";
 import { type FieldsState, fromBusiness, autofillSummary, firstLine } from "@/lib/brand/form-fields";
 import { keepFocusedFieldVisible } from "@/components/brand-form-mobile";
-import { useNotices } from "@/i18n/notices";
+import { useNotices, useNoticeGroup } from "@/i18n/notices";
 
 /** Common ad languages — a shortcut, not a limit; any value is allowed. */
 export function BrandForm({ business, photoCount = 0, trackingCard }: { business: Business | null; photoCount?: number; trackingCard?: ReactNode }) {
+  const tx = useNoticeGroup("brandTexts");
   const tn = useNotices();
   const [form, setForm] = useState(() => ({ fields: fromBusiness(business), revision: 0 }));
   const { fields, revision } = form;
@@ -175,7 +176,7 @@ export function BrandForm({ business, photoCount = 0, trackingCard }: { business
       {business && <input type="hidden" name="id" value={business.id} />}
 
       <a href="#brand-save" className="inline-flex min-h-11 w-fit items-center text-sm font-medium text-blue-700 underline underline-offset-4">
-        Jump to Save your business
+        {tx("jumpToSave")}
       </a>
 
       <BrandBasicsCard fields={fields} set={set} errors={errors} autofilling={autofilling} pending={pending} autofill={autofill} autofillOnBlur={autofillOnBlur} websiteLink={websiteLink} autofillError={autofillError} autofillNote={autofillNote} />

@@ -113,7 +113,7 @@ describe("<BrandForm> prefill", () => {
   // #2345: the app layout's notices words reach the client fallbacks, so a Hindi owner reads Hindi with no server reply.
   it("shows its own fallbacks in the owner's language", () => {
     render(<NoticesProvider words={{ locale: "hi", messages: hi.notices }}><BrandAssets businessId="b1" initialAssets={[]} /></NoticesProvider>);
-    fireEvent.change(screen.getByLabelText("Image file"), { target: { files: [new File(["x".repeat(6 * 1024 * 1024)], "big.png", { type: "image/png" })] } });
+    fireEvent.change(screen.getByLabelText(hi.notices.brandTexts.imageFile), { target: { files: [new File(["x".repeat(6 * 1024 * 1024)], "big.png", { type: "image/png" })] } });
     fireEvent.click(screen.getByRole("button", { name: "Upload" }));
     expect(screen.getByText("5 MB से छोटी तस्वीर चुनें।")).toBeInTheDocument();
     expect(h.storageFrom).not.toHaveBeenCalled();

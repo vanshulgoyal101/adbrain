@@ -1,5 +1,5 @@
 "use client";
-import { useNotices } from "@/i18n/notices";
+import { useNotices, useNoticeGroup } from "@/i18n/notices";
 
 import { useState } from "react";
 import { Wand2 } from "lucide-react";
@@ -23,6 +23,7 @@ export function BrandBasicsCard({ fields, set, errors, autofilling, pending, aut
   autofillError: string | null;
   autofillNote: string | null;
 }) {
+  const tx = useNoticeGroup("brandTexts");
   const tn = useNotices();
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pastedText, setPastedText] = useState("");
@@ -30,7 +31,7 @@ export function BrandBasicsCard({ fields, set, errors, autofilling, pending, aut
   <div id="brand-identity" className="scroll-mt-6">
   <Card>
     <CardHeader className="flex items-center justify-between gap-4">
-      <CardTitle as="h2">Basics</CardTitle>
+      <CardTitle as="h2">{tx("basics")}</CardTitle>
       <Button
         type="button"
         variant="outline"
@@ -68,7 +69,7 @@ export function BrandBasicsCard({ fields, set, errors, autofilling, pending, aut
         )}
         {pasteOpen && (
           <div className="flex flex-col gap-2">
-            <Label htmlFor="brand-paste">Instagram bio, Google listing or catalogue text</Label>
+            <Label htmlFor="brand-paste">{tx("autofillHint")}</Label>
             <Textarea id="brand-paste" rows={4} value={pastedText} onChange={(e) => setPastedText(e.target.value)}
               placeholder={tn("labels.pasteAbout")} />
             <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => void autofill(pastedText)} disabled={autofilling || pending || !pastedText.trim()}>
