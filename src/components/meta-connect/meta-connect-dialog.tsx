@@ -3,17 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, ExternalLink, Loader2, RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type {
-  AttemptDTO,
-  ConnectIntent,
-  ConnectionDTO,
-} from "@/lib/meta/connect-contracts";
+import type { AttemptDTO, ConnectIntent, ConnectionDTO } from "@/lib/meta/connect-contracts";
 import {
   createMetaConnectClient,
   MetaConnectClientError,
   type MetaConnectClient,
 } from "@/lib/meta-connect-ui/client";
 import { continueInTab } from "@/lib/meta-connect-ui/navigate";
+import { DisconnectedStep } from "@/components/meta-connect/disconnected-step";
 import { CandidateChoice } from "@/components/meta-connect/candidate-choice";
 import { formatAccount, isConnected } from "@/components/meta-connect/account-format";
 
@@ -425,7 +422,7 @@ export function MetaConnectDialog({
             </button>
           </p>
         )}
-        {view === "disconnected" && <Button onClick={() => void startConnection()}>Connect Business</Button>}
+        {view === "disconnected" && <DisconnectedStep onConnect={() => void startConnection()} />}
         {view === "selection" && attempt && (
           <div className="space-y-3">
             {attempt.candidates.map((candidate) => (

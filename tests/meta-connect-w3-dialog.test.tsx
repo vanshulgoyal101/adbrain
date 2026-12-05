@@ -308,6 +308,7 @@ describe("MetaConnectDialog", () => {
       />,
     );
     expect(await screen.findByRole("button", { name: "Connect Business" })).toBeInTheDocument();
+    expect(screen.getByText(/We never post or spend without your OK/)).toBeInTheDocument();
     await firstStatus;
     expect(screen.queryByText("Vanshul Clinic")).not.toBeInTheDocument();
   });
