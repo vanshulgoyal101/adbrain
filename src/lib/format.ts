@@ -24,18 +24,19 @@ export function formatMoneyExact(rupees: number): string {
 }
 
 /** #1290: large amounts the way owners say them ("₹12.3 lakh", "₹1.5 crore"); under ₹1 lakh as formatMoney. */
-export function formatMoneyShort(rupees: number): string {
+export function formatMoneyShort(rupees: number, language: "en" | "hi" = "en"): string {
   if (!Number.isFinite(rupees)) return "—";
   const size = Math.abs(rupees);
-  const unit = size >= 1_00_00_000 ? [1_00_00_000, "crore"] as const : size >= 1_00_000 ? [1_00_000, "lakh"] as const : null;
+  const hi = language === "hi";
+  const unit = size >= 1_00_00_000 ? [1_00_00_000, hi ? "करोड़" : "crore"] as const : size >= 1_00_000 ? [1_00_000, hi ? "लाख" : "lakh"] as const : null;
   if (!unit) return formatMoney(rupees);
   const value = Math.round((rupees / unit[0]) * 10) / 10;
   return `₹${new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 }).format(value)} ${unit[1]}`;
 }
 
-/** "₹280 a day". */
-export function formatPerDay(rupees: number): string {
-  return `${formatMoney(rupees)} a day`;
+/** "₹280 a day"; "₹280 प्रति दिन" in Hindi. */
+export function formatPerDay(rupees: number, language: "en" | "hi" = "en"): string {
+  return `${formatMoney(rupees)} ${language === "hi" ? "प्रति दिन" : "a day"}`;
 }
 
 /** "1,23,456". */
@@ -65,20 +66,20 @@ export function formatDate(date: Date | string, now: Date = new Date(), language
 }
 
 /** #1292: "9:40 am" today, "9:40 pm yesterday", otherwise "24 Oct, 9:40 am", for "tapped your ad at …". */
-export function formatClock(date: Date | string, now: Date = new Date()): string {
+export function formatClock(date: Date | string, now: Date = new Date(), language: "en" | "hi" = "en"): string {
   const d = typeof date === "string" ? new Date(date) : date;
   if (Number.isNaN(d.getTime())) return "";
-  const p = parts(d, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
+  const p = parts(d, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, numberingSystem: "latn" }, language === "hi" ? "hi-IN" : LOCALE);
   const time = `${p.hour}:${p.minute} ${String(p.dayPeriod).toLowerCase()}`;
   if (istDay(d) === istDay(now)) return time;
-  if (istDay(d) === istDay(new Date(now.getTime() - 86_400_000))) return `${time} yesterday`;
+  if (istDay(d) === istDay(new Date(now.getTime() - 86_400_000))) return language === "hi" ? `कल ${time}` : `${time} yesterday`;
   return `${p.day} ${p.month}, ${time}`;
 }
 
 /** #1290: a day without the time ("24 Oct"), by the India calendar. "" for an invalid date. */
-export function formatDay(date: Date | string): string {
+export function formatDay(date: Date | string, language: "en" | "hi" = "en"): string {
   const d = typeof date === "string" ? new Date(date) : date;
   if (Number.isNaN(d.getTime())) return "";
-  const p = parts(d, { day: "numeric", month: "short" });
+  const p = parts(d, { day: "numeric", month: "short", numberingSystem: "latn" }, language === "hi" ? "hi-IN" : LOCALE);
   return `${p.day} ${p.month}`;
 }
