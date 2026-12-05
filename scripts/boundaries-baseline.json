@@ -1,21 +1,5 @@
 {
-  "cruiser": [
-    {
-      "rule": "R2-client-no-server",
-      "from": "src/components/customer-balance.tsx",
-      "to": "src/lib/payments/customer-balance-contracts.ts"
-    },
-    {
-      "rule": "R2-client-no-server",
-      "from": "src/components/production-checkout.tsx",
-      "to": "src/lib/payments/allocation.ts"
-    },
-    {
-      "rule": "R2-client-no-server",
-      "from": "src/components/setup-go-live.tsx",
-      "to": "src/lib/payments/allocation.ts"
-    }
-  ],
+  "cruiser": [],
   "checks": [
     {
       "rule": "C6-english-fallbacks",

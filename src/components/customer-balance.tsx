@@ -6,7 +6,7 @@ import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { useNotices } from "@/i18n/notices";
-import { customerBalanceViewSchema, type CustomerBalanceView as Balance } from "@/lib/payments/customer-balance-contracts";
+import { customerBalanceViewSchema, type CustomerBalanceView as Balance } from "@/lib/payments-shared/customer-balance-contracts";
 
 const money = (paise: number) => formatMoneyExact(paise / 100);
 

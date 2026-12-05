@@ -5,7 +5,7 @@ import { BillingSection, ManagedBilling, initialBillingTab } from "@/components/
 import { getProductionCollectionPolicy, OPERATOR_MANAGED_POLICY, PRICING_V2_APPROVED_AT } from "@/lib/payments/production-config";
 import { TestCheckout, type TestCheckoutOptions } from "@/components/test-checkout";
 import { ProductionCheckout } from "@/components/production-checkout";
-import { createAnnualPaymentQuote, createVerificationPaymentQuote } from "@/lib/payments/allocation";
+import { createAnnualPaymentQuote, createVerificationPaymentQuote } from "@/lib/payments-shared/allocation";
 
 // #1968: own-account billing mounts Pause all, which reads the app router.
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));

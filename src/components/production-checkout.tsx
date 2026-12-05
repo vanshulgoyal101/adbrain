@@ -10,7 +10,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import type { TestCheckoutOptions } from "@/components/test-checkout";
-import { createAnnualPaymentQuote, paymentQuoteViewSchema, toPaymentQuoteView, type PaymentQuoteView } from "@/lib/payments/allocation";
+import { createAnnualPaymentQuote, paymentQuoteViewSchema, toPaymentQuoteView, type PaymentQuoteView } from "@/lib/payments-shared/allocation";
 
 const identifier = (prefix: string) => z.string().regex(new RegExp(`^${prefix}_[A-Za-z0-9]{1,100}$`));
 const policySchema = z.object({ hash: z.string().regex(/^[a-f0-9]{64}$/), serviceScope: z.string(), invoiceTerms: z.string(), refundTerms: z.string(), fundingMode: z.literal("operator_managed").optional() });

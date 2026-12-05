@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { ConnectionAccessError, requireOwnedBusiness } from "@/lib/meta/connection-access";
 import { rateLimitResponse } from "@/lib/security/rate-limit";
-import { createAnnualPaymentQuote, DEFAULT_ANNUAL_PAYMENT_PAISE, MIN_ANNUAL_PAYMENT_PAISE, productionPaymentQuoteSchema, toPaymentQuoteView } from "./allocation";
+import { createAnnualPaymentQuote, DEFAULT_ANNUAL_PAYMENT_PAISE, MIN_ANNUAL_PAYMENT_PAISE, productionPaymentQuoteSchema, toPaymentQuoteView } from "@/lib/payments-shared/allocation";
 import { CheckoutRequestError, paymentJsonBody, paymentReply, readPaymentBody } from "./checkout-request";
 import { getProductionCollectionPolicy, getProductionPaymentConfig, productionPaymentPolicySchema, ProductionPaymentError,
   quoteForPaymentPolicy, type PaymentSubject } from "./production-config";

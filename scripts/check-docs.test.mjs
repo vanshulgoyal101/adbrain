@@ -233,7 +233,7 @@ test("a ₹ amount or % in docs/product must come from a source constant or be a
   const sources = {
     "src/lib/campaign/budget.ts": "export const BUDGET_PRESETS = [300, 500, 1000] as const;\n",
     "src/components/setup-go-live.tsx": "export const SETUP_RUN_DAYS = 2;\nexport const SETUP_RUN_DAY_CHOICES = [SETUP_RUN_DAYS, 7] as const;\n",
-    "src/lib/payments/allocation.ts": "return Math.ceil(capPaise * (10_000 + (input.taxRateBps ?? 1_800)) / 10_000);\n",
+    "src/lib/payments-shared/allocation.ts": "return Math.ceil(capPaise * (10_000 + (input.taxRateBps ?? 1_800)) / 10_000);\n",
     "src/lib/plan/status.ts": "export const PLAN_PRICE_PAISE = 99_900;\n",
     "src/lib/campaign/verdict.ts": "export const EVIDENCE_MIN_SPEND = 500;\n",
     "src/lib/meta/insights.ts": "export const BEST_AD_MARGIN = 0.3;\n",
@@ -244,7 +244,7 @@ test("a ₹ amount or % in docs/product must come from a source constant or be a
   const prose = [{ line: 3, text: "₹300 a day for 2 days, ₹708 at most incl. 18% GST; 7 days is ₹2,478. Then ₹999 a month. Each chat costs ₹45. Meta needs ₹96 a day." }];
   assert.deepEqual(moneyDrift(prose, moneyFacts(root).facts), []);
   assert.deepEqual(moneyDrift([{ line: 4, text: "Only ₹1,499 and 25% off." }], moneyFacts(root).facts), [{ line: 4, amount: "₹1,499" }, { line: 4, amount: "25%" }]);
-  writeFileSync(resolve(root, "src/lib/payments/allocation.ts"), "(input.taxRateBps ?? 2_800)\n");
+  writeFileSync(resolve(root, "src/lib/payments-shared/allocation.ts"), "(input.taxRateBps ?? 2_800)\n");
   writeFileSync(resolve(root, "src/lib/plan/status.ts"), "export const PLAN_PRICE_PAISE = 1_49_900;\n");
   assert.deepEqual(moneyDrift(prose, moneyFacts(root).facts).map(({ amount }) => amount), ["₹708", "18%", "₹2,478", "₹999"]);
   rmSync(resolve(root, "src/lib/meta/insights.ts"));

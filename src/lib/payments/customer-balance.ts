@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/types";
 import { formatMoney } from "@/lib/format";
 import { getProductionPaymentConfig } from "./production-config";
-import { customerBalanceSchema, customerPaiseSchema as paise, customerCostEvidenceSchema, customerRefundAllocationSchema, type CustomerBalance } from "./customer-balance-contracts";
+import { customerBalanceSchema, customerPaiseSchema as paise, customerCostEvidenceSchema, customerRefundAllocationSchema, type CustomerBalance } from "@/lib/payments-shared/customer-balance-contracts";
 
 type Actor = { businessId: string; userId: string };
 type Scope = { p_business_id: string; p_user_id: string; p_account_id: string };

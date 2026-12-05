@@ -3,7 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { createAnnualPaymentQuote, createVerificationPaymentQuote, DEFAULT_ANNUAL_PAYMENT_PAISE,
-  productionPaymentQuoteSchema, type ProductionPaymentQuote } from "./allocation";
+  productionPaymentQuoteSchema, type ProductionPaymentQuote } from "@/lib/payments-shared/allocation";
 
 type Environment = Readonly<Record<string, string | undefined>>;
 

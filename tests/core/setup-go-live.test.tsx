@@ -257,7 +257,7 @@ describe("core: step 3 shows the WhatsApp welcome Go live sends (#1529)", () => 
 
 describe("core: Go live's total is activation's own cap + GST (#1251 CPO/Dev 2)", () => {
   it("₹300/₹500/₹1,000 a day for 2 days → ₹708/₹1,180/₹2,360, the amount the reserve check needs", async () => {
-    const { capWithGstPaise, paymentToCoverPaise } = await import("@/lib/payments/allocation");
+    const { capWithGstPaise, paymentToCoverPaise } = await import("@/lib/payments-shared/allocation");
     expect([300, 500, 1000].map((dailyRupees) => capWithGstPaise({ dailyRupees, days: 2 }))).toEqual([70_800, 118_000, 236_000]);
     // Dev 2's payment helper still funds exactly that total (#1374 numbers unchanged).
     expect([300, 500, 1000].map((dailyRupees) => paymentToCoverPaise({ dailyRupees, days: 2, availablePaise: 0 }))).toEqual([88_500, 147_500, 295_000]);

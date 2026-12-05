@@ -3,7 +3,7 @@ import tape from "./fixtures/meta/managed-spend-cap.provisional.json";
 import { requestBody } from "./replay";
 import { MetaClient } from "@/lib/meta/client";
 import { childSpendCap } from "@/lib/managed/spend-cap";
-import { createAnnualPaymentQuote } from "@/lib/payments/allocation";
+import { createAnnualPaymentQuote } from "@/lib/payments-shared/allocation";
 
 // #522: a managed customer's child ad account gets a Meta spending limit equal to the media their
 // prepaid ad share buys. The Graph exchange is PROVISIONAL (documented shape, see the fixture);

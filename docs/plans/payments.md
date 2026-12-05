@@ -160,7 +160,7 @@ blindly creating another account.
 
 | Existing surface | Reuse | Boundary |
 | --- | --- | --- |
-| [Allocation](../../src/lib/payments/allocation.ts) | Integer-paise arithmetic and versioned quotes | Current pre-tax-base helper is not the approved annual tax-inclusive product contract |
+| [Allocation](../../src/lib/payments-shared/allocation.ts) | Integer-paise arithmetic and versioned quotes | Current pre-tax-base helper is not the approved annual tax-inclusive product contract |
 | [Razorpay adapter](../../src/lib/payments/razorpay-test.ts) | Official SDK and validated provider results | Explicit local test gate; production/Vercel and live keys rejected |
 | [Verification](../../src/lib/payments/razorpay-verification.ts) | Constant-time checkout/raw-webhook signatures and captured-order matching | Signature verification alone grants no entitlement |
 | [Production workflow](../../src/lib/payments/production-checkout.ts) and Billing checkout | Live-capable durable orders, verified captures, signed webhooks, reconciliation and refunds; three known defects fixed and merged on dev | PR46 is dev integration only; production collection flags remain off until issue48 rollout/configuration |
