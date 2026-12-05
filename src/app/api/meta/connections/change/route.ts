@@ -5,7 +5,7 @@ import { getEnv } from "@/lib/env";
 import { connectIntentSchema, type ConnectIntent } from "@/lib/meta/connect-contracts";
 import { ConnectionAccessError, requireOwnedBusiness } from "@/lib/meta/connection-access";
 import { startSelectionChange } from "@/lib/meta/change-selection";
-import { canUseMetaConnect } from "@/lib/meta/pilot-access";
+import { canUseMetaConnect } from "@/services/meta-access";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";

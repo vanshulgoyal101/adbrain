@@ -15,7 +15,7 @@ import {
   getPrimaryBusiness,
   hasLaunchedCampaign,
 } from "@/lib/supabase/queries";
-import { getMetaConnection } from "@/lib/meta/credentials";
+import { getMetaConnection } from "@/services/meta-access";
 import { isInternalUser } from "@/lib/internal-accounts";
 import { createClient } from "@/lib/supabase/server";
 import { readWhatsAppStatus, type WhatsAppStatus } from "@/lib/meta/whatsapp-status";

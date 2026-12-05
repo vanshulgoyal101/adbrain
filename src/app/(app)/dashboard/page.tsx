@@ -15,7 +15,7 @@ import { myPendingTransfer } from "@/lib/prospect/transfer-server";
 import { createClient } from "@/lib/supabase/server";
 import { CheckCircle2 } from "lucide-react";
 import { setupResume } from "@/lib/setup/resume";
-import { getMetaConnection } from "@/lib/meta/credentials";
+import { getMetaConnection } from "@/services/meta-access";
 import { metaWaitFor } from "@/services/meta-throttle";
 import { HomeRejectedAds } from "@/components/home-rejected-ads";
 import { HomeWeekCard } from "@/components/home-week-card";
