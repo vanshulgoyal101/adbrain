@@ -17,6 +17,11 @@ export type DeliverySnapshot = z.infer<typeof campaignDeliverySnapshotSchema>;
 
 const currentTime = () => Date.now();
 
+/** A message already worded for the owner; any other thrown error (network, parse) is replaced by the generic sentence. */
+class OwnerMessage extends Error {}
+
+const REVIEW_TIMEOUT_MS = 15_000;
+
 type CardError = { id: string; message: string; adsManager?: boolean };
 
 /** The activation review (#208): its delivery, funding and cap state, and the calls that open it and change a campaign's status. */
@@ -64,23 +69,23 @@ export function useActivationReview({ business, tc, tn, setError, setCardError, 
 
   async function buildActivationDigest(campaign: Campaign, connection: ConnectionDTO, delivery: DeliverySnapshot, days?: number): Promise<string> {
     const payload = activationConfirmationPayload(campaign, connection, delivery, days);
-    if (!crypto.subtle) throw new Error(tn("goLive.confirmUnavailable"));
+    if (!crypto.subtle) throw new OwnerMessage(tn("goLive.confirmUnavailable"));
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(payload));
     return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
   }
 
   async function openActivationReview(campaign: Campaign, connection: ConnectionDTO, refreshing = false) {
     try {
-      const deliveryResponse = await fetch(`/api/campaigns/${campaign.id}`, { cache: "no-store" });
+      const deliveryResponse = await fetch(`/api/campaigns/${campaign.id}`, { cache: "no-store", signal: AbortSignal.timeout(REVIEW_TIMEOUT_MS) });
       const review = await deliveryResponse.json() as { delivery?: unknown; funding?: unknown; spendLimitRequired?: unknown; learning?: { costPerResultRupees?: unknown; pausedAt?: unknown }; keptPaused?: unknown; error?: string };
-      if (!deliveryResponse.ok) throw new Error(review.error ?? tn("goLive.deliveryReviewUnavailable"));
+      if (!deliveryResponse.ok) throw new OwnerMessage(deliveryResponse.status < 500 && review.error ? review.error : tn("goLive.deliveryReviewUnavailable"));
       const delivery = campaignDeliverySnapshotSchema.parse(review.delivery);
       const funding = review.funding === undefined ? null : accountFundingSchema.parse(review.funding);
       // #208: a capped run needs only cap + GST; one day opens the dialog, PATCH enforces the chosen days.
       const capped = deliveryChildren(delivery).every(child => child.status === "PAUSED");
       if (!funding) {
-        const response = await fetch(`/api/payments/customer-balance?businessId=${encodeURIComponent(campaign.business_id)}&campaignId=${encodeURIComponent(campaign.id)}${capped ? "&capDays=1" : ""}`, { cache: "no-store" });
-        if (!response.ok) throw new Error(tn("goLive.fundsReconcile"));
+        const response = await fetch(`/api/payments/customer-balance?businessId=${encodeURIComponent(campaign.business_id)}&campaignId=${encodeURIComponent(campaign.id)}${capped ? "&capDays=1" : ""}`, { cache: "no-store", signal: AbortSignal.timeout(REVIEW_TIMEOUT_MS) });
+        if (!response.ok) throw new OwnerMessage(tn("goLive.fundsReconcile"));
       }
       const digest = await buildActivationDigest(campaign, connection, delivery);
       setReviewConnection(connection);
@@ -103,7 +108,7 @@ export function useActivationReview({ business, tc, tn, setError, setCardError, 
       setActivationFunding(null);
       setActivationLearning(null);
       setActivationReview(null);
-      const message = reason instanceof Error ? reason.message : tc("notices.precheckFailed");
+      const message = reason instanceof OwnerMessage ? reason.message : tc("notices.precheckFailed");
       // Resume was tapped on the card; Refresh review on the panel at the top, next to the page banner.
       if (refreshing) setError(message);
       else setCardError({ id: campaign.id, message });
@@ -159,7 +164,7 @@ export function useActivationReview({ business, tc, tn, setError, setCardError, 
         }
       } else {
         const data = (await res.json()) as { error?: string; code?: string };
-        fail(data.error ?? tc("notices.updateFailed"), data.code === "META_REAUTH" && Boolean(c.meta_campaign_id));
+        fail(res.status < 500 && data.error ? data.error : tc("notices.updateFailed"), data.code === "META_REAUTH" && Boolean(c.meta_campaign_id));
       }
     } catch {
       fail(tc("notices.updateOffline"));

@@ -1666,7 +1666,13 @@
       "adCreativeAlt": "Ad creative",
       "noPrimaryText": "No primary text",
       "noHeadline": "No headline",
-      "untitledAd": "Untitled ad"
+      "untitledAd": "Untitled ad",
+      "notConfirmed": "Your ads may still be on their way. Check your connection, then check your saved ads. Nothing new was started.",
+      "notStarted": "Nothing was started. You can make ads again.",
+      "failedBeforeSaved": "The ads couldn't be made. You can try again.",
+      "unresolved": "We're still checking this request. The ads saved so far are shown; please don't try again yet.",
+      "partialSaved": "Some ads are saved. The rest aren't confirmed yet; nothing new was started.",
+      "someFailed": "{saved} ads saved; {failed} couldn't be made. Try again for the rest."
     },
     "assistant": {
       "earlierRunning": "Your earlier ads may still be being made. Check Review for saved ads before starting more.",
