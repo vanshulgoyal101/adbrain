@@ -89,8 +89,14 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); });
 const both = ["+919999994842", "+919999990874"];
 
 describe("core: WhatsApp button number against recorded Graph reads (#157)", () => {
-  it("#2841: preserves confirmed WABA numbers when the recorded Page link state is unreadable", async () => {
+  it("#2838: the recorded Page answer (id only, as Meta sends for a Page with no linked number) means none on the Page", async () => {
+    expect(recorded.tape[0].body).toEqual({ id: expect.any(String) });
     replay(recorded.tape);
+    await expect(new MetaClient(creds).whatsappNumbers()).resolves.toEqual({ page: null, business: both });
+  });
+
+  it("#2841: preserves confirmed WABA numbers when the Page read itself fails", async () => {
+    replay(recorded.tape.map((entry) => entry.path.includes(PAGE) ? { ...entry, status: 500, body: { error: { message: "Service temporarily unavailable", code: 2 } } } : entry));
     await expect(new MetaClient(creds).whatsappNumbers()).resolves.toMatchObject({
       page: null, business: both, pageUnavailable: true, pageReadError: expect.any(Error),
     });
@@ -517,21 +523,31 @@ describe("core: WhatsApp button number against recorded Graph reads (#157)", () 
     expect(client.createCampaign).not.toHaveBeenCalled();
   });
 
-  it("#2841: the recorded Page response without an explicit link state stops Go live without saving", async () => {
+  it("#2838: the recorded id-only Page answer with no business numbers reaches the server preflight instead of a failed read", async () => {
     allowWhatsAppRead();
     replay(recorded.tape.map((entry) => entry.path.includes(WABA)
       ? { ...entry, body: { data: [] } } : entry));
-    const { result, statuses, client } = await goLiveThroughWhatsAppRoute();
-    expect(statuses).toEqual([503]);
-    expect(result).toEqual({ kind: "failed", message: "Couldn't check your WhatsApp number with Meta. Nothing was spent. Try again." });
-    expect(client.saveDraft).not.toHaveBeenCalled();
-    expect(client.preflight).not.toHaveBeenCalled();
+    const { result, statuses, client } = await goLiveThroughWhatsAppRoute(true);
+    expect(statuses).toEqual([200]);
+    expect(result).toEqual({ kind: "blocked", messages: ["Review stopped"] });
+    expect(client.preflight).toHaveBeenCalledTimes(1);
     expect(client.createCampaign).not.toHaveBeenCalled();
   });
 
-  it("#2841: an unreadable Page state blocks Go live even when WABA numbers are returned", async () => {
+  it("#2838: the recorded id-only Page answer with two business numbers asks the owner to choose", async () => {
     allowWhatsAppRead();
     replay(recorded.tape);
+    const { result, statuses, client } = await goLiveThroughWhatsAppRoute();
+    expect(statuses).toEqual([200]);
+    expect(result).toEqual({ kind: "failed", message: "Choose your WhatsApp number in Campaigns. Nothing was spent." });
+    expect(client.saveDraft).not.toHaveBeenCalled();
+    expect(client.createCampaign).not.toHaveBeenCalled();
+  });
+
+  it("#2841: a failed Page read blocks Go live even when WABA numbers are returned", async () => {
+    allowWhatsAppRead();
+    replay(recorded.tape.map((entry) => entry.path.includes(PAGE)
+      ? { ...entry, status: 500, body: { error: { message: "Service temporarily unavailable", code: 2 } } } : entry));
     const { result, statuses, client } = await goLiveThroughWhatsAppRoute();
     expect(statuses).toEqual([503]);
     expect(result).toEqual({ kind: "failed", message: "Couldn't check your WhatsApp number with Meta. Nothing was spent. Try again." });

@@ -72,8 +72,10 @@ export async function pageWhatsAppNumber(ctx: SetupReadContext): Promise<string 
     { token },
   );
   const number = typeof page?.whatsapp_number === "string" ? normalizeWhatsAppNumber(page.whatsapp_number) : null;
-  if (!page || page.id !== ctx.creds.pageId
-    || typeof page.has_whatsapp_business_number !== "boolean"
+  if (!page || page.id !== ctx.creds.pageId) throw new MetaError("WhatsApp Page number could not be read.");
+  // Meta answers with the id alone when the Page has no linked number (#2838, #235).
+  if (page.has_whatsapp_business_number === undefined && page.whatsapp_number === undefined) return null;
+  if (typeof page.has_whatsapp_business_number !== "boolean"
     || (page.has_whatsapp_business_number && !number)) {
     throw new MetaError("WhatsApp Page number could not be read.");
   }
