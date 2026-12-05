@@ -681,12 +681,6 @@
     },
     {
       "rule": "C4-file-size",
-      "from": "src/components/creative-copy-editor.tsx",
-      "to": "> 400 lines",
-      "lines": 407
-    },
-    {
-      "rule": "C4-file-size",
       "from": "src/components/meta-connect/meta-connect-dialog.tsx",
       "to": "> 400 lines",
       "lines": 504
