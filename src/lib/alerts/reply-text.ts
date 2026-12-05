@@ -30,3 +30,14 @@ export function resultsText(data: unknown): string | null {
   const t = translator(row.language, "alerts");
   return (total === 0 ? t("weekNone") : t("weekSome", { total: String(total), totalCount: total, real: String(real), booked: String(booked) })) + ads + (total === 0 ? "" : " " + t("fullDetails"));
 }
+
+/** #3251: the one short reply to a message that is not a command, so the owner is never left in silence. */
+export function helpText(language: "en" | "hi"): string {
+  return translator(language, "alerts")("help");
+}
+
+/** The language `owner_alert_results` reports for a verified owner; null for a number that is not one. */
+export function ownerLanguage(data: unknown): "en" | "hi" | null {
+  const language = (data as { language?: unknown } | null)?.language;
+  return language === "en" || language === "hi" ? language : null;
+}
