@@ -5,7 +5,6 @@ import { CheckCircle2, ExternalLink, Loader2, RefreshCw, X } from "lucide-react"
 import { Button } from "@/components/ui/button";
 import type {
   AttemptDTO,
-  CandidateDTO,
   ConnectIntent,
   ConnectionDTO,
 } from "@/lib/meta/connect-contracts";
@@ -15,6 +14,8 @@ import {
   type MetaConnectClient,
 } from "@/lib/meta-connect-ui/client";
 import { continueInTab } from "@/lib/meta-connect-ui/navigate";
+import { CandidateChoice } from "@/components/meta-connect/candidate-choice";
+import { formatAccount, isConnected } from "@/components/meta-connect/account-format";
 
 const defaultClient = createMetaConnectClient();
 /** How long the popup may stay silent before we offer to continue in this tab (#474). */
@@ -32,47 +33,6 @@ export type MetaConnectDialogProps = {
   initialAttempt?: AttemptDTO;
   client?: MetaConnectClient;
 };
-
-function isConnected(connection: ConnectionDTO | null): connection is ConnectionDTO {
-  return connection?.authorization === "connected" && connection.selected !== null;
-}
-
-function formatAccount(accountId: string): string {
-  return accountId.length > 4 ? `Account ending ${accountId.slice(-4)}` : accountId;
-}
-
-function CandidateChoice({
-  candidate,
-  selected,
-  onChange,
-}: {
-  candidate: CandidateDTO;
-  selected: boolean;
-  onChange: () => void;
-}) {
-  const { assets } = candidate;
-  return (
-    <label className="flex cursor-pointer gap-3 rounded-md border border-slate-200 p-3 has-checked:border-blue-500 has-checked:bg-blue-50">
-      <input
-        type="radio"
-        name="meta-candidate"
-        checked={selected}
-        disabled={!candidate.eligible}
-        onChange={onChange}
-        className="mt-1 h-4 w-4 accent-blue-600"
-      />
-      <span className="min-w-0 text-sm">
-        <span className="block truncate font-medium text-slate-900">{assets.pageName}</span>
-        <span className="block truncate text-slate-600">
-          {assets.accountName} · {formatAccount(assets.adAccountId)} · {assets.currency}
-        </span>
-        {!candidate.eligible && candidate.blockers.length > 0 && (
-          <span className="mt-1 block text-xs text-amber-800">{candidate.blockers[0].message}</span>
-        )}
-      </span>
-    </label>
-  );
-}
 
 export function MetaConnectDialog({
   businessId,
