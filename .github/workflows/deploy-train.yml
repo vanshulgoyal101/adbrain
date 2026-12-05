@@ -186,7 +186,8 @@ jobs:
           # Code must not reach production ahead of its schema (#3075): every migration this commit adds over main
           # has to be in production's ledger. The check script comes from the commit being promoted.
           git -C "$RUNNER_TEMP/train" show "$sha:scripts/train-migrations.mjs" > "$RUNNER_TEMP/train-migrations.mjs"
-          gh api "repos/$repo/compare/main...$sha" --paginate --jq '.files[] | select(.status != "removed") | .filename' > "$RUNNER_TEMP/added.txt"
+          # From git, not the compare API (it lists at most 300 files).
+          git -C "$RUNNER_TEMP/train" diff --name-only --diff-filter=d origin/main "$sha" -- db/migrations > "$RUNNER_TEMP/added.txt"
           docker run --rm -e DATABASE_URL postgres:17 \
             sh -c 'psql "$DATABASE_URL" -X -A -t -c "select name from private.schema_migrations"' > "$RUNNER_TEMP/applied.txt" \
             || { echo "Could not read production's migration ledger; not promoting." > "$RUNNER_TEMP/reason"; echo "::error::$(cat "$RUNNER_TEMP/reason")"; exit 1; }
