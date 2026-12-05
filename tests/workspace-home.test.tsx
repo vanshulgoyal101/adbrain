@@ -691,6 +691,15 @@ describe("Home results row (#764)", () => {
     expect(within(row).getByRole("link", { name: /See campaigns/ })).toHaveAttribute("href", "/campaigns");
   });
 
+  it("#3055: with spend but no enquiries yet, the one big number says so in words (Hindi too)", () => {
+    const quiet = { "c-form": { ...results["c-form"], leads: 0, conversations: 0, cpl: null } } as unknown as Record<string, CampaignResult>;
+    const { unmount } = render(<WorkspaceHome {...empty} business={business} campaigns={[forms]} results={quiet} now={now} />);
+    expect(within(screen.getByRole("region", { name: "Results so far" })).getByText("Per enquiry").nextElementSibling).toHaveTextContent("No enquiries yet");
+    unmount();
+    render(<WorkspaceHome {...empty} business={business} campaigns={[forms]} results={quiet} now={now} locale="hi" />);
+    expect(screen.getByText("अभी तक कोई पूछताछ नहीं")).toBeInTheDocument();
+  });
+
   it("#1838: while Meta asks us to wait, says the numbers may be old (Hindi too); after it clears, no line", () => {
     const later = new Date(now + 30 * 60_000).toISOString();
     const { unmount } = render(<WorkspaceHome {...empty} business={business} campaigns={[chats, forms]} results={results} now={now} metaWaitUntil={later} />);
