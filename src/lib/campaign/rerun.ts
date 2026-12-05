@@ -24,8 +24,9 @@ export type RerunPrefill = {
   goal: string;
   creativeIds: string[];
   dailyBudgetRupees: number;
-  // TODO(#2595): add "website" once Create can launch website campaigns (slices B to D); until then a copy picks its destination again.
-  destination?: Exclude<LeadDestination, "call" | "website">;
+  destination?: Exclude<LeadDestination, "call">;
+  /** A website copy's goal, as its launch draft stored it (#2710); the link is the Brand's website, read again at Review. */
+  websiteGoal?: DraftInput["websiteGoal"];
   leadFormId: string | null;
   whatsappNumber?: string;
   whatsappNumberSource?: DraftInput["whatsappNumberSource"];
@@ -82,14 +83,15 @@ export function rerunPrefill(input: {
     return {
       ...shared, source: "draft", goal: draft.goal, dailyBudgetRupees: draft.dailyBudgetRupees,
       // #1216: a draft saved before destinations existed is a form campaign, as preflight and launch read it.
-      destination: draft.destination === "website" ? undefined : draft.destination ?? "instant_form", leadFormId: draft.leadFormId, whatsappNumber: draft.whatsappNumber,
+      destination: draft.destination ?? "instant_form", leadFormId: draft.leadFormId, whatsappNumber: draft.whatsappNumber,
+      ...(draft.destination === "website" && draft.websiteGoal ? { websiteGoal: draft.websiteGoal } : {}),
       ...(draft.whatsappNumberSource ? { whatsappNumberSource: draft.whatsappNumberSource } : {}),
       ...(draft.whatsappNumberChoiceId ? { whatsappNumberChoiceId: draft.whatsappNumberChoiceId } : {}),
       whatsappLanguage: draft.whatsappLanguage, whatsappMessage: draft.destination === "whatsapp" ? nextRunMessage(draft.whatsappMessage, input.savedMessage) : draft.whatsappMessage,
       targeting: withPreparedAudience(draft.targeting, campaign.prepared), abTest: draft.abTest,
     };
   }
-  const destination = campaign.destination === "whatsapp" || campaign.destination === "instant_form" ? campaign.destination : undefined;
+  const destination = campaign.destination === "whatsapp" || campaign.destination === "instant_form" || campaign.destination === "website" ? campaign.destination : undefined;
   return {
     ...shared, source: "campaign", goal: "",
     dailyBudgetRupees: campaign.daily_budget && campaign.daily_budget > 0 ? Math.round(campaign.daily_budget) : DEFAULT_BUDGET_RUPEES,
