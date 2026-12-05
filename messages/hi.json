@@ -2021,7 +2021,14 @@
       "needsFixing": "ठीक करना है",
       "openPrivacyRequests": "खुले प्राइवेसी अनुरोध",
       "typeYourOwn": "अपना जवाब लिखें…",
-      "oneOfYourAds": "आपका एक विज्ञापन"
+      "oneOfYourAds": "आपका एक विज्ञापन",
+      "campaignState": "कैंपेन की स्थिति",
+      "effectiveDailyTotal": "रोज़ का कुल बजट",
+      "duration": "अवधि",
+      "targetingAndMetaDetails": "टारगेटिंग और Meta की जानकारी",
+      "unavailable": "उपलब्ध नहीं",
+      "chooseRunLength": "नीचे चलने की अवधि चुनें",
+      "existingMetaSchedule": "Meta में पहले से तय ऐड सेट का शेड्यूल"
     },
     "metaConnectSteps": {
       "selectionReplace": "इससे इस वर्कस्पेस का सेव किया हुआ खाता और पेज बदल जाएगा।",

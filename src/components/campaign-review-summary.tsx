@@ -51,16 +51,16 @@ export function CampaignReviewSummary({
         : "AdBrain will request only the parent campaign to become active; it will not change any ad sets or ads."}</p>
       <dl className="mt-4 grid gap-3 border-b border-slate-100 pb-4 sm:grid-cols-3">
         <div>
-          <dt className="text-xs text-slate-500">Campaign state</dt>
+          <dt className="text-xs text-slate-500">{tn("labels.campaignState")}</dt>
           <dd className="mt-1 font-medium text-slate-900">{metaState(delivery?.campaign.effectiveStatus)}</dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-500">Effective daily total</dt>
-          <dd className="mt-1 font-medium tabular-nums text-slate-900">{dailyBudget == null ? "Unavailable" : formatMoney(dailyBudget)}</dd>
+          <dt className="text-xs text-slate-500">{tn("labels.effectiveDailyTotal")}</dt>
+          <dd className="mt-1 font-medium tabular-nums text-slate-900">{dailyBudget == null ? tn("labels.unavailable") : formatMoney(dailyBudget)}</dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-500">Duration</dt>
-          <dd className="mt-1 text-slate-900">{capped ? "Choose the run length below" : "Existing ad set schedule in Meta"}</dd>
+          <dt className="text-xs text-slate-500">{tn("labels.duration")}</dt>
+          <dd className="mt-1 text-slate-900">{tn(capped ? "labels.chooseRunLength" : "labels.existingMetaSchedule")}</dd>
         </div>
       </dl>
       {selected && <p className="mt-2 break-words text-xs text-slate-500">
@@ -74,7 +74,7 @@ export function CampaignReviewSummary({
         <details className="group mt-4 border-t border-slate-100 pt-2">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md font-medium text-slate-700 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
             <ChevronRight className="h-4 w-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
-            Targeting and Meta details
+            {tn("labels.targetingAndMetaDetails")}
           </summary>
           <div className="space-y-3 break-words pt-2 text-xs text-slate-600">
             {selected && <p>Account ID: {selected.adAccountId} · Page ID: {selected.pageId}</p>}

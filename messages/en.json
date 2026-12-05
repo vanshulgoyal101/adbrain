@@ -2021,7 +2021,14 @@
       "needsFixing": "Needs fixing",
       "openPrivacyRequests": "Open privacy requests",
       "typeYourOwn": "Type your own…",
-      "oneOfYourAds": "One of your ads"
+      "oneOfYourAds": "One of your ads",
+      "campaignState": "Campaign state",
+      "effectiveDailyTotal": "Effective daily total",
+      "duration": "Duration",
+      "targetingAndMetaDetails": "Targeting and Meta details",
+      "unavailable": "Unavailable",
+      "chooseRunLength": "Choose the run length below",
+      "existingMetaSchedule": "Existing ad set schedule in Meta"
     },
     "metaConnectSteps": {
       "selectionReplace": "This changes the saved account and Page for this workspace.",
