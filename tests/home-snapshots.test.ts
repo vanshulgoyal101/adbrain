@@ -19,8 +19,10 @@ function fake(rows: Row[]) {
       eq: (_column: string, id: string) => { result = result.filter((row) => row.campaign_id === id); return builder; },
       gte: (_column: string, at: string) => { result = result.filter((row) => row.fetched_at >= at); return builder; },
       lt: (_column: string, at: string) => { result = result.filter((row) => row.fetched_at < at); return builder; },
-      order: (_column: string, options: { ascending: boolean }) => { result.sort((a, b) => (options.ascending ? 1 : -1) * a.fetched_at.localeCompare(b.fetched_at)); return builder; },
+      order: (column: string, options: { ascending: boolean }) => { if (column === "id") return builder;
+        result.sort((a, b) => (options.ascending ? 1 : -1) * a.fetched_at.localeCompare(b.fetched_at)); return builder; },
       limit: (count: number) => { max = count; return builder; },
+      range: (first: number, last: number) => { result = result.slice(first, last + 1); return builder; },
       then: (resolve: (value: { data: Row[]; error: null }) => unknown) => resolve({ data: result.slice(0, max), error: null }),
     };
     return builder;
@@ -73,11 +75,28 @@ describe("one shared read of campaign results (#3341)", () => {
     expect(snapshots.get("new")).toHaveLength(1);
   });
 
+  it("pages through hourly results: 3 campaigns x 21 days equals reading each alone", async () => {
+    const campaigns = campaignsOf(3);
+    const hourly = (id: string, scale: number): Row[] => Array.from({ length: 24 * 21 }, (_, hour) => ({
+      campaign_id: id, fetched_at: new Date(Date.parse("2026-11-14T10:00:00Z") + hour * 3_600_000).toISOString(),
+      spend: (hour + 1) * scale, conversations: hour + 1, whatsapp_opens: hour + 1, leads: 0,
+    }));
+    const all = campaigns.flatMap((campaign, index) => hourly(campaign.id, index + 1));
+    const { client, count } = fake(all);
+    const shared = await readCampaignSnapshots(client, campaigns, NOW);
+    expect(count()).toBe(2);
+    for (const [index, campaign] of campaigns.entries()) {
+      const alone = await readCampaignSnapshots(fake(hourly(campaign.id, index + 1)).client, [campaign], NOW);
+      expect(shared.get(campaign.id)).toEqual(alone.get(campaign.id));
+      expect(shared.get(campaign.id)).not.toHaveLength(0);
+    }
+  });
+
   it("reads nothing for no campaigns, and throws when the read fails", async () => {
     const { client, count } = fake([]);
     expect((await readCampaignSnapshots(client, [], NOW)).size).toBe(0);
     expect(count()).toBe(0);
-    const failing = { from: () => ({ select: () => ({ in: () => ({ gte: () => ({ order: () => ({ limit: () => Promise.resolve({ data: null, error: { message: "x" } }) }) }) }) }) }) };
+    const failing = { from: () => ({ select: () => ({ in: () => ({ gte: () => ({ order: () => ({ order: () => ({ range: () => Promise.resolve({ data: null, error: { message: "x" } }) }) }) }) }) }) }) };
     await expect(readCampaignSnapshots(failing as never, campaignsOf(1), NOW)).rejects.toThrow("Results could not be read.");
   });
 });

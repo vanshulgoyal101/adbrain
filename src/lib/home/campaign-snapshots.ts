@@ -9,7 +9,9 @@ export type HomeSnapshot = DaySnapshot & { whatsapp_opens?: number | null };
 export type CampaignSnapshots = Map<string, HomeSnapshot[]>;
 
 const COLUMNS = "campaign_id, fetched_at, spend, leads, cpl, conversations, whatsapp_opens, cost_per_conversation, landing_page_views, link_clicks, conversions";
-const MAX_ROWS = 1000;
+const PAGE = 1000;
+/** A stop for a runaway read: 20 pages is 20 000 rows, far past hourly results for any owner's campaigns over three weeks. */
+const MAX_PAGES = 20;
 
 /** The oldest instant Home reads: 14 IST days back, or last Monday when that is earlier (the Monday card). */
 export function homeWindowStart(now: Date): string {
@@ -24,8 +26,8 @@ const BASELINE_DAYS = 7;
 /**
  * #3341: one RLS-scoped read of `campaign_results` for all launched campaigns, shared by Home's yesterday line,
  * needs-you list and Monday card (it was two reads per campaign for each). The read reaches 7 days before the window
- * so each campaign's baseline comes with it; newest rows come first, so a very full read loses its oldest rows, not
- * today's. Only a campaign that is older than that and has no row before the window (paused for weeks, or crowded
+ * so each campaign's baseline comes with it; the read pages with range() until the rows run out (hourly results are about 500 rows per active campaign over
+ * 21 days), newest first so a stop at the page cap loses the oldest rows, not today's. Only a campaign that is older than that and has no row before the window (paused for weeks, or crowded
  * out) costs one extra baseline read. Throws when a read fails.
  */
 export async function readCampaignSnapshots(
@@ -37,11 +39,16 @@ export async function readCampaignSnapshots(
   if (campaigns.length === 0) return snapshots;
   const from = homeWindowStart(now);
   const floor = new Date(Date.parse(from) - BASELINE_DAYS * 86_400_000).toISOString();
-  const { data, error } = await database.from("campaign_results").select(COLUMNS)
-    .in("campaign_id", campaigns.map((campaign) => campaign.id)).gte("fetched_at", floor)
-    .order("fetched_at", { ascending: false }).limit(MAX_ROWS);
-  if (error) throw new Error("Results could not be read.");
-  for (const row of [...(data ?? [])].reverse() as (HomeSnapshot & { campaign_id: string })[]) {
+  const rows: unknown[] = [];
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const { data, error } = await database.from("campaign_results").select(COLUMNS)
+      .in("campaign_id", campaigns.map((campaign) => campaign.id)).gte("fetched_at", floor)
+      .order("fetched_at", { ascending: false }).order("id", { ascending: false }).range(page * PAGE, page * PAGE + PAGE - 1);
+    if (error) throw new Error("Results could not be read.");
+    rows.push(...(data ?? []));
+    if ((data ?? []).length < PAGE) break;
+  }
+  for (const row of rows.reverse() as (HomeSnapshot & { campaign_id: string })[]) {
     snapshots.set(row.campaign_id, [...(snapshots.get(row.campaign_id) ?? []), row]);
   }
   const lacking = campaigns.filter((campaign) => Date.parse(campaign.created_at ?? "") < Date.parse(floor)
