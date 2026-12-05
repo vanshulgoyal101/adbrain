@@ -64,8 +64,9 @@ Routine steps never wait for the CEO or the CTO.
    (#2122): park, block or hand off by label what you can't act on.
 3. **Finish an issue** with a PR, not a loose commit. Branch from current
    `origin/next`, keep the change small, push, and open a PR to `next` titled
-   with the issue number. Comment on the issue in five lines or fewer: what
-   changed, proof, risk, PR link, next step.
+   with the issue number. What changed, proof and risk go in the PR description
+   (the PR already links itself on the issue); comment on the issue only for a
+   hand-off or a new blocker ([comment budget](../../AGENTS.md#worker-coordination)).
 4. **Low-risk PRs ship themselves.** No migration, money, tenant/auth or config
    change: run `gh pr merge <n> --auto --squash`. GitHub merges when CI passes
    (about 3 minutes) into `next`, and the deploy train ships `next` to production
