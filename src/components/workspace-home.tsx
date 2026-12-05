@@ -26,6 +26,7 @@ import type { HomeAdReview } from "@/lib/campaign/home-ad-review";
 import { durationIn } from "@/i18n/duration";
 import { namespaceMessages, timeAgoIn, translator, type AppLocale } from "@/i18n/locale";
 import { ageMs, throttleActive } from "@/lib/campaign/meta-wait";
+import { planHomeSignals, type HomeSignal } from "@/lib/home/block-order";
 
 export interface WorkspaceHomeProps {
   business: Business | null;
@@ -109,6 +110,26 @@ export function WorkspaceHome({
   const firstSteps = firstEnquiry ? null : homeFirstSteps({ hasBusiness: Boolean(business), creatives: creatives.length, campaigns, enquiries: summary?.enquiries ?? 0 });
   const setAside = setAsideIds(creatives, now);
   const reviewLabel = (creative: CreativePreview) => creative.status === "approved" ? t("approved") : setAside.has(creative.id) ? t("setAside") : t("needsReview");
+  // #3340: one order for the banners; what fits a phone's first screen stays above the next step.
+  // A streamed spend notice may turn out empty, so it takes no first-screen slot of its own.
+  const spendNode = spendStatus ? null : spend && (spend.status === "approaching" || spend.status === "over") && <SpendStatusBanner evaluation={spend} />;
+  const checking = adReview?.kind === "checking" && !verdicts?.lead?.verdict.state.startsWith("not_showing");
+  const banners: Record<HomeSignal, ReactNode> = {
+    spend: spendNode || null,
+    rejected: adReview?.kind === "rejected" ? rejectedAds : null,
+    waiting: firstEnquiry && (
+      <section aria-label={t("newestEnquiry")} className="flex flex-col gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-slate-900">
+          {firstEnquiryLine(firstEnquiry.name, formatClock(firstEnquiry.at, now === undefined ? undefined : new Date(now), locale))}
+        </p>
+        <Link href="/leads" className={`${linkClass} shrink-0`}>{t("openEnquiries")}</Link>
+      </section>
+    ),
+    // #1469: the results verdict already says "Meta is checking" once a result row exists; this covers the time before it.
+    checking: checking ? <p role="status" aria-label={t("metaReview")} className="text-sm text-slate-900">{t("metaChecking")}</p> : null,
+  };
+  const signals = planHomeSignals((Object.keys(banners) as HomeSignal[]).filter((signal) => Boolean(banners[signal])));
+  const signalOrder = [...signals.first, ...signals.later];
   const places = business?.locations.length ? business.locations.join(", ") : null;
 
   return (
@@ -128,24 +149,8 @@ export function WorkspaceHome({
 
       {business && <ContinueAd businessId={business.id} title={t("continueAd", { offer: "{offer}" })} button={t("continueAdButton")} dismiss={t("continueAdDismiss")} />}
 
-      {spendStatus ?? (spend && (spend.status === "approaching" || spend.status === "over") && (
-        <SpendStatusBanner evaluation={spend} />
-      ))}
-
-      {firstEnquiry && (
-        <section aria-label={t("newestEnquiry")} className="flex flex-col gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-slate-900">
-            {firstEnquiryLine(firstEnquiry.name, formatClock(firstEnquiry.at, now === undefined ? undefined : new Date(now), locale))}
-          </p>
-          <Link href="/leads" className={`${linkClass} shrink-0`}>{t("openEnquiries")}</Link>
-        </section>
-      )}
-
-      {/* #1469: the results verdict already says "Meta is checking" once a result row exists; this covers the time before it. */}
-      {adReview?.kind === "checking" && !verdicts?.lead?.verdict.state.startsWith("not_showing") && (
-        <p role="status" aria-label={t("metaReview")} className="text-sm text-slate-900">{t("metaChecking")}</p>
-      )}
-      {adReview?.kind === "rejected" && rejectedAds}
+      {spendStatus && <div className="empty:hidden">{spendStatus}</div>}
+      {signalOrder.map((signal) => <div key={signal} className={`empty:hidden ${signals.later.includes(signal) ? "max-sm:order-2" : ""}`}>{banners[signal]}</div>)}
       {/* #3055: on a phone the answer comes first; the Monday card, results card and pilot question wait below the next step. */}
       {needsYou && <div className="empty:hidden">{needsYou}</div>}
       {yesterday && <div className="empty:hidden max-sm:order-2">{yesterday}</div>}
