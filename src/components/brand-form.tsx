@@ -21,13 +21,11 @@ import { Field, ONE_LINE_CLASS, oneLine } from "@/components/brand-field";
 import { BrandLookFields } from "@/components/brand-look-fields";
 import { LANGUAGE_SUGGESTIONS, type FieldsState, fromBusiness, autofillSummary, firstLine } from "@/lib/brand/form-fields";
 import { keepFocusedFieldVisible } from "@/components/brand-form-mobile";
+import { useNotices } from "@/i18n/notices";
 
 /** Common ad languages — a shortcut, not a limit; any value is allowed. */
-export function BrandForm({ business, photoCount = 0, trackingCard }: {
-  business: Business | null;
-  photoCount?: number;
-  trackingCard?: ReactNode;
-}) {
+export function BrandForm({ business, photoCount = 0, trackingCard }: { business: Business | null; photoCount?: number; trackingCard?: ReactNode }) {
+  const tn = useNotices();
   const [form, setForm] = useState(() => ({ fields: fromBusiness(business), revision: 0 }));
   const { fields, revision } = form;
   function setFields(update: (current: FieldsState) => FieldsState) {
@@ -67,12 +65,12 @@ export function BrandForm({ business, photoCount = 0, trackingCard }: {
     firstLine(fields.offers) ||
     firstLine(fields.usps) ||
     fields.description.trim() ||
-    "Add an offer or proof point to shape the message.";
+    tn("brandForm.addOffer");
   const areas = fields.locations.split("\n").map((part) => part.trim()).filter(Boolean);
   // Each fact on its own line: audience text often names the area too, so a joined sentence read twice.
   const previewFacts: [string, string][] = [
-    ["Who", fields.target_audience.trim() || "Not added"],
-    ["Where", areas.join(", ") || "Not added"],
+    ["Who", fields.target_audience.trim() || tn("brandForm.notAdded")],
+    ["Where", areas.join(", ") || tn("brandForm.notAdded")],
     ...(fields.brand_voice.trim() ? [["Voice", fields.brand_voice.trim()] as [string, string]] : []),
     ...((fields.phone.trim() || fields.website.trim()) ? [["Contact", fields.phone.trim() || fields.website.trim()] as [string, string]] : []),
   ];
@@ -118,7 +116,7 @@ export function BrandForm({ business, photoCount = 0, trackingCard }: {
     setAutofillError(null);
     setAutofillNote(null);
     if (pasted === undefined && !fields.website.trim()) {
-      setAutofillError("Enter your website URL first, or paste a bio or listing.");
+      setAutofillError(tn("brandForm.enterWebsite"));
       return;
     }
     if (
@@ -142,11 +140,11 @@ export function BrandForm({ business, photoCount = 0, trackingCard }: {
         error?: string;
       };
       if (!res.ok) {
-        setAutofillError(data.error ?? "We couldn't read that page. Type the details in, or try another link.");
+        setAutofillError(data.error ?? tn("brandForm.readFailed"));
         return;
       }
       if (pasted === undefined && revision !== websiteRevision.current) {
-        setAutofillError("Website changed during autofill. Run it again for the current website.");
+        setAutofillError(tn("brandForm.websiteChanged"));
         return;
       }
       const e = data.extraction ?? {};
