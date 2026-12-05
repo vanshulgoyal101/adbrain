@@ -2175,7 +2175,20 @@
       "adNotFinished": "यह विज्ञापन पूरा नहीं हो सका। बाकी विज्ञापन बनते रहेंगे।",
       "showFullScreen": "पूरी स्क्रीन पर दिखाएँ",
       "letAiDecide": "AI तय करे",
-      "surpriseMe": "मुझे चौंकाओ"
+      "surpriseMe": "मुझे चौंकाओ",
+      "whatAdvertising": "हम किसका विज्ञापन कर रहे हैं?",
+      "briefHint": "कैंपेन के लिए कोई लक्ष्य, ऑफ़र, ग्राहक या मौका बताइए, जिसके आसपास विज्ञापन बनें।",
+      "briefPlaceholder": "जैसे: पुणे के ग्राहकों के लिए त्योहार का ऑफ़र। बचत और मुफ़्त सलाह पर ज़ोर दें।",
+      "placementPortrait": "फ़ीड 4:5",
+      "placementSquare": "चौकोर 1:1",
+      "placementStory": "स्टोरी 9:16",
+      "placementLandscape": "चौड़ा 1.91:1",
+      "working": "बन रहा है...",
+      "checkSavedResults": "सेव हुए नतीजे देखें",
+      "generateAds": "विज्ञापन बनाएँ",
+      "approved": "मंज़ूर",
+      "needsReview": "रिव्यू बाकी",
+      "all": "सभी"
     },
     "brandTexts": {
       "basics": "बुनियादी जानकारी",

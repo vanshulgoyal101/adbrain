@@ -2175,7 +2175,20 @@
       "adNotFinished": "This ad could not be finished. The other ads carry on.",
       "showFullScreen": "Show full screen",
       "letAiDecide": "Let AI decide",
-      "surpriseMe": "Surprise me"
+      "surpriseMe": "Surprise me",
+      "whatAdvertising": "What are we advertising?",
+      "briefHint": "Give the campaign a goal, offer, audience, or moment to build around.",
+      "briefPlaceholder": "e.g. Festive-season offer for customers in Pune. Emphasise the savings and a free consultation.",
+      "placementPortrait": "Feed 4:5",
+      "placementSquare": "Square 1:1",
+      "placementStory": "Story 9:16",
+      "placementLandscape": "Landscape 1.91:1",
+      "working": "Working...",
+      "checkSavedResults": "Check saved results",
+      "generateAds": "Generate ads",
+      "approved": "Approved",
+      "needsReview": "Needs review",
+      "all": "All"
     },
     "brandTexts": {
       "basics": "Basics",
