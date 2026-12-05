@@ -1,5 +1,6 @@
 "use client";
 
+import { useNotices } from "@/i18n/notices";
 import { formatMoneyExact } from "@/lib/format";
 import Script from "next/script";
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
@@ -42,6 +43,7 @@ const statusLabels: Record<Order["status"], string> = {
 const money = (paise: number) => formatMoneyExact(paise / 100);
 
 export function ProductionCheckout({ businessId }: { businessId: string }) {
+  const tn = useNotices();
   const [order, setOrder] = useState<Order | null>(null);
   const [otherOrders, setOtherOrders] = useState<Order[]>([]);
   const [quote, setQuote] = useState<PaymentQuoteView | null>(null);
@@ -91,7 +93,7 @@ export function ProductionCheckout({ businessId }: { businessId: string }) {
     controller.current = pending;
     try { await operation(pending.signal); }
     catch (failure) {
-      if (active.current && !pending.signal.aborted) setError(failure instanceof Error ? failure.message : "Payment is unconfirmed. Check the existing reference.");
+      if (active.current && !pending.signal.aborted) setError(failure instanceof Error ? failure.message : tn("checkout.unconfirmed"));
     } finally {
       if (controller.current === pending) { busy.current = false; if (active.current) setWorking(false); }
     }
@@ -158,11 +160,11 @@ export function ProductionCheckout({ businessId }: { businessId: string }) {
         setQuote(refreshed.quote);
         setPolicy(refreshed.policy);
         ready = refreshed.orders.find(candidate => candidate.orderId === ready!.orderId) ?? null;
-        if (!ready) throw new Error("Saved payment could not be found. Do not start another payment.");
+        if (!ready) throw new Error(tn("checkout.savedNotFound"));
         setOrder(ready);
         if (!refreshed.policy || refreshed.policy.hash !== policy.hash) {
           setAcceptedTermsHash(null);
-          throw new Error("Payment terms changed. Review the current terms before continuing.");
+          throw new Error(tn("checkout.termsChanged"));
         }
       }
       if (!ready.checkout || ready.status !== "created") return;
@@ -177,7 +179,7 @@ export function ProductionCheckout({ businessId }: { businessId: string }) {
           callbackReceived = true; setCheckoutOpen(false);
           const proof = z.object({ razorpay_order_id: z.literal(launched.checkout!.order_id), razorpay_payment_id: identifier("pay"),
             razorpay_signature: z.string().regex(/^[a-f0-9]{64}$/) }).safeParse(value);
-          if (!proof.success) { setError("Checkout returned inconsistent payment details. Check the saved reference."); return; }
+          if (!proof.success) { setError(tn("checkout.inconsistent")); return; }
           busy.current = false;
           void perform(async verificationSignal => {
             setOrder(orderSchema.parse(await api("verify", verificationSignal, { orderId: launched.orderId, paymentId: proof.data.razorpay_payment_id,
@@ -218,7 +220,7 @@ export function ProductionCheckout({ businessId }: { businessId: string }) {
         </div>
         <Button type="button" data-product-event="payment.quote" variant="outline" disabled={!amountChanged || working || checkoutOpen || (verification && (amountLocked || Boolean(order)))} onClick={() => void perform(async signal => {
           if (!enteredAmount.success || enteredAmount.data < range.minPaise || enteredAmount.data > range.maxPaise) {
-            throw new Error(`Enter an amount from ${money(range.minPaise)} to ${money(range.maxPaise)}, with at most two decimal places.`);
+            throw new Error(tn("checkout.amountRange", { min: money(range.minPaise), max: money(range.maxPaise) }));
           }
           await load(signal, verification ? { verification: enteredAmount.data } : { annual: enteredAmount.data });
           setNotice("Amount updated.");
