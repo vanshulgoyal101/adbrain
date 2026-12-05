@@ -191,11 +191,5 @@
       "to": "src/lib/meta/whatsapp-status-shared.ts"
     }
   ],
-  "checks": [
-    {
-      "rule": "C1-graph-urls-in-meta",
-      "from": "src/lib/alerts/sender.ts",
-      "to": "graph.facebook.com"
-    }
-  ]
+  "checks": []
 }
