@@ -18,7 +18,7 @@ import {
 import { getMetaConnection } from "@/services/meta-access";
 import { isInternalUser } from "@/lib/internal-accounts";
 import { createClient } from "@/lib/supabase/server";
-import { readWhatsAppStatus, type WhatsAppStatus } from "@/lib/meta/whatsapp-status";
+import { readWhatsAppStatus, type WhatsAppStatus } from "@/services/meta-setup";
 import type { ReviewTracking } from "@/lib/campaign/website-tracking";
 import { readBrandTrackingStatus } from "@/services/brand-tracking";
 

@@ -17,11 +17,6 @@
     },
     {
       "rule": "R1-ui-no-channels",
-      "from": "src/app/(app)/brand/page.tsx",
-      "to": "src/lib/meta/whatsapp-status.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
       "from": "src/app/(app)/campaigns/page.tsx",
       "to": "src/lib/meta/token-expiry.ts"
     },
@@ -32,23 +27,8 @@
     },
     {
       "rule": "R1-ui-no-channels",
-      "from": "src/app/(app)/onboarding/page.tsx",
-      "to": "src/lib/meta/managed-account.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/(app)/settings/page.tsx",
-      "to": "src/lib/meta/oauth.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
       "from": "src/app/(app)/settings/page.tsx",
       "to": "src/lib/meta/setup-checklist.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/(app)/settings/page.tsx",
-      "to": "src/lib/meta/setup-status.ts"
     },
     {
       "rule": "R1-ui-no-channels",
@@ -199,11 +179,6 @@
       "rule": "R1-ui-no-channels",
       "from": "src/components/whatsapp-message-card.tsx",
       "to": "src/lib/meta/limits.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/components/whatsapp-status-section.tsx",
-      "to": "src/lib/meta/whatsapp-status.ts"
     },
     {
       "rule": "R1-ui-no-channels",
