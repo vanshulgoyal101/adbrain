@@ -961,6 +961,8 @@
       "delete": "कैंपेन डिलीट करें",
       "updating": "नतीजे अपडेट हो रहे हैं…",
       "updated": "{age} अपडेट हुआ",
+      "updatedOld": "आख़िरी अपडेट {date}",
+      "updatedOldRefreshing": "आख़िरी अपडेट {date}, अभी अपडेट हो रहा है",
       "customersLabel": "बुकिंग और ग्राहक",
       "customers": "{n, plural, other {ग्राहक}}",
       "perRealEnquiry": "प्रति असली पूछताछ",

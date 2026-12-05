@@ -115,7 +115,7 @@ import { lastCampaignComparison } from "@/lib/campaign/card-verdict";
 import { WAITING_COLUMNS, WAITING_DAYS, waitingByCampaign, type WaitingLeadRow } from "@/lib/leads/waiting";
 import { CampaignConnectPrompt, CampaignRecoveryNotice } from "@/components/campaign-review-notices";
 import { CampaignLeadFormSelect } from "@/components/campaign-lead-form-select";
-import { CardResults } from "@/components/campaign-card-results";
+import { CardResults, ResultsAge } from "@/components/campaign-card-results";
 import { InstantFormVerdict } from "@/components/campaign-instant-form-verdict";
 import { ageText, campaignsTranslator, verdictTranslator, type Words } from "@/i18n/words";
 import { useNotices } from "@/i18n/notices";
@@ -2396,10 +2396,7 @@ function BusinessCampaigns({
                           ? () => { setAdEditHint(tc("card.editAdHint")); setAdEdit(c); } : undefined}
                         adsManagerUrl={c.meta_campaign_id ? adsLink(c) : undefined} perAd={adResults} onWeakAd={weakAdShown} words={verdictWords} />
                     )}
-                    {r && mounted && (
-                      // #1003: always say how old the numbers are.
-                      <p className="text-xs text-slate-500">{updatingIds.includes(c.id) ? tc("card.updating") : tc("card.updated", { age: ageText(verdictTranslator(verdictWords), r.fetched_at) })}</p>
-                    )}
+                    {r && mounted && <ResultsAge fetchedAt={r.fetched_at} updating={updatingIds.includes(c.id)} tc={tc} words={verdictWords} />}
                     {r && mounted && c.meta_campaign_id && throttleActive(metaWaitUntil) && <p className="text-xs text-slate-600">{resultsWaitLine(Date.now() - new Date(r.fetched_at).getTime())}</p>}
                     {adResults && r && c.meta_campaign_id && <AdResults campaignId={c.id} destination={outcome} words={verdictWords} offerPause={!weakAdCards.includes(c.id)} onRunAgain={() => void runAgain(c)} runAgainBusy={rerunBusy === c.id} runAgainError={rerunError?.id === c.id ? rerunError.message : null} />}
                     {r && <CampaignMarkedFigures result={r} vertical={business.vertical} tc={tc} />}

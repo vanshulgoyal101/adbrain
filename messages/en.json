@@ -961,6 +961,8 @@
       "delete": "Delete campaign",
       "updating": "Updating results…",
       "updated": "Updated {age}",
+      "updatedOld": "Last updated {date}",
+      "updatedOldRefreshing": "Last updated {date}, updating now",
       "customersLabel": "Bookings and customers",
       "customers": "{n, plural, one {Customer} other {Customers}}",
       "perRealEnquiry": "Per real enquiry",
