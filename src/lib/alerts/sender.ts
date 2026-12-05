@@ -5,8 +5,7 @@
  * not paused, template not blocked, under the monthly cap) and records Meta's answer
  * (`owner_alert_settle`: 3 counted failures pause the owner).
  */
-import { GRAPH } from "@/lib/meta/graph-version";
-import { appSecretProof } from "@/lib/meta/appsecret-proof";
+import { postWhatsAppMessage } from "@/lib/meta/whatsapp-cloud-send";
 
 /**
  * Platform-wide sends per IST month (CPO §1 on #701: ≈ ₹540 with GST at ₹0.115). `owner_alert_claim`
@@ -63,16 +62,10 @@ export async function sendTemplate(
 ): Promise<string> {
   let response: Response;
   try {
-    const proof = appSecretProof(config.token);
-    response = await fetchImpl(`${GRAPH}/${config.phoneNumberId}/messages${proof ? `?appsecret_proof=${proof}` : ""}`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${config.token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messaging_product: "whatsapp", recipient_type: "individual", to: message.to.replace(/^\+/, ""), type: "template",
-        template: { name: message.template, language: { code: message.language }, components: [{ type: "body", parameters: message.params.map((text) => ({ type: "text", text: templateText(text) })) }] },
-      }),
-      signal: AbortSignal.timeout(10_000),
-    });
+    response = await postWhatsAppMessage(config, {
+      messaging_product: "whatsapp", recipient_type: "individual", to: message.to.replace(/^\+/, ""), type: "template",
+      template: { name: message.template, language: { code: message.language }, components: [{ type: "body", parameters: message.params.map((text) => ({ type: "text", text: templateText(text) })) }] },
+    }, fetchImpl);
   } catch (error) {
     // A timeout or dropped connection may still have reached Meta: the caller must not resend.
     throw new WhatsAppSendError(null, null, error instanceof Error && error.name === "TimeoutError");
@@ -89,18 +82,12 @@ export async function sendText(
   message: { to: string; text: string; replyTo?: string },
   fetchImpl: typeof fetch = fetch,
 ): Promise<void> {
-  const proof = appSecretProof(config.token);
   try {
-    const response = await fetchImpl(`${GRAPH}/${config.phoneNumberId}/messages${proof ? `?appsecret_proof=${proof}` : ""}`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${config.token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messaging_product: "whatsapp", recipient_type: "individual", to: message.to.replace(/^\+/, ""), type: "text",
-        text: { body: templateText(message.text) },
-        ...(message.replyTo ? { context: { message_id: message.replyTo } } : {}),
-      }),
-      signal: AbortSignal.timeout(10_000),
-    });
+    const response = await postWhatsAppMessage(config, {
+      messaging_product: "whatsapp", recipient_type: "individual", to: message.to.replace(/^\+/, ""), type: "text",
+      text: { body: templateText(message.text) },
+      ...(message.replyTo ? { context: { message_id: message.replyTo } } : {}),
+    }, fetchImpl);
     if (!response.ok) throw new WhatsAppSendError(response.status, null);
   } catch (error) {
     if (error instanceof WhatsAppSendError) throw error;
