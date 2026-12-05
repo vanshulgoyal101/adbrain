@@ -11,7 +11,7 @@ import type { CampaignSkipReason } from "@/lib/campaign/sync-skips";
 import { minCampaignSpendCapPaise, type SpendCapMinimumAccount } from "@/lib/campaign/spend-cap-minimum";
 import { conversionGoalFromAdSets, type AdResult, type CampaignInsights, type MetaCampaignState } from "./insights";
 import { type WhatsAppNumberSource } from "./whatsapp-status-shared";
-import { normalizeWhatsAppNumber, readBusinessWhatsAppNumbers } from "./whatsapp-numbers";
+import { normalizeWhatsAppNumber } from "./whatsapp-numbers";
 import { resolveWhatsAppNumberCandidate } from "./whatsapp-number-selection";
 import { graphEndpoint, graphEntity, graphErrorCode, graphOutcome } from "./graph-event";
 import { recordProductEvent } from "@/lib/observability/logger";
@@ -20,6 +20,10 @@ import { CampaignGoneError, MetaError, MetaThrottledError, isThrottleCode, metaE
 import { getAdResults, getCampaignInsights, readAdReview, readCampaignDelivery, readLifetimeSpendPaise, type ReadContext } from "./client/reads";
 import type { AdReview } from "./client/ad-review";
 import * as status from "./client/status";
+import * as setupReads from "./client/setup-reads";
+import * as geoReads from "./client/geo-reads";
+import type { SetupReadContext } from "./client/setup-reads";
+import type { GeoContext } from "./client/geo-reads";
 import type { StatusContext } from "./client/status";
 import * as adSets from "./client/ad-sets";
 import type { AdSetContext, AdSetBudget, AdSetBudgetChange } from "./client/ad-sets";
@@ -30,15 +34,14 @@ export { MetaWriteUncertainError } from "./client/write-errors";
 export { adReviewState, type AdReview, type AdReviewFeedback, type AdReviewState } from "./client/ad-review";
 export { CampaignDeliveryError, CampaignGoneError } from "./errors";
 export { MetaError, MetaThrottledError, isMetaReauthError, isMetaReadInterruption, isThrottleCode, metaErrorCode, optionalAdResultsFailure, throttleWaitMs, type MetaErrorDetails } from "./errors";
-import { mergeExclusions, serviceAreaExclusions, TargetingExclusionsMissingError, type IncludedPlace } from "./service-area";
-import { expandPlaceAliases } from "./geo-aliases";
+import { mergeExclusions } from "./service-area";
 import {
   fetchAdImage, findAdVideoByName, readAdVideo, startAdVideo, uploadAdImageBytes, videoStorySpec, type AdVideoLookup, type AdVideoState,
 } from "./media";
 import { readTrackingStatus, type TrackingEvent, type TrackingStatus } from "./pixels";
-import { collectLeadPages, formPageSchema, leadPageSchema, parseLeadPage, type MetaLeadPage } from "./lead-pages";
+import { collectLeadPages, type MetaLeadPage } from "./lead-pages";
 export type { MetaLeadPage } from "./lead-pages";
-import { buildGeoLocations, clampRadiusKm, geoLabel, hasGeo, pickBestGeoMatch } from "./geo";
+import { buildGeoLocations, hasGeo } from "./geo";
 import { campaignObjective, destinationCTA, destinationPlan, destinationProblem, hasPlacementCreative, leavesAudienceNetworkOut, promotedObject, websiteUrlTags, type AdDestination, type WebsiteGoal } from "./destinations";
 export { destinationCTA, destinationPlan, websiteUrlTags, type AdDestination, type DestinationPlan } from "./destinations";
 import { creativeFeaturesForm, CREATIVE_OPT_OUT_FORM } from "./creative-opt-out";
@@ -598,19 +601,6 @@ export class MetaClient {
   }
 
   /**
-   * The Instagram account that speaks for the Page: its linked business account, else the
-   * Page-backed one. Placement creatives must name it, or Meta refuses the ad (#333).
-   */
-  async getPageInstagramId(): Promise<string | null> {
-    const token = await this.getPageAccessToken();
-    const page = await this.graph<{ instagram_business_account?: { id?: string }; page_backed_instagram_accounts?: { data?: { id?: string }[] } }>(
-      `${this.creds.pageId}?fields=instagram_business_account,page_backed_instagram_accounts`,
-      { token },
-    );
-    return page.instagram_business_account?.id ?? page.page_backed_instagram_accounts?.data?.[0]?.id ?? null;
-  }
-
-  /**
    * The verified WhatsApp number for click-to-WhatsApp ads: the Page's linked number, or a
    * requested number on a WhatsApp Business Account owned by the ad account's own business
    * (Meta accepts those for the Page even when the Page fields are empty, #157) that is also
@@ -634,77 +624,73 @@ export class MetaClient {
     );
   }
 
-  /** WhatsApp numbers usable for this Page's ads: the Page's own, and those on the ad account business's WABAs (#235). */
-  /**
-   * #1016: the read-only reads behind Settings' setup checklist: the ad account's portfolio, currency,
-   * status and payment method; whether this login lists the Page; whether ads have a WhatsApp number.
-   */
-  async setupReads(): Promise<SetupReads> {
-    const [account, pages, whatsapp] = await Promise.all([
-      this.graph<{ account_status?: number; currency?: string; business?: { id?: string; name?: string }; funding_source_details?: { id?: string } | null }>(
-        `${this.creds.adAccountId}?fields=account_status,currency,business{id,name},funding_source_details`,
-      ),
-      this.graph<{ data?: { id?: string }[] }>("me/accounts?fields=id&limit=200"),
-      this.whatsappNumbers(),
-    ]);
+  private get setupContext(): SetupReadContext {
     return {
-      portfolio: account.business?.id ? { id: account.business.id, name: account.business.name ?? null } : null,
-      accountActive: account.account_status === 1,
-      accountStatus: account.account_status ?? null,
-      currency: account.currency ?? null,
-      paymentMethod: Boolean(account.funding_source_details?.id),
-      pageListed: Boolean(pages.data?.some((page) => page.id === this.creds.pageId)),
-      whatsapp: Boolean(whatsapp.page || whatsapp.business.length),
+      creds: this.creds,
+      graph: <T>(path: string, opts?: { token?: string }) => this.graph<T>(path, opts),
+      getPageAccessToken: () => this.getPageAccessToken(),
     };
   }
 
-  async whatsappNumbers(): Promise<{ page: string | null; business: string[]; businessUnavailable?: true; pageUnavailable?: true; pageReadError?: unknown }> {
-    const [pageResult, businessResult] = await Promise.allSettled([
-      this.pageWhatsAppNumber(), this.businessWhatsAppNumbers(),
-    ]);
-    if (businessResult.status === "rejected") throw businessResult.reason;
-    const page = pageResult.status === "fulfilled" ? pageResult.value : null;
-    const business = businessResult.value;
-    if (business instanceof MetaError) {
-      if (!page) throw business;
-      return { page, business: [], businessUnavailable: true };
-    }
-    if (pageResult.status === "rejected") {
-      if (!business.length) throw pageResult.reason;
-      return { page: null, business, pageUnavailable: true, pageReadError: pageResult.reason };
-    }
-    return { page, business: business.filter((number) => number !== page) };
+  private get geoContext(): GeoContext {
+    return {
+      graph: <T>(path: string, opts?: { signal?: AbortSignal }) => this.graph<T>(path, opts),
+      searchGeoLocations: query => this.searchGeoLocations(query),
+    };
   }
 
-  private async pageWhatsAppNumber(): Promise<string | null> {
-    const token = await this.getPageAccessToken();
-    const page = await this.graph<{ id?: string; has_whatsapp_business_number?: boolean; whatsapp_number?: string }>(
-      `${this.creds.pageId}?fields=id,has_whatsapp_business_number,whatsapp_number`,
-      { token },
-    );
-    const number = typeof page?.whatsapp_number === "string" ? normalizeWhatsAppNumber(page.whatsapp_number) : null;
-    if (!page || page.id !== this.creds.pageId
-      || typeof page.has_whatsapp_business_number !== "boolean"
-      || (page.has_whatsapp_business_number && !number)) {
-      throw new MetaError("WhatsApp Page number could not be read.");
-    }
-    return page.has_whatsapp_business_number ? number : null;
+  /**
+   * The Instagram account that speaks for the Page: its linked business account, else the
+   * Page-backed one. Placement creatives must name it, or Meta refuses the ad (#333).
+   */
+  getPageInstagramId(): Promise<string | null> {
+    return setupReads.getPageInstagramId(this.setupContext);
   }
 
-  private async businessWhatsAppNumbers(): Promise<string[] | MetaError> {
-    const account = await this.graph<{ id?: string; business?: { id?: string } | null }>(`${this.creds.adAccountId}?fields=id,business{id}`);
-    if (!account || (account.id !== this.creds.adAccountId && `act_${account.id}` !== this.creds.adAccountId)) {
-      throw new MetaError("WhatsApp ad account could not be read.");
-    }
-    if (account.business === undefined) return new MetaError("WhatsApp business could not be read.");
-    if (account.business === null) return [];
-    const businessId = account.business?.id;
-    if (typeof businessId !== "string" || !/^\d{1,64}$/.test(businessId)) throw new MetaError("WhatsApp business could not be read.");
-    return readBusinessWhatsAppNumbers(businessId, (path) => this.graph<unknown>(path)).catch((error: unknown) => {
-      // #615: a verified Page number can still be used when the WABA edge denies access.
-      if (error instanceof MetaError && error.status === 403 && (error.code === 200 || error.code === 10)) return error;
-      throw error;
-    });
+  /** #1016: the read-only reads behind Settings' setup checklist. */
+  setupReads(): Promise<SetupReads> {
+    return setupReads.setupReads(this.setupContext);
+  }
+
+  /** WhatsApp numbers usable for this Page's ads: the Page's own, and those on the ad account business's WABAs (#235). */
+  whatsappNumbers(): Promise<{ page: string | null; business: string[]; businessUnavailable?: true; pageUnavailable?: true; pageReadError?: unknown }> {
+    return setupReads.whatsappNumbers(this.setupContext);
+  }
+
+  private pageWhatsAppNumber(): Promise<string | null> {
+    return setupReads.pageWhatsAppNumber(this.setupContext);
+  }
+
+  private businessWhatsAppNumbers(): Promise<string[] | MetaError> {
+    return setupReads.businessWhatsAppNumbers(this.setupContext);
+  }
+
+  /** One active lead form on the connected Page, or null if it is archived, elsewhere or unreadable. */
+  readActiveLeadForm(formId: string): Promise<LeadForm | null> {
+    return setupReads.readActiveLeadForm(this.setupContext, formId);
+  }
+
+  listLeadFormsPage(opts: { after?: string | null } = {}): Promise<MetaLeadPage<LeadForm>> {
+    return setupReads.listLeadFormsPage(this.setupContext, opts);
+  }
+
+  listLeadsForFormPage(formId: string, opts: { limit?: number; after?: string | null } = {}): Promise<MetaLeadPage<MetaLead>> {
+    return setupReads.listLeadsForFormPage(this.setupContext, formId, opts);
+  }
+
+  /** Search Meta's location database for a place name. */
+  searchGeoLocations(query: string, opts: { types?: string[]; limit?: number; signal?: AbortSignal } = {}): Promise<GeoSearchResult[]> {
+    return geoReads.searchGeoLocations(this.geoContext, query, opts);
+  }
+
+  /** #741: the out-of-area exclusions for an ad set's included places; null for a country-wide or non-Indian area. */
+  serviceAreaExclusionsFor(location: GeoTargeting | undefined): Promise<GeoTargeting | null> {
+    return geoReads.serviceAreaExclusionsFor(this.geoContext, location);
+  }
+
+  /** Resolve human place names into a Meta geo targeting spec; names that don't resolve are reported in `unresolved`. */
+  resolveGeoTargeting(names: string[], opts: { radiusKm?: number; preferCountry?: string; cityScope?: "city_only" | "radius" } = {}): Promise<ResolvedGeo> {
+    return geoReads.resolveGeoTargeting(this.geoContext, names, opts);
   }
 
   /** Active instant lead forms on the page. */
@@ -713,166 +699,12 @@ export class MetaClient {
     return forms.filter(form => form.status === "ACTIVE");
   }
 
-  /** One active lead form on the connected Page, or null if it is archived, elsewhere or unreadable. */
-  async readActiveLeadForm(formId: string): Promise<LeadForm | null> {
-    if (!/^\d+$/.test(formId)) return null;
-    const pageToken = await this.getPageAccessToken();
-    let form: { id?: string; name?: string; status?: string; page?: { id?: string } };
-    try {
-      form = await this.graph(`${formId}?fields=id,name,status,page`, { token: pageToken });
-    } catch (error) {
-      if (error instanceof MetaError && error.code === 100) return null;
-      throw error;
-    }
-    return form.id === formId && form.page?.id === this.creds.pageId && form.status === "ACTIVE"
-      ? { id: form.id, name: form.name ?? "", status: form.status } : null;
-  }
-
-  async listLeadFormsPage(opts: { after?: string | null } = {}): Promise<MetaLeadPage<LeadForm>> {
-    const pageToken = await this.getPageAccessToken();
-    const params = new URLSearchParams({ fields: "id,name,status", limit: "200" });
-    if (opts.after) params.set("after", opts.after);
-    const data = await this.graph<unknown>(
-      `${encodeURIComponent(this.creds.pageId)}/leadgen_forms?${params}`,
-      { token: pageToken },
-    );
-    return parseLeadPage(data, formPageSchema, opts.after);
-  }
-
   /** Instant-form leads for a given lead form (newest first). */
   async listLeadsForForm(
     formId: string,
     opts: { limit?: number } = {},
   ): Promise<MetaLead[]> {
     return collectLeadPages(after => this.listLeadsForFormPage(formId, { ...opts, after }));
-  }
-
-  async listLeadsForFormPage(formId: string, opts: { limit?: number; after?: string | null } = {}): Promise<MetaLeadPage<MetaLead>> {
-    const pageToken = await this.getPageAccessToken();
-    const params = new URLSearchParams({ fields: "id,created_time,field_data,campaign_id", limit: String(Math.min(200, Math.max(1, opts.limit ?? 200))) });
-    if (opts.after) params.set("after", opts.after);
-    const data = await this.graph<unknown>(
-      `${encodeURIComponent(formId)}/leads?${params}`,
-      { token: pageToken },
-    );
-    return parseLeadPage(data, leadPageSchema, opts.after);
-  }
-
-  /** Search Meta's location database for a place name. */
-  async searchGeoLocations(
-    query: string,
-    opts: { types?: string[]; limit?: number; signal?: AbortSignal } = {},
-  ): Promise<GeoSearchResult[]> {
-    const types = opts.types ?? ["city", "region", "country"];
-    const params = new URLSearchParams({
-      type: "adgeolocation",
-      q: query,
-      location_types: JSON.stringify(types),
-      limit: String(opts.limit ?? 10),
-    });
-    const data = await this.graph<{ data: GeoSearchResult[] }>(
-      `search?${params.toString()}`,
-      { signal: opts.signal },
-    );
-    return data.data ?? [];
-  }
-
-  /**
-   * #741: the out-of-area exclusions for an ad set's included places. Reads each place's region and
-   * country from Meta by key; null for a country-wide or non-Indian area. Refuses (rather than
-   * launching without exclusions) when Meta can't describe an Indian place.
-   */
-  async serviceAreaExclusionsFor(location: GeoTargeting | undefined): Promise<GeoTargeting | null> {
-    if (!location || location.countries?.length) return null;
-    const cities = location.cities ?? [];
-    const regions = location.regions ?? [];
-    if (!cities.length && !regions.length) return null;
-    const params = new URLSearchParams({ type: "adgeolocationmeta", locale: "en_US" });
-    if (cities.length) params.set("cities", JSON.stringify(cities.map((city) => city.key)));
-    if (regions.length) params.set("regions", JSON.stringify(regions.map((region) => region.key)));
-    type Meta = { key: string; region_id?: number | string; country_code?: string };
-    const data = await this.graph<{ data?: { cities?: Record<string, Meta>; regions?: Record<string, Meta> } }>(`search?${params}`)
-      .catch(() => { throw new TargetingExclusionsMissingError("Meta couldn't confirm the service area's states, so the out-of-area exclusions can't be set. Try again."); });
-    const radiusKm = (city: NonNullable<GeoTargeting["cities"]>[number]) =>
-      city.radius === undefined ? 0 : city.distance_unit === "mile" ? city.radius * 1.609 : city.radius;
-    const places: IncludedPlace[] = [
-      ...cities.map((city): IncludedPlace => {
-        const meta = data.data?.cities?.[city.key];
-        return { key: city.key, type: "city", regionKey: meta?.region_id === undefined ? null : String(meta.region_id), countryCode: meta?.country_code ?? null, radiusKm: radiusKm(city) };
-      }),
-      ...regions.map((region): IncludedPlace => {
-        const meta = data.data?.regions?.[region.key];
-        return { key: region.key, type: "region", regionKey: region.key, countryCode: meta?.country_code ?? null };
-      }),
-    ];
-    const exclusions = serviceAreaExclusions(places);
-    if (!exclusions && places.some((place) => place.countryCode === "IN")) throw new TargetingExclusionsMissingError();
-    return exclusions;
-  }
-
-  /**
-   * Resolve human place names (e.g. "Jaipur", "Rajasthan") into a Meta geo
-   * targeting spec. Cities get a search radius; regions/countries are exact.
-   * Names that don't resolve are reported in `unresolved` and skipped.
-   */
-  async resolveGeoTargeting(
-    names: string[],
-    opts: { radiusKm?: number; preferCountry?: string; cityScope?: "city_only" | "radius" } = {},
-  ): Promise<ResolvedGeo> {
-    const radius = clampRadiusKm(opts.radiusKm ?? 25);
-    const preferCountry = opts.preferCountry ?? "";
-    const cities: NonNullable<GeoTargeting["cities"]> = [];
-    const regions: NonNullable<GeoTargeting["regions"]> = [];
-    const countries: string[] = [];
-    const matched: MatchedGeo[] = [];
-    const unresolved: string[] = [];
-    const seen = new Set<string>();
-    // #271: independent searches run together; results are applied in the given order.
-    const searches = await Promise.all(expandPlaceAliases(names).map(async raw => {
-      const name = (raw ?? "").trim();
-      if (!name) return null;
-      return { name, results: await this.searchGeoLocations(name).catch(() => null) };
-    }));
-
-    for (const search of searches) {
-      if (!search) continue;
-      const { name, results } = search;
-      if (!results) {
-        unresolved.push(name);
-        continue;
-      }
-      const best = pickBestGeoMatch(results, name, preferCountry);
-      if (!best) {
-        unresolved.push(name);
-        continue;
-      }
-      const dedupe = `${best.type}:${best.key}`;
-      if (seen.has(dedupe)) continue;
-      seen.add(dedupe);
-
-      if (best.type === "city") {
-        cities.push({ key: best.key, ...(opts.cityScope === "city_only" ? {} : { radius, distance_unit: "kilometer" }) });
-      } else if (best.type === "region") {
-        regions.push({ key: best.key });
-      } else if (best.type === "country" && best.country_code) {
-        countries.push(best.country_code);
-      } else {
-        unresolved.push(name);
-        continue;
-      }
-      matched.push({
-        name,
-        type: best.type,
-        key: best.key,
-        label: geoLabel(best),
-      });
-    }
-
-    const targeting: GeoTargeting = {};
-    if (cities.length) targeting.cities = cities;
-    if (regions.length) targeting.regions = regions;
-    if (countries.length) targeting.countries = countries;
-    return { targeting, matched, unresolved };
   }
 
   /** Upload an image to the ad account and return its hash. */
