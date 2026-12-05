@@ -44,3 +44,10 @@ export function withResult(turns: Turn[], { creatives, count, brief, language, f
     ? { ...turn, creatives: [...turn.creatives, ...creatives], missing }
     : turn));
 }
+
+export function applyLiveEdits(creatives: Creative[], edits: Map<string, Creative>): Creative[] {
+  return creatives.map((c) => {
+    const edited = edits.get(c.id);
+    return edited ? { ...c, ...pickEditable(edited) } : c;
+  });
+}
