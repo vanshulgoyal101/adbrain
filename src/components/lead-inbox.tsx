@@ -35,6 +35,8 @@ import { LeadFollowUpCell } from "@/components/lead-inbox/follow-up-cell";
 import { enquiryWhenLabel, leadRowInfo } from "@/components/lead-inbox/row-info";
 import { useLeadEditor } from "@/components/lead-inbox/use-lead-editor";
 import { useLeadSync } from "@/components/lead-inbox/use-lead-sync";
+import { useBulkStatus } from "@/components/lead-inbox/use-bulk-status";
+import { LeadBulkBar } from "@/components/lead-inbox/bulk-bar";
 import { groupAskedAgain } from "@/lib/leads/asked-again";
 import { LeadSyncStatus } from "@/components/lead-sync-status";
 import { readSyncTime } from "@/lib/campaign/campaigns-memory";
@@ -127,6 +129,7 @@ export function LeadInbox({
     if (selected?.id === lead.id) setSelected(null);
     page.refresh();
   });
+  const bulk = useBulkStatus({ refresh: page.refresh, nameOf: (lead) => leadName(lead) ?? t("lead.unnamed") });
   // A row the owner just contacted stays in Waiting this visit, showing 'Contacted in …'.
   // TODO(#3315): the campaign filter works on the loaded pages; the server query (get_lead_page) has no campaign argument yet.
   const byCampaign = view === "all" && campaign ? page.leads.filter((lead) => lead.campaign_id === campaign) : page.leads;
@@ -223,6 +226,7 @@ export function LeadInbox({
           {title ?? t("title")}{" "}
           <span className="font-normal text-slate-400">({view === "all" || allTotal === undefined ? page.total : allTotal})</span>
         </h2>
+        {leads.length > 0 && !bulk.selecting && <Button size="sm" variant="outline" onClick={bulk.start}>{t("bulk.select")}</Button>}
       </div>
       {metaReady && <LeadSyncStatus t={t} syncing={syncing} lastSync={lastSync} now={now} keepChecking={Boolean(syncId)} onCheck={() => void sync(true)} />}
       {metaReady && mounted && throttleActive(metaWaitUntil, now) && <p className="-mt-2 text-xs text-slate-600">{enquiriesWaitLine(lastSync ? now.getTime() - lastSync : Date.parse(metaWaitUntil) - now.getTime(), words)}</p>}
@@ -249,6 +253,9 @@ export function LeadInbox({
 
       {selected && <FollowUpEditor lead={selected} t={t} dirty={Boolean(dirty)} saving={saving} saved={saved} saveError={saveError} draftStatus={draftStatus} setDraftStatus={setDraftStatus}
         draftNote={draftNote} setDraftNote={setDraftNote} setSaved={setSaved} editorField={editorField} onSubmit={saveFollowUp} onClose={closeEditor} />}
+
+      {bulk.selecting && <LeadBulkBar t={t} count={bulk.picked.size} status={bulk.status} setStatus={bulk.setStatus} applying={bulk.applying} result={bulk.result}
+        onApply={() => void bulk.apply(page.leads)} onClear={bulk.clear} onDone={bulk.stop} />}
 
       {page.error && leads.length === 0 ? null : page.loading && leads.length === 0 ? <LeadInboxSkeleton label={t("list.loadingLabel")} /> : leads.length === 0 && view === "waiting" ? (
         <div className={styles.empty}><h3>{t("summary.nobody")}</h3><Button variant="outline" onClick={() => setView("all")}>{t("empty.seeAll")}</Button></div>
@@ -279,7 +286,9 @@ export function LeadInbox({
                 return (
                 <tr role="row" key={l.id} className="hover:bg-slate-50" data-lead={l.id} data-state={state} data-actions={noActions ? "none" : undefined} data-selected={selectedLead?.id === l.id || undefined}>
                   <td role="cell" className={styles.person}>
-                    <span className={styles.avatar} aria-hidden="true">{initials(leadName(l))}</span>
+                    {bulk.selecting
+                      ? <label className={styles.pick}><input type="checkbox" checked={bulk.picked.has(l.id)} onChange={() => bulk.toggle(l.id)} aria-label={t("bulk.pick", { name: leadName(l) ?? t("lead.unnamed") })} /></label>
+                      : <span className={styles.avatar} aria-hidden="true">{initials(leadName(l))}</span>}
                     {wide ? <button type="button" className={styles.name} aria-pressed={selectedLead?.id === l.id} onClick={() => setPickedId(l.id)}>{leadName(l) ?? "—"}</button>
                       : <span className={styles.name}>{leadName(l) ?? "—"}</span>}
                     <span className={styles.rowState} data-state={state}>{stateLabel}</span>

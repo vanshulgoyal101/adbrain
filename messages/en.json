@@ -2548,6 +2548,19 @@
       "saved": "Saved to Enquiries.",
       "saveFailed": "That couldn't be saved. Try again.",
       "enquiryFailed": "The enquiry could not be saved. Try again."
+    },
+    "bulk": {
+      "label": "Change several enquiries",
+      "select": "Select several",
+      "count": "{count} selected",
+      "markAs": "Mark as",
+      "apply": "Apply",
+      "clear": "Clear",
+      "done": "Done",
+      "pick": "Select {name}",
+      "changed": "{count} changed to {status}.",
+      "failed": "Couldn't change: {names}.",
+      "error": "Nothing was changed. Try again."
     }
   },
   "review": {
