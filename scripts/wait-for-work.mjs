@@ -927,9 +927,10 @@ function dropQuiet(lines, info = false) {
   }
   return fresh;
 }
-const markNagged = (list) => {
+// Only items whose own `#N ` line is in `lines` count as reported, so nothing is silenced unseen.
+const markNagged = (list, lines) => {
   if (!seenWorld) return;
-  for (const item of list) seenWorld.nagged[`${item.number}:${lastKeys.get(item.number) ?? "none"}`] = Date.now();
+  for (const item of list.filter((it) => lines.some((line) => line.startsWith(`#${it.number} `)))) seenWorld.nagged[`${item.number}:${lastKeys.get(item.number) ?? "none"}`] = Date.now();
   saveSeen(seenWorld);
 };
 // #384: restart-proof start. GitHub and git are the memory: role card, in-flight work, unsaved local work.
@@ -1021,11 +1022,11 @@ try {
     const top = fresh.slice(0, 3).map((item) => waiting.find((line) => line.startsWith(`#${item.number} `))
       ?? `#${item.number} is yours${withSkills(item)}: ${item.title} (work it, ship it, or move its owner: label to whoever acts next)`);
     const rest = waiting.filter((line) => !/^#\d+ /.test(line));
-    markNagged(fresh.slice(0, 3));
+    markNagged(fresh, top);
     console.error(`Not waiting: ${name} owns ${fresh.length} actionable item(s), so the waiter won't wait (#2122). Work these first; park, block or hand off by label what you can't act on.`);
     await report([...top, ...rest], OWNS_WORK);
   }
-  if (waiting.length) { markNagged(fresh); await report(waiting); }
+  if (waiting.length) { markNagged(fresh, waiting); await report(waiting); }
 } catch (error) {
   console.error(`Queue check failed, continuing: ${error.message.split("\n")[0]}`);
 }
@@ -1037,7 +1038,7 @@ let warned = false;
 while (Date.now() < deadline) {
   exitIfOrphaned();
   try {
-    if (dueWake()) { const due = await backlog(); const fresh = dropQuiet(due); if (due.length) { markNagged(fresh); await report(due); } }
+    if (dueWake()) { const due = await backlog(); const fresh = dropQuiet(due); if (due.length) { markNagged(fresh, due); await report(due); } }
     const found = await findWork();
     if (found.length) await report(found);
   } catch (error) {
@@ -1049,7 +1050,7 @@ while (Date.now() < deadline) {
 try {
   const waiting = await backlog();
   const fresh = dropQuiet(waiting);
-  if (waiting.length) { markNagged(fresh); await report(waiting); }
+  if (waiting.length) { markNagged(fresh, waiting); await report(waiting); }
 } catch { /* fall through to the timeout */ }
 // CTO: a regular on-track review at the end of every wait (once per cycle, so it never spins).
 if (role === "cto") {
