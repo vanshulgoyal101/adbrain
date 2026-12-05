@@ -83,6 +83,11 @@
     {
       "rule": "R1-ui-no-channels",
       "from": "src/app/api/cron/refresh-results/route.ts",
+      "to": "src/lib/meta/connection-access-error.ts"
+    },
+    {
+      "rule": "R1-ui-no-channels",
+      "from": "src/app/api/cron/refresh-results/route.ts",
       "to": "src/lib/meta/reauth.ts"
     },
     {
