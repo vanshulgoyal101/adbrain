@@ -2117,7 +2117,15 @@
       "needsAttention": "Your connection still needs attention.",
       "finishConnection": "Finish connection",
       "returnToApp": "Return to AdBrain",
-      "continueInApp": "Continue in AdBrain"
+      "continueInApp": "Continue in AdBrain",
+      "blockerNoAdAccount": "Meta shared no ad account with AdBrain. Reconnect Meta and tick your ad account, or sign in with the profile that runs your ads.",
+      "blockerNoPage": "Meta shared no Facebook Page with AdBrain. Reconnect Meta and tick your Page, or sign in with the profile that manages your Page.",
+      "blockerPageAccess": "Your Facebook profile needs advertising or management access to a Page. Ask the Page's admin to give it, then check again.",
+      "blockerReauth": "This connection has expired. Reconnect Meta to continue with your saved work.",
+      "blockerPermission": "Meta did not grant the access we asked for. Reconnect Meta and allow everything it asks for, including your Page and ad account.",
+      "blockerIncomplete": "Meta has not sent your full list of accounts yet. Check again in a moment.",
+      "blockerBusy": "Meta is busy right now. Wait a few minutes, then try again.",
+      "blockerUnavailable": "The connection could not finish. Check again, or reconnect Meta if it keeps failing."
     },
     "whatsappSetup": {
       "notLinkedBefore": "No WhatsApp number is linked yet.",
