@@ -12,6 +12,7 @@ import { pictureDesign, pictureWordsOf, pictureWordsSchema, withPictureWords, ty
 import { META_CTAS, type BrandContext } from "@/lib/templates/ads";
 import type { Creative } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import type { AdText } from "@/components/creative-ad-text";
 
 const LIMITS = {
   headline: editableCopySchema.shape.headline.maxLength ?? 40,
@@ -22,21 +23,7 @@ const LIMITS = {
 export type CopyEditNotes = Pick<CopyEditResult, "warnings" | "liveNotice">;
 export { CopyEditNotice, UnsavedPreviewBadge } from "@/components/creative-edit-notices";
 
-/** The text an ad shows: saved, or the owner's unsaved draft while editing (#387). */
-export type AdText = { headline: string; primary_text: string; description: string; cta: string };
-
-export function savedAdText(creative: Creative): AdText {
-  return {
-    headline: creative.headline ?? "",
-    primary_text: creative.primary_text ?? "",
-    description: savedCreativeDescription(creative.generation) ?? "",
-    cta: creative.cta ?? "",
-  };
-}
-
-export function sameAdText(a: AdText, b: AdText): boolean {
-  return a.headline === b.headline && a.primary_text === b.primary_text && a.description === b.description && a.cta === b.cta;
-}
+export { savedAdText, sameAdText, type AdText } from "@/components/creative-ad-text";
 
 /** The ad's stored background photo, when its receipt has one (ads made since #315). */
 function savedPhotoUrl(creative: Creative): string | null {
