@@ -2126,7 +2126,17 @@
       "checking": "Checking your WhatsApp numbers...",
       "checkedAtReview": "AdBrain checks your WhatsApp number when you prepare the review.",
       "businessUnavailable": "Some WhatsApp Business numbers could not be checked. Try again or choose your Page number.",
-      "readyIntro": "People who tap your ad land in your WhatsApp. These make them send the message."
+      "readyIntro": "People who tap your ad land in your WhatsApp. These make them send the message.",
+      "readyTitle": "{n} tips to get more replies",
+      "readyDone": "{done} of {n} done",
+      "readyProfileLabel": "Profile photo and business name",
+      "readyProfileHint": "WhatsApp Business → Settings → Business tools → Business profile.",
+      "readyGreetingLabel": "Greeting message",
+      "readyGreetingHint": "Business tools → Greeting message: thank them and say what happens next.",
+      "readyAwayLabel": "Away message",
+      "readyAwayHint": "Business tools → Away message, outside your hours, with when you'll reply.",
+      "readyReplyLabel": "Reply within 5 minutes",
+      "readyReplyHint": "Turn on WhatsApp notifications; a fast first reply wins the enquiry."
     },
     "studioTexts": {
       "headline": "Headline",

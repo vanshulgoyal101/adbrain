@@ -10,10 +10,10 @@ import { useNotices } from "@/i18n/notices";
  * on this device per business.
  */
 const ITEMS = [
-  { id: "profile", label: "Profile photo and business name", hint: "WhatsApp Business → Settings → Business tools → Business profile." },
-  { id: "greeting", label: "Greeting message", hint: "Business tools → Greeting message: thank them and say what happens next." },
-  { id: "away", label: "Away message", hint: "Business tools → Away message, outside your hours, with when you'll reply." },
-  { id: "reply", label: "Reply within 5 minutes", hint: "Turn on WhatsApp notifications; a fast first reply wins the enquiry." },
+  { id: "profile", key: "Profile" },
+  { id: "greeting", key: "Greeting" },
+  { id: "away", key: "Away" },
+  { id: "reply", key: "Reply" },
 ] as const;
 
 type ItemId = (typeof ITEMS)[number]["id"];
@@ -53,10 +53,10 @@ export function WhatsAppReadyChecklist({ businessId }: { businessId: string }) {
       <details className="group border-y border-slate-200">
         <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 py-2 [&::-webkit-details-marker]:hidden">
           <span id={titleId} className="flex items-center gap-2 text-sm font-medium text-slate-900">
-            <MessageCircle className="h-4 w-4 text-slate-500" aria-hidden="true" />{ITEMS.length} tips to get more replies
+            <MessageCircle className="h-4 w-4 text-slate-500" aria-hidden="true" />{tn("whatsappSetup.readyTitle", { n: ITEMS.length })}
           </span>
           {/* #1154: optional tips, so no "0 of 4" that reads like a blocker; the count shows once one is done. */}
-          {done.length > 0 && <span className="text-sm text-slate-600">{done.length} of {ITEMS.length} done</span>}
+          {done.length > 0 && <span className="text-sm text-slate-600">{tn("whatsappSetup.readyDone", { done: done.length, n: ITEMS.length })}</span>}
         </summary>
         <p className="text-sm text-slate-600">{tn("whatsappSetup.readyIntro")}</p>
         <ul className="mt-2 flex flex-col pb-2">
@@ -65,8 +65,8 @@ export function WhatsAppReadyChecklist({ businessId }: { businessId: string }) {
               <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2">
                 <input type="checkbox" checked={done.includes(item.id)} onChange={() => toggle(item.id)} className="mt-0.5 size-5 shrink-0 accent-primary" />
                 <span className="text-sm">
-                  <span className="font-medium text-slate-900">{item.label}</span>
-                  <span className="block text-slate-600">{item.hint}</span>
+                  <span className="font-medium text-slate-900">{tn(`whatsappSetup.ready${item.key}Label`)}</span>
+                  <span className="block text-slate-600">{tn(`whatsappSetup.ready${item.key}Hint`)}</span>
                 </span>
               </label>
             </li>
