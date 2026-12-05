@@ -849,45 +849,15 @@
     },
     {
       "rule": "C6-english-fallbacks",
-      "from": "src/app/(app)/settings/privacy-requests/page.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
       "from": "src/components/campaigns.tsx",
       "to": "English fallback texts",
       "lines": 1
     },
     {
       "rule": "C6-english-fallbacks",
-      "from": "src/components/claim-business.tsx",
-      "to": "English fallback texts",
-      "lines": 2
-    },
-    {
-      "rule": "C6-english-fallbacks",
       "from": "src/components/customer-balance.tsx",
       "to": "English fallback texts",
       "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/enquiry-erasure.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/generation-details.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/login-form.tsx",
-      "to": "English fallback texts",
-      "lines": 3
     },
     {
       "rule": "C6-english-fallbacks",
@@ -915,33 +885,9 @@
     },
     {
       "rule": "C6-english-fallbacks",
-      "from": "src/components/privacy-requests.tsx",
-      "to": "English fallback texts",
-      "lines": 2
-    },
-    {
-      "rule": "C6-english-fallbacks",
       "from": "src/components/production-checkout.tsx",
       "to": "English fallback texts",
       "lines": 5
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/prospect-hand-over.tsx",
-      "to": "English fallback texts",
-      "lines": 2
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/sample-viewer.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/sign-out-button.tsx",
-      "to": "English fallback texts",
-      "lines": 1
     },
     {
       "rule": "C6-english-fallbacks",

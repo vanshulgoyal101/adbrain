@@ -1550,7 +1550,8 @@
       "checkFailed": "Couldn't check Meta for enquiries. The ones below are still here.",
       "checkOffline": "Couldn't check Meta for enquiries. Check your connection.",
       "imported": "{count, plural, one {# new enquiry} other {# new enquiries}} from Meta.",
-      "someUnchecked": "Some enquiries on Meta couldn't be checked. The ones below are saved; tap Check now to try again."
+      "someUnchecked": "Some enquiries on Meta couldn't be checked. The ones below are saved; tap Check now to try again.",
+      "deleteCampaignFailed": "Couldn't delete the enquiries. Try again."
     },
     "createStream": {
       "adNumber": "Ad {n}"
@@ -1582,6 +1583,27 @@
     },
     "setup": {
       "downloadFailed": "The download didn't finish. Check your connection and try again."
+    },
+    "claim": {
+      "answerFailed": "Couldn't answer. Try again."
+    },
+    "handOver": {
+      "failed": "Couldn't do that. Try again."
+    },
+    "login": {
+      "linkFailed": "Could not send a sign-in link. Please try again.",
+      "googleFailed": "Could not sign in with Google. Please try again.",
+      "signInFailed": "Could not sign in. Please try again."
+    },
+    "sample": {
+      "alt": "Sample ad"
+    },
+    "generation": {
+      "notReported": "Not reported"
+    },
+    "privacyQueue": {
+      "loadFailed": "Could not load the operator queue.",
+      "updateFailed": "Could not update request status."
     }
   },
   "enquiries": {

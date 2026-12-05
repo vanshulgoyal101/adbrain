@@ -10,6 +10,7 @@ import type { PrivacyRequest } from "@/lib/privacy-requests";
 import { privacyRequestSubject } from "@/lib/privacy-request-label";
 import { formatDate } from "@/lib/format";
 import { settingsTranslator, type Words } from "@/i18n/words";
+import { useNotices } from "@/i18n/notices";
 
 // The operator queue is an internal tool, so it keeps English.
 const english = settingsTranslator();
@@ -84,6 +85,7 @@ export function PrivacyRequests({ initialRequests = null, initialOperatorAvailab
 }
 
 export function PrivacyOperatorQueue() {
+  const tn = useNotices();
   const [requests, setRequests] = useState<PrivacyRequest[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -92,7 +94,7 @@ export function PrivacyOperatorQueue() {
     let active = true;
     fetch("/api/privacy-requests/operator", { cache: "no-store" }).then(async response => {
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? "Could not load the operator queue.");
+      if (!response.ok) throw new Error(body.error ?? tn("privacyQueue.loadFailed"));
       return body.requests as PrivacyRequest[];
     }).then(rows => { if (active) setRequests(rows); })
       .catch(cause => { if (active) setError((cause as Error).message); });
@@ -107,7 +109,7 @@ export function PrivacyOperatorQueue() {
         body: JSON.stringify({ id: row.id, expectedStatus: row.status, status }),
       });
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? "Could not update request status.");
+      if (!response.ok) throw new Error(body.error ?? tn("privacyQueue.updateFailed"));
       setRequests(current => current?.flatMap(item => item.id !== row.id ? [item] :
         status === "in_review" ? [body.request as PrivacyRequest] : []) ?? null);
     } catch (cause) { setError((cause as Error).message); }

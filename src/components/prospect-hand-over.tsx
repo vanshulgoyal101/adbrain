@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatClock } from "@/lib/format";
+import { useNotices } from "@/i18n/notices";
 import type { TransferCheck } from "@/lib/prospect/transfer";
 import type { RepTransferState } from "@/lib/prospect/transfer-server";
 
@@ -19,6 +20,7 @@ export function ProspectHandOver({ businessId, businessName, ads, checks, latest
   businessId: string; businessName: string; ads: number; checks: TransferCheck[]; latest: RepTransferState["latest"];
 }) {
   const router = useRouter();
+  const tn = useNotices();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,10 +34,10 @@ export function ProspectHandOver({ businessId, businessName, ads, checks, latest
         body: JSON.stringify(method === "POST" ? { businessId, ownerEmail: email.trim() } : { businessId }),
       });
       const body = await response.json().catch(() => null) as { error?: string } | null;
-      if (!response.ok) throw new Error(body?.error ?? "Couldn't do that. Try again.");
+      if (!response.ok) throw new Error(body?.error ?? tn("handOver.failed"));
       router.refresh();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Couldn't do that. Try again.");
+      setError(reason instanceof Error ? reason.message : tn("handOver.failed"));
     } finally {
       setBusy(false);
     }
