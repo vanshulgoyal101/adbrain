@@ -174,6 +174,28 @@ describe("proxy config", () => {
     expect(matcherRegex.test("/api/creatives/c1/picture")).toBe(true);
   });
 
+  it("skips public pages that do not need a session lookup", async () => {
+    const { config } = await import("@/proxy");
+    const matcherRegex = new RegExp(`^${config.matcher[0]}`);
+    for (const path of [
+      "/login",
+      "/privacy",
+      "/terms",
+      "/data-deletion",
+      "/guides",
+      "/guides/ad-creative-sizes",
+      "/ideas",
+      "/ideas/solar",
+      "/for/solar-installers",
+      "/connect/meta/waiting",
+    ]) {
+      expect(matcherRegex.test(path), `${path} should not invoke the proxy`).toBe(false);
+    }
+    expect(matcherRegex.test("/")).toBe(true);
+    expect(matcherRegex.test("/dashboard")).toBe(true);
+    expect(matcherRegex.test("/api/creatives/c1/picture")).toBe(true);
+  });
+
   it("delegates to updateSession", async () => {
     signedIn();
     const { proxy } = await import("@/proxy");
