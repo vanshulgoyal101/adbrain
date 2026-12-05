@@ -22,9 +22,10 @@ describe.each(["en", "hi"] as const)("a new owner's empty screens (%s)", (locale
   const m = all[locale];
   it("Home: one sentence and one button to Create", () => {
     render(<WorkspaceHome business={business} creatives={[]} campaigns={[]} audit={[]} metaReady={false} spend={null} locale={locale} />);
-    const link = screen.getByRole("link", { name: m.workQueue.createAction });
-    expect(link).toHaveAttribute("href", "/create");
-    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: m.workQueue.createAction })).toHaveAttribute("href", "/create");
+    // #3307: the four steps' next button points at the same place as the work card, so there is still one place to go.
+    expect(screen.getByRole("link", { name: m.home.firstSteps.ad.action })).toHaveAttribute("href", "/create");
+    for (const link of screen.getAllByRole("link")) expect(link).toHaveAttribute("href", "/create");
     expect(screen.queryByText("0")).toBeNull();
   });
 

@@ -1,5 +1,29 @@
 {
   "home": {
+    "firstSteps": {
+      "title": "Four steps to your first enquiry",
+      "done": "{n} of {total} steps done",
+      "brand": {
+        "title": "Save your business",
+        "hint": "Add it once; every ad uses it.",
+        "action": "Add business"
+      },
+      "ad": {
+        "title": "Make your first ad",
+        "hint": "Pick a goal and AdBrain writes it.",
+        "action": "Make an ad"
+      },
+      "launch": {
+        "title": "Launch a campaign",
+        "hint": "Turn an approved ad into a Meta campaign.",
+        "action": "Launch"
+      },
+      "enquiry": {
+        "title": "Get your first enquiry",
+        "hint": "It shows up here and in Enquiries.",
+        "action": "Open enquiries"
+      }
+    },
     "welcome": "Welcome to AdBrain",
     "localBusiness": "Local business",
     "startWithBusiness": "Start with the business behind your ads.",
