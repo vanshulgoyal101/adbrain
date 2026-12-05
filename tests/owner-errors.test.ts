@@ -253,6 +253,23 @@ const ENGLISH: Record<OwnerErrorKey, string> = {
   chooseAction: "Choose an action.",
   resultsCardNone: "There's no results card this week.",
   syncCursorInvalid: "Invalid sync cursor.",
+  // #3105: Meta connect routes.
+  originNotAllowed: "Request origin is not allowed.",
+  metaConnectDisabled: "Meta connection is not enabled for this account.",
+  metaIntentInvalid: "A valid business and connection intent are required.",
+  metaReconnectToChange: "Reconnect Meta to choose another Page or ad account.",
+  metaAccountsLoadFailed: "We could not load your Meta Pages and ad accounts.",
+  metaConnectUnavailable: "Meta connection is not available yet.",
+  metaConnectStartFailed: "Meta connection could not be started.",
+  discoveryReplaced: "This discovery endpoint has been replaced by the contextual connection flow.",
+  selectionReplaced: "This selection endpoint has been replaced by the contextual connection flow.",
+  businessRequired: "Business is required.",
+  validBusinessRequired: "A valid business is required.",
+  deauthInvalid: "Invalid deauthorization request.",
+  deauthNotRecorded: "Deauthorization could not be recorded.",
+  deletionNotRecorded: "Deletion request could not be recorded.",
+  metaNotConfigured: "Meta is not configured",
+  businessAnyRequired: "A business is required.",
 };
 // The messages that take values, rendered with these.
 const VALUES: Partial<Record<OwnerErrorKey, Record<string, string | number>>> = {

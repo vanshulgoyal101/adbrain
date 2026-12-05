@@ -711,54 +711,6 @@
     },
     {
       "rule": "C5-english-errors",
-      "from": "src/app/api/meta/accounts/route.ts",
-      "to": "English error literals",
-      "lines": 3
-    },
-    {
-      "rule": "C5-english-errors",
-      "from": "src/app/api/meta/connect/route.ts",
-      "to": "English error literals",
-      "lines": 2
-    },
-    {
-      "rule": "C5-english-errors",
-      "from": "src/app/api/meta/connections/change/route.ts",
-      "to": "English error literals",
-      "lines": 6
-    },
-    {
-      "rule": "C5-english-errors",
-      "from": "src/app/api/meta/connections/start/route.ts",
-      "to": "English error literals",
-      "lines": 8
-    },
-    {
-      "rule": "C5-english-errors",
-      "from": "src/app/api/meta/deauthorize/route.ts",
-      "to": "English error literals",
-      "lines": 3
-    },
-    {
-      "rule": "C5-english-errors",
-      "from": "src/app/api/meta/disconnect/route.ts",
-      "to": "English error literals",
-      "lines": 4
-    },
-    {
-      "rule": "C5-english-errors",
-      "from": "src/app/api/meta/geo-search/route.ts",
-      "to": "English error literals",
-      "lines": 2
-    },
-    {
-      "rule": "C5-english-errors",
-      "from": "src/app/api/meta/whatsapp/route.ts",
-      "to": "English error literals",
-      "lines": 1
-    },
-    {
-      "rule": "C5-english-errors",
       "from": "src/app/api/payments/customer-balance/route.ts",
       "to": "English error literals",
       "lines": 4

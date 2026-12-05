@@ -1500,7 +1500,23 @@
     "chooseBusiness": "बिज़नेस चुनें।",
     "chooseAction": "कोई कार्रवाई चुनें।",
     "resultsCardNone": "इस हफ़्ते कोई नतीजों का कार्ड नहीं है।",
-    "syncCursorInvalid": "सिंक कर्सर सही नहीं है।"
+    "syncCursorInvalid": "सिंक कर्सर सही नहीं है।",
+    "originNotAllowed": "अनुरोध का स्रोत अनुमत नहीं है।",
+    "metaConnectDisabled": "इस खाते के लिए Meta कनेक्शन चालू नहीं है।",
+    "metaIntentInvalid": "एक मान्य बिज़नेस और कनेक्शन का उद्देश्य ज़रूरी है।",
+    "metaReconnectToChange": "दूसरा पेज या विज्ञापन खाता चुनने के लिए Meta फिर से जोड़ें।",
+    "metaAccountsLoadFailed": "हम आपके Meta पेज और विज्ञापन खाते लोड नहीं कर सके।",
+    "metaConnectUnavailable": "Meta कनेक्शन अभी उपलब्ध नहीं है।",
+    "metaConnectStartFailed": "Meta कनेक्शन शुरू नहीं हो सका।",
+    "discoveryReplaced": "यह खोज वाला रास्ता अब संदर्भ-आधारित कनेक्शन प्रक्रिया से बदल दिया गया है।",
+    "selectionReplaced": "यह चुनाव वाला रास्ता अब संदर्भ-आधारित कनेक्शन प्रक्रिया से बदल दिया गया है।",
+    "businessRequired": "बिज़नेस ज़रूरी है।",
+    "validBusinessRequired": "एक मान्य बिज़नेस ज़रूरी है।",
+    "deauthInvalid": "अमान्य अधिकार-वापसी अनुरोध।",
+    "deauthNotRecorded": "अधिकार-वापसी दर्ज नहीं हो सकी।",
+    "deletionNotRecorded": "हटाने का अनुरोध दर्ज नहीं हो सका।",
+    "metaNotConfigured": "Meta सेट अप नहीं है",
+    "businessAnyRequired": "एक बिज़नेस ज़रूरी है।"
   },
   "notices": {
     "studio": {

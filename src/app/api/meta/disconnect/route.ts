@@ -28,7 +28,7 @@ async function handlePOST(request?: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: await ownerError("signInRequired") }, { status: 401 });
   }
 
   const rawBody = request ? await request.text() : "";
@@ -38,16 +38,16 @@ async function handlePOST(request?: Request) {
     try {
       parsedBody = JSON.parse(rawBody);
     } catch {
-      return NextResponse.json({ error: "A valid business is required." }, { status: 400 });
+      return NextResponse.json({ error: await ownerError("validBusinessRequired") }, { status: 400 });
     }
     const body = z.object({ businessId: z.string().uuid() }).safeParse(parsedBody);
-    if (!body.success) return NextResponse.json({ error: "A valid business is required." }, { status: 400 });
+    if (!body.success) return NextResponse.json({ error: await ownerError("validBusinessRequired") }, { status: 400 });
     requestedBusinessId = body.data.businessId;
   }
   try {
     const legacyBusiness = !requestedBusinessId ? await getPrimaryBusiness() : null;
     const businessId = requestedBusinessId || legacyBusiness?.id || "";
-    if (!businessId) return NextResponse.json({ error: "Business is required." }, { status: 400 });
+    if (!businessId) return NextResponse.json({ error: await ownerError("businessRequired") }, { status: 400 });
     const business = requestedBusinessId
       ? await requireOwnedBusiness(businessId)
       : { businessId };
