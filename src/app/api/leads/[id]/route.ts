@@ -61,7 +61,7 @@ export const DELETE = observeRoute("/api/leads/[id]", "DELETE", async (
   const { data: { user } } = await database.auth.getUser();
   if (!user) return NextResponse.json({ error: await ownerError("signInRequired") }, { status: 401 });
   const id = z.uuid().safeParse((await context.params).id);
-  if (!id.success) return NextResponse.json({ error: "Invalid enquiry." }, { status: 400 });
+  if (!id.success) return NextResponse.json({ error: await ownerError("enquiryInvalid") }, { status: 400 });
   const limited = await rateLimitResponse(`lead-erase:${user.id}`, { limit: 60, windowMs: 5 * 60_000 });
   if (limited) return limited;
   const business = await getPrimaryBusiness();

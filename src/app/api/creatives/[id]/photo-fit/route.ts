@@ -32,7 +32,7 @@ async function handleGET(req: Request, { params }: { params: Promise<{ id: strin
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: await ownerError("signInRequired") }, { status: 401 });
 
   const query = querySchema.safeParse(Object.fromEntries(new URL(req.url).searchParams));
   if (!query.success) return NextResponse.json({ error: await ownerError("pickBrandPhoto") }, { status: 400 });
