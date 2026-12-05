@@ -1111,7 +1111,18 @@
         "REVIEW_MEDIA_RIGHTS": "Confirm your photo rights",
         "REVIEW_TRACKING": "Check tracking in Your business",
         "REVIEW_GOAL_WORDS": "Choose your ads"
-      }
+      },
+      "switchToWhatsApp": "Switch to WhatsApp",
+      "changeLastLine": "Change the last line",
+      "changingLastLine": "Changing the last line…",
+      "beforeYouSend": "Before you send",
+      "sending": "Sending to Meta…",
+      "sendToMeta": "Send to Meta (paused)",
+      "processing": "Campaign operation is processing.",
+      "createdPaused": "Paused campaign created. Review it before activation.",
+      "opFailed": "The operation failed before completion. Review the draft and start a new reviewed attempt.",
+      "partial": "Meta only partly created this campaign. Do not retry it. Everything it made is paused, so nothing can spend. Sync brings it in if it has an ad set; an empty campaign shows only in Ads Manager.",
+      "startNew": "Start a new campaign"
     },
     "targeting": {
       "decide": "Let AdBrain decide",
@@ -1290,6 +1301,27 @@
         "languages": "Pick at least one language, or choose Any language.",
         "nothing": "Change the area, an exclusion, the ages, who sees the ads or the language."
       }
+    },
+    "activation": {
+      "runFor": "Run for",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "totalLimit": "Total limit on Meta: {total} over {count, plural, one {# day} other {# days}}. Meta stops delivery at that amount or the end date, whichever comes first.",
+      "fundedRoom": "Funded on Meta: {room} room for a {cap} cap{committed}.",
+      "fundedRoomShort": "Funded on Meta: {room} room for a {cap} cap{committed}. Add funds on Meta or choose fewer days.",
+      "setSpendLimit": "Funded on Meta: set a spending limit on the Meta ad account first.",
+      "noSpendLimit": "Funded on your Meta ad account: no spending limit set; Meta stops at the total limit above.",
+      "trustLine": "{daily} a day, stops at {cap}. Pause any time.",
+      "staysPaused": "Your current ad sets and ads stay paused. Meta reviews the copied ads before they deliver.",
+      "keptPaused": "{count, plural, one {# ad you paused from the card stays paused} other {# ads you paused from the card stay paused}}: AdBrain doesn't copy it back in.",
+      "fundedNeedsLimit": "This business is funded on Meta, so it runs only with a total limit. Pause the ad sets and ads listed under Targeting and Meta details in Meta, then refresh this review.",
+      "readyToRun": "These ads are set to run. Meta still decides whether and when they deliver.",
+      "mixedState": "Some listed children are on and some are paused. Pause all of them in Meta for a capped run, or turn on all of them, then refresh this review.",
+      "beforeYouActivate": "Before you activate",
+      "openInMeta": "Open campaign in Meta",
+      "refresh": "Refresh review",
+      "approveTotal": "Approve total and activate",
+      "requestActivation": "Request activation",
+      "cancel": "Cancel"
     }
   },
   "errors": {
