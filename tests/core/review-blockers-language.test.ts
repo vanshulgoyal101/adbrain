@@ -215,7 +215,7 @@ describe("Review blockers in the owner's language (#2333)", () => {
       // The month short name comes from Node's ICU and differs by version (अक्टू॰ / अक्तू॰).
       .toMatch(/^आपकी वेबसाइट ट्रैकिंग चल रही है, पर 26 \S+ से 2 \S+ तक कोई वेबसाइट लीड \(Lead\) नहीं बताई। पक्का करें कि आपकी साइट उसे भेजती है, फिर से रिव्यू करें, या वेबसाइट विज़िट का लक्ष्य चुनें।$/);
     expect(message("hi", (v) => { toGoal(v, "sales", { counts: { Lead: 0, Purchase: 3 } }); v.creatives[0].cta = "Sign up"; v.creatives[0].headline = null; }, "REVIEW_GOAL_WORDS"))
-      .toBe("आपके चुने विज्ञापन पर साइन अप करें बटन है, पर यह campaign बिक्री के लिए है। सही विज्ञापन चुनें, या लक्ष्य बदलें।");
+      .toBe("आपके चुने विज्ञापन पर साइन अप करें बटन है, पर यह कैंपेन बिक्री के लिए है। सही विज्ञापन चुनें, या लक्ष्य बदलें।");
     for (const locale of ["en", "hi"] as const) {
       for (const [, change, reason] of variants.filter(([name]) => name.startsWith("tracking") || name.startsWith("goal words"))) {
         expect(message(locale, change, reason)).not.toMatch(/signup|साइनअप/i);
