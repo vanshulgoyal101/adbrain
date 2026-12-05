@@ -2408,6 +2408,7 @@
       "this": "यह पूछताछ",
       "thisCapital": "यह पूछताछ",
       "fallback": "पूछताछ",
+      "askedAgain": "दोबारा पूछा ({count})",
       "whatsappChat": "WhatsApp चैट",
       "whatsappAdded": "WhatsApp चैट (आपने जोड़ी)",
       "whatsapp": "WhatsApp करें",
