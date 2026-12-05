@@ -8,6 +8,8 @@ import { CustomerBalance } from "@/components/customer-balance";
 import { BillingTabs, type BillingTab } from "@/components/billing-tabs";
 import type { CustomerBalanceView as Balance } from "@/lib/payments-shared/customer-balance-contracts";
 
+const OPERATOR_NAME = "Vanshul Goyal";
+
 type BillingConnection = Pick<MetaConnection, "adAccountId" | "ready" | "pending" | "expired">;
 
 /** #1358: a business with any money shows its Ad budget first; one that hasn't paid yet starts on Payments. */
@@ -26,37 +28,38 @@ export function ManagedBilling({ connection, testBusinessId, liveBusinessId, ini
   if (liveBusinessId) return <BillingTabs key={liveBusinessId} initialTab={initialBillingTab(initialBalance, billingTab)}
     budget={<CustomerBalance key={`allowance-${liveBusinessId}`} businessId={liveBusinessId} initialBalance={initialBalance} />}
     payments={<ProductionCheckout key={liveBusinessId} businessId={liveBusinessId} />} />;
-  const connectionStatus = !connection ? "Temporarily unavailable"
-    : connection.expired ? "Reconnect required"
-      : connection.ready ? "Connected"
-        : connection.pending ? "Account selection required" : "Not connected";
+  const ts = translator(locale, "settings");
+  const connectionStatus = !connection ? ts("managed.temporarilyUnavailable")
+    : connection.expired ? ts("managed.reconnect")
+      : connection.ready ? ts("managed.connected")
+        : connection.pending ? ts("managed.selectAccount") : ts("managed.notConnected");
 
   return (
     <section aria-labelledby="managed-billing-title" className="space-y-5 border-t border-slate-200 pt-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="managed-billing-title" className="flex items-center gap-2 font-semibold text-slate-900">
           <WalletCards aria-hidden="true" className="h-5 w-5 text-blue-600" />
-          Managed billing
+          {ts("managed.title")}
         </h2>
-        <span className="text-sm font-medium text-amber-700">Not enabled</span>
+        <span className="text-sm font-medium text-amber-700">{ts("managed.notEnabled")}</span>
       </div>
 
       <dl className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
-        <div><dt className="text-slate-500">Current operator</dt><dd className="mt-1 font-medium text-slate-900">Vanshul Goyal</dd></div>
-        <div><dt className="text-slate-500">Market</dt><dd className="mt-1 font-medium text-slate-900">India / INR</dd></div>
-        <div><dt className="text-slate-500">Meta connection</dt><dd className="mt-1 font-medium text-slate-900">{connectionStatus}</dd></div>
-        <div><dt className="text-slate-500">Selected ad account</dt><dd className="mt-1 break-all font-mono text-slate-900">{connection ? connection.adAccountId ?? translator(locale, "settings")("adAccountNotSelected") : "Unavailable"}</dd></div>
-        <div><dt className="text-slate-500">Meta payment responsibility</dt><dd className="mt-1 font-medium text-slate-900">Operator-managed</dd></div>
+        <div><dt className="text-slate-500">{ts("managed.operator")}</dt><dd className="mt-1 font-medium text-slate-900">{OPERATOR_NAME}</dd></div>
+        <div><dt className="text-slate-500">{ts("managed.market")}</dt><dd className="mt-1 font-medium text-slate-900">{ts("managed.marketValue")}</dd></div>
+        <div><dt className="text-slate-500">{ts("managed.metaConnection")}</dt><dd className="mt-1 font-medium text-slate-900">{connectionStatus}</dd></div>
+        <div><dt className="text-slate-500">{ts("managed.adAccount")}</dt><dd className="mt-1 break-all font-mono text-slate-900">{connection ? connection.adAccountId ?? ts("adAccountNotSelected") : ts("managed.unavailable")}</dd></div>
+        <div><dt className="text-slate-500">{ts("managed.responsibility")}</dt><dd className="mt-1 font-medium text-slate-900">{ts("managed.operatorManaged")}</dd></div>
       </dl>
 
       <div className="border-y border-slate-200 py-4">
-        <p className="text-sm leading-6 text-slate-700">Pay any amount from ₹500. Your ad budget pays for Meta&apos;s ads and GST; AdBrain makes and runs the ads.</p>
-        <p className="mt-3 text-xs leading-5 text-slate-500">One business, one offer and one service area for 12 months, including up to two ads and one capped Meta campaign. Gateway fees are on us. No extra checkout charge, automatic renewal or guaranteed results.</p>
+        <p className="text-sm leading-6 text-slate-700">{ts("managed.payAny")}</p>
+        <p className="mt-3 text-xs leading-5 text-slate-500">{ts("managed.scope")}</p>
       </div>
 
-      <p className="text-sm leading-6 text-slate-600">The operator pays Meta separately. Your ad budget is not yet a confirmed Meta balance. Payment confirmation does not authorize ad activation.</p>
-      <p className="text-sm leading-6 text-slate-600">Full refund before we start work. After that, your unused ad budget is refundable once pending Meta costs are settled. Mandatory customer rights remain applicable.</p>
-      <p className="text-xs leading-5 text-slate-500">Live collection is not enabled here. No bank-to-Meta transfer or automatic account creation is performed by AdBrain.</p>
+      <p className="text-sm leading-6 text-slate-600">{ts("managed.operatorPays")}</p>
+      <p className="text-sm leading-6 text-slate-600">{ts("managed.refund")}</p>
+      <p className="text-xs leading-5 text-slate-500">{ts("managed.notLive")}</p>
       {testBusinessId && <TestCheckout key={testBusinessId} businessId={testBusinessId} />}
     </section>
   );
