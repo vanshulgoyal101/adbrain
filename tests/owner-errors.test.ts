@@ -193,6 +193,7 @@ const ENGLISH: Record<OwnerErrorKey, string> = {
   enquiriesNotReloaded: "Couldn't reload your saved enquiries. Your existing enquiries are still here.",
   enquiryCountUnavailable: "Enquiry count unavailable.",
   requestNotSent: "We couldn't send your request. Try again.",
+  dataDownloadFailed: "We couldn't prepare your data download. Try again.",
   pickAccountAndPage: "Pick both an ad account and a page.",
   facebookStillConnected: "Facebook is still connected. Try again in a minute.",
   // #2333: Review (preflight) and Go live (create); create's gone draft now says what to do, as preflight does.

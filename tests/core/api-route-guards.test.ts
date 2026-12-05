@@ -73,6 +73,7 @@ const ROUTES: Record<string, Entry> = {
   "internal/test-session": { kind: "secret", methods: ["POST"], why: "#2574: TEST_SESSION_SECRET bearer (constant time, ≥ 32 chars) and a TEST_SESSION_EMAILS allowlist; 404 when unset" },
   "leads": { kind: "session", methods: ["DELETE", "GET", "PATCH"], why: "session: RLS client (the owner's own leads)" },
   "leads/[id]": { kind: "session", methods: ["DELETE", "PATCH"], why: "session: RLS client (the owner's own leads); DELETE runs leads_erase as the caller (#1761)" },
+  "my-data": { kind: "session", methods: ["GET"], why: "session: RLS client and getPrimaryBusiness(); read-only, whitelisted columns, this owner's business only" },
   "leads/export": { kind: "session", methods: ["GET"], why: "session: RLS client (the owner's own leads), same auth as /api/leads" },
   "leads/sync": { kind: "owner", methods: ["POST"] },
   "leads/unseen": { kind: "session", methods: ["GET"], why: "session: RLS client (the owner's own leads)" },
