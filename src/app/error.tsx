@@ -1,35 +1,16 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { Brain } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { PageState, useCookieWords } from "@/components/page-state";
 import { SIGN_IN_HREF } from "@/lib/site";
 
-export default function Error({
-  error,
-  retry,
-}: {
-  error: Error & { digest?: string };
-  retry: () => void;
-}) {
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    console.error(error);
-    headingRef.current?.focus();
-  }, [error]);
-
+export default function Error({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
+  const words = useCookieWords();
+  useEffect(() => { console.error(error); }, [error]);
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
-      <p className="flex items-center gap-2 text-sm font-medium text-blue-600"><Brain size={24} aria-hidden="true" />AdBrain</p>
-      <h1 ref={headingRef} tabIndex={-1} className="text-xl font-semibold text-slate-900">
-        Something went wrong
-      </h1>
-      <p className="max-w-md text-sm text-slate-600">
-        An unexpected error occurred. You can try again — if it keeps happening,
-        refresh the page.
-      </p>
-      <Button onClick={retry}>Try again</Button>
-      <a href={SIGN_IN_HREF} className="text-sm font-medium text-blue-700 underline">Sign in</a>
-    </div>
+    <PageState fullScreen title={words.errorTitle} body={words.errorBody} retry={retry} retryLabel={words.retry}
+      mark={<p className="flex items-center gap-2 text-sm font-medium text-blue-600"><Brain size={24} aria-hidden="true" />AdBrain</p>}
+      extra={<a href={SIGN_IN_HREF} className="text-sm font-medium text-blue-700 underline">{words.signIn}</a>} />
   );
 }

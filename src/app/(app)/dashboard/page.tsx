@@ -15,10 +15,15 @@ import { myPendingTransfer } from "@/lib/prospect/transfer-server";
 import { createClient } from "@/lib/supabase/server";
 import { CheckCircle2 } from "lucide-react";
 import { setupResume } from "@/lib/setup/resume";
-import { getMetaConnection } from "@/lib/meta/credentials";
+import { getMetaConnection } from "@/services/meta-access";
 import { metaWaitFor } from "@/services/meta-throttle";
 import { HomeRejectedAds } from "@/components/home-rejected-ads";
 import { HomeWeekCard } from "@/components/home-week-card";
+import { HomeYesterday } from "@/components/home-yesterday";
+import { HomeNeedsYou } from "@/components/home-needs-you";
+import { readCampaignSnapshots } from "@/lib/home/campaign-snapshots";
+import { loadNeedsYou } from "@/lib/home/needs-you";
+import { loadYesterday } from "@/lib/home/yesterday";
 import { loadWeekSummary } from "@/lib/home/week-summary-load";
 import { PilotDay7Card } from "@/components/pilot-day7-card";
 import { homeCustomers, homeResults } from "@/lib/campaign/home-results";
@@ -67,7 +72,7 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
   const spendStatus = business ? getSpendEvaluation(business.id).then<ReactNode, ReactNode>(
     ({ evaluation }) => evaluation.status === "approaching" || evaluation.status === "over"
       ? <SpendStatusBanner evaluation={evaluation} /> : null,
-    () => <Alert variant="error">Spend status could not be loaded. Check your saved limits in <Link href="/settings" className="font-medium underline">Settings</Link>.</Alert>,
+    () => <Alert variant="error">{translator(locale, "pages")("spendUnavailableBefore")}<Link href="/settings" className="font-medium underline">{translator(locale, "pages")("settings")}</Link>{translator(locale, "pages")("spendUnavailableAfter")}</Alert>,
   ) : null;
   const activity = business ? getAuditLog(business.id, 8).then<ReactNode, ReactNode>(
     (audit) => <RecentActivity audit={audit} locale={locale} />,
@@ -107,7 +112,14 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
   // #764: the Home results row; an unreadable result leaves the row out, never the page.
   const launched = campaigns.filter((campaign) => campaign.meta_campaign_id).map((campaign) => campaign.id);
   const newest = newestLiveCampaign(campaigns);
-  const [results, replyMinutes, waiting, firstEnquiry, newestAdStatuses, week, metaWaitUntil] = await Promise.all([
+  // #3341: one read of the stored results for all launched campaigns, shared by the three Home readers below.
+  const homeSnapshots = launched.length
+    ? createClient().then((supabase) => readCampaignSnapshots(supabase, campaigns.filter((campaign) => campaign.meta_campaign_id), new Date()))
+    : Promise.resolve(new Map());
+  homeSnapshots.catch(() => undefined);
+  // #3353: the first-week cards read beside the rest, not after them; both need only the campaigns.
+  const everLaunched = Boolean(business && campaigns.some((campaign) => campaign.launched_at));
+  const [results, replyMinutes, waiting, firstEnquiry, newestAdStatuses, week, yesterday, needsYouItems, metaWaitUntil, pilotFacts, cardFacts] = await Promise.all([
     // #1624: with the logged real enquiries and customers, so Home can ask which chats were real.
     launched.length ? getLatestResultsWithEnquiries(launched).catch(() => ({})) : {},
     // #1049: an unreadable reply time leaves the line out, never the page.
@@ -120,20 +132,27 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
     newest && adResultsEnabled() ? getAdStatuses(newest.id).catch(() => null) : [],
     // #1668: last week's card, read beside the rest; unreadable, empty or slower than 600 ms leaves it out, never the page.
     business && launched.length ? Promise.race([
-      loadWeekSummary(business.id, campaigns).catch(() => null),
+      homeSnapshots.then((snapshots) => loadWeekSummary(business.id, campaigns, snapshots)).catch(() => null),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), 600)),
     ]) : null,
+    // #701: yesterday from the stored per-day figures; unreadable, empty or slower than 600 ms leaves it out.
+    business && launched.length ? Promise.race([
+      homeSnapshots.then((snapshots) => loadYesterday(snapshots, campaigns.filter((campaign) => campaign.meta_campaign_id))).catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 600)),
+    ]) : null,
+    // #3334: what needs the owner today. TODO(#3321): pass the stored Meta account problem once it is persisted.
+    business && launched.length ? Promise.race([
+      Promise.all([createClient(), homeSnapshots]).then(([supabase, snapshots]) => loadNeedsYou(supabase, { businessId: business.id, campaigns, snapshots })).catch(() => []),
+      new Promise<never[]>((resolve) => setTimeout(() => resolve([]), 600)),
+    ]) : [],
     // #1838: while Meta asks us to wait, the results line says the numbers may be old.
     business && launched.length ? metaWaitFor(business.id) : null,
-  ]);
-  const adReview = newest && newestAdStatuses ? homeAdReview([newest], { [newest.id]: newestAdStatuses }, results) : null;
-  // #1650: after the first week, one question for the pricing call (#718); unreadable means not shown.
-  // #2036: after a week with 5+ logged enquiries, a card for the owner's WhatsApp Status; unreadable means not shown.
-  const everLaunched = Boolean(business && campaigns.some((campaign) => campaign.launched_at));
-  const [pilotFacts, cardFacts] = await Promise.all([
+    // #1650: after the first week, one question for the pricing call (#718); unreadable means not shown.
     everLaunched && business ? pilotDay7Facts(business.id).catch(() => null) : null,
+    // #2036: after a week with 5+ logged enquiries, a card for the owner's WhatsApp Status; unreadable means not shown.
     everLaunched && business ? resultsCardFacts(business.id).catch(() => null) : null,
   ]);
+  const adReview = newest && newestAdStatuses ? homeAdReview([newest], { [newest.id]: newestAdStatuses }, results) : null;
   const askPilot = Boolean(pilotFacts && pilotDay7Visible({ ...pilotFacts, now: new Date() }));
   const resultsCard = cardFacts?.offered && business ? resultsCardOffer(business.id, cardFacts, locale) : null;
   // #2032: the next missing Brand fact, unless the owner said Not now in the last 7 days.
@@ -163,16 +182,18 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
         </Suspense>
       )}
       weekSummary={week && <HomeWeekCard summary={week} locale={locale} />}
+      needsYou={needsYouItems.length > 0 && <HomeNeedsYou items={needsYouItems} locale={locale} />}
+      yesterday={yesterday && <HomeYesterday summary={yesterday} locale={locale} />}
       locale={locale}
       audit={[]}
       spend={null}
       spendStatus={spendStatus && (
-        <Suspense fallback={<p role="status" className="text-sm text-slate-600">Checking spend status...</p>}>
+        <Suspense fallback={<p role="status" className="text-sm text-slate-600">{translator(locale, "pages")("checkingSpend")}</p>}>
           <SpendNotice result={spendStatus} />
         </Suspense>
       )}
       activity={activity && (
-        <Suspense fallback={<p role="status" className="text-sm text-slate-600">Loading recent activity...</p>}>
+        <Suspense fallback={<p role="status" className="text-sm text-slate-600">{translator(locale, "pages")("loadingActivity")}</p>}>
           <Activity result={activity} />
         </Suspense>
       )}

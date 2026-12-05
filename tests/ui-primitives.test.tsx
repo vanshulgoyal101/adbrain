@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -13,9 +14,10 @@ import { Spinner } from "@/components/ui/spinner";
 import WorkspaceLoading from "@/app/(app)/loading";
 
 describe("workspace loading", () => {
-  it("announces loading once and hides reduced-motion-safe placeholders from assistive technology", () => {
-    const { container } = render(<WorkspaceLoading />);
-    expect(screen.getByRole("status", { name: "Loading workspace" })).toHaveTextContent("Loading workspace...");
+  it("announces loading once and hides reduced-motion-safe placeholders from assistive technology", async () => {
+    const shell = (WorkspaceLoading as unknown as () => { type: (props: unknown) => Promise<React.ReactElement>; props: unknown })();
+    const { container } = render(await shell.type(shell.props));
+    expect(screen.getByRole("status", { name: "Loading workspace" })).toHaveTextContent("Loading workspace");
     expect(container.querySelector('[aria-hidden="true"]')).toHaveClass("motion-safe:animate-pulse");
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });

@@ -49,10 +49,10 @@ describe("GET /api/cron/scheduler-health (#274)", () => {
     const { status, body } = await call();
     expect(status).toBe(200);
     expect(body).toEqual({ ok: true, jobs: [
-      { job: "enforce-spend", everyMinutes: 15, lastRunMinutesAgo: 3, lastSuccessMinutesAgo: 3, overdue: false },
-      { job: "sync-leads", everyMinutes: 15, lastRunMinutesAgo: 8, lastSuccessMinutesAgo: 8, overdue: false },
+      { job: "enforce-spend", everyMinutes: 30, lastRunMinutesAgo: 3, lastSuccessMinutesAgo: 3, overdue: false },
+      { job: "sync-leads", everyMinutes: 30, lastRunMinutesAgo: 8, lastSuccessMinutesAgo: 8, overdue: false },
       { job: "refresh-results", everyMinutes: 60, lastRunMinutesAgo: 50, lastSuccessMinutesAgo: 50, overdue: false },
-      { job: "dispatch-workflows", everyMinutes: 15, lastRunMinutesAgo: 6, lastSuccessMinutesAgo: 6, overdue: false },
+      { job: "dispatch-workflows", everyMinutes: 30, lastRunMinutesAgo: 6, lastSuccessMinutesAgo: 6, overdue: false },
     ] });
     expect(mocks.calls).toContainEqual(["from", "product_events"]);
     expect(mocks.calls).toContainEqual(["eq", "name", "http.request"]);
@@ -60,15 +60,15 @@ describe("GET /api/cron/scheduler-health (#274)", () => {
   });
 
   it("flags a job with no successful run in twice its interval, and keeps its last failed attempt for triage", async () => {
-    mocks.rows = [run("enforce-spend", 4, "failed"), run("enforce-spend", 31), run("enforce-spend", 45), run("sync-leads", 8), run("refresh-results", 119), run("dispatch-workflows", 40, "failed"), run("dispatch-workflows", 55)];
+    mocks.rows = [run("enforce-spend", 4, "failed"), run("enforce-spend", 61), run("enforce-spend", 75), run("sync-leads", 8), run("refresh-results", 119), run("dispatch-workflows", 40, "failed"), run("dispatch-workflows", 65)];
     const { status, body } = await call();
     expect(status).toBe(200);
     expect(body.ok).toBe(false);
     expect(body.jobs).toEqual([
-      { job: "enforce-spend", everyMinutes: 15, lastRunMinutesAgo: 4, lastSuccessMinutesAgo: 31, overdue: true },
-      { job: "sync-leads", everyMinutes: 15, lastRunMinutesAgo: 8, lastSuccessMinutesAgo: 8, overdue: false },
+      { job: "enforce-spend", everyMinutes: 30, lastRunMinutesAgo: 4, lastSuccessMinutesAgo: 61, overdue: true },
+      { job: "sync-leads", everyMinutes: 30, lastRunMinutesAgo: 8, lastSuccessMinutesAgo: 8, overdue: false },
       { job: "refresh-results", everyMinutes: 60, lastRunMinutesAgo: 119, lastSuccessMinutesAgo: 119, overdue: false },
-      { job: "dispatch-workflows", everyMinutes: 15, lastRunMinutesAgo: 40, lastSuccessMinutesAgo: 55, overdue: true },
+      { job: "dispatch-workflows", everyMinutes: 30, lastRunMinutesAgo: 40, lastSuccessMinutesAgo: 65, overdue: true },
     ]);
   });
 
@@ -76,7 +76,7 @@ describe("GET /api/cron/scheduler-health (#274)", () => {
     mocks.rows = [run("enforce-spend", 3), run("sync-leads", 2, "rejected"), run("refresh-results", 50), run("dispatch-workflows", 6)];
     const { body } = await call();
     expect(body.ok).toBe(false);
-    expect(body.jobs[1]).toEqual({ job: "sync-leads", everyMinutes: 15, lastRunMinutesAgo: null, lastSuccessMinutesAgo: null, overdue: true });
+    expect(body.jobs[1]).toEqual({ job: "sync-leads", everyMinutes: 30, lastRunMinutesAgo: null, lastSuccessMinutesAgo: null, overdue: true });
   });
 
   it("returns 503 without database details when the log cannot be read", async () => {

@@ -22,6 +22,7 @@ const FIXES: Record<ReviewBlockerReason, Fix<ReviewFix>> = {
   REVIEW_CREATIVES: { kind: "field", targets: ["campaign-ad-picker"] },
   // #847: linking lives in Settings' WhatsApp card (steps + Check again), not on Your business.
   REVIEW_WHATSAPP_NOT_LINKED: { kind: "page", href: "/settings#whatsapp-status-title" },
+  REVIEW_WHATSAPP_CHOOSE: { kind: "field", targets: ["whatsapp-number"] },
   REVIEW_NO_LEAD_FORM: { kind: "field", targets: ["leadform"] },
   REVIEW_NO_WEBSITE: { kind: "page", href: "/brand" },
   REVIEW_WEBSITE_UNREACHABLE: { kind: "page", href: "/brand" },
@@ -34,6 +35,11 @@ const FIXES: Record<ReviewBlockerReason, Fix<ReviewFix>> = {
   REVIEW_AD_POLICY: { kind: "field", targets: ["campaign-ad-picker"] },
   REVIEW_INTERESTS_UNRESOLVED: { kind: "field", targets: ["audience-interests", "recommend-audience"] },
   REVIEW_WHATSAPP_MESSAGE: { kind: "field", targets: ["whatsapp-message"] },
+  // #784: the rights tick lives with the owner's photos; this opens it with no upload needed.
+  REVIEW_MEDIA_RIGHTS: { kind: "page", href: "/assets?confirm=rights" },
+  // #2714: the Brand holds the chosen tracking (#2595 D2's card); Review never picks another one.
+  REVIEW_TRACKING: { kind: "page", href: "/brand" },
+  REVIEW_GOAL_WORDS: { kind: "field", targets: ["campaign-ad-picker"] },
 };
 
 export function reviewBlockerFix(reason: ReviewBlockerReason | undefined, words?: Words<"campaigns">): ReviewFix | null {

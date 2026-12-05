@@ -27,10 +27,10 @@ const ROUTES: Record<string, Entry> = {
   "campaign-drafts/[id]": { kind: "owner", methods: ["DELETE", "GET", "PUT"] },
   "campaigns/[id]": { kind: "owner", methods: ["DELETE", "GET", "PATCH"] },
   "campaigns/[id]/ads": { kind: "session", methods: ["GET"], why: "session: RLS client (the owner's own campaign rows)" },
+  "campaigns/[id]/days": { kind: "session", methods: ["GET"], why: "session: RLS client (the owner's own campaign and result rows)" },
   "campaigns/[id]/ads/[adId]": { kind: "owner", methods: ["PATCH"] },
   "campaigns/[id]/ads/[adId]/status": { kind: "owner", methods: ["POST"] },
   "campaigns/[id]/audience": { kind: "owner", methods: ["POST"] },
-  "campaigns/[id]/audience/switch": { kind: "owner", methods: ["POST"] },
   "campaigns/[id]/budget": { kind: "owner", methods: ["POST"] },
   "campaigns/[id]/enquiries": { kind: "session", methods: ["DELETE", "POST"], why: "session: RLS client (the owner's own campaign rows)" },
   "campaigns/[id]/refresh": { kind: "owner", methods: ["POST"] },
@@ -51,6 +51,7 @@ const ROUTES: Record<string, Entry> = {
   "creatives/assistant": { kind: "session", methods: ["POST"], why: "session: RLS client" },
   "creatives/export": { kind: "session", methods: ["POST"], why: "session: RLS client" },
   "creatives/generate": { kind: "session", methods: ["GET", "POST"], why: "session: POST loads the business through RLS before creative_generation_admit; GET's RPC checks owner_id (#1723)" },
+  "creatives/own": { kind: "session", methods: ["POST"], why: "session: mediaSession and RLS business read precede picked-media reads and creative writes" },
   "cron/access-requests": { kind: "cron", methods: ["GET"] },
   "cron/campaign-reconciliation": { kind: "cron", methods: ["GET"] },
   "cron/core-scoreboard": { kind: "cron", methods: ["GET"] },
@@ -70,8 +71,10 @@ const ROUTES: Record<string, Entry> = {
   "feedback/pilot-day7": { kind: "owner", methods: ["POST"] },
   "internal/meta-traffic": { kind: "session", methods: ["POST"], why: "session: email allowlist, rate-limited, 404 in production without it (#1723)" },
   "internal/test-session": { kind: "secret", methods: ["POST"], why: "#2574: TEST_SESSION_SECRET bearer (constant time, ≥ 32 chars) and a TEST_SESSION_EMAILS allowlist; 404 when unset" },
-  "leads": { kind: "session", methods: ["DELETE", "GET"], why: "session: RLS client (the owner's own leads)" },
+  "leads": { kind: "session", methods: ["DELETE", "GET", "PATCH"], why: "session: RLS client (the owner's own leads)" },
   "leads/[id]": { kind: "session", methods: ["DELETE", "PATCH"], why: "session: RLS client (the owner's own leads); DELETE runs leads_erase as the caller (#1761)" },
+  "my-data": { kind: "session", methods: ["GET"], why: "session: RLS client and getPrimaryBusiness(); read-only, whitelisted columns, this owner's business only" },
+  "leads/export": { kind: "session", methods: ["GET"], why: "session: RLS client (the owner's own leads), same auth as /api/leads" },
   "leads/sync": { kind: "owner", methods: ["POST"] },
   "leads/unseen": { kind: "session", methods: ["GET"], why: "session: RLS client (the owner's own leads)" },
   "managed/billing": { kind: "owner", methods: ["POST"] },
@@ -80,6 +83,7 @@ const ROUTES: Record<string, Entry> = {
   media: { kind: "session", methods: ["GET"], why: "session: mediaSession (auth.getUser); business checked through RLS before any read" },
   "media/consent": { kind: "session", methods: ["POST"], why: "session: ownedBusiness (RLS), and media_consent_record refuses another owner's business" },
   "media/[id]": { kind: "session", methods: ["DELETE", "PATCH"], why: "session: the asset is read through RLS (media assets: read own) before the service-role write" },
+  "media/[id]/meta": { kind: "session", methods: ["POST"], why: "session: the asset is read through RLS (media assets: read own); the business and ad account come from that row, never the request" },
   "media/finalize": { kind: "session", methods: ["POST"], why: "session: the upload row is read through RLS before the service-role write" },
   "media/sign": { kind: "session", methods: ["POST"], why: "session: ownedBusiness (RLS) and current consent before signing" },
   "meta/access-request": { kind: "session", methods: ["POST"], why: "session: append_verified_audit_event refuses a business the user doesn't own (#1723)" },
@@ -99,6 +103,7 @@ const ROUTES: Record<string, Entry> = {
   "meta/managed/provision": { kind: "owner", methods: ["POST"] },
   "meta/oauth/callback": { kind: "owner", methods: ["GET"] },
   "meta/oauth/start": { kind: "public", methods: ["GET"], why: "stub: redirects to Settings (contextual connect); reads and writes nothing" },
+  "meta/tracking": { kind: "owner", methods: ["GET"] },
   "meta/whatsapp": { kind: "owner", methods: ["GET"] },
   "payments/customer-balance": { kind: "owner", methods: ["GET", "POST"] },
   "payments/live/operator": { kind: "delegated", methods: ["GET", "POST"] },
@@ -159,6 +164,18 @@ describe("core: every /api route is classified and calls its guard (#1729)", () 
 
   it("each route's handlers match, and its file calls its class's guard", () => {
     expect(files.map((path) => routeProblem(routeOf(path), readFileSync(path, "utf8"), ROUTES[routeOf(path)])).filter(Boolean)).toEqual([]);
+  });
+
+  it("every cron route keeps its own bearer check when the proxy skips cron paths", () => {
+    const cronRoutes = Object.entries(ROUTES).filter(([, entry]) => entry.kind === "cron");
+    expect(cronRoutes.length).toBeGreaterThan(0);
+    for (const [route] of cronRoutes) {
+      const source = readFileSync(join(API, route, "route.ts"), "utf8");
+      expect(source, route).toMatch(/CRON_SECRET/);
+      expect(source, route).toMatch(/request\.headers\.get\(["']authorization["']\)/);
+      const adminCall = source.indexOf("createAdminClient()");
+      if (adminCall >= 0) expect(source.indexOf("authorization"), `${route} checks auth before admin work`).toBeLessThan(adminCall);
+    }
   });
 
   it("the delegated payment handlers check ownership and webhook signatures themselves", () => {

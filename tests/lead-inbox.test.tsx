@@ -7,6 +7,8 @@ import type { Lead } from "@/lib/types";
 import { NoticesProvider } from "@/i18n/notices";
 import hi from "../messages/hi.json";
 
+// Enquiries from one number within a week show as one row (#3297), so each fixture id gets its own number.
+const phoneFor = (id: string) => (id === "l1" ? "+919876543210" : `+91987${String([...id].reduce((sum, ch) => sum * 31 + ch.charCodeAt(0), 7) % 10_000_000).padStart(7, "0")}`);
 const lead = (over: Partial<Lead> = {}): Lead =>
   ({
     id: "l1",
@@ -16,7 +18,7 @@ const lead = (over: Partial<Lead> = {}): Lead =>
     form_id: "f1",
     form_name: "Rooftop solar enquiry",
     full_name: "Asha Verma",
-    phone: "+919876543210",
+    phone: phoneFor(over.id ?? "l1"),
     email: "asha@example.com",
     city: "Jaipur",
     field_data: {},
@@ -222,6 +224,12 @@ describe("<LeadInbox> table", () => {
     expect(screen.getByText("WhatsApp chat (added by you)")).toBeInTheDocument();
   });
 
+  it("names the ad's form on the phone row so the owner sees which ad it came from (#1226)", () => {
+    render(<LeadInbox businessName="Solaride" initialLeads={[lead()]} metaReady />);
+    const row = document.querySelector("tr[data-lead]") as HTMLElement;
+    expect(row.querySelector("span[class*=rowMeta]")?.textContent).toContain("Rooftop solar enquiry");
+  });
+
   it("makes an email-only enquiry actionable", () => {
     render(<LeadInbox businessName="Form Studio" initialLeads={[lead({ phone: null })]} metaReady />);
     expect(screen.getByRole("link", { name: "asha@example.com" })).toHaveAttribute("href", "mailto:asha@example.com");
@@ -269,6 +277,22 @@ describe("<LeadInbox> syncing", () => {
     expect(await screen.findByText("Updated just now")).toBeInTheDocument();
     expect(screen.queryByText(/Up to date/)).toBeNull();
     expect(Number(localStorage.getItem(key))).toBeGreaterThan(Date.now() - 60_000);
+  });
+
+  it("#2748: the status keeps the wider text's width while checking, so Check now doesn't slide", async () => {
+    localStorage.setItem("lead-sync:owner:b1", String(Date.now() - 16 * 60_000));
+    let complete!: (response: Response) => void;
+    vi.stubGlobal("fetch", vi.fn((url: string) => url === "/api/leads/sync"
+      ? new Promise<Response>(resolve => { complete = resolve; })
+      : Promise.resolve(Response.json({ leads: [lead()], total: 1, nextCursor: null }))));
+    render(<LeadInbox businessName="Solaride" initialLeads={[lead()]} metaReady syncScope="owner:b1" />);
+    const live = await screen.findByText("Checking Meta for new enquiries…", { selector: "[aria-live]" });
+    const holder = live.parentElement!.querySelector("[aria-hidden=true]")!;
+    expect(holder).toHaveClass("invisible");
+    expect(holder.textContent).toBe("Updated 16m ago");
+    await act(async () => complete(Response.json({ leads: [lead()], imported: 0, sync: { id: "run-1", state: "complete", hasMore: false } })));
+    expect(await screen.findByText("Updated just now", { selector: "[aria-live]" })).toBeInTheDocument();
+    expect(live.parentElement!.querySelector("[aria-hidden=true]")!.textContent).toBe("Checking Meta for new enquiries…");
   });
 
   it("skips recent syncs but checks a newly bound Meta Page", async () => {
@@ -616,6 +640,26 @@ describe("<LeadInbox> saved enquiry workflow", () => {
     expect(screen.queryByText("Asha Verma")).toBeNull();
   });
 
+  it("#2748: the background refresh after a check keeps the empty count row collapsed, so the list doesn't move", async () => {
+    let resolveRead!: (value: unknown) => void;
+    vi.stubGlobal("fetch", vi.fn((url: string) => url === "/api/leads/sync"
+      ? Promise.resolve({ ok: true, json: async () => ({ leads: [], imported: 0, sync: { id: "done", state: "complete", hasMore: false } }) })
+      : new Promise(resolve => { resolveRead = resolve; })));
+    render(<LeadInbox businessName="Fixture" initialLeads={[lead()]} initialTotal={1} metaReady />);
+    fireEvent.click(screen.getByRole("button", { name: "Check now" }));
+    const status = await screen.findByText("Loading enquiries...");
+    expect(status).toHaveAttribute("role", "status");
+    expect(status.parentElement).toHaveAttribute("data-quiet");
+    await act(async () => resolveRead({ ok: true, json: async () => ({ leads: [lead()], total: 1, nextCursor: null }) }));
+    await waitFor(() => expect(screen.queryByText("Loading enquiries...")).toBeNull());
+    expect(screen.getByRole("status", { name: "" }).parentElement).toHaveAttribute("data-quiet");
+  });
+
+  it("#2748: the count row shows (and stays) when not everything is listed", () => {
+    render(<LeadInbox businessName="Fixture" initialLeads={[lead()]} initialTotal={5} initialNextCursor="c" metaReady={false} />);
+    expect(screen.getByText("1 of 5 enquiries").parentElement).not.toHaveAttribute("data-quiet");
+  });
+
   it("does not infer complete sync from a legacy response", async () => {
     setFetch({ ok: true, json: async () => ({ leads: [], imported: 0 }) });
     render(<LeadInbox businessName="Fixture" initialLeads={[]} metaReady />);
@@ -743,6 +787,21 @@ describe("<LeadInbox> on a phone (#376)", () => {
     expect(sent).toEqual([{ workflow_status: "closed" }, { workflow_status: "contacted" }]);
   });
 
+  it("renders enquiry status notices in Hindi", async () => {
+    const asha = lead({ workflow_status: "contacted" });
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, options?: RequestInit) => {
+      if (options?.method === "PATCH") return Response.json({ lead: { ...asha, workflow_status: "closed" } });
+      return Response.json({ leads: [asha], total: 1, nextCursor: null });
+    }));
+    render(<LeadInbox businessName="Fixture" initialLeads={[asha]} metaReady={false} words={{ locale: "hi", messages: hi.enquiries }} />);
+    fireEvent.click(screen.getByLabelText("Asha Verma के लिए और"));
+    fireEvent.click(screen.getByRole("button", { name: "रुचि नहीं" }));
+    expect(await screen.findByText("Asha Verma ने रुचि नहीं बताई।")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "वापस लें" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "वापस लें" }));
+    expect(await screen.findByText("Asha Verma फिर से संपर्क किया हैं।")).toBeInTheDocument();
+  });
+
   it("opens the follow-up editor from ⋯ Edit", () => {
     render(<LeadInbox businessName="Fixture" initialLeads={[lead()]} metaReady={false} />);
     fireEvent.click(screen.getByLabelText("More for Asha Verma"));
@@ -841,16 +900,37 @@ describe("<LeadInbox> two panes from 1280 px (#1260)", () => {
     expect(screen.queryByRole("complementary")).toBeNull();
     expect(screen.queryByRole("button", { name: "Asha Verma" })).toBeNull();
   });
+
+  it("#2748: the server's first paint already has the two-pane layout, so hydration doesn't move the list", () => {
+    // No matchMedia stub: this is the server snapshot (one pane in JS). The CSS media query still lays out two panes.
+    render(<LeadInbox businessName="Solaride" initialLeads={[lead()]} metaReady={false} />);
+    expect(screen.getByRole("table").closest("[class*=panes]")).not.toBeNull();
+  });
 });
 
 describe("<LeadInbox> reply in one tap (#1049)", () => {
+  it("#3278: Call and WhatsApp work from any saved Indian format, in Hindi and English, and hide with no number", () => {
+    const greeting = (language: "hi" | "en") => encodeURIComponent(language === "hi"
+      ? "नमस्ते Asha जी, Solaride की ओर से धन्यवाद! आपने हमसे पूछा था। आपसे बात करने का सही समय कब है?"
+      : "Hi Asha, this is Solaride. Thanks for your enquiry. When is a good time to talk?");
+    for (const language of ["hi", "en"] as const) {
+      const { unmount } = render(<LeadInbox businessName="Solaride" language={language} initialLeads={[lead({ phone: "0091 98765 43210" })]} metaReady />);
+      expect(screen.getByRole("link", { name: "WhatsApp them" })).toHaveAttribute("href", `https://wa.me/919876543210?text=${greeting(language)}`);
+      expect(screen.getAllByRole("link", { name: "Call" })[0]).toHaveAttribute("href", "tel:+919876543210");
+      unmount();
+    }
+    render(<LeadInbox businessName="Solaride" initialLeads={[lead({ phone: null, email: null })]} metaReady />);
+    expect(screen.queryByRole("link", { name: "Call" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "WhatsApp them" })).toBeNull();
+  });
+
   it("offers WhatsApp them with a pre-filled first reply and Call, records the first tap once, and shows the reply time", async () => {
     const calls: [string, RequestInit | undefined][] = [];
     global.fetch = vi.fn(async (url: string, init?: RequestInit) => { calls.push([url, init]); return { ok: true, json: async () => ({}) }; }) as unknown as typeof fetch;
     render(<LeadInbox businessName="Solaride" offer="Free solar site survey" language="hinglish" initialLeads={[lead({ phone: "98765 43210" })]} metaReady />);
     const whatsapp = screen.getByRole("link", { name: "WhatsApp them" });
     expect(whatsapp).toHaveAttribute("href", `https://wa.me/919876543210?text=${encodeURIComponent("Namaste Asha ji, Solaride ki taraf se dhanyavaad! Aapne free solar site survey ke baare mein poocha tha. Aapse baat karne ka sahi time kab hai?")}`);
-    expect(screen.getAllByRole("link", { name: "Call" })[0]).toHaveAttribute("href", "tel:98765 43210");
+    expect(screen.getAllByRole("link", { name: "Call" })[0]).toHaveAttribute("href", "tel:+919876543210");
     whatsapp.addEventListener("click", (event) => event.preventDefault());
     fireEvent.click(whatsapp);
     fireEvent.click(screen.getAllByRole("link", { name: "Call" })[0]);
@@ -880,7 +960,7 @@ describe("<LeadInbox> reply in one tap (#1049)", () => {
     render(<LeadInbox businessName="Solaride" initialLeads={[lead({ phone: "98765 43210", first_contacted_at: "2026-08-20T10:12:00.000Z" })]} metaReady />);
     const menu = screen.getByLabelText("More for Asha Verma").closest("details")!;
     expect(within(menu).getByRole("link", { name: "WhatsApp them" })).toHaveAttribute("href", expect.stringContaining("https://wa.me/919876543210"));
-    expect(within(menu).getByRole("link", { name: "Call" })).toHaveAttribute("href", "tel:98765 43210");
+    expect(within(menu).getByRole("link", { name: "Call" })).toHaveAttribute("href", "tel:+919876543210");
     expect(screen.getByRole("button", { name: "Asha Verma became a customer" })).toBeInTheDocument();
   });
 

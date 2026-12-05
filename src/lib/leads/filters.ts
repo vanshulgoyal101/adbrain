@@ -20,3 +20,8 @@ export const leadUpdateSchema = z.object({
   /** #1049: the owner tapped WhatsApp them or Call; the server records the time once. */
   contacted: z.literal(true).optional(),
 }).strict().refine(update => Object.keys(update).length > 0);
+/** #3332: one status for up to 50 enquiries. */
+export const bulkLeadStatusSchema = z.object({
+  ids: z.array(z.uuid()).min(1).max(50),
+  workflow_status: z.enum(workflowStatuses),
+}).strict();

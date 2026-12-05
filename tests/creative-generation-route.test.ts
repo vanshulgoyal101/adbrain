@@ -25,14 +25,23 @@ const mocks = vi.hoisted(() => ({
   admitted: new Map<string, { business: string; hash: string }>(),
   /** #1402: another device's batch still making its first ad. */
   running: null as string | null,
+  /** #3280: the database's one-batch-per-business lock and its quota answer. */
+  oneBatch: false,
+  quotaUsed: false,
+  locale: undefined as string | undefined,
   states: new Map<string, string>(),
   regenerateClaims: new Map<string, { attempt: string; state: "processing" | "unresolved" }>(),
   regenerateClaimError: false,
   persist: vi.fn(),
   progress: vi.fn(),
+  pickedMedia: vi.fn(),
+  readAdPhotos: vi.fn(),
+  adPhotos: vi.fn(),
+  mediaEnabled: true,
   user: { id: "owner" } as { id: string; email?: string; email_confirmed_at?: string },
   free: false,
 }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => (mocks.locale ? { value: mocks.locale } : undefined) }) }));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     rpc: async (name: string, args: { p_generation_id: string; p_business_id: string; p_request_hash?: string; p_complete?: boolean; p_uncertain?: boolean; p_creative_id?: string; p_attempt_id?: string; p_unresolved?: boolean }) => {
@@ -59,6 +68,11 @@ vi.mock("@/lib/supabase/admin", () => ({
       }
       if (mocks.used === null) return { data: null, error: { message: "Unavailable" } };
       const existing = mocks.admitted.get(args.p_generation_id);
+      if (!existing && mocks.quotaUsed) return { data: { action: "quota" }, error: null };
+      if (!existing && mocks.oneBatch) {
+        const open = [...mocks.admitted.entries()].find(([id, held]) => held.business === args.p_business_id && !["complete", "released"].includes(mocks.states.get(id) ?? "processing"));
+        if (open) return { data: { action: "running", generationId: open[0], status: "processing", expectedCount: 3 }, error: null };
+      }
       if (!existing && mocks.running) return { data: { action: "running", generationId: mocks.running, status: "processing", expectedCount: 3 }, error: null };
       const action = existing ? existing.business !== args.p_business_id ? "missing" :
         existing.hash !== args.p_request_hash ? "conflict" : "recover" : "start";
@@ -136,6 +150,16 @@ vi.mock("@/lib/security/rate-limit", () => ({
   rateLimitResponse: async () => null,
 }));
 vi.mock("@/lib/audit", () => ({ logEvent: async () => {} }));
+vi.mock("@/lib/media/ad-photos", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/media/ad-photos")>()),
+  pickedMedia: mocks.pickedMedia,
+  readAdPhotos: mocks.readAdPhotos,
+  adPhotos: mocks.adPhotos,
+}));
+vi.mock("@/lib/media/store", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/media/store")>()),
+  mediaUploadsEnabled: () => mocks.mediaEnabled,
+}));
 
 const variant = {
   angleId: "value",
@@ -171,6 +195,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.admitted.clear();
   mocks.running = null;
+  mocks.oneBatch = false;
+  mocks.quotaUsed = false;
+  mocks.locale = undefined;
   mocks.states.clear();
   mocks.regenerateClaims.clear();
   mocks.regenerateClaimError = false;
@@ -179,6 +206,7 @@ beforeEach(() => {
   mocks.lostIds.clear();
   mocks.user = { id: "owner" };
   mocks.free = false;
+  mocks.mediaEnabled = true;
   mocks.persist.mockResolvedValue(true);
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://test.supabase.co";
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
@@ -204,6 +232,88 @@ beforeEach(() => {
 });
 
 describe("creative generation route", () => {
+  const mediaId = "7d6f1c1e-1d2b-4c3a-9e8f-0a1b2c3d4e5f";
+  const signed = "https://test.supabase.co/storage/v1/object/sign/media/business/photo.jpg?token=signed-secret";
+
+  it("hides library photos from Create while uploads are off (#780)", async () => {
+    mocks.mediaEnabled = false;
+    const { POST } = await import("@/app/api/creatives/generate/route");
+    const response = await POST(request({ businessId: "business", brief: "Installation", format: "story", mediaIds: [mediaId] }));
+    expect(response.status).toBe(404);
+    expect(mocks.pickedMedia).not.toHaveBeenCalled();
+    expect(mocks.generateVariants).not.toHaveBeenCalled();
+  });
+
+  it("refuses another Brand's or an unready photo before admitting a paid batch (#780)", async () => {
+    const { MediaError } = await import("@/lib/media/store");
+    mocks.pickedMedia.mockRejectedValueOnce(new MediaError(404, "MEDIA_NOT_FOUND", "Photo not found."));
+    const { POST } = await import("@/app/api/creatives/generate/route");
+    const response = await POST(request({ businessId: "business", brief: "Installation", format: "story", mediaIds: [mediaId] }));
+    expect(response.status).toBe(404);
+    expect(mocks.admitted.size).toBe(0);
+    expect(mocks.adPhotos).not.toHaveBeenCalled();
+    expect(mocks.generateVariants).not.toHaveBeenCalled();
+  });
+
+  it("refuses a library video before admitting image-only Create (#748)", async () => {
+    const videoId = "22222222-2222-4222-8222-222222222222";
+    mocks.pickedMedia.mockResolvedValueOnce([
+      { id: mediaId, business_id: "business", kind: "image", status: "ready" },
+      { id: videoId, business_id: "business", kind: "video", status: "ready" },
+    ]);
+    const { POST } = await import("@/app/api/creatives/generate/route");
+    const response = await POST(request({ businessId: "business", brief: "Installation", format: "story", mediaIds: [mediaId, videoId] }));
+    expect(response.status).toBe(415);
+    expect(await response.json()).toMatchObject({ code: "MEDIA_KIND_UNSUPPORTED" });
+    expect(mocks.readAdPhotos).not.toHaveBeenCalled();
+    expect(mocks.admitted.size).toBe(0);
+    expect(mocks.adPhotos).not.toHaveBeenCalled();
+    expect(mocks.generateVariants).not.toHaveBeenCalled();
+  });
+
+  it("refuses a photo that can't be read before admitting a paid batch, so no hold is stranded (#780)", async () => {
+    const { MediaError } = await import("@/lib/media/store");
+    mocks.pickedMedia.mockResolvedValueOnce([{ id: mediaId, business_id: "business", kind: "image" }]);
+    mocks.readAdPhotos.mockRejectedValueOnce(new MediaError(503, "MEDIA_UNAVAILABLE", "Couldn't read the photo. Try again."));
+    const { POST } = await import("@/app/api/creatives/generate/route");
+    const response = await POST(request({ businessId: "business", brief: "Installation", format: "story", mediaIds: [mediaId] }));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: "MEDIA_UNAVAILABLE" });
+    expect(mocks.admitted.size).toBe(0);
+    expect(mocks.adPhotos).not.toHaveBeenCalled();
+    expect(mocks.generateVariants).not.toHaveBeenCalled();
+  });
+
+  it("writes each ad's words for its library photo, bills the vision call and keeps the signed link out of the receipt (#780)", async () => {
+    const row = { id: mediaId, business_id: "business", kind: "image" };
+    const notes = { description: "A hand-painted sign on a salon wall.", visibleText: "Haircut ₹149" };
+    const read = { row, url: signed, notes: null, bytes: new Uint8Array([1]) };
+    mocks.pickedMedia.mockResolvedValueOnce([row]);
+    mocks.readAdPhotos.mockResolvedValueOnce([read]);
+    mocks.adPhotos.mockImplementationOnce(async (_admin, photos, options) => {
+      expect(photos).toEqual([read]);
+      options.onAttempt({ provider: "openrouter", model: "google/gemini-3.6-flash", status: "success", latencyMs: 900,
+        usage: { promptTokens: 1255, completionTokens: 60, totalTokens: 1315 } }, mediaId);
+      return [{ mediaId, url: signed, notes }];
+    });
+    mocks.generateVariants.mockImplementationOnce(async (params) => {
+      expect(params.ownerPhotos).toEqual([signed]);
+      expect(params.ownerPhotoNotes).toEqual({ [signed]: notes });
+      const photoVariant = { ...variant, ownerPhotoUrl: signed };
+      await params.onVariant(photoVariant);
+      return [photoVariant];
+    });
+    const { POST } = await import("@/app/api/creatives/generate/route");
+    const response = await POST(request({ businessId: "business", brief: "Installation", format: "story", mediaIds: [mediaId] }));
+    expect(response.status).toBe(200);
+    expect(mocks.pickedMedia).toHaveBeenCalledWith(expect.anything(), "business", [mediaId]);
+    const vision = mocks.persist.mock.calls.flatMap(([events]) => events).filter((event: { metadata?: { task?: string } }) => event.metadata?.task === "media.describe");
+    expect(vision).toEqual([expect.objectContaining({ model: "google/gemini-3.6-flash", metadata: expect.objectContaining({ mediaId }) })]);
+    const saved = mocks.insert.mock.calls.find(([table]) => table === "creatives")?.[1];
+    expect(saved).toMatchObject({ media_asset_id: mediaId });
+    expect(JSON.stringify(saved)).not.toContain("signed-secret");
+  });
+
   it("stops before paid generation when saved instructions cannot be loaded", async () => {
     mocks.instructions.mockRejectedValueOnce(new Error("private database detail"));
     const { POST } = await import("@/app/api/creatives/generate/route");
@@ -461,6 +571,46 @@ describe("creative generation route", () => {
     const responses = await Promise.all([POST(request(payload)), POST(request(payload))]);
     expect(responses.map(response => response.status).sort()).toEqual([200, 202]);
     expect(mocks.generateVariants).toHaveBeenCalledTimes(1);
+  });
+
+  // #3280: the cap lives in the database (one batch per business, tokens held until accounted); the route must honour its answers.
+  it("#3280: parallel Creates from one business start one paid batch; the rest follow it", async () => {
+    mocks.oneBatch = true;
+    const { POST } = await import("@/app/api/creatives/generate/route");
+    const ids = ["1", "2", "3", "4"].map((n) => `${n.repeat(8)}-1111-4111-8111-111111111111`);
+    const responses = await Promise.all(ids.map((generationId) => POST(request({ businessId: "business", brief: "Installation", format: "story", generationId }))));
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 409, 409, 409]);
+    expect(mocks.generateVariants).toHaveBeenCalledTimes(1);
+    expect(mocks.admitted.size).toBe(1);
+    for (const response of responses.filter((r) => r.status === 409)) expect((await response.json()).code).toBe("CREATE_RUNNING");
+  });
+
+  it.each([
+    ["en", "You've used this month's AI allowance for this business. Ask AdBrain to raise it."],
+    ["hi", "इस बिज़नेस के लिए आपने इस महीने की AI सीमा पूरी कर ली है। AdBrain से इसे बढ़ाने को कहें।"],
+  ])("#3280: a spent allowance is one sentence in the owner's language (%s) and no paid call starts", async (locale, sentence) => {
+    mocks.quotaUsed = true;
+    mocks.locale = locale;
+    const { POST } = await import("@/app/api/creatives/generate/route");
+    const response = await POST(request());
+    expect(response.status).toBe(429);
+    expect(await response.json()).toEqual({ error: sentence, code: "LLM_MONTHLY_QUOTA_EXCEEDED" });
+    expect(mocks.generateVariants).not.toHaveBeenCalled();
+    expect(mocks.admitted.size).toBe(0);
+  });
+
+  it("#3280: a batch that fails before any paid call keeps no hold, so the next one starts", async () => {
+    mocks.oneBatch = true;
+    mocks.generateVariants.mockImplementationOnce(async (params: { onFailure: (angle: typeof AD_ANGLES[number], error: Error) => Promise<void> }) => {
+      for (const angle of AD_ANGLES.slice(0, 3)) await params.onFailure(angle, new NoLLMKeysError());
+    });
+    const { POST } = await import("@/app/api/creatives/generate/route");
+    const failed = await POST(request({ businessId: "business", brief: "Installation", format: "story", generationId: "11111111-1111-4111-8111-111111111111" }));
+    expect(failed.status).toBe(400);
+    expect(mocks.progress).toHaveBeenLastCalledWith(expect.objectContaining({ p_complete: true, p_failed: true, p_uncertain: false }));
+    mocks.persist.mockClear();
+    const next = await POST(request({ businessId: "business", brief: "Installation", format: "story", generationId: "22222222-1111-4111-8111-111111111111" }));
+    expect(next.status).toBe(200);
   });
 
   it("rejects a reused generation identity with a changed brief, count or format", async () => {

@@ -18,12 +18,12 @@ export function SetupResumeCard({ step, ready = [], locale = "en" }: { step: Set
   const current = SETUP_STEPS[step - 1];
   const progress = (
     <div className="mt-3 grid grid-cols-3 gap-1.5" aria-hidden="true">
-      {SETUP_STEPS.map((item) => <span key={item.step} className={item.step <= step ? "h-1 rounded-full bg-primary" : "h-1 rounded-full bg-slate-200"} />)}
+      {SETUP_STEPS.map((item) => <span key={item.step} className={item.step <= step ? "h-1.5 rounded-full bg-primary" : "h-1.5 rounded-full bg-slate-200"} />)}
     </div>
   );
   if (step === 3 && ready.length) {
     return (
-      <section aria-labelledby="resume-title" lang={lang} className="mx-auto max-w-xl rounded-lg border border-slate-200 bg-white p-5 sm:p-6">
+      <section aria-labelledby="resume-title" lang={lang} className="mx-auto max-w-xl rounded-lg border border-slate-200 bg-white p-4 sm:p-6">
         <h1 id="resume-title" className="text-lg font-semibold text-slate-950">
           {ready.length === 1 ? t("resume.readyOne") : t("resume.readyMany", { n: ready.length })}
         </h1>
@@ -43,9 +43,9 @@ export function SetupResumeCard({ step, ready = [], locale = "en" }: { step: Set
     );
   }
   return (
-    <section aria-labelledby="resume-title" lang={lang} className="mx-auto max-w-xl rounded-lg border border-slate-200 bg-white p-5 sm:p-6">
+    <section aria-labelledby="resume-title" lang={lang} className="mx-auto max-w-xl rounded-lg border border-slate-200 bg-white p-4 sm:p-6">
       <h1 id="resume-title" className="text-lg font-semibold text-slate-950">{t("resume.title")}</h1>
-      <p className="mt-1 text-sm text-slate-600">{t("stepOf", { n: step })} · {t(`step${step}`)}</p>
+      <p className="mt-1 text-base font-medium text-slate-800">{t("stepOf", { n: step })} · {t(`step${step}`)}</p>
       {progress}
       <Link href={current.href} className={button}>
         {t("resume.continue")}

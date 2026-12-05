@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatClock } from "@/lib/format";
+import { useNotices } from "@/i18n/notices";
 import type { TransferCheck } from "@/lib/prospect/transfer";
 import type { RepTransferState } from "@/lib/prospect/transfer-server";
 
@@ -19,6 +20,7 @@ export function ProspectHandOver({ businessId, businessName, ads, checks, latest
   businessId: string; businessName: string; ads: number; checks: TransferCheck[]; latest: RepTransferState["latest"];
 }) {
   const router = useRouter();
+  const tn = useNotices();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,10 +34,10 @@ export function ProspectHandOver({ businessId, businessName, ads, checks, latest
         body: JSON.stringify(method === "POST" ? { businessId, ownerEmail: email.trim() } : { businessId }),
       });
       const body = await response.json().catch(() => null) as { error?: string } | null;
-      if (!response.ok) throw new Error(body?.error ?? "Couldn't do that. Try again.");
+      if (!response.ok) throw new Error(body?.error ?? tn("handOver.failed"));
       router.refresh();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Couldn't do that. Try again.");
+      setError(reason instanceof Error ? reason.message : tn("handOver.failed"));
     } finally {
       setBusy(false);
     }
@@ -47,11 +49,11 @@ export function ProspectHandOver({ businessId, businessName, ads, checks, latest
     return (
       <section aria-labelledby="hand-over-title" className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
         <div>
-          <h2 id="hand-over-title" className="text-xl font-semibold text-slate-950">Waiting for the owner</h2>
+          <h2 id="hand-over-title" className="text-xl font-semibold text-slate-950">{tn("handOver.waitingTitle")}</h2>
           {heading}
         </div>
         <div className="rounded-md bg-slate-50 p-4 text-sm">
-          <p className="text-slate-600">Handing over to</p>
+          <p className="text-slate-600">{tn("handOver.handingTo")}</p>
           <p className="font-semibold text-slate-950">{latest.targetEmail}</p>
           <p className="mt-2 text-slate-600">Ends at {time(latest.expiresAt)} (30 minutes)</p>
         </div>
@@ -60,12 +62,12 @@ export function ProspectHandOver({ businessId, businessName, ads, checks, latest
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-700">
             <li>Open adbrain.vanshul.com/login</li>
             <li>Continue with Google, or Email me a sign-in link, as this email</li>
-            <li>Tap Make it mine</li>
+            <li>{tn("handOver.tapMakeItMine")}</li>
           </ol>
         </div>
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         <Button variant="danger" className="w-full" disabled={busy} onClick={() => void send("DELETE")}>Cancel hand-over</Button>
-        <p className="text-xs text-slate-500">Once they confirm, the business is theirs and leaves this account.</p>
+        <p className="text-xs text-slate-500">{tn("handOver.confirmNote")}</p>
       </section>
     );
   }
@@ -74,7 +76,7 @@ export function ProspectHandOver({ businessId, businessName, ads, checks, latest
   return (
     <section aria-labelledby="hand-over-title" className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
       <div>
-        <h2 id="hand-over-title" className="text-xl font-semibold text-slate-950">Hand this account to the owner</h2>
+        <h2 id="hand-over-title" className="text-xl font-semibold text-slate-950">{tn("handOver.handTitle")}</h2>
         {heading}
       </div>
       {latest?.state === "declined" && <p className="text-sm text-slate-700">{latest.targetEmail} said this isn&apos;t their business. Check the email with the owner.</p>}
@@ -89,14 +91,14 @@ export function ProspectHandOver({ businessId, businessName, ads, checks, latest
         {checks.map((check) => (
           <li key={check.label} className="flex gap-2">
             {check.ok
-              ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-primary" aria-label="Passed" />
-              : <AlertCircle size={18} className="mt-0.5 shrink-0 text-danger" aria-label="Needs fixing" />}
+              ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-primary" aria-label={tn("labels.passed")} />
+              : <AlertCircle size={18} className="mt-0.5 shrink-0 text-danger" aria-label={tn("labels.needsFixing")} />}
             <span className="text-slate-800">{check.ok ? check.label : check.problem}</span>
           </li>
         ))}
       </ul>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-      <Button className="w-full" disabled={!ready || busy} onClick={() => void send("POST")}>Hand to owner</Button>
+      <Button className="w-full" disabled={!ready || busy} onClick={() => void send("POST")}>{tn("handOver.handButton")}</Button>
     </section>
   );
 }

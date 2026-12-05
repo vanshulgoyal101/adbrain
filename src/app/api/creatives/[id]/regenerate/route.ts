@@ -1,3 +1,4 @@
+import { refuseWhenFenced } from "@/lib/security/smoke-fence";
 import { observeRoute, currentRequestId } from "@/lib/observability/logger";
 import { applyMonthlyCostCap } from "@/lib/llm/cost-cap";
 import { NextResponse } from "next/server";
@@ -49,13 +50,15 @@ async function handlePOST(
   _req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const fenced = refuseWhenFenced(_req);
+  if (fenced) return fenced;
   const { id } = await params;
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: await ownerError("signInRequired") }, { status: 401 });
   }
 
   const limited = await rateLimitResponse(`regenerate:${user.id}`, {
@@ -105,7 +108,7 @@ async function handlePOST(
     .limit(0);
   if (schemaError)
     return NextResponse.json(
-      { error: "Creative generation needs its database migration." },
+      { error: await ownerError("creativeMigrationNeeded") },
       { status: 503 },
     );
 

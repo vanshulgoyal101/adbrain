@@ -3,6 +3,7 @@ import { ChevronRight, TriangleAlert } from "lucide-react";
 import { formatMoney, formatPerDay } from "@/lib/format";
 import type { CampaignDeliverySnapshot } from "@/lib/meta/types";
 import type { ConnectionDTO } from "@/lib/meta/connect-contracts";
+import { useNotices } from "@/i18n/notices";
 
 function metaState(status: string | null | undefined) {
   switch (status) {
@@ -33,38 +34,39 @@ export function CampaignReviewSummary({
   delivery: CampaignDeliverySnapshot | null;
   children: ReactNode;
 }) {
+  const tn = useNotices();
   const attention = [
     ...(delivery?.adSets.map((adSet, i) => ({ label: `Ad set ${i + 1}`, status: adSet.effectiveStatus })) ?? []),
     ...(delivery?.ads.map((ad, i) => ({ label: `Ad ${i + 1}`, status: ad.effectiveStatus })) ?? []),
   ].filter(item => !["ACTIVE", "PAUSED", "CAMPAIGN_PAUSED", "ADSET_PAUSED", "PREAPPROVED"].includes(item.status ?? ""));
 
   return (
-    <section aria-label="Campaign activation review" className="min-w-0 rounded-lg border border-amber-300 bg-white p-4 text-sm text-slate-700 sm:p-5">
+    <section aria-label={tn("labels.activationReview")} className="min-w-0 rounded-lg border border-amber-300 bg-white p-4 text-sm text-slate-700 sm:p-5">
       <h3 className="flex items-start gap-2 text-[17px] font-semibold text-slate-950">
         <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
         <span className="min-w-0 break-words">Review {name ?? "this campaign"} before it can run.</span>
       </h3>
+      <p className="mt-3 text-base text-slate-900">{capped
+        ? "AdBrain will copy these ads into a new ad set with a fixed total budget and end date, then turn on only that ad set, its ads and the campaign."
+        : "AdBrain will request only the parent campaign to become active; it will not change any ad sets or ads."}</p>
       <dl className="mt-4 grid gap-3 border-b border-slate-100 pb-4 sm:grid-cols-3">
         <div>
-          <dt className="text-xs text-slate-500">Campaign state</dt>
+          <dt className="text-xs text-slate-500">{tn("labels.campaignState")}</dt>
           <dd className="mt-1 font-medium text-slate-900">{metaState(delivery?.campaign.effectiveStatus)}</dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-500">Effective daily total</dt>
-          <dd className="mt-1 font-medium tabular-nums text-slate-900">{dailyBudget == null ? "Unavailable" : formatMoney(dailyBudget)}</dd>
+          <dt className="text-xs text-slate-500">{tn("labels.effectiveDailyTotal")}</dt>
+          <dd className="mt-1 font-medium tabular-nums text-slate-900">{dailyBudget == null ? tn("labels.unavailable") : formatMoney(dailyBudget)}</dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-500">Duration</dt>
-          <dd className="mt-1 text-slate-900">{capped ? "Choose the run length below" : "Existing ad set schedule in Meta"}</dd>
+          <dt className="text-xs text-slate-500">{tn("labels.duration")}</dt>
+          <dd className="mt-1 text-slate-900">{tn(capped ? "labels.chooseRunLength" : "labels.existingMetaSchedule")}</dd>
         </div>
       </dl>
-      <p className="mt-4 text-slate-600">{capped
-        ? "AdBrain will copy these ads into a new ad set with a fixed total budget and end date, then turn on only that ad set, its ads and the campaign."
-        : "AdBrain will request only the parent campaign to become active; it will not change any ad sets or ads."}</p>
       {selected && <p className="mt-2 break-words text-xs text-slate-500">
         Account: {selected.accountName} · Page: {selected.pageName} · Currency: {selected.currency} · Timezone: {selected.timezoneName}
       </p>}
-      {attention.length > 0 && <ul aria-label="Meta delivery warnings" className="mt-3 space-y-1 text-amber-900">
+      {attention.length > 0 && <ul aria-label={tn("labels.deliveryWarnings")} className="mt-3 space-y-1 text-amber-900">
         {attention.map(item => <li key={item.label}>{item.label}: {metaState(item.status)}</li>)}
       </ul>}
       {children}
@@ -72,7 +74,7 @@ export function CampaignReviewSummary({
         <details className="group mt-4 border-t border-slate-100 pt-2">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md font-medium text-slate-700 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
             <ChevronRight className="h-4 w-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
-            Targeting and Meta details
+            {tn("labels.targetingAndMetaDetails")}
           </summary>
           <div className="space-y-3 break-words pt-2 text-xs text-slate-600">
             {selected && <p>Account ID: {selected.adAccountId} · Page ID: {selected.pageId}</p>}

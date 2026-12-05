@@ -1,8 +1,9 @@
+import { cpuSaverResponse } from "@/lib/cron-cpu-saver";
 import { NextResponse } from "next/server";
 import { getEnv } from "@/lib/env";
 import { observeRoute } from "@/lib/observability/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireScheduledBusiness, withMetaConnection } from "@/lib/meta/connection-access";
+import { requireScheduledBusiness, withMetaConnection } from "@/services/meta-connection";
 import { deliverOwnerAlert, ownerAlertsConfig } from "@/lib/alerts/sender";
 import { supabaseAlertStore } from "@/lib/alerts/alert-store";
 import { dailyResultsParams, inDailyWindow, istYesterday } from "@/lib/alerts/daily-results";
@@ -23,6 +24,8 @@ export const GET = observeRoute("/api/cron/owner-daily-results", "GET", async (r
   const secret = getEnv().CRON_SECRET;
   if (!secret) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (request.headers.get("authorization") !== `Bearer ${secret}`) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const saved = cpuSaverResponse();
+  if (saved) return saved;
   const config = ownerAlertsConfig();
   if (!config) return NextResponse.json({ ok: true, skipped: "disabled" });
   const now = new Date();

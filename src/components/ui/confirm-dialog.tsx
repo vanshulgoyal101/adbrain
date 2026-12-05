@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import dynamic from "next/dynamic";
+
+const ConfirmDialogView = dynamic(() => import("@/components/ui/confirm-dialog-view").then((m) => m.ConfirmDialogView), { ssr: false });
 
 export type ConfirmOptions = {
   title: string;
@@ -39,25 +40,6 @@ export function useConfirm(): [(options: ConfirmOptions) => Promise<boolean>, Re
 
   React.useEffect(() => () => resolver.current?.(false), []);
 
-  const dialog = (
-    <Dialog open={options !== null} onOpenChange={(open) => { if (!open) settle(false); }}>
-      {shown && (
-        // Radix links the description itself; without one, say so explicitly.
-        <DialogContent className="p-6 sm:max-w-md" {...(shown.description ? {} : { "aria-describedby": undefined })}>
-          <DialogTitle className="text-lg font-semibold text-slate-950">{shown.title}</DialogTitle>
-          {shown.description && <DialogDescription className="mt-2 text-sm text-slate-600">{shown.description}</DialogDescription>}
-          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button variant="outline" onClick={() => settle(false)}>{shown.cancelLabel ?? "Cancel"}</Button>
-            <Button
-              className={shown.tone === "danger" ? "border-red-700 bg-red-700 text-white hover:bg-red-800" : undefined}
-              onClick={() => settle(true)}
-            >
-              {shown.confirmLabel}
-            </Button>
-          </div>
-        </DialogContent>
-      )}
-    </Dialog>
-  );
+  const dialog = shown ? <ConfirmDialogView open={options !== null} shown={shown} settle={settle} /> : null;
   return [confirm, dialog];
 }

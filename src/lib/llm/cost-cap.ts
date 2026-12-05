@@ -12,7 +12,7 @@ export function monthStartIst(now = new Date()): string {
 }
 
 /** A business's AI spend this IST month (text and paid pictures, USD); null when it can't be read. */
-export async function monthlyAiCostUsd(businessId: string, now = new Date()): Promise<number | null> {
+async function monthlyAiCostUsd(businessId: string, now = new Date()): Promise<number | null> {
   try {
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("monthly_ai_cost_usd", { p_business_id: businessId, p_since: monthStartIst(now) });

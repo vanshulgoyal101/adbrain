@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { countActiveCampaigns } from "@/lib/business-access-records";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { MetaError } from "./client";
 import { getManagedAccount } from "./managed-account";
@@ -77,16 +78,6 @@ export async function reauthEntry(businessId: string, errors: readonly unknown[]
   const since = await reauthSince(businessId, errors);
   if (!since) return null;
   return { key: reauthKey(businessId), since, activeCampaigns: activeCampaigns ?? await countActiveCampaigns(businessId) };
-}
-
-async function countActiveCampaigns(businessId: string): Promise<number> {
-  try {
-    const { count, error } = await createAdminClient().from("campaigns")
-      .select("id", { count: "exact", head: true }).eq("business_id", businessId).eq("status", "active");
-    return error ? 0 : count ?? 0;
-  } catch {
-    return 0;
-  }
 }
 
 /** Records every error a Meta client method throws, for steps that swallow them (lead sync). */

@@ -22,6 +22,7 @@ describe("core: budget edit money rules (#774)", () => {
     const result = checkBudgetEdit(input({ change: { dailyRupees: 150 } }));
     expect(result).toMatchObject({ ok: true, needsConfirmation: false });
     expect(result.ok && result.notices.join(" ")).toMatch(/may restart Meta's learning/);
+    expect(result.ok && result.noticeCodes).toEqual([{ kind: "learning" }]);
   });
 
   it("a small change carries no learning warning", () => {
@@ -36,7 +37,7 @@ describe("core: budget edit money rules (#774)", () => {
   });
 
   it("extends the end date with no confirmation and no learning warning", () => {
-    expect(checkBudgetEdit(input({ change: { endTime: "2026-10-29T14:24:00Z" } }))).toEqual({ ok: true, needsConfirmation: false, notices: [] });
+    expect(checkBudgetEdit(input({ change: { endTime: "2026-10-29T14:24:00Z" } }))).toEqual({ ok: true, needsConfirmation: false, notices: [], noticeCodes: [] });
   });
 
   it.each([
@@ -103,6 +104,7 @@ describe("core: budget edit money rules (#774)", () => {
       const result = checkBudgetEdit(input({ current: { status: "paused", dailyRupees: 280, capRupees: 840, endTime: "2026-10-26T14:24:00Z", spentRupees: 168 }, change: { endTime: "2026-10-25T14:24:00Z" } }));
       expect(result).toMatchObject({ ok: true, needsConfirmation: true });
       expect(result.ok && result.notices.join(" ")).toContain("about ₹672 a day");
+      expect(result.ok && result.noticeCodes).toEqual([{ kind: "fasterPace", dailyRupees: 672 }]);
     });
 
     it("a running capped run's faster pace is checked against the weekly limit in Settings", () => {

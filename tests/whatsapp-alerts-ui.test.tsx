@@ -13,7 +13,8 @@ describe("Settings → WhatsApp alerts (#701)", () => {
   it("saves the switches and language, then asks to confirm the number", async () => {
     actions.saveAlertSettings.mockResolvedValue({ ok: true, settings: { ...off, leadAlerts: true, language: "hi" } });
     render(<WhatsAppAlerts businessId="b1" initial={off} />);
-    expect(screen.getByRole("button", { name: "Save alerts" })).toBeDisabled();
+    // aria-disabled, not disabled: a keyboard user pressing it keeps focus (#3250).
+    expect(screen.getByRole("button", { name: "Save alerts" })).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(screen.getByLabelText(/New form enquiry/));
     fireEvent.change(screen.getByLabelText("Language"), { target: { value: "hi" } });
     fireEvent.click(screen.getByRole("button", { name: "Save alerts" }));

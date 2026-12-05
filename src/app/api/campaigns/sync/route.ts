@@ -3,35 +3,38 @@ import { ownerError } from "@/i18n/request-locale";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCampaignPage, getPrimaryBusiness } from "@/lib/supabase/queries";
-import { ConnectionAccessError, requireOwnedBusiness, withMetaConnection, getConnectionStatus } from "@/lib/meta/connection-access";
+import { ConnectionAccessError, requireOwnedBusiness, withMetaConnection, getConnectionStatus } from "@/services/meta-connection";
 import { z } from "zod";
 import { saveCampaign } from "@/lib/campaign/trusted-write";
 import { storedCappedAdSetIds } from "@/lib/campaign/activation";
 import type { SkippedCampaign } from "@/lib/campaign/sync-skips";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { campaignsOwnedElsewhere, type CampaignClaim } from "@/lib/campaign/sync-ownership";
+import { refuseWhenFenced } from "@/lib/security/smoke-fence";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export const POST = observeRoute("/api/campaigns/sync", "POST", handlePOST);
 
-async function handlePOST(request?: Request) {
+async function handlePOST(request: Request) {
+  const fenced = refuseWhenFenced(request, "campaign_write");
+  if (fenced) return fenced;
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: await ownerError("signInRequired") }, { status: 401 });
   }
 
   const business = await getPrimaryBusiness();
   if (!business) {
-    return NextResponse.json({ error: "No business found" }, { status: 400 });
+    return NextResponse.json({ error: await ownerError("businessMissing") }, { status: 400 });
   }
 
-  const cursor = z.string().min(1).max(2_000).nullable().safeParse(request ? new URL(request.url).searchParams.get("after") : null);
-  if (!cursor.success) return NextResponse.json({ error: "Invalid sync cursor." }, { status: 400 });
+  const cursor = z.string().min(1).max(2_000).nullable().safeParse(new URL(request.url).searchParams.get("after"));
+  if (!cursor.success) return NextResponse.json({ error: await ownerError("syncCursorInvalid") }, { status: 400 });
   try {
     const context = await requireOwnedBusiness(business.id);
     const result = await withMetaConnection(context, { purpose: "read_insights" }, async (meta, connection) => {

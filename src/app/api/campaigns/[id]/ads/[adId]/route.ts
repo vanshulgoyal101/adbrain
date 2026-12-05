@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { apiError, readJson } from "@/lib/api";
+import { ownerError } from "@/i18n/request-locale";
 import { adCopyEditSchema, editAdCopy } from "@/lib/campaign/ad-edit-service";
 import { CampaignEditError } from "@/lib/campaign/edit-service";
-import { ConnectionAccessError, requireOwnedBusiness } from "@/lib/meta/connection-access";
+import { ConnectionAccessError, requireOwnedBusiness } from "@/services/meta-connection";
 import { observeRoute } from "@/lib/observability/logger";
 import { createClient } from "@/lib/supabase/server";
 import { ownerRefusal } from "@/lib/campaign/campaign-owner";
+import { refuseWhenFenced } from "@/lib/security/smoke-fence";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -18,6 +20,8 @@ export const PATCH = observeRoute("/api/campaigns/[id]/ads/[adId]", "PATCH", asy
   req: Request,
   { params }: { params: Promise<{ id: string; adId: string }> },
 ) => {
+  const fenced = refuseWhenFenced(req, "campaign_write");
+  if (fenced) return fenced;
   const { id, adId } = await params;
   if (!/^\d{1,30}$/.test(adId)) return apiError("Ad not found", 404);
   const supabase = await createClient();
@@ -29,7 +33,7 @@ export const PATCH = observeRoute("/api/campaigns/[id]/ads/[adId]", "PATCH", asy
 
   // RLS scopes this to the user's own campaigns.
   const { data: campaign } = await supabase.from("campaigns").select("business_id,meta_campaign_id").eq("id", id).maybeSingle();
-  if (!campaign) return apiError("Campaign not found", 404);
+  if (!campaign) return apiError(await ownerError("campaignNotFound"), 404);
   const refused = await ownerRefusal(campaign.business_id, campaign.meta_campaign_id);
   if (refused) return refused;
 

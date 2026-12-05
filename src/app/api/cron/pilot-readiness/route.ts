@@ -1,3 +1,4 @@
+import { cpuSaverResponse } from "@/lib/cron-cpu-saver";
 import { NextResponse } from "next/server";
 import { pilotReadiness } from "@/lib/config/pilot-readiness";
 import { getEnv } from "@/lib/env";
@@ -18,5 +19,7 @@ async function handleGET(request: Request) {
   if (request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const saved = cpuSaverResponse();
+  if (saved) return saved;
   return NextResponse.json(pilotReadiness(process.env));
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { configuredVersion, parseChangelog, sunsetProblems } from "../scripts/graph-sunset.mjs";
+import { configuredVersion, isRepeat, parseChangelog, sunsetProblems } from "../scripts/graph-sunset.mjs";
 
 const row = (v: string, from: string, until: string) =>
   `<tr><td><a href="/x">v${v}</a></td><td><p>${from}</p></td><td><p>${until}</p></td></tr>`;
@@ -8,7 +8,7 @@ const html = `<h2>Available Graph API Versions</h2>${row("26.0", "July 29, 2026"
 
 describe("Meta API version retirement check (#1857)", () => {
   it("reads our configured version", () => {
-    expect(configuredVersion('export const GRAPH_VERSION = "v26.0";')).toBe("26.0");
+    expect(configuredVersion('export const GRAPH_VERSION = "v27.0";')).toBe("27.0");
     expect(configuredVersion()).toMatch(/^\d+\.\d$/);
   });
   it("parses both tables", () => {
@@ -19,5 +19,11 @@ describe("Meta API version retirement check (#1857)", () => {
     expect(sunsetProblems(parseChangelog(html), "26.0", now)).toEqual([]);
     expect(sunsetProblems(parseChangelog(html), "24.0", now)).toEqual(["graph: v24.0 isn't in Meta's table (retired?)", "marketing: v24.0 is retired on 2026-10-06 (66 days)"]);
     expect(sunsetProblems({ graph: {}, marketing: {} }, "26.0", now)).toEqual(["graph: couldn't read Meta's version table", "marketing: couldn't read Meta's version table"]);
+  });
+
+  it("does not repeat a warning the issue already carries (#3052)", () => {
+    expect(isRepeat("DevOps (automatic, #1857):\n- x\n", "DevOps (automatic, #1857):\n- x")).toBe(true);
+    expect(isRepeat("DevOps (automatic, #1857):\n- x", "DevOps (automatic, #1857):\n- y")).toBe(false);
+    expect(isRepeat(undefined, "a")).toBe(false);
   });
 });

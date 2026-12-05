@@ -1,9 +1,10 @@
+import { refuseWhenFenced } from "@/lib/security/smoke-fence";
 import { currentRequestId, observeRoute, recordProductEvent } from "@/lib/observability/logger";
 import { observeIdentity } from "@/lib/observability/context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { BRAND_EXTRACTION, extractPhone, extractSiteName, extractWebsiteText, nameInText, PASTED_TEXT_MAX, pastedBrandText, phoneInText, verifiedAreas } from "@/lib/brand/autofill";
-import { metaClientForBusiness } from "@/lib/meta/credentials";
+import { metaClientForBusiness } from "@/services/meta-access";
 import { completeJSON, NoLLMKeysError } from "@/lib/llm";
 import { persistLLMUsage } from "@/lib/llm/persist";
 import type { CompletionResult, ProviderAttempt } from "@/lib/llm/types";
@@ -34,12 +35,14 @@ export const POST = observeRoute("/api/brand/autofill", "POST", async (req: Requ
 });
 
 async function handlePOST(req: Request) {
+  const fenced = refuseWhenFenced(req);
+  if (fenced) return fenced;
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: await ownerError("signInRequired") }, { status: 401 });
   }
   observeIdentity(user.id);
 

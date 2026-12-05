@@ -1,11 +1,12 @@
 import Image from "next/image";
-import Link from "next/link";
-import { ArrowLeft, Brain, MessageCircle, ShieldCheck, Timer } from "lucide-react";
+import { MessageCircle, ShieldCheck, Timer } from "lucide-react";
+import { PublicFooter, PublicHeader } from "@/components/public-chrome";
 import { LoginExperience } from "@/components/login-experience";
 import { SupportLinkProvider } from "@/components/support-link";
 import { supportWhatsAppUrl } from "@/lib/support";
-import { LEGAL_LINKS } from "@/lib/legal-links";
 import { safeAuthRedirect } from "@/lib/auth-redirect";
+import { NoticesProvider } from "@/i18n/notices";
+import { requestWords } from "@/i18n/request-locale";
 import styles from "./login.module.css";
 
 export const metadata = {
@@ -25,22 +26,22 @@ const PROMISES = [
 
 export default async function LoginPage({ searchParams }: { searchParams?: Promise<{ redirect?: string | string[]; error?: string | string[]; mode?: string | string[] }> }) {
   const params = await searchParams;
+  const notices = await requestWords("notices");
   const redirect = params?.redirect;
   // Only a real in-app destination counts; the default /dashboard fallback does not.
   const deepLink = typeof redirect === "string" && safeAuthRedirect(redirect) === redirect;
   return (
     <div className={styles.page}>
       <a href="#sign-in" className={styles.skipLink}>Skip to sign in</a>
-      <header className={styles.header}>
-        <Link href="/" aria-label="AdBrain home" className={styles.logo}><Brain aria-hidden="true" size={26} /> AdBrain</Link>
-        <Link href="/" className={styles.home}><ArrowLeft size={16} aria-hidden="true" /> Home</Link>
-      </header>
+      <PublicHeader action="home" />
       <main className={styles.main}>
         <section id="sign-in" tabIndex={-1} aria-labelledby="sign-in-title" className={styles.formColumn}>
           <div className={styles.formInner}>
             {/* #1418: 'Help on WhatsApp' on the failed-sign-in panel, only when the support number is set (#850). */}
             <SupportLinkProvider url={supportWhatsAppUrl(process.env.SUPPORT_WHATSAPP, null)}>
-              <LoginExperience deepLink={deepLink} signIn={params?.mode === "signin"} failedSignIn={Boolean(params?.error)} />
+              <NoticesProvider words={notices}>
+                <LoginExperience deepLink={deepLink} signIn={params?.mode === "signin"} failedSignIn={Boolean(params?.error)} />
+              </NoticesProvider>
             </SupportLinkProvider>
           </div>
         </section>
@@ -65,12 +66,7 @@ export default async function LoginPage({ searchParams }: { searchParams?: Promi
         </aside>
         )}
       </main>
-      <footer className={styles.footer}>
-        <span>AdBrain</span>
-        <nav aria-label="Legal">
-          {LEGAL_LINKS.map(({ href, label }) => <Link key={href} href={href}>{label}</Link>)}
-        </nav>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

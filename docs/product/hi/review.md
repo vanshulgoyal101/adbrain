@@ -1,6 +1,5 @@
 # जाँचें और लाइव करें
-<!-- mirrors ../review.md b31d30c472f9 -->
-
+<!-- mirrors ../review.md 157d58807809 -->
 यह [Review and Go Live](../review.md) का हिंदी रूप है; अंग्रेज़ी पेज बदले तो इसे भी बदलें।
 [Features and workflows](../README.md) का हिस्सा।
 [Prepare a Campaign](../launch.md#prepare-a-campaign) का एक step।
@@ -55,7 +54,9 @@ Preflight ownership, approved creative content, active lead form, connection cap
 currency, resolved targeting और budget जाँचता है। Health, education और solar/interiors businesses के
 लिए यह हर ad की saved wording को Create के banned-claim rule से भी पढ़ता है (सिर्फ़ पूरे शब्द), ताकि
 मालिक का बदला हुआ "Cures back pain" या "Guaranteed savings" Meta तक पहुँचने से पहले रुक जाए
-(`REVIEW_AD_POLICY`, #739, #2423)। Launch जो WhatsApp welcome, pre-typed message और quick questions
+(`REVIEW_AD_POLICY`, #739, #2423)। Owner-written ads के commercial claims और policy violations को
+मौजूदा Brand facts और vertical से भी जाँचा जाता है; Brand facts पढ़े न जा सकें तो Review उन्हें pass
+नहीं करता (#780)। Launch जो WhatsApp welcome, pre-typed message और quick questions
 भेजेगा (suggested, saved या edited), उन पर भी यही rule और #738 के policy rules लगते हैं, और blocker
 field का नाम बताता है (`REVIEW_WHATSAPP_MESSAGE`, #2422)। इसका hash
 review किए गए inputs, चुने हुए assets, resolved IDs और creative content को बाँधता है। Creation
@@ -96,11 +97,15 @@ Button दबाएँ, वह एक चीज़ ठीक करें, फ�
 | `REVIEW_META_ACCESS` | "Meta hasn't confirmed AdBrain can create campaigns in this ad account. Connect Facebook again and allow every permission it asks for." | "Connect Facebook again" | दोबारा जोड़ें और हर permission चालू रहने दें। |
 | `REVIEW_CREATIVES` | "Choose at least one ad to send to Meta.", "One of the ads you chose isn't available any more. Choose your ads again.", या कोई ad जो "isn't approved yet", "has no picture yet" या "has no headline" | "Choose your ads" (ad picker खुलता है) | ऐसे approved ads चुनें जिनमें picture और headline हो। |
 | `REVIEW_WHATSAPP_NOT_LINKED` | "Your Facebook Page has no WhatsApp number linked yet, so the ad's button has nowhere to open a chat. Link the number in Settings, then review again." | "Link your WhatsApp number" (Settings खुलता है) | Meta में WhatsApp Business number को Page से जोड़ें, फिर Settings में जाँचें। |
+| `REVIEW_WHATSAPP_CHOOSE` | "Choose a WhatsApp number in Campaigns, then review again." | "Choose your WhatsApp number" (picker पर ले जाता है) | Campaigns में अभी सत्यापित WhatsApp नंबर चुनें, फिर Review दोबारा जाँचें। |
 | `REVIEW_WHATSAPP_MESSAGE` | "Your WhatsApp message: {problem}" | "Edit the WhatsApp message" | Message में जो कमी बताई है (बहुत लंबा, खाली, या welcome, pre-typed message या किसी question में कोई वादा) उसे ठीक करें। |
 | `REVIEW_NO_LEAD_FORM` | "Choose an active lead form from your Facebook Page in the Lead form field." | "Choose a lead form" | Active form चुनें, या पहले Facebook Page पर एक बनाएँ। |
 | `REVIEW_NO_WEBSITE` | "Add your business website on the Your business page. Meta lead ads must link to the advertiser's own website, not Facebook." | "Add website in Your business" (Brand खुलता है), या "Use WhatsApp chat instead (no website needed)" | अपनी website डालें, या WhatsApp chat ads पर जाएँ। |
 | `REVIEW_WEBSITE_UNREACHABLE` | सिर्फ़ website ads (#2599): "AdBrain couldn't open your website {site}", "answered with an error ({code})", "isn't a public website address" या "sends visitors on to {other site}" | "Fix link in Your business" (Brand खुलता है), या "Use WhatsApp chat instead (no website needed)" | Address ठीक करें ताकि आपकी अपनी site खुले, site फिर से चालू करें, या WhatsApp chat ads पर जाएँ। |
-| `REVIEW_AD_POLICY` | ad में "{word}" is a health promise (clinics) या a promise (बाकी) "Meta rejects. Edit the ad to describe the service instead." | "Edit the ad's wording" | लिखें कि सेवा क्या है, यह नहीं कि वह क्या ठीक करती है या किसकी गारंटी देती है। |
+| `REVIEW_TRACKING` | सिर्फ़ website leads या sales लक्ष्य (#2714): "No website tracking source is available to this ad account" (देखें कि ad account आपका Meta pixel इस्तेमाल कर सकता है, नहीं तो Events Manager में एक सेट करें), "Choose which website tracking counts", "couldn't read your website tracking", "reported nothing from {since} to {until}" या "reported no {website lead (Lead)/sale (Purchase)} from {since} to {until}" | "Check tracking in Your business" (Brand खुलता है) | इस ad account को pixel की access दें, ऐसी tracking जोड़ें या चुनें जो लक्ष्य का event भेजे, Facebook फिर से जोड़ें, या visits का लक्ष्य चुनें। |
+| `REVIEW_GOAL_WORDS` | सिर्फ़ website leads या sales लक्ष्य (#2714): website leads लक्ष्य पर ad में Shop now बटन है, या sales लक्ष्य पर Sign up बटन | "Choose your ads" (ads पर ले जाता है) | ऐसा ad चुनें जिसका button लक्ष्य से मेल खाए, या लक्ष्य बदलें। |
+| `REVIEW_AD_POLICY` | मौजूदा Brand facts में न होने वाला owner-written commercial claim, reader की personal attributes वाली wording, या ad में "{word}" health promise (clinics) या promise (बाकी) है जिसे Meta reject करता है | "Edit the ad's wording" | commercial claims के लिए मौजूदा Brand fact दें, सेवा के बारे में लिखें, और reader की personal attributes या गारंटी वाले दावों से बचें। |
+| `REVIEW_MEDIA_RIGHTS` | "आपके विज्ञापनों में आपकी अपनी तस्वीरें हैं। Meta पर भेजने से पहले पुष्टि करें कि ये तस्वीरें आपकी हैं या आपको इन्हें इस्तेमाल करने की अनुमति है।" | "तस्वीरों के अधिकार की पुष्टि करें" (Assets खुलता है) | Assets पर अपनी photos के साथ rights वाला box tick करें (हैंडओवर के बाद सिर्फ़ मौजूदा मालिक की पुष्टि मान्य है), या AdBrain की pictures चुनें। |
 | `REVIEW_BUDGET` | "Set a daily budget above ₹0." या "Meta needs at least ₹96 a day. Set a daily budget of ₹96 or more." | "Set the daily budget" | रोज़ ₹300, ₹500 या ₹1,000 चुनें। |
 | `REVIEW_NO_AGE_RANGE` | "Choose an age range, or let AdBrain recommend one, before reviewing." | "Set the age range" | उम्र चुनें, या **Recommend audience** दबाएँ। |
 | `REVIEW_RADIUS` | "Set the city radius between 17 and 80 km; Meta allows nothing outside that range." | "Set the city radius" | 17 से 80 km के बीच radius चुनें। |
@@ -109,3 +114,5 @@ Button दबाएँ, वह एक चीज़ ठीक करें, फ�
 | `REVIEW_NO_AUDIENCE` | "Let AdBrain recommend the audience (Recommend audience) before reviewing." | "Go to Recommend audience" | **Recommend audience** दबाएँ और सुझाव रखें या बदलें। |
 | `REVIEW_INTERESTS_UNRESOLVED` | "Meta didn't recognise some audience interests. Edit or remove them." (या उनके नाम) | "Edit the interests" | Interest हटाएँ, या Meta का सुझाया कोई चुनें। |
 | `REVIEW_CHANGED` | रुकावट नहीं: Review के बाद campaign बदला, तो **Send to Meta** कहता है "This campaign changed after you checked it. Tap Check my campaign again, then Send to Meta." | कोई नहीं | **Check my campaign** फिर से दबाएँ, फिर **Send to Meta**। |
+
+Website sales लक्ष्य पर Review एक नोट भी दिखाता है, blocker नहीं (#2714): "With few recent purchases, results and spending can vary. We won't increase your budget or change your goal."

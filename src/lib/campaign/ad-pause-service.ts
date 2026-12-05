@@ -9,7 +9,7 @@ import { recordProductEvent } from "@/lib/observability/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/types";
-import { CampaignEditError, refuseWhileSwitchPending } from "./edit-service";
+import { CampaignEditError } from "./edit-service";
 import { ownerEditError } from "./owner-edit-error";
 import { ownerErrorIn } from "@/i18n/locale";
 
@@ -63,8 +63,6 @@ export async function setAdDelivery(context: AuthorizedBusiness, campaignId: str
   const { data: listed } = await (supabase as unknown as SupabaseClient).from("ad_results").select("meta_ad_id").eq("campaign_id", campaignId).eq("meta_ad_id", adId).limit(1);
   const known = new Set([...(intendedCampaignChildren(campaign)?.adIds ?? []), ...(campaign.meta_ad_ids ?? []), ...((listed ?? []) as { meta_ad_id: string }[]).map((row) => row.meta_ad_id)]);
   if (!known.has(adId)) throw ownerEditError("adNotInCampaign", 404);
-  // #1146: a waiting new-audience copy has its own copy of this ad; switch or cancel it first.
-  await refuseWhileSwitchPending(createAdminClient() as unknown as SupabaseClient, campaignId);
   const history = adPauses(campaign.raw);
   if (action === "undo" && history.filter((entry) => entry.adId === adId).at(-1)?.action !== "paused") {
     throw ownerEditError("adNotPausedByAdBrain", 409);

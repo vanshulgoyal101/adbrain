@@ -44,7 +44,7 @@ const review: ReviewDTO = {
 
 describe("Worker 3 campaign flow contract", () => {
   it("manual composer has no legacy create request shape", () => {
-    const source = readFileSync(resolve(process.cwd(), "src/components/campaigns.tsx"), "utf8");
+    const source = ["campaigns.tsx", "campaigns/use-prepare-flow.ts"].map((file) => readFileSync(resolve(process.cwd(), "src/components", file), "utf8")).join("\n");
     expect(source).not.toContain('fetch("/api/campaigns/create"');
     expect(source).toContain("createMetaConnectClient().createCampaign");
   });

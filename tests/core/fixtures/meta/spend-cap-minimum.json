@@ -1,6 +1,6 @@
 {
   "recordedAt": "2026-10-28T20:50:00Z",
-  "note": "#1799 QA: Meta validate_only campaign creates on the system-user INR account (v26.0); nothing persisted. Error text is in the token user's language, so the subcode decides. Ids scrubbed.",
+  "note": "#1799 QA: Meta validate_only campaign creates on the system-user INR account (v27.0); nothing persisted. Error text is in the token user's language, so the subcode decides. Ids scrubbed.",
   "account": { "currency": "INR", "min_campaign_group_spend_cap": "500000" },
   "tape": [
     { "objective": "OUTCOME_ENGAGEMENT", "spend_cap": 400000, "status": 400 },

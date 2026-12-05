@@ -1,7 +1,6 @@
 import {
   buildAdDesign,
   formatDimensions,
-  type AdDesignSpec,
   type AdFormat,
 } from "@/lib/creative/design";
 import {
@@ -15,12 +14,11 @@ import {
 import { conceptImagePrompt } from "@/lib/creative/image-prompt";
 import { downloadImage, generateImage } from "@/lib/imageGen";
 import { ReferencePhotoPausedError, type ImageAttempt } from "@/lib/imageGen/types";
-import { ownerPhotoFor, pausedPhotoFor } from "./owner-photos";
+import { ownerPhotoInput, pausedPhotoFor, type OwnerPhotoNotes } from "./owner-photos";
 import { batchPictures } from "./batch-reuse";
 import { repairMessages } from "./concept-repair";
 import { complete, parseJSON } from "@/lib/llm";
 import { LLMError } from "@/lib/llm/types";
-import type { LLMFailureCode, TokenUsage } from "@/lib/llm";
 import { getEnv } from "@/lib/env";
 import {
   AD_ANGLES,
@@ -28,80 +26,11 @@ import {
   type AdAngle,
   type BrandContext,
 } from "@/lib/templates/ads";
+import { boundedBrand, MAX_BRIEF_CHARS } from "./generate/bounded-brand";
+import { OWNER_PHOTO_PROVIDER, type CreateProgressEvent, type CreateProgressStage, type GeneratedVariant } from "./generate/types";
 
-export interface GeneratedVariant {
-  concept: CreativeConcept;
-  angleId: string;
-  angleName: string;
-  headline: string;
-  primaryText: string;
-  cta: string;
-  imageUrl: string;
-  imagePrompt: string;
-  /** Design spec used to composite the finished poster over `imageUrl`. */
-  design: AdDesignSpec;
-  llmUsage: {
-    provider: string;
-    model: string;
-    usage: TokenUsage;
-    inputChars?: number;
-    outputChars?: number;
-    latencyMs?: number;
-    cacheHit?: boolean;
-    providerRequestId?: string;
-    providerFinalStatus?: "completed" | "failed" | "unknown";
-    status?: "success" | "error";
-    failure?: LLMFailureCode;
-    validation?: { stage: "provider" | "parse" | "concept"; rules: string[] };
-  }[];
-  imageUsage: {
-    provider: string;
-    model: string;
-    estimatedCostUsd?: number;
-    latencyMs?: number;
-    width: number;
-    height: number;
-    fallbackFrom?: string;
-    providerRequestId?: string;
-    providerFinalStatus?: "completed" | "failed" | "unknown";
-  };
-  imageAttempts?: ImageAttempt[];
-  /** Set when the image is the business's own uploaded photo (#195), not a generated one. */
-  ownerPhotoUrl?: string;
-}
-
-export const OWNER_PHOTO_PROVIDER = "owner-photo";
-
-/** `ready` fires only after `onVariant` has saved the ad; `fixing` starts the one repair attempt. */
-export type CreateProgressStage = "queued" | "writing" | "checking" | "fixing" | "image" | "ready" | "failed";
-
-export interface CreateProgressEvent {
-  angleId: string;
-  angleName: string;
-  stage: CreateProgressStage;
-  at: number;
-  /** #1542: this ad's picture fell back to the slower free provider (the paid key is out). */
-  slowPictures?: true;
-}
-
-const MAX_BRIEF_CHARS = 2_000;
-const MAX_FIELD_CHARS = 1_000;
-const MAX_LIST_ITEMS = 10;
-
-function boundedBrand(brand: BrandContext): BrandContext {
-  const boundedList = (items?: string[]) => items?.slice(0, MAX_LIST_ITEMS).map((item) => item.slice(0, MAX_FIELD_CHARS));
-  return {
-    ...brand,
-    name: brand.name.slice(0, MAX_FIELD_CHARS),
-    description: brand.description?.slice(0, MAX_FIELD_CHARS),
-    brand_voice: brand.brand_voice?.slice(0, MAX_FIELD_CHARS),
-    target_audience: brand.target_audience?.slice(0, MAX_FIELD_CHARS),
-    usps: boundedList(brand.usps),
-    offers: boundedList(brand.offers),
-    languages: boundedList(brand.languages),
-    locations: boundedList(brand.locations),
-  };
-}
+export { OWNER_PHOTO_PROVIDER };
+export type { CreateProgressEvent, CreateProgressStage, GeneratedVariant } from "./generate/types";
 
 export async function generateVariants(params: {
   brand: BrandContext;
@@ -114,6 +43,7 @@ export async function generateVariants(params: {
   referenceImages?: string[];
   /** The business's own photos; the first ad uses the newest one as its image (#195). */
   ownerPhotos?: string[];
+  ownerPhotoNotes?: Readonly<Record<string, OwnerPhotoNotes>>;
   recentCopy?: ConceptInput["recentCopy"];
   advisoryPreferences?: string;
   sourceFacts?: string[];
@@ -168,8 +98,7 @@ export async function generateVariants(params: {
   const outcomes = await Promise.allSettled(
     angles.map(async (angle, index) => {
       try {
-        const ownerPhoto = ownerPhotoFor(angle, params.ownerPhotos);
-        const input: ConceptInput = { brand, brief, angle, instructions, language, format, referenceImages, advisoryPreferences, sourceFacts, ...(ownerPhoto ? { ownerPhoto } : {}) };
+        const input: ConceptInput = { brand, brief, angle, instructions, language, format, referenceImages, advisoryPreferences, sourceFacts, ...ownerPhotoInput(angle, params.ownerPhotos, params.ownerPhotoNotes) };
         const waitForTurn = parallel ? Promise.resolve() : startNext;
         let notifyNext!: () => void;
         startNext = new Promise<void>((resolve) => { notifyNext = resolve; });
@@ -373,10 +302,10 @@ async function renderVariant(
   const dims = formatDimensions(format ?? "portrait");
   const { concept, usage } = planned;
   const imageAttempts: ImageAttempt[] = [];
-  // A photo that can't be read falls back to a generated image rather than losing the ad.
-  const ownerRaster = input.ownerPhoto
-    ? await downloadImage(input.ownerPhoto, signal).catch(() => undefined)
-    : undefined;
+  // A photo that can't be read falls back to a generated image rather than losing the ad; #780: one whose words were
+  // written for it fails instead (they must not ship over a generated picture), and the top-up writes new ones.
+  const ownerRaster = input.ownerPhoto ? await downloadImage(input.ownerPhoto, signal).catch(() => undefined) : undefined;
+  if (input.ownerPhotoNotes && !ownerRaster) throw new CreativeImageError(new Error("The owner's photo could not be read."), usage, imageAttempts);
   let ownerPhoto = ownerRaster ? input.ownerPhoto : undefined;
   const fromOwner = (url: string, raster: { width: number; height: number }, fallbackFrom?: string) => ({
     url, prompt: "", provider: OWNER_PHOTO_PROVIDER, model: "brand_assets", estimatedCostUsd: 0, width: raster.width, height: raster.height,

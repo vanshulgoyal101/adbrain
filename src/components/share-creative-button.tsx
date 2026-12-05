@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { creativeImageFile, shareCreative } from "@/lib/share-creative";
 import type { Creative } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useNoticeGroup } from "@/i18n/notices";
 
 /** Share an approved ad to WhatsApp, Instagram or anywhere the phone offers (#337). */
 export function ShareCreativeButton({
@@ -14,12 +15,13 @@ export function ShareCreativeButton({
   variant = "primary",
   ...rest
 }: {
-  creative: Creative;
+  creative: Pick<Creative, "headline" | "primary_text" | "image_url">;
   className?: string;
   /** #1598: Review's card keeps one solid primary (Create campaign), so Share is outline there. */
   variant?: "primary" | "outline";
   "data-product-event"?: string;
 }) {
+  const tx = useNoticeGroup("studioTexts");
   const file = useRef<{ url: string | null; promise: Promise<File> } | null>(null);
   const [status, setStatus] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -41,12 +43,12 @@ export function ShareCreativeButton({
     try {
       const outcome = await shareCreative(creative, await prefetch());
       if (outcome.kind === "saved")
-        setStatus({ tone: "ok", text: outcome.copied ? "Picture downloaded and text copied. Paste it with the picture." : "Picture downloaded." });
+        setStatus({ tone: "ok", text: tx(outcome.copied ? "shareSavedCopied" : "shareSaved") });
     } catch (error) {
       setStatus(
         error instanceof DOMException && error.name === "NotAllowedError"
-          ? { tone: "ok", text: "Your picture is ready. Tap Share again." }
-          : { tone: "error", text: "Couldn't prepare the picture. Check your connection and try again." },
+          ? { tone: "ok", text: tx("shareAgain") }
+          : { tone: "error", text: tx("shareFailed") },
       );
     } finally {
       setBusy(false);
@@ -63,10 +65,10 @@ export function ShareCreativeButton({
         onFocus={() => void prefetch().catch(() => undefined)}
         onClick={share}
         disabled={busy || !creative.image_url}
-        className="h-11 w-full"
+        className="h-auto min-h-11 w-full py-1.5 leading-snug text-balance"
         {...rest}
       >
-        <Share2 className="h-4 w-4" /> Share to WhatsApp or Instagram
+        <Share2 className="h-4 w-4" /> {tx("share")}
       </Button>
       {status && (
         <p role="status" className={cn("text-xs", status.tone === "error" ? "text-red-600" : "text-slate-600")}>

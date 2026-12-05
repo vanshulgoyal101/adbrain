@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getEnv } from "@/lib/env";
-import { checkParentAccess } from "@/lib/meta/parent";
+import { checkParentAccess } from "@/services/meta-managed";
 import { observeRoute } from "@/lib/observability/logger";
 
 export const runtime = "nodejs";

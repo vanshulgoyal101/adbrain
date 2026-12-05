@@ -4,9 +4,9 @@ import hi from "../../messages/hi.json";
 import { timeAgo } from "@/lib/utils";
 
 /** #1438: English is the default; Hindi is wired screen by screen from the CPO's tables. */
-export const LOCALES = ["en", "hi"] as const;
+const LOCALES = ["en", "hi"] as const;
 export type AppLocale = (typeof LOCALES)[number];
-export const DEFAULT_LOCALE: AppLocale = "en";
+const DEFAULT_LOCALE: AppLocale = "en";
 /** The owner's choice, kept per browser (no migration). */
 export const LOCALE_COOKIE = "adbrain_lang";
 

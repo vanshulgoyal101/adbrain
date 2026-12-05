@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { HomeFirstSteps } from "@/components/home-first-steps";
+import { homeFirstSteps } from "@/lib/home-first-steps";
+import { ContinueAd } from "@/components/continue-ad";
 import { PauseAllAds } from "@/components/pause-all-ads";
 import { Building2, CheckCircle2, ChevronRight, ImageIcon } from "lucide-react";
 import { SpendStatusBanner } from "@/components/spend-status";
@@ -23,6 +26,7 @@ import type { HomeAdReview } from "@/lib/campaign/home-ad-review";
 import { durationIn } from "@/i18n/duration";
 import { namespaceMessages, timeAgoIn, translator, type AppLocale } from "@/i18n/locale";
 import { ageMs, throttleActive } from "@/lib/campaign/meta-wait";
+import { planHomeSignals, type HomeSignal } from "@/lib/home/block-order";
 
 export interface WorkspaceHomeProps {
   business: Business | null;
@@ -49,6 +53,8 @@ export interface WorkspaceHomeProps {
   brandMeter?: ReactNode;
   /** #1668: the streamed Monday "last week" card. */
   weekSummary?: ReactNode;
+  yesterday?: ReactNode;
+  needsYou?: ReactNode;
   /** #1650: the day-7 'would you pay ₹999 a month?' card, when it's due. */
   pilotQuestion?: ReactNode;
   /** #2036: the weekly results card for WhatsApp Status, when it's offered. */
@@ -61,7 +67,7 @@ export interface WorkspaceHomeProps {
 }
 
 const primaryClass =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover";
+  "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover";
 const linkClass = "inline-flex min-h-11 items-center font-medium text-blue-700 hover:underline";
 
 /** #847 "calm by default": three figures, one next step, campaigns and the latest ads. */
@@ -81,6 +87,8 @@ export function WorkspaceHome({
   adReview = null,
   rejectedAds,
   weekSummary,
+  yesterday,
+  needsYou,
   pilotQuestion,
   resultsCard,
   brandMeter,
@@ -99,12 +107,33 @@ export function WorkspaceHome({
   const unlogged = business ? unloggedChats(campaigns, results) : 0;
   const [next, ...later] = buildWorkQueue({ business, creatives, campaigns, metaReady, now, locale, unloggedChats: unlogged });
   const customers = homeCustomers(summary, unlogged);
+  const firstSteps = firstEnquiry ? null : homeFirstSteps({ hasBusiness: Boolean(business), creatives: creatives.length, campaigns, enquiries: summary?.enquiries ?? 0 });
   const setAside = setAsideIds(creatives, now);
   const reviewLabel = (creative: CreativePreview) => creative.status === "approved" ? t("approved") : setAside.has(creative.id) ? t("setAside") : t("needsReview");
+  // #3340: one order for the banners; what fits a phone's first screen stays above the next step.
+  // A streamed spend notice may turn out empty, so it takes no first-screen slot of its own.
+  const spendNode = spendStatus ? null : spend && (spend.status === "approaching" || spend.status === "over") && <SpendStatusBanner evaluation={spend} />;
+  const checking = adReview?.kind === "checking" && !verdicts?.lead?.verdict.state.startsWith("not_showing");
+  const banners: Record<HomeSignal, ReactNode> = {
+    spend: spendNode || null,
+    rejected: adReview?.kind === "rejected" ? rejectedAds : null,
+    waiting: firstEnquiry && (
+      <section aria-label={t("newestEnquiry")} className="flex flex-col gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-slate-900">
+          {firstEnquiryLine(firstEnquiry.name, formatClock(firstEnquiry.at, now === undefined ? undefined : new Date(now), locale))}
+        </p>
+        <Link href="/leads" className={`${linkClass} shrink-0`}>{t("openEnquiries")}</Link>
+      </section>
+    ),
+    // #1469: the results verdict already says "Meta is checking" once a result row exists; this covers the time before it.
+    checking: checking ? <p role="status" aria-label={t("metaReview")} className="text-sm text-slate-900">{t("metaChecking")}</p> : null,
+  };
+  const signals = planHomeSignals((Object.keys(banners) as HomeSignal[]).filter((signal) => Boolean(banners[signal])));
+  const signalOrder = [...signals.first, ...signals.later];
   const places = business?.locations.length ? business.locations.join(", ") : null;
 
   return (
-    <div className="space-y-8" lang={locale === "en" ? undefined : locale}>
+    <div className="flex flex-col gap-8" lang={locale === "en" ? undefined : locale}>
       <header className="min-w-0">
         <h1 className="break-words text-2xl font-semibold tracking-[-0.01em] text-slate-950">
           {business?.name ?? t("welcome")}
@@ -116,27 +145,18 @@ export function WorkspaceHome({
         </p>
       </header>
 
-      {spendStatus ?? (spend && (spend.status === "approaching" || spend.status === "over") && (
-        <SpendStatusBanner evaluation={spend} />
-      ))}
+      {firstSteps && <HomeFirstSteps steps={firstSteps} locale={locale} />}
 
-      {firstEnquiry && (
-        <section aria-label={t("newestEnquiry")} className="flex flex-col gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-slate-900">
-            {firstEnquiryLine(firstEnquiry.name, formatClock(firstEnquiry.at, now === undefined ? undefined : new Date(now)))}
-          </p>
-          <Link href="/leads" className={`${linkClass} shrink-0`}>{t("openEnquiries")}</Link>
-        </section>
-      )}
+      {business && <ContinueAd businessId={business.id} title={t("continueAd", { offer: "{offer}" })} button={t("continueAdButton")} dismiss={t("continueAdDismiss")} />}
 
-      {/* #1469: the results verdict already says "Meta is checking" once a result row exists; this covers the time before it. */}
-      {adReview?.kind === "checking" && !verdicts?.lead?.verdict.state.startsWith("not_showing") && (
-        <p role="status" aria-label={t("metaReview")} className="text-sm text-slate-900">{t("metaChecking")}</p>
-      )}
-      {adReview?.kind === "rejected" && rejectedAds}
-      {weekSummary}
-      {resultsCard}
-      {pilotQuestion}
+      {spendStatus && <div className="empty:hidden">{spendStatus}</div>}
+      {signalOrder.map((signal) => <div key={signal} className={`empty:hidden ${signals.later.includes(signal) ? "max-sm:order-2" : ""}`}>{banners[signal]}</div>)}
+      {/* #3055: on a phone the answer comes first; the Monday card, results card and pilot question wait below the next step. */}
+      {needsYou && <div className="empty:hidden">{needsYou}</div>}
+      {yesterday && <div className="empty:hidden max-sm:order-2">{yesterday}</div>}
+      {weekSummary && <div className="empty:hidden max-sm:order-2">{weekSummary}</div>}
+      {resultsCard && <div className="empty:hidden max-sm:order-2">{resultsCard}</div>}
+      {pilotQuestion && <div className="empty:hidden max-sm:order-2">{pilotQuestion}</div>}
 
       {stale.length > 0 && <StaleResultsRefresher campaignIds={stale} />}
       {summary && (
@@ -151,21 +171,27 @@ export function WorkspaceHome({
                 </Link>
               </p>
             )}
+            {/* #2748: the work card already offers "Launch a campaign"; one start button per screen. */}
+            {next?.id !== "launch" && <>
             {/* #1934 (CPO #1924): a new offer re-runs the 3 steps in returning mode. */}
-            <Link href="/brand?again=1" className="inline-flex min-h-11 max-w-full items-center rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-900 hover:bg-slate-50 sm:ml-auto sm:shrink-0">
+            <Link href="/brand?again=1" className="inline-flex min-h-11 max-w-full whitespace-nowrap items-center rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-900 hover:bg-slate-50 sm:ml-auto sm:shrink-0">
               {t("newCampaign")}
             </Link>
+            </>}
           </div>
           <dl className="flex flex-wrap gap-x-8 gap-y-5 sm:gap-x-16">
             {[
-              { label: summary.chatsOnly ? t("chats") : t("enquiries"), value: String(summary.enquiries) },
-              { label: t("spent"), value: formatMoney(summary.spend) },
-              { label: summary.chatsOnly ? t("perChat") : t("perEnquiry"), value: summary.perEnquiry === null ? null : formatMoney(summary.perEnquiry) },
+              { label: summary.chatsOnly ? t("chats") : t("enquiries"), value: String(summary.enquiries), lead: false },
+              { label: t("spent"), value: formatMoney(summary.spend), lead: false },
+              { label: summary.chatsOnly ? t("perChat") : t("perEnquiry"), value: summary.perEnquiry === null ? null : formatMoney(summary.perEnquiry), lead: true },
             ].map((metric) => (
-              <div key={metric.label} className="flex shrink-0 flex-col-reverse">
+              // #3055: on a phone the cost per enquiry is the one big number, first; the other two sit beside it, smaller.
+              <div key={metric.label} className={`flex flex-col-reverse ${metric.lead ? "max-sm:order-first max-sm:basis-full" : "shrink-0"}`}>
                 <dt className="mt-1 text-xs text-slate-600">{metric.label}</dt>
-                <dd className="whitespace-nowrap text-3xl font-medium tabular-nums tracking-[-0.02em] text-slate-950 sm:text-4xl">
-                  {metric.value ?? <span className="text-slate-400" aria-label={t("notYet")}>—</span>}
+                <dd className={`whitespace-nowrap font-medium tabular-nums tracking-[-0.02em] text-slate-950 sm:text-4xl ${metric.lead ? "text-4xl" : "text-xl sm:text-3xl"}`}>
+                  {metric.value ?? (summary.enquiries === 0
+                    ? <span className="text-xl text-slate-600 sm:text-3xl">{t(summary.chatsOnly ? "noChatsYet" : "noEnquiriesYet")}</span>
+                    : <span className="text-slate-400" aria-label={t("notYet")}>—</span>)}
                 </dd>
               </div>
             ))}
@@ -176,7 +202,7 @@ export function WorkspaceHome({
           </p>}
           {replyMinutes !== null && <p className="mt-3 text-sm text-slate-700">
             {/* #1443: the number is the owner's first WhatsApp/Call tap, not a reply AdBrain can see. */}
-            {t.rich("contactTime", { time: formatReplyTime(replyMinutes), strong: (chunks) => <strong className="font-medium">{chunks}</strong> })}{" "}
+            {t.rich("contactTime", { time: formatReplyTime(replyMinutes, locale), strong: (chunks) => <strong className="font-medium">{chunks}</strong> })}{" "}
             <Link href="/leads" className={linkClass}>{t("seeEnquiries")}</Link>
           </p>}
           <p className="mt-3 text-xs text-slate-500">
@@ -191,7 +217,7 @@ export function WorkspaceHome({
         </section>
       )}
 
-      <div className={business ? "grid gap-x-12 gap-y-8 xl:grid-cols-[minmax(0,1fr)_360px]" : undefined}>
+      <div className={business ? "grid gap-x-12 gap-y-8 max-sm:order-1 xl:grid-cols-[minmax(0,1fr)_360px]" : "max-sm:order-1"}>
         <div className="min-w-0 space-y-8">
           <section aria-labelledby="work-title">
             <h2 id="work-title" className="sr-only">{t("nextStep")}</h2>
@@ -199,7 +225,7 @@ export function WorkspaceHome({
               <>
                 <div className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
                   <div className="min-w-0">
-                    <h3 className="text-lg font-semibold text-slate-950">{next.title}</h3>
+                    <h3 className="text-balance text-lg font-semibold text-slate-950">{next.title}</h3>
                     <p className="mt-1 max-w-xl text-sm text-slate-600">{next.detail}</p>
                   </div>
                   <Link href={next.href} className={primaryClass}>
@@ -266,7 +292,7 @@ export function WorkspaceHome({
                         {deleted || paused ? <p className="mt-1 text-sm text-slate-700 sm:mt-0 sm:max-w-xs">{t(deleted ? "deletedInMeta" : "pausedInMeta")}</p> : <p className="mt-1 flex shrink-0 gap-x-4 text-xs text-slate-600 sm:mt-0">
                           <Status tone={status.tone}>{status.label}</Status>
                           {judged && <span>{judged}</span>}
-                          {campaign.daily_budget != null && <span className="sm:w-24 sm:text-right">{formatPerDay(campaign.daily_budget)}</span>}
+                          {campaign.daily_budget != null && <span className="sm:w-24 sm:text-right">{formatPerDay(campaign.daily_budget, locale)}</span>}
                         </p>}
                       </li>
                     );
@@ -292,17 +318,17 @@ export function WorkspaceHome({
             <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-2">
               {creatives.slice(0, 4).map((creative) => (
                 <li key={creative.id} className="min-w-0">
-                  <Link href={`/studio?creative=${encodeURIComponent(creative.id)}`} aria-label={`${creative.headline || "Untitled ad"}: ${reviewLabel(creative).toLowerCase()}`} className="group block">
-                    <div className="flex aspect-square items-center justify-center overflow-hidden rounded-md bg-slate-100">
+                  <Link href={`/studio?creative=${encodeURIComponent(creative.id)}`} aria-label={`${creative.headline || t("untitledAd")}: ${reviewLabel(creative).toLowerCase()}`} className="group block">
+                    <div className="flex aspect-[4/5] items-center justify-center overflow-hidden rounded-md bg-slate-100">
                       {creative.image_url ? (
                         <img
                           src={creativeThumbnailUrl(creative.image_url)}
                           alt={creative.headline || "Ad"}
-                          className="h-full w-full object-cover"
+                          className="h-full w-full object-contain"
                           loading="lazy"
                         />
                       ) : (
-                        <ImageIcon className="text-slate-400" aria-label="No image" />
+                        <ImageIcon className="text-slate-400" aria-label={t("noImage")} />
                       )}
                     </div>
                     <p className="mt-1.5 text-xs text-slate-600 group-hover:text-blue-700">
@@ -316,12 +342,13 @@ export function WorkspaceHome({
         )}
       </div>
 
-      {activity ?? <RecentActivity audit={audit} locale={locale} />}
+      <div className="empty:hidden max-sm:order-3">{activity ?? <RecentActivity audit={audit} locale={locale} />}</div>
     </div>
   );
 }
 
 export function RecentActivity({ audit: all, locale = "en" }: { audit: AuditLog[]; locale?: AppLocale }) {
+  const t = translator(locale, "home");
   const audit = all.filter((event) => !isBackgroundAuditAction(event.action));
   if (!audit.length) return null;
   return (
@@ -335,7 +362,7 @@ export function RecentActivity({ audit: all, locale = "en" }: { audit: AuditLog[
           <li key={event.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
             <span className="text-slate-600">
               {describeAuditEvent(event.action, event.reason, locale)}
-              {event.authority !== "server" && <span className="ml-2 text-xs text-slate-500">Unverified legacy event</span>}
+              {event.authority !== "server" && <span className="ml-2 text-xs text-slate-500">{t("unverifiedLegacy")}</span>}
             </span>
             <time dateTime={event.created_at} className="text-xs text-slate-500">{formatDate(event.created_at, undefined, locale)}</time>
           </li>

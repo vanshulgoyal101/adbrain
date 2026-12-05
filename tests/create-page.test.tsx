@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { Business } from "@/lib/types";
 
 const getPrimaryBusiness = vi.hoisted(() => vi.fn());
@@ -13,8 +13,23 @@ vi.mock("@/lib/supabase/queries", () => ({ getPrimaryBusiness, getBrandAssets, h
 const setupProps = vi.hoisted(() => vi.fn());
 vi.mock("@/components/setup-ads-step", () => ({ SetupAdsStep: (props: unknown) => { setupProps(props); return <div>Setup step 2</div>; } }));
 const mediaOn = vi.hoisted(() => ({ value: false }));
-vi.mock("@/lib/media/store", () => ({ mediaUploadsEnabled: () => mediaOn.value }));
-vi.mock("@/components/ad-assistant", () => ({ AdAssistant: () => <div>Assistant</div> }));
+const videoOn = vi.hoisted(() => ({ value: false }));
+const overlayOn = vi.hoisted(() => ({ value: true }));
+vi.mock("@/lib/env", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/env")>();
+  return { ...actual, getEnv: () => ({ AD_DESIGN_OVERLAY: overlayOn.value }) };
+});
+const pickedMediaViews = vi.hoisted(() => vi.fn<(client: unknown, businessId: string, ids: string[]) => Promise<unknown[]>>(async () => []));
+vi.mock("@/lib/media/store", () => ({ mediaUploadsEnabled: () => mediaOn.value, mediaVideoEnabled: () => videoOn.value, pickedMediaViews }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rls: true }) }));
+const assistantProps = vi.hoisted(() => vi.fn());
+vi.mock("@/components/ad-assistant", () => ({ AdAssistant: (props: unknown) => { assistantProps(props); return <div>Assistant</div>; } }));
+// #1438: the owner's language comes from the app-language cookie; unset is English.
+const appLanguage = vi.hoisted(() => ({ value: undefined as string | undefined }));
+vi.mock("next/headers", () => {
+  const all = () => (appLanguage.value ? [{ name: "adbrain_lang", value: appLanguage.value }] : []);
+  return { cookies: async () => ({ getAll: all, get: (name: string) => all().find((c) => c.name === name), set: () => {} }) };
+});
 
 const sparse = {
   id: "b1",
@@ -26,6 +41,9 @@ const sparse = {
   offers: [],
   phone: null,
 } as unknown as Business;
+
+// The page's first import is slow on a loaded machine; load it once outside any test's 15s budget.
+beforeAll(() => import("@/app/(app)/create/page"), 60_000);
 
 describe("Create page business details (#169)", () => {
   it("names the Brand facts a new business has not added yet", async () => {
@@ -47,7 +65,7 @@ describe("Create page business details (#169)", () => {
     });
     const { default: CreatePage } = await import("@/app/(app)/create/page");
     render(await CreatePage());
-    expect(screen.getByText(/Using New Bakery's details/)).toBeInTheDocument();
+    expect(screen.getByText("Using New Bakery's details.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Edit your business" })).toHaveAttribute("href", "/brand");
     expect(screen.queryByText("Rs 99 loaf")).not.toBeInTheDocument();
     expect(screen.queryByText(/Not added yet/)).not.toBeInTheDocument();
@@ -66,6 +84,28 @@ describe("Create page business details (#169)", () => {
       expect(screen.getByRole("link", { name: "Make ads with AI" })).toHaveAttribute("href", "#create-flow");
       expect(screen.getByRole("link", { name: "Use my photos" })).toHaveAttribute("href", "/assets");
     } finally { mediaOn.value = false; }
+  });
+
+  it("#780: passes ready videos from ?media= to owner-written Create", async () => {
+    const video = {
+      id: "33333333-3333-4333-8333-333333333333", kind: "video", name: "Reel", tags: [], width: 1080, height: 1920,
+      bytes: 1, durationMs: 30_000, fit: null, url: "https://example.com/reel.mp4", createdAt: "2026-11-03T00:00:00Z",
+    };
+    getPrimaryBusiness.mockResolvedValue(sparse);
+    mediaOn.value = true;
+    videoOn.value = true;
+    pickedMediaViews.mockResolvedValue([video]);
+    try {
+      const { default: CreatePage } = await import("@/app/(app)/create/page");
+      render(await CreatePage({ searchParams: Promise.resolve({ all: "1", media: video.id }) }));
+      expect(pickedMediaViews).toHaveBeenCalledWith({ rls: true }, sparse.id, [video.id]);
+      expect(screen.queryByRole("radiogroup", { name: "Who writes the words" })).toBeNull();
+      expect(screen.getByLabelText("Picked video 1")).toHaveAttribute("src", video.url);
+    } finally {
+      mediaOn.value = false;
+      videoOn.value = false;
+      pickedMediaViews.mockResolvedValue([]);
+    }
   });
 
   it("asks for a logo and real photos until the Brand has them (#195)", async () => {
@@ -167,6 +207,50 @@ describe("Create page for a first-timer (#1270)", () => {
     expect(screen.queryByText(/phone number/)).toBeNull();
   });
 
+  it("#780 slice 2a: library photos (?photos=) show above the brief and go to Create as mediaIds, only with the flag on", async () => {
+    getPrimaryBusiness.mockResolvedValue(usable);
+    hasLaunchedCampaign.mockResolvedValue(true);
+    const photo = { id: "11111111-1111-4111-8111-111111111111", kind: "image", name: "Shop front", tags: [], width: 1080, height: 1350, bytes: 1, durationMs: null, fit: null, url: "https://example.com/p.jpg", createdAt: "2026-11-03T00:00:00Z" };
+    pickedMediaViews.mockResolvedValue([photo]);
+    const { default: CreatePage } = await import("@/app/(app)/create/page");
+    mediaOn.value = false;
+    const off = render(await CreatePage({ searchParams: Promise.resolve({ all: "1", photos: photo.id }) }));
+    expect(pickedMediaViews).not.toHaveBeenCalled();
+    expect(screen.queryByRole("heading", { name: "Your photos (1)" })).toBeNull();
+    off.unmount();
+    mediaOn.value = true;
+    try {
+      assistantProps.mockClear();
+      render(await CreatePage({ searchParams: Promise.resolve({ all: "1", photos: `${photo.id},not-an-id` }) }));
+      expect(pickedMediaViews).toHaveBeenCalledWith({ rls: true }, usable.id, [photo.id, "not-an-id"]);
+      expect(screen.getByRole("heading", { name: "Your photos (1)" })).toBeInTheDocument();
+      expect(screen.getByRole("img", { name: "Shop front" })).toHaveAttribute("src", photo.url);
+      expect(assistantProps).toHaveBeenLastCalledWith(expect.objectContaining({ mediaIds: [photo.id] }));
+      fireEvent.click(screen.getByRole("button", { name: "Remove photo 1" }));
+      expect(screen.queryByRole("heading", { name: "Your photos (1)" })).toBeNull();
+      expect(assistantProps).toHaveBeenLastCalledWith(expect.objectContaining({ mediaIds: [] }));
+    } finally {
+      mediaOn.value = false;
+    }
+  });
+
+  it("#780: the picked-photo form respects the server's drawing setting", async () => {
+    getPrimaryBusiness.mockResolvedValue(usable);
+    const photo = { id: "11111111-1111-4111-8111-111111111111", kind: "image", name: "Shop front", tags: [], width: 1080, height: 1350, bytes: 1, durationMs: null, fit: null, url: "https://example.com/p.jpg", createdAt: "2026-11-03T00:00:00Z" };
+    pickedMediaViews.mockResolvedValue([photo]);
+    mediaOn.value = true;
+    overlayOn.value = false;
+    try {
+      const { default: CreatePage } = await import("@/app/(app)/create/page");
+      render(await CreatePage({ searchParams: Promise.resolve({ all: "1", photos: photo.id }) }));
+      fireEvent.click(screen.getByRole("radio", { name: "I'll write them" }));
+      expect(screen.queryByRole("checkbox", { name: "Put the headline on the photo" })).toBeNull();
+    } finally {
+      mediaOn.value = false;
+      overlayOn.value = true;
+    }
+  });
+
   it("no service area is not usable: step 2 sends the first-timer back to step 1 (#1136 CEO)", async () => {
     getPrimaryBusiness.mockResolvedValue({ ...usable, locations: [" "] });
     hasLaunchedCampaign.mockResolvedValue(false);
@@ -174,4 +258,86 @@ describe("Create page for a first-timer (#1270)", () => {
     await expect(CreatePage({ searchParams: Promise.resolve({}) })).rejects.toThrow("NEXT_REDIRECT");
   });
 
+});
+
+describe("Create page in Hindi (#1438)", () => {
+  it("#780: a selected video opens the owner-written editor instead of the photo AI path", async () => {
+    const clip = {
+      id: "33333333-3333-4333-8333-333333333333", kind: "video", name: "Shop reel", tags: [], width: 1080, height: 1920, bytes: 1,
+      durationMs: 30_000, fit: null, url: "https://example.com/shop.mp4", createdAt: "2026-11-03T00:00:00Z",
+    };
+    getPrimaryBusiness.mockResolvedValue(sparse);
+    pickedMediaViews.mockResolvedValueOnce([clip]);
+    mediaOn.value = true;
+    videoOn.value = true;
+    try {
+      const { default: CreatePage } = await import("@/app/(app)/create/page");
+      render(await CreatePage({ searchParams: Promise.resolve({ all: "1", media: clip.id }) }));
+      expect(pickedMediaViews).toHaveBeenCalledWith({ rls: true }, sparse.id, [clip.id]);
+      expect(screen.getByRole("form", { name: "Your words for each ad" })).toBeInTheDocument();
+      expect(screen.queryByText("Assistant")).toBeNull();
+    } finally {
+      mediaOn.value = false;
+      videoOn.value = false;
+    }
+  });
+
+  it("#780: passes the Hindi selection words to owner-written ads", async () => {
+    const photo = { id: "11111111-1111-4111-8111-111111111111", kind: "image", name: "Shop", tags: [], width: 1080, height: 1350, bytes: 1, durationMs: null, fit: null, url: "https://example.com/p.jpg", createdAt: "2026-11-03T00:00:00Z" };
+    getPrimaryBusiness.mockResolvedValue(sparse);
+    pickedMediaViews.mockResolvedValue([photo]);
+    appLanguage.value = "hi";
+    mediaOn.value = true;
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({
+      creatives: [{ id: "c1", headline: "मेरी दुकान", image_url: null, status: "draft" }], warnings: [[]],
+    })));
+    try {
+      const { default: CreatePage } = await import("@/app/(app)/create/page");
+      render(await CreatePage({ searchParams: Promise.resolve({ all: "1", photos: photo.id }) }));
+      fireEvent.click(screen.getByRole("radio", { name: "ख़ुद लिखें" }));
+      fireEvent.change(screen.getByLabelText("हेडलाइन"), { target: { value: "मेरी दुकान" } });
+      fireEvent.change(screen.getByLabelText("मुख्य टेक्स्ट"), { target: { value: "आज आइए।" } });
+      await act(async () => { fireEvent.click(screen.getByRole("button", { name: "विज्ञापन सेव करें" })); });
+      expect(screen.getByRole("button", { name: "चुनने के लिए टैप करें: मेरी दुकान" })).toBeInTheDocument();
+    } finally {
+      appLanguage.value = undefined;
+      mediaOn.value = false;
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("says the header, entry choice, steps and business details in Hindi, marked lang='hi'", async () => {
+    getPrimaryBusiness.mockResolvedValue(sparse);
+    getBrandAssets.mockResolvedValue([]);
+    hasLaunchedCampaign.mockResolvedValue(true);
+    appLanguage.value = "hi";
+    mediaOn.value = true;
+    try {
+      const { default: CreatePage } = await import("@/app/(app)/create/page");
+      render(await CreatePage());
+      expect(screen.getByRole("heading", { name: "विज्ञापन बनाएँ" }).closest("header")).toHaveAttribute("lang", "hi");
+      expect(screen.getByRole("navigation", { name: "विज्ञापन कैसे बनाएँ" })).toHaveAttribute("lang", "hi");
+      expect(screen.getByRole("link", { name: "AI से विज्ञापन बनाएँ" })).toHaveAttribute("href", "#create-flow");
+      expect(screen.getByRole("link", { name: "अपनी फ़ोटो लगाएँ" })).toHaveAttribute("href", "/assets");
+      expect(screen.getByRole("list", { name: "विज्ञापन के चरण" }).textContent).toBe("ब्रीफ़बनाएँजाँचेंलॉन्च");
+      const details = screen.getByRole("complementary", { name: "आपके बिज़नेस की जानकारी" });
+      expect(details).not.toHaveAttribute("lang");
+      expect(screen.getByText("New Bakery की जानकारी इस्तेमाल हो रही है।")).toHaveAttribute("lang", "hi");
+      expect(screen.getByText("अभी नहीं जोड़ा: ऑफ़र या दाम, सेवा वाले इलाके, फ़ोन नंबर। विज्ञापनों में ये नहीं होंगे।")).toHaveAttribute("lang", "hi");
+      expect(screen.getByText(/अपना लोगो और 1–3 असली फ़ोटो .* जोड़ें ताकि विज्ञापन आपके बिज़नेस जैसे दिखें।/)).toHaveAttribute("lang", "hi");
+      expect(screen.getByRole("link", { name: "फ़ोटो जोड़ें" })).toHaveAttribute("href", "/brand#brand-assets");
+      expect(document.body.textContent).not.toMatch(/Create ads|Not added yet|Edit your business|Steps to an ad/);
+    } finally { appLanguage.value = undefined; mediaOn.value = false; }
+  });
+
+  it("asks for a business first in Hindi", async () => {
+    getPrimaryBusiness.mockResolvedValue(null);
+    appLanguage.value = "hi";
+    try {
+      const { default: CreatePage } = await import("@/app/(app)/create/page");
+      render(await CreatePage());
+      expect(screen.getByRole("heading", { name: "विज्ञापन बनाएँ" })).toHaveAttribute("lang", "hi");
+      expect(screen.getByRole("button", { name: "अपना बिज़नेस सेट करें" })).toHaveAttribute("lang", "hi");
+    } finally { appLanguage.value = undefined; }
+  });
 });

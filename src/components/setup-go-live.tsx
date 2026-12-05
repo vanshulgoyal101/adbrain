@@ -7,11 +7,12 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Circle } from "lucide-react";
+import { VideoPrepare, type VideoPreparationState, type VideoPrepareWords } from "@/components/video-prepare";
 import { MetaConnectDialog } from "@/components/meta-connect/meta-connect-dialog";
 import { SetupSpine } from "@/components/setup-spine";
 import { WeeklyCapLine } from "@/components/weekly-cap-line";
 import { BUDGET_PRESETS } from "@/lib/campaign/budget";
-import { capWithGstPaise } from "@/lib/payments/allocation";
+import { capWithGstPaise } from "@/lib/payments-shared/allocation";
 import { goLive, type GoLiveResult, type GoLiveStep } from "@/lib/campaign/setup-go-live-flow";
 import { weeklyCapNotice, type CampaignSpend } from "@/lib/campaign/spend";
 import { creativeThumbnailUrl } from "@/lib/creative/thumbnail";
@@ -19,6 +20,7 @@ import { formatMoney } from "@/lib/format";
 import { createMetaConnectClient } from "@/lib/meta-connect-ui/client";
 import type { SetupWelcome } from "@/lib/campaign/setup-welcome";
 import { whenTheyTapLine } from "@/components/when-they-tap";
+import { whatsappMessageTranslator, type Words } from "@/i18n/words";
 import type { Business, Creative } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -66,8 +68,8 @@ type AccessRequest = "idle" | "sent" | "failed";
 
 /**
  * #1989/#2697: before App Review only accounts Meta already allows can connect; anyone else gets Meta's "app not
- * available" page inside the Facebook window, which AdBrain can't detect. Say plainly that Meta's review is still
- * pending (no Tester invite or date promise). After a try that didn't connect, say whether the access request
+ * available" page inside the Facebook window, which AdBrain can't detect. Explain the approval needed without
+ * asserting review status or promising a date. After a try that didn't connect, say whether the access request
  * (#2538) was recorded and offer Connect again; a recorded request is not a connection.
  */
 function ReviewPendingStatus({ tried, request, t, onRetry }: { tried: boolean; request: AccessRequest; t: ReturnType<typeof setupTranslator>; onRetry: () => void }) {
@@ -87,7 +89,7 @@ function ReviewPendingStatus({ tried, request, t, onRetry }: { tried: boolean; r
  * walks Connect Facebook Page → Go live. Go live is one tap (4b): save the draft, review it, create it paused, then
  * turn it on as a capped run of the chosen days (setup-go-live-flow). Nothing is spent before that tap; the server enforces the cap.
  */
-export function SetupGoLive({ business, ads, pageConnected, funding, whatsappNumber, weeklyCap, welcome = null, returning = false, initialDaily, words, appReviewPending = false }: {
+export function SetupGoLive({ business, ads, pageConnected, funding, whatsappNumber, weeklyCap, welcome = null, returning = false, initialDaily, words, whatsappWords, prepareWords, videoAssetIds = [], appReviewPending = false }: {
   business: Pick<Business, "id" | "name" | "locations">;
   ads: Creative[];
   pageConnected: boolean;
@@ -103,6 +105,11 @@ export function SetupGoLive({ business, ads, pageConnected, funding, whatsappNum
   initialDaily?: number;
   /** #1438: the owner's app language (#1901: the picture badge's and #1989's review status too); English without it. */
   words?: SetupWords;
+  /** #1438: "When they tap" line in the owner's language. */
+  whatsappWords?: Words<"whatsappMessage">;
+  /** #781: the server-identified videos and the words shown while Meta prepares them. */
+  videoAssetIds?: string[];
+  prepareWords?: VideoPrepareWords;
   /** #1989: Meta App Review (#156) is pending, so a new Facebook account can't connect yet (`META_APP_REVIEW_PENDING`). */
   appReviewPending?: boolean;
 }) {
@@ -146,6 +153,17 @@ export function SetupGoLive({ business, ads, pageConnected, funding, whatsappNum
   }
   const [step, setStep] = useState<GoLiveStep | null>(null);
   const [result, setResult] = useState<GoLiveResult | null>(null);
+  const selectedVideoItems = pageConnected && prepareWords && result?.kind !== "live"
+    ? ads.flatMap((ad) => ad.media_asset_id && videoAssetIds.includes(ad.media_asset_id)
+      ? [{ id: ad.media_asset_id, label: ad.headline?.trim() || t("goLive.yourAd") }] : [])
+    : [];
+  const selectedVideos = selectedVideoItems.map((item) => item.id);
+  const videoKey = [...new Set(selectedVideos)].sort().join(",");
+  const [videoProgress, setVideoProgress] = useState<{ key: string; state: VideoPreparationState } | null>(null);
+  if (videoProgress && videoProgress.key !== videoKey) setVideoProgress(null);
+  const onVideoProgress = (state: VideoPreparationState) => setVideoProgress((current) =>
+    current?.key === videoKey && current.state === state ? current : { key: videoKey, state });
+  const videoNotReady = selectedVideos.length > 0 && (videoProgress?.key !== videoKey || videoProgress.state !== "ready");
   const running = useRef(false);
   // #1251 CPO/Dev 2: the most it can cost includes Meta's GST, worked out as activation's reserve check does.
   const total = capWithGstPaise({ dailyRupees: daily, days }) / 100;
@@ -180,7 +198,7 @@ export function SetupGoLive({ business, ads, pageConnected, funding, whatsappNum
       ? { label: t("goLive.openCampaign"), href: "/campaigns?all=1" }
       : {
           label: t("goLive.goLive", { amount: formatMoney(daily) }),
-          disabled: Boolean(cap?.exceeds) || step !== null,
+          disabled: Boolean(cap?.exceeds) || step !== null || videoNotReady,
           onClick: () => void startGoLive(),
         };
 
@@ -240,7 +258,7 @@ export function SetupGoLive({ business, ads, pageConnected, funding, whatsappNum
           </dd>
           {welcome && <>
             <dd className="mt-2 whitespace-pre-wrap break-words rounded-lg bg-slate-50 p-3 text-slate-800">&ldquo;{welcome.greeting}&rdquo;</dd>
-            <dd className="mt-1 text-slate-600">{whenTheyTapLine(welcome)}</dd>
+            <dd className="mt-1 text-slate-600">{whenTheyTapLine(welcome, whatsappMessageTranslator(whatsappWords))}</dd>
           </>}
         </div>
       </dl>
@@ -258,12 +276,14 @@ export function SetupGoLive({ business, ads, pageConnected, funding, whatsappNum
           returning ? <Row labels={rowLabels} done title={t("goLive.payMeta")} status={t("goLive.payLast")} /> : <Row labels={rowLabels} done={false} title={t("goLive.payMeta")} status={t("goLive.payAdd")}
             action={<><p className="mt-1 text-sm text-slate-600">{t("goLive.payHow", { runTotal: formatMoney(total) })}</p><a href={META_PAYMENT_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>{t("goLive.payLink")}</a></>} />
         ) : (
-          // Off until the flat-price switch (SHOW_ADBRAIN_AD_MONEY); its words get Hindi when it turns on.
-          <Row labels={rowLabels} done={false} title="Ad money" status="Pay by UPI or card"
-            action={<Link href="/settings" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4">Add money</Link>} />
+          <Row labels={rowLabels} done={false} title={t("goLive.adMoney")} status={t("goLive.payUpi")}
+            action={<Link href="/settings" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4">{t("goLive.addMoney")}</Link>} />
         )}
         <Row labels={rowLabels} done title={t("goLive.stopsAt", { total: formatMoney(total) })} status={t("goLive.stopsDetail", { days, daily: formatMoney(daily) })} />
       </ul>
+      {prepareWords && pageConnected && result?.kind !== "live" && (
+        <VideoPrepare assetIds={selectedVideos} labels={Object.fromEntries(selectedVideoItems.map((item) => [item.id, item.label]))} words={prepareWords} onProgress={onVideoProgress} />
+      )}
       <p className="mt-4 text-sm text-slate-600">{t("goLive.metaChecks")}</p>
       {/* #718 (CEO, path A): AdBrain's own price, said before the first Go live. */}
       {ownAccount && !returning && <p className="mt-3 text-sm text-slate-600">{t("goLive.price")}</p>}

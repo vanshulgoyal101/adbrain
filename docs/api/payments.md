@@ -102,7 +102,7 @@ The GET response is the customer view: no `capturedPaise`, `serviceAllocationPai
 Financial operators can submit
 strict `costs` or `refund-allocation` actions with
 `POST /api/payments/customer-balance`; authority is rechecked in SQL. See the
-[shared contracts](../../src/lib/payments/customer-balance-contracts.ts).
+[shared contracts](../../src/lib/payments-shared/customer-balance-contracts.ts).
 
 Cost evidence uses integer paise, immutable UUIDs and cumulative lifetime
 media/tax figures; stale or conflicting figures hold funds. A capped run reserves

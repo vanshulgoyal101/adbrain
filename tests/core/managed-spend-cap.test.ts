@@ -3,7 +3,7 @@ import tape from "./fixtures/meta/managed-spend-cap.provisional.json";
 import { requestBody } from "./replay";
 import { MetaClient } from "@/lib/meta/client";
 import { childSpendCap } from "@/lib/managed/spend-cap";
-import { createAnnualPaymentQuote } from "@/lib/payments/allocation";
+import { createAnnualPaymentQuote } from "@/lib/payments-shared/allocation";
 
 // #522: a managed customer's child ad account gets a Meta spending limit equal to the media their
 // prepaid ad share buys. The Graph exchange is PROVISIONAL (documented shape, see the fixture);
@@ -19,7 +19,7 @@ function replay(readBack: Record<string, unknown> = exchanges[1].body) {
     url.searchParams.delete("access_token");
     const body = new URLSearchParams(requestBody(init));
     body.delete("access_token");
-    const call = `${init?.method ?? "GET"} ${url.pathname.replace("/v26.0/", "")}${url.search}${body.size ? ` ${body}` : ""}`;
+    const call = `${init?.method ?? "GET"} ${url.pathname.replace("/v27.0/", "")}${url.search}${body.size ? ` ${body}` : ""}`;
     sent.push(call);
     const match = exchanges.find((exchange) => call === `${exchange.method} ${exchange.path}${exchange.form ? ` ${new URLSearchParams(exchange.form)}` : ""}`);
     if (!match) throw new Error(`Unrecorded Graph call: ${call}`);

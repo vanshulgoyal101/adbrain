@@ -5,10 +5,11 @@ import { z } from "zod";
 import { apiError, readJson } from "@/lib/api";
 import { budgetChangeSchema, editCampaignBudget } from "@/lib/campaign/budget-edit-service";
 import { CampaignEditError } from "@/lib/campaign/edit-service";
-import { ConnectionAccessError, requireOwnedBusiness } from "@/lib/meta/connection-access";
+import { ConnectionAccessError, requireOwnedBusiness } from "@/services/meta-connection";
 import { observeRoute } from "@/lib/observability/logger";
 import { createClient } from "@/lib/supabase/server";
 import { ownerRefusal } from "@/lib/campaign/campaign-owner";
+import { refuseWhenFenced } from "@/lib/security/smoke-fence";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -25,6 +26,8 @@ export const POST = observeRoute("/api/campaigns/[id]/budget", "POST", async (
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) => {
+  const fenced = refuseWhenFenced(req, "campaign_write");
+  if (fenced) return fenced;
   const { id } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

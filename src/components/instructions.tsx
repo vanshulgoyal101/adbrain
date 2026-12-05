@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Textarea } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import type { AdInstruction } from "@/lib/types";
+import { useNotices } from "@/i18n/notices";
 
 export function Instructions({
   businessId,
@@ -21,18 +22,19 @@ export function Instructions({
   businessId: string;
   instructions: AdInstruction[];
 }) {
+  const tn = useNotices();
   const [adding, setAdding] = useState(false);
 
   return (
     <Card>
       <CardHeader className="flex items-center justify-between gap-2">
-        <CardTitle as="h2">Ad instructions</CardTitle>
+        <CardTitle as="h2">{tn("instructions.heading")}</CardTitle>
         <Button
           size="sm"
           variant="outline"
           onClick={() => setAdding((v) => !v)}
         >
-          <Plus className="h-4 w-4" /> Add
+          <Plus className="h-4 w-4" /> {tn("instructions.add")}
         </Button>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -47,7 +49,7 @@ export function Instructions({
           />
         )}
         {instructions.length === 0 && !adding && (
-          <p className="text-sm text-slate-400">No instructions yet.</p>
+          <p className="text-sm text-slate-400">{tn("instructions.none")}</p>
         )}
         {instructions.map((i) => (
           <InstructionEditor
@@ -70,6 +72,7 @@ function InstructionEditor({
   instruction?: AdInstruction;
   onDone?: () => void;
 }) {
+  const tn = useNotices();
   const router = useRouter();
   const [title, setTitle] = useState(instruction?.title ?? "");
   const [content, setContent] = useState(instruction?.content ?? "");
@@ -90,13 +93,13 @@ function InstructionEditor({
           isActive,
         });
         if (!res.ok) {
-          setError(res.error ?? "Could not save.");
+          setError(res.error ?? tn("instructions.saveFailed"));
           return;
         }
         onDone?.();
         router.refresh();
       } catch {
-        setError("Could not save. Your edits are still here; check your connection and retry.");
+        setError(tn("instructions.saveOffline"));
       }
     });
   }
@@ -112,9 +115,9 @@ function InstructionEditor({
       try {
         const res = await deleteInstruction(instruction.id, businessId);
         if (res.ok) router.refresh();
-        else setError(res.error ?? "Could not delete.");
+        else setError(res.error ?? tn("instructions.deleteFailed"));
       } catch {
-        setError("Could not delete. Check your connection and retry.");
+        setError(tn("instructions.deleteOffline"));
       }
     });
   }
@@ -127,7 +130,7 @@ function InstructionEditor({
           <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Instruction title (e.g. Tone & rules)"
+            placeholder={tn("instructions.titlePlaceholder")}
           />
           <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 text-sm text-slate-600">
             <input
@@ -135,7 +138,7 @@ function InstructionEditor({
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
             />
-            Active
+            {tn("instructions.active")}
           </label>
         </div>
         <Textarea

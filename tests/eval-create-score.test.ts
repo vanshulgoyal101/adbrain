@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { compareSummaries, inconclusive, offerInFold, personInScene, placeUpFront, summarize, textScript, type CaseResult } from "../scripts/lib/eval-create-score";
+import {
+  compareSummaries, inconclusive, offerInFold, personInScene, placeUpFront, siblingDistinctness, summarize, textScript,
+  type CaseResult,
+} from "../scripts/lib/eval-create-score";
 
 const ad = (overrides: Partial<CaseResult["ads"][number]> = {}): CaseResult["ads"][number] => ({
   angle: "offer", headline: "Book your $49 exam", primaryText: "New-patient exam for $49.\nBook today.", cta: "BOOK_NOW",
@@ -11,6 +14,48 @@ const run = (id: string, ads = [ad(), ad(), ad()], overrides: Partial<CaseResult
 });
 
 describe("Create eval scoring (#418)", () => {
+  it("scores sibling distinctness by angle, opening, visual subject, and format", () => {
+    const distinct = siblingDistinctness([run("distinct", [
+      ad({ angle: "value", primaryText: "Book your exam.\nStart today.", visualDirection: "A clinician reviewing a chart", visualMedium: "documentary photo" }),
+      ad({ angle: "problem", primaryText: "Desk pain builds.\nGet support.", visualDirection: "A runner stretching outdoors", visualMedium: "illustration" }),
+      ad({ angle: "proof", primaryText: "Austin experts help.\nBook now.", visualDirection: "A parent meeting a doctor", visualMedium: "product still life" }),
+    ])]);
+    expect(distinct.score).toBe(1);
+    expect(distinct.dimensions).toMatchObject({
+      angle: { measured: 3, unique: 3, score: 1 },
+      opening: { measured: 3, unique: 3, score: 1 },
+      visualSubject: { measured: 3, unique: 3, score: 1 },
+      format: { measured: 3, unique: 3, score: 1 },
+    });
+
+    const repeated = siblingDistinctness([run("repeated", [
+      ad({ angle: "value", primaryText: "Book your exam.\nStart today.", visualDirection: "A clinician reviewing a chart", visualMedium: "photo" }),
+      ad({ angle: "value", primaryText: "Book your exam.\nStart today.", visualDirection: "A clinician reviewing a chart", visualMedium: "photo" }),
+      ad({ angle: "proof", primaryText: "Austin experts help.\nBook now.", visualDirection: "A parent meeting a doctor", visualMedium: "illustration" }),
+    ])]);
+    expect(repeated.dimensions.angle).toMatchObject({ measured: 3, unique: 2, score: 2 / 3 });
+    expect(repeated.dimensions.opening).toMatchObject({ measured: 3, unique: 2, score: 2 / 3 });
+    expect(repeated.dimensions.visualSubject).toMatchObject({ measured: 3, unique: 2, score: 2 / 3 });
+    expect(repeated.dimensions.format).toMatchObject({ measured: 3, unique: 2, score: 2 / 3 });
+    expect(repeated.examples.opening).toEqual(["Book your exam."]);
+  });
+
+  it("does not treat values shared by separate cases as sibling repetition", () => {
+    const report = siblingDistinctness([
+      run("first", [
+        ad({ angle: "value", primaryText: "Book your exam.\nStart today.", visualDirection: "A clinician reviewing a chart", visualMedium: "photo" }),
+        ad({ angle: "proof", primaryText: "Austin experts help.\nBook now.", visualDirection: "A parent meeting a doctor", visualMedium: "illustration" }),
+      ]),
+      run("second", [
+        ad({ angle: "value", primaryText: "Book your exam.\nStart today.", visualDirection: "A clinician reviewing a chart", visualMedium: "photo" }),
+        ad({ angle: "proof", primaryText: "Austin experts help.\nBook now.", visualDirection: "A parent meeting a doctor", visualMedium: "illustration" }),
+      ]),
+    ]);
+    expect(report.score).toBe(1);
+    expect(report.dimensions.angle).toMatchObject({ measured: 4, unique: 4, score: 1 });
+    expect(report.examples.angle).toEqual([]);
+  });
+
   it("checks the offer is in the first 125 characters Meta shows", () => {
     expect(offerInFold("Exam for $49. Book now.", ["$49"])).toBe(true);
     expect(offerInFold(`${"x".repeat(130)} $49`, ["$49"])).toBe(false);

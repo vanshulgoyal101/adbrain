@@ -32,7 +32,7 @@ export type AdVideoLookup = { status: "found"; videoId: string } | { status: "ab
 const TITLE_MAX = 254;
 const CANT_FETCH_URL = 389;
 
-export const AD_VIDEO_FIELDS = "status,length,is_instagram_eligible,format{width,height,filter},picture,thumbnails{uri,width,height,is_preferred}";
+const AD_VIDEO_FIELDS = "status,length,is_instagram_eligible,format{width,height,filter},picture,thumbnails{uri,width,height,is_preferred}";
 
 /** Fetch a public http(s) image (SSRF-guarded, size-bounded) for `uploadAdImageBytes`. */
 export async function fetchAdImage(imageUrl: string, signal?: AbortSignal): Promise<Uint8Array> {

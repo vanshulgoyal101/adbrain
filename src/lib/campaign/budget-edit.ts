@@ -16,7 +16,8 @@ export type BudgetEditInput = {
   now: number;
 };
 
-export type BudgetEditCheck = { ok: true; needsConfirmation: boolean; notices: string[] } | { ok: false; message: string };
+export type BudgetEditNotice = { kind: "learning" } | { kind: "fasterPace"; dailyRupees: number };
+export type BudgetEditCheck = { ok: true; needsConfirmation: boolean; notices: string[]; noticeCodes: BudgetEditNotice[] } | { ok: false; message: string };
 
 /** Meta's wording: a budget change "may or may not be significant, depending on the magnitude"; a fifth is our line. */
 const LEARNING_CHANGE = 0.2;
@@ -91,7 +92,16 @@ export function checkBudgetEdit(input: BudgetEditInput): BudgetEditCheck {
   // Running longer adds spend only when there's no cap to hold it (CTO on #833).
   const runsLonger = end !== undefined && current.capRupees === null && current.endTime !== null && Date.parse(end) > Date.parse(current.endTime);
   const needsConfirmation = nextDaily > approved.dailyRupees || runsLonger || fasterPace !== null || (cap !== undefined && (approved.capRupees === null || cap > approved.capRupees));
-  const notices = daily !== undefined && current.dailyRupees > 0 && Math.abs(daily / current.dailyRupees - 1) >= LEARNING_CHANGE ? [LEARNING_NOTICE] : [];
-  if (fasterPace !== null) notices.push(`Meta will spend about ${formatMoney(Math.round(fasterPace))} a day to use the total by the end date.`);
-  return { ok: true, needsConfirmation, notices };
+  const notices: string[] = [];
+  const noticeCodes: BudgetEditNotice[] = [];
+  if (daily !== undefined && current.dailyRupees > 0 && Math.abs(daily / current.dailyRupees - 1) >= LEARNING_CHANGE) {
+    notices.push(LEARNING_NOTICE);
+    noticeCodes.push({ kind: "learning" });
+  }
+  if (fasterPace !== null) {
+    const dailyRupees = Math.round(fasterPace);
+    notices.push(`Meta will spend about ${formatMoney(dailyRupees)} a day to use the total by the end date.`);
+    noticeCodes.push({ kind: "fasterPace", dailyRupees });
+  }
+  return { ok: true, needsConfirmation, notices, noticeCodes };
 }

@@ -7,7 +7,7 @@ import { FACEBOOK_POSITIONS_WITHOUT_REELS, WHATSAPP_PUBLISHER_PLATFORMS } from "
 import type { LeadDestination } from "@/lib/types/campaign";
 
 /** Meta's learning phase ends after about 50 optimisation events within 7 days of the last significant edit. */
-const LEARNING_EVENTS_PER_WEEK = 50;
+export const LEARNING_EVENTS_PER_WEEK = 50;
 
 /** The destinations Review checks: everything but phone calls (#2599). */
 export type ReviewDestination = Exclude<LeadDestination, "call">;
@@ -41,6 +41,9 @@ function learningUnit(adSets: Record<string, string>[]): { one: string; many: st
     ? { one: "landing-page view", many: "landing-page views" }
     : { one: "result", many: "results" };
 }
+
+/** Results a week at a daily budget; rounded so a budget that lands exactly on the threshold (₹280 at ₹39.20 each) is not read as 49.999… */
+export const weeklyResults = (perDayRupees: number, costRupees: number) => Math.round(((perDayRupees * 7) / costRupees) * 1e6) / 1e6;
 
 const PLACEMENT_KEYS = ["publisher_platforms", "facebook_positions", "instagram_positions", "audience_network_positions", "messenger_positions", "device_platforms"];
 
@@ -90,7 +93,7 @@ export function checkPlan(plan: PlannedCampaign): PlanFinding[] {
       detail: `No cost per ${unit.one} yet. At ${formatPerDay(perAdSet)}, learning needs a cost per ${unit.one} under ${formatMoney((perAdSet * 7) / LEARNING_EVENTS_PER_WEEK)}.`,
     });
   } else {
-    const weekly = (perAdSet * 7) / plan.costPerResultRupees;
+    const weekly = weeklyResults(perAdSet, plan.costPerResultRupees);
     findings.push({
       rule: "Budget vs learning phase",
       status: weekly >= LEARNING_EVENTS_PER_WEEK ? "pass" : "warn",
@@ -169,12 +172,14 @@ export function reviewWarnings(input: {
   storyReady: boolean;
   perAdSetDailyBudgetRupees: number;
   costPerResultRupees?: number | null;
+  /** #2714: a website ad's leads or sales goal; absent for visits. */
+  websiteGoal?: "leads" | "sales";
 }): string[] {
   const warnings: string[] = [];
   if (!input.storyReady) warnings.push(REVIEW_WARNINGS.story);
   const cost = input.costPerResultRupees;
-  if (cost && cost > 0 && (input.perAdSetDailyBudgetRupees * 7) / cost < LEARNING_EVENTS_PER_WEEK) {
-    warnings.push(input.destination === "website" ? REVIEW_WARNINGS.websiteBudget : REVIEW_WARNINGS.budget);
+  if (cost && cost > 0 && weeklyResults(input.perAdSetDailyBudgetRupees, cost) < LEARNING_EVENTS_PER_WEEK) {
+    warnings.push(input.destination === "website" && !input.websiteGoal ? REVIEW_WARNINGS.websiteBudget : REVIEW_WARNINGS.budget);
   }
   return warnings;
 }

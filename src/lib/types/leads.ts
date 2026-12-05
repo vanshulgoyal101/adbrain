@@ -51,6 +51,9 @@ export type LeadsTables = {
       workflow_status: "new" | "contacted" | "qualified" | "booked" | "customer" | "closed";
       follow_up_note: string;
       first_contacted_at: string | null;
+      /** #2908: how a WhatsApp-ad enquiry reached the owner; "call" is a call Meta does not count as a chat. */
+      contact_kind: "chat" | "call";
+      qualified_answer: string | null;
     };
     Insert: {
       id?: string;
@@ -70,6 +73,8 @@ export type LeadsTables = {
       workflow_status?: "new" | "contacted" | "qualified" | "booked" | "customer" | "closed";
       follow_up_note?: string;
       first_contacted_at?: string | null;
+      contact_kind?: "chat" | "call";
+      qualified_answer?: string | null;
     };
     Update: Partial<Database["public"]["Tables"]["leads"]["Insert"]>;
     Relationships: [];

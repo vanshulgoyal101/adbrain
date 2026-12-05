@@ -1,18 +1,18 @@
 "use client";
-import { useNotices } from "@/i18n/notices";
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { useNotices, useNoticeGroup } from "@/i18n/notices";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { LivePicture, type PicturePreview } from "@/components/live-picture";
-import { PhotoFitSheet, PhotoPicker, useBrandPhotos } from "@/components/photo-fit-sheet";
 import { updateCreativeCopy, type CopyEditResult } from "@/app/(app)/studio/actions";
+import { BackgroundEditor } from "@/components/creative-background-editor";
+import { EditorTabs, type EditorTab } from "@/components/creative-editor-tabs";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import type { PhotoFit } from "@/lib/creative/fit-photo";
 import { editableCopySchema, savedCreativeDescription, type EditableCopy } from "@/lib/creative/concept";
 import { pictureDesign, pictureWordsOf, pictureWordsSchema, withPictureWords, type PictureWords } from "@/lib/creative/picture-words";
 import { META_CTAS, type BrandContext } from "@/lib/templates/ads";
 import type { Creative } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import type { AdText } from "@/components/creative-ad-text";
 
 const LIMITS = {
   headline: editableCopySchema.shape.headline.maxLength ?? 40,
@@ -23,21 +23,7 @@ const LIMITS = {
 export type CopyEditNotes = Pick<CopyEditResult, "warnings" | "liveNotice">;
 export { CopyEditNotice, UnsavedPreviewBadge } from "@/components/creative-edit-notices";
 
-/** The text an ad shows: saved, or the owner's unsaved draft while editing (#387). */
-export type AdText = { headline: string; primary_text: string; description: string; cta: string };
-
-export function savedAdText(creative: Creative): AdText {
-  return {
-    headline: creative.headline ?? "",
-    primary_text: creative.primary_text ?? "",
-    description: savedCreativeDescription(creative.generation) ?? "",
-    cta: creative.cta ?? "",
-  };
-}
-
-export function sameAdText(a: AdText, b: AdText): boolean {
-  return a.headline === b.headline && a.primary_text === b.primary_text && a.description === b.description && a.cta === b.cta;
-}
+export { savedAdText, sameAdText, type AdText } from "@/components/creative-ad-text";
 
 /** The ad's stored background photo, when its receipt has one (ads made since #315). */
 function savedPhotoUrl(creative: Creative): string | null {
@@ -62,6 +48,7 @@ function CreativeCopyEditor({
   /** Called with every edit so the card can preview it live; null when the editor closes. */
   onDraft?: (copy: AdText | null) => void;
 }) {
+  const tx = useNoticeGroup("studioTexts");
   const tn = useNotices();
   const [copy, setCopy] = useState<EditableCopy>(() => ({
     headline: creative.headline ?? "",
@@ -74,6 +61,9 @@ function CreativeCopyEditor({
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
   useEffect(() => onBusy?.(saving), [saving, onBusy]);
+  // The Save button is disabled while saving, which drops focus; a failure hands it to the message.
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (error) errorRef.current?.focus(); }, [error]);
   useEffect(() => onDraft?.(copy), [copy, onDraft]);
   useEffect(() => () => onDraft?.(null), [onDraft]);
   const field = (key: keyof EditableCopy) => `copy-${creative.id}-${key}`;
@@ -102,10 +92,10 @@ function CreativeCopyEditor({
   );
 
   return (
-    <form aria-label="Edit ad text" onSubmit={save} className="flex flex-col gap-3">
+    <form aria-label={tn("labels.editAdText")} onSubmit={save} className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
-          <Label htmlFor={field("headline")}>Headline</Label>
+          <Label htmlFor={field("headline")}>{tx("headline")}</Label>
           {counter("headline")}
         </div>
         <Input
@@ -118,7 +108,7 @@ function CreativeCopyEditor({
       </div>
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
-          <Label htmlFor={field("primary_text")}>Main text</Label>
+          <Label htmlFor={field("primary_text")}>{tx("mainText")}</Label>
           {counter("primary_text")}
         </div>
         <Textarea
@@ -131,19 +121,19 @@ function CreativeCopyEditor({
       </div>
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
-          <Label htmlFor={field("description")}>Description</Label>
+          <Label htmlFor={field("description")}>{tx("description")}</Label>
           {counter("description")}
         </div>
         <Input
           id={field("description")}
           value={copy.description}
           maxLength={LIMITS.description}
-          placeholder="Optional line under the headline"
+          placeholder={tn("labels.subtitleHint")}
           onChange={(e) => set("description", e.target.value)}
         />
       </div>
       <div className="flex flex-col gap-1">
-        <Label htmlFor={field("cta")}>Button</Label>
+        <Label htmlFor={field("cta")}>{tx("button")}</Label>
         <Select
           id={field("cta")}
           value={copy.cta}
@@ -157,16 +147,16 @@ function CreativeCopyEditor({
         </Select>
       </div>
       {error && (
-        <p className="text-xs text-red-600" role="alert">
+        <p ref={errorRef} tabIndex={-1} className="text-xs text-red-600 outline-none" role="alert">
           {error}
         </p>
       )}
       <p className="text-xs text-slate-500">
-        This changes the text shown with your ad. Words printed on the picture stay as they are.
+        {tx("copyEditNote")}
       </p>
       <div className="flex gap-2">
         <Button type="button" size="sm" variant="outline" onClick={onCancel} disabled={saving} className="h-11 flex-1">
-          Cancel
+          {tx("cancel")}
         </Button>
         <Button
           type="submit"
@@ -175,7 +165,7 @@ function CreativeCopyEditor({
           disabled={saving}
           className="h-11 flex-1"
         >
-          Save
+          {tx("save")}
         </Button>
       </div>
     </form>
@@ -205,6 +195,7 @@ function PictureWordsEditor({
   /** Live picture with the unsaved words (#387); null when there's nothing to preview. */
   onPreview?: (preview: PicturePreview | null) => void;
 }) {
+  const tx = useNoticeGroup("studioTexts");
   const tn = useNotices();
   // Keyed on the fields the overlay uses: some cards rebuild `creative` on every render.
   const { id, headline, primary_text, cta, angle, generation } = creative;
@@ -279,27 +270,27 @@ function PictureWordsEditor({
   );
 
   return (
-    <form aria-label="Edit words on the picture" onSubmit={save} className="flex flex-col gap-3">
+    <form aria-label={tn("labels.editPictureWords")} onSubmit={save} className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
-          <Label htmlFor={field("headline")}>Headline on picture</Label>
+          <Label htmlFor={field("headline")}>{tx("headlineOnPicture")}</Label>
           {counter("headline")}
         </div>
         <Input id={field("headline")} value={words.headline} maxLength={PICTURE_LIMITS.headline} onChange={(e) => set("headline", e.target.value)} autoFocus />
       </div>
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
-          <Label htmlFor={field("subhead")}>Offer line</Label>
+          <Label htmlFor={field("subhead")}>{tx("offerLine")}</Label>
           {counter("subhead")}
         </div>
-        <Input id={field("subhead")} value={words.subhead} maxLength={PICTURE_LIMITS.subhead} placeholder="Optional, e.g. Free site visit this week" onChange={(e) => set("subhead", e.target.value)} />
+        <Input id={field("subhead")} value={words.subhead} maxLength={PICTURE_LIMITS.subhead} placeholder={tn("labels.overlayHint")} onChange={(e) => set("subhead", e.target.value)} />
       </div>
       <div className="flex flex-col gap-1">
-        <Label htmlFor={field("phone")}>Phone</Label>
-        <Input id={field("phone")} type="tel" inputMode="tel" value={words.phone} maxLength={PICTURE_LIMITS.phone} placeholder="Optional" onChange={(e) => set("phone", e.target.value)} />
+        <Label htmlFor={field("phone")}>{tx("phone")}</Label>
+        <Input id={field("phone")} type="tel" inputMode="tel" value={words.phone} maxLength={PICTURE_LIMITS.phone} placeholder={tn("labels.optional")} onChange={(e) => set("phone", e.target.value)} />
       </div>
       <div className="flex flex-col gap-1">
-        <Label htmlFor={field("ctaLabel")}>Button on picture</Label>
+        <Label htmlFor={field("ctaLabel")}>{tx("buttonOnPicture")}</Label>
         <Select
           id={field("ctaLabel")}
           value={words.showCta ? words.ctaLabel : ""}
@@ -323,140 +314,14 @@ function PictureWordsEditor({
         </p>
       )}
       <p className="text-xs text-slate-500">
-        Redraws only the words on the picture, on the same background. No AI and no cost.
+        {tx("redrawNote")}
       </p>
       <div className="flex gap-2">
         <Button type="button" size="sm" variant="outline" onClick={onCancel} disabled={saving} className="h-11 flex-1">
-          Cancel
+          {tx("cancel")}
         </Button>
         <Button type="submit" size="sm" variant="primary" disabled={saving} className="h-11 flex-1">
           {saving ? "Redrawing…" : "Save"}
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-/** A new picture behind the same words (#280 slice 3). One paid AI image, like Regenerate. */
-function BackgroundEditor({
-  creative,
-  brand,
-  onSaved,
-  onCancel,
-  onBusy,
-  onPreview,
-}: {
-  creative: Creative;
-  brand: BrandContext;
-  onSaved: (creative: Creative, notes: CopyEditNotes) => void;
-  onCancel: () => void;
-  onBusy?: (busy: boolean) => void;
-  onPreview?: (preview: PicturePreview | null) => void;
-}) {
-  const tn = useNotices();
-  const [instruction, setInstruction] = useState("");
-  const photos = useBrandPhotos(creative.business_id);
-  const [photo, setPhoto] = useState<string | null>(null);
-  const [fit, setFit] = useState<PhotoFit>("attention");
-  // A picked photo shows behind the same words at once (#387).
-  const { headline, primary_text, cta, angle, generation } = creative;
-  const base = useMemo(
-    () => pictureDesign({ headline, primary_text, cta, angle, generation }, brand),
-    [headline, primary_text, cta, angle, generation, brand],
-  );
-  useEffect(() => {
-    onPreview?.(photo ? { spec: { ...base, backgroundUrl: photo, backgroundFit: fit } } : null);
-  }, [photo, fit, base, onPreview]);
-  useEffect(() => () => onPreview?.(null), [onPreview]);
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  useEffect(() => onBusy?.(saving), [saving, onBusy]);
-  const id = `background-${creative.id}`;
-
-  async function save(event: React.FormEvent) {
-    event.preventDefault();
-    setError(null);
-    setSaving(true);
-    try {
-      const res = await fetch(`/api/creatives/${creative.id}/background`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(photo ? { photoUrl: photo, fit } : { instruction }),
-      });
-      const data = (await res.json().catch(() => ({}))) as { creative?: Creative; liveNotice?: string; error?: string };
-      if (res.ok && data.creative) onSaved({ ...creative, ...data.creative }, { warnings: [], liveNotice: data.liveNotice });
-      else setError(data.error ?? tn("editor.backgroundFailed"));
-    } catch {
-      setError(tn("editor.backgroundOffline"));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  if (photo) {
-    return (
-      <PhotoFitSheet
-        creativeId={creative.id}
-        photo={photo}
-        fit={fit}
-        width={base.width}
-        height={base.height}
-        saving={saving}
-        error={error}
-        onFit={setFit}
-        onSubmit={save}
-        onPickAnother={() => {
-          setPhoto(null);
-          setFit("attention");
-          setError(null);
-        }}
-      />
-    );
-  }
-
-  return (
-    <form aria-label="Change the picture" onSubmit={save} className="flex flex-col gap-3">
-      {/* #1901: the owner's photos first, then an AI picture; neither changes the words. */}
-      <PhotoPicker photos={photos} selected={photo} onPick={(url) => setPhoto((current) => (current === url ? null : url))} />
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center justify-between">
-          <Label htmlFor={id}>Or describe an AI picture</Label>
-          <span className="text-xs tabular-nums text-slate-400">{instruction.length}/300</span>
-        </div>
-        <Textarea
-          id={id}
-          value={instruction}
-          maxLength={300}
-          rows={3}
-          placeholder="e.g. Rooftop at sunset with solar panels"
-          onChange={(e) => {
-            setInstruction(e.target.value);
-            setPhoto(null);
-          }}
-        />
-      </div>
-      {error && (
-        <p className="text-xs text-red-600" role="alert">
-          {error}
-        </p>
-      )}
-      <p className="text-xs text-slate-500">
-        {photo
-          ? "Puts your photo behind the same words. Your text and the words on the picture stay. No AI and no cost."
-          : "Makes a new picture behind the same words. Your text and the words on the picture stay. This uses one AI image, like Regenerate, and takes up to a minute."}
-      </p>
-      <div className="flex gap-2">
-        <Button type="button" size="sm" variant="outline" onClick={onCancel} disabled={saving} className="h-11 flex-1">
-          Cancel
-        </Button>
-        <Button
-          type="submit"
-          size="sm"
-          variant="primary"
-          disabled={saving || (!photo && instruction.trim().length < 3)}
-          className="h-11 flex-1"
-        >
-          {saving ? "Making it…" : photo ? "Use this photo" : "Make background"}
         </Button>
       </div>
     </form>
@@ -479,7 +344,7 @@ export function CreativeEditor({
   onDraft?: (copy: AdText | null) => void;
   onPicturePreview?: (preview: PicturePreview | null) => void;
 }) {
-  const [tab, setTab] = useState<"text" | "picture" | "background">("text");
+  const [tab, setTab] = useState<EditorTab>("text");
   // On a phone the card's picture scrolls away while typing; keep a small copy in view (#387).
   const [mini, setMini] = useState<PicturePreview | null>(null);
   const picturePreview = useCallback((preview: PicturePreview | null) => {
@@ -488,31 +353,9 @@ export function CreativeEditor({
   }, [onPicturePreview]);
   // Switching tabs mid-save would unmount the editor whose request is still running.
   const [busy, setBusy] = useState(false);
-  const tabs = [
-    ["text", "Ad text"],
-    ["picture", "Words on picture"],
-    ["background", "Background"],
-  ] as const;
   return (
     <div className="flex flex-col gap-3">
-      <div role="tablist" aria-label="What to edit" className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
-        {tabs.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            disabled={busy}
-            onClick={() => setTab(id)}
-            className={cn(
-              "min-h-9 rounded-md px-1 py-1 text-xs font-medium leading-tight transition-colors disabled:opacity-60 sm:text-sm",
-              tab === id ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800",
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <EditorTabs tab={tab} busy={busy} onSelect={setTab} />
       {mini && tab !== "text" && (
         <div
           data-testid="phone-picture-preview"

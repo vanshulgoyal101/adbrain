@@ -102,7 +102,7 @@ export function assessMetaFundingSetup(input: unknown): MetaFundingAssessment {
   };
 }
 
-export const metaFundingRecordSchema = z.strictObject({
+const metaFundingRecordSchema = z.strictObject({
   version: z.literal(1),
   businessId: z.uuid(),
   environment: z.enum(["test", "live"]),

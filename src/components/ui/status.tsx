@@ -20,7 +20,7 @@ export function Status({ tone, children, className }: { tone: keyof typeof TONES
   );
 }
 
-export const CAMPAIGN_STATUS: Record<CampaignStatus, { label: string; tone: keyof typeof TONES }> = {
+const CAMPAIGN_STATUS: Record<CampaignStatus, { label: string; tone: keyof typeof TONES }> = {
   active: { label: OWNER_WORDS.running, tone: "live" },
   paused: { label: "Paused", tone: "neutral" },
   draft: { label: "Draft", tone: "neutral" },

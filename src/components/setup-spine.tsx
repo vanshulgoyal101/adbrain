@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { setupTranslator, type SetupWords } from "@/i18n/setup-words";
 
 import { SETUP_STEPS, type SetupStep } from "@/lib/setup/steps";
+import { useNotices } from "@/i18n/notices";
 
 export { SETUP_STEPS, firstTimer, type SetupStep } from "@/lib/setup/steps";
 
@@ -30,6 +31,7 @@ export function SetupSpine({ step, saved = null, beforeLeave, primary, again = f
   primary: Primary;
   children: ReactNode;
 }) {
+  const tn = useNotices();
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
   // #1251 Designer walk: a focused field scrolls clear of the sticky bottom bar (about 96 px), not behind it.
@@ -94,7 +96,7 @@ export function SetupSpine({ step, saved = null, beforeLeave, primary, again = f
 
       <div className="flex-1 pt-6 pb-8">{children}</div>
 
-      <nav aria-label="Setup steps"
+      <nav aria-label={tn("labels.setupSteps")}
         className="sticky bottom-0 -mx-4 flex gap-3 border-t border-slate-200 bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:mx-0 sm:px-0">
         {back}
         <Button type="button" className="flex-1 sm:flex-none sm:px-6" disabled={primary.disabled || leaving}

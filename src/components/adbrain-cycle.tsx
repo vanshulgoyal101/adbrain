@@ -5,29 +5,33 @@ import Image from "next/image";
 import { Check, Pause, Play, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import styles from "./adbrain-cycle.module.css";
+import { useNotices } from "@/i18n/notices";
+import { siteTranslator, type SiteWords } from "@/i18n/site-words";
 
 const STOPS = [
-  { id: "brand", title: "Tell us about your business" },
-  { id: "ads", title: "AdBrain makes 3 ads in about a minute" },
-  { id: "approve", title: "You approve the one you like" },
-  { id: "live", title: "It runs on Facebook and Instagram, within your daily limit" },
-  { id: "chats", title: "Customers message you on WhatsApp" },
-  { id: "results", title: "See what you spent and what you got" },
+  { id: "brand" },
+  { id: "ads" },
+  { id: "approve" },
+  { id: "live" },
+  { id: "chats" },
+  { id: "results" },
 ] as const;
 
 type StopId = (typeof STOPS)[number]["id"];
 
-function Screen({ id }: { id: StopId }) {
+type Translate = ReturnType<typeof siteTranslator>;
+
+function Screen({ id, t }: { id: StopId; t: Translate }) {
   switch (id) {
     case "brand":
       return (
         <div className={styles.brandCard}>
-          <p className={styles.cardTitle}>Solaride</p>
+          <p className={styles.cardTitle}>{t("cycle.businessName")}</p>
           <dl>
-            <div><dt>Business</dt><dd>Rooftop solar installer</dd></div>
-            <div><dt>Area</dt><dd>Chandigarh, Mohali, Panchkula</dd></div>
-            <div><dt>Offer</dt><dd>Free site survey</dd></div>
-            <div><dt>Customers reach you on</dt><dd>WhatsApp</dd></div>
+            <div><dt>{t("cycle.business")}</dt><dd>{t("cycle.businessValue")}</dd></div>
+            <div><dt>{t("cycle.area")}</dt><dd>{t("cycle.areaValue")}</dd></div>
+            <div><dt>{t("cycle.offer")}</dt><dd>{t("cycle.offerValue")}</dd></div>
+            <div><dt>{t("cycle.reach")}</dt><dd>{t("cycle.whatsapp")}</dd></div>
           </dl>
         </div>
       );
@@ -35,44 +39,44 @@ function Screen({ id }: { id: StopId }) {
       return (
         <div className={styles.adStack}>
           <div className={styles.miniAd}><Image src="/solaride-ad.webp" alt="" width={180} height={225} sizes="120px" /></div>
-          <div className={cn(styles.miniAd, styles.miniPoster)} data-tone="dusk"><p>Free site survey this week</p></div>
-          <div className={cn(styles.miniAd, styles.miniPoster)} data-tone="day"><p>Subsidy help, start to finish</p></div>
+          <div className={cn(styles.miniAd, styles.miniPoster)} data-tone="dusk"><p>{t("cycle.poster1")}</p></div>
+          <div className={cn(styles.miniAd, styles.miniPoster)} data-tone="day"><p>{t("cycle.poster2")}</p></div>
         </div>
       );
     case "approve":
       return (
         <div className={styles.approve}>
           <Image src="/solaride-ad.webp" alt="" width={360} height={450} sizes="200px" />
-          <p className={styles.approved}><Check size={16} aria-hidden="true" /> Approved</p>
-          <p className={styles.approveNote}>Nothing goes live until you approve it.</p>
+          <p className={styles.approved}><Check size={16} aria-hidden="true" /> {t("cycle.approved")}</p>
+          <p className={styles.approveNote}>{t("cycle.approveNote")}</p>
         </div>
       );
     case "live":
       return (
         <div className={styles.live}>
-          <p className={styles.activePill}><span aria-hidden="true" /> Active</p>
-          <p className={styles.liveBudget}>₹280 a day</p>
-          <p className={styles.liveNote}>Stops on its own after 3 days. Pause any time.</p>
+          <p className={styles.activePill}><span aria-hidden="true" /> {t("cycle.active")}</p>
+          <p className={styles.liveBudget}>{t("cycle.perDay")}</p>
+          <p className={styles.liveNote}>{t("cycle.liveNote")}</p>
         </div>
       );
     case "chats":
       return (
         <div className={styles.chat}>
-          <p className={styles.chatHead}>WhatsApp</p>
-          <p className={styles.bubbleIn}>Namaste! Mujhe free site survey ke baare mein jaankari chahiye.</p>
-          <p className={styles.bubbleOut}>Ji zaroor! Aapka area kaunsa hai?</p>
-          <p className={styles.bubbleIn}>Sector 21, Panchkula</p>
+          <p className={styles.chatHead}>{t("cycle.whatsapp")}</p>
+          <p className={styles.bubbleIn}>{t("cycle.chat1")}</p>
+          <p className={styles.bubbleOut}>{t("cycle.chat2")}</p>
+          <p className={styles.bubbleIn}>{t("cycle.chat3")}</p>
         </div>
       );
     case "results":
       return (
         <div className={styles.results}>
           <dl>
-            <div><dt>Spent</dt><dd>₹840</dd></div>
-            <div><dt>WhatsApp chats</dt><dd>12</dd></div>
-            <div><dt>Cost per chat</dt><dd>₹70</dd></div>
+            <div><dt>{t("cycle.spent")}</dt><dd>{t("cycle.spentValue")}</dd></div>
+            <div><dt>{t("cycle.chats")}</dt><dd>{t("cycle.chatsValue")}</dd></div>
+            <div><dt>{t("cycle.costPerChat")}</dt><dd>{t("cycle.costValue")}</dd></div>
           </dl>
-          <p className={styles.smarter}><RefreshCw size={15} aria-hidden="true" /> Your next 3 ads learn from this</p>
+          <p className={styles.smarter}><RefreshCw size={15} aria-hidden="true" /> {t("cycle.learns")}</p>
         </div>
       );
   }
@@ -83,7 +87,10 @@ function Screen({ id }: { id: StopId }) {
  * Example content; reduced motion shows all six stops as a still grid.
  */
 /** `fill` drops the phone frame and fills its container (the full-screen phone intro). */
-export function AdbrainCycle({ className, showSteps = false, fill = false }: { className?: string; showSteps?: boolean; fill?: boolean }) {
+export function AdbrainCycle({ className, showSteps = false, fill = false, words }: { className?: string; showSteps?: boolean; fill?: boolean; words?: SiteWords }) {
+  const tn = useNotices();
+  const t = siteTranslator(words);
+  const title = (id: StopId) => t(`cycle.stop.${id}`);
   const [index, setIndex] = useState(0);
   const [held, setHeld] = useState(false);
   const [stopped, setStopped] = useState(false);
@@ -96,7 +103,7 @@ export function AdbrainCycle({ className, showSteps = false, fill = false }: { c
       <div
         role="region"
         aria-roledescription="carousel"
-        aria-label="How AdBrain works"
+        aria-label={tn("labels.howItWorks")}
         className={cn(styles.stories, paused && styles.paused)}
         onPointerEnter={(event) => { if (event.pointerType === "mouse") setHeld(true); }}
         onPointerLeave={() => setHeld(false)}
@@ -114,34 +121,34 @@ export function AdbrainCycle({ className, showSteps = false, fill = false }: { c
           ))}
         </div>
         <div className={styles.top}>
-          <p className={styles.example}>Example</p>
-          <button type="button" className={styles.pause} onClick={() => setStopped(!stopped)} aria-label={stopped ? "Play" : "Pause"}>
+          <p className={styles.example}>{t("cycle.example")}</p>
+          <button type="button" className={styles.pause} onClick={() => setStopped(!stopped)} aria-label={stopped ? t("cycle.play") : t("cycle.pause")}>
             {stopped ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
           </button>
         </div>
         <div className={styles.stop} aria-live={paused ? "polite" : "off"} aria-atomic="true">
-          <p className={styles.stopTitle}><span className="sr-only">Step {index + 1} of {STOPS.length}: </span>{stop.title}</p>
-          <div key={stop.id} className={styles.screen}><Screen id={stop.id} /></div>
+          <p className={styles.stopTitle}><span className="sr-only">{t("cycle.step", { n: index + 1, total: STOPS.length })}</span>{title(stop.id)}</p>
+          <div key={stop.id} className={styles.screen}><Screen id={stop.id} t={t} /></div>
         </div>
-        <button type="button" className={styles.prev} onClick={() => go(index - 1)} aria-label="Previous step" />
-        <button type="button" className={styles.next} onClick={() => go(index + 1)} aria-label="Next step" />
+        <button type="button" className={styles.prev} onClick={() => go(index - 1)} aria-label={tn("labels.previousStep")} />
+        <button type="button" className={styles.next} onClick={() => go(index + 1)} aria-label={tn("labels.nextStep")} />
       </div>
       {showSteps && (
         <ol className={styles.steps}>
           {STOPS.map((item, i) => (
             <li key={item.id}>
-              <button type="button" aria-current={i === index ? "step" : undefined} onClick={() => setIndex(i)}><span aria-hidden="true">{i + 1}</span>{item.title}</button>
+              <button type="button" aria-current={i === index ? "step" : undefined} onClick={() => setIndex(i)}><span aria-hidden="true">{i + 1}</span>{title(item.id)}</button>
             </li>
           ))}
         </ol>
       )}
       <div className={styles.still}>
-      <p className={styles.example}>Example</p>
-      <ol aria-label="How AdBrain works (example)">
+      <p className={styles.example}>{t("cycle.example")}</p>
+      <ol aria-label={tn("labels.howItWorksExample")}>
         {STOPS.map((item) => (
           <li key={item.id}>
-            <p className={styles.stopTitle}>{item.title}</p>
-            <div className={styles.screen}><Screen id={item.id} /></div>
+            <p className={styles.stopTitle}>{title(item.id)}</p>
+            <div className={styles.screen}><Screen id={item.id} t={t} /></div>
           </li>
         ))}
       </ol>

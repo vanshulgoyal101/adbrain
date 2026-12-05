@@ -1,6 +1,8 @@
 import { metaWaitFor } from "@/services/meta-throttle";
-import { reconnectByLabel } from "@/lib/meta/token-expiry";
-import { requestWords, setupWords } from "@/i18n/request-locale";
+import { translator } from "@/i18n/locale";
+import { reconnectByLabel } from "@/lib/meta-shared/token-expiry";
+import { requestLocale, requestWords, setupWords } from "@/i18n/request-locale";
+import { campaignsTranslator } from "@/i18n/words";
 import { Alert } from "@/components/ui/alert";
 import { clientCreative } from "@/lib/creative/client-receipt";
 import { madeForSetup } from "@/lib/creative/setup-picks";
@@ -10,17 +12,20 @@ import { Building2 } from "lucide-react";
 import { Campaigns } from "@/components/campaigns";
 import { SetupGoLive } from "@/components/setup-go-live";
 import { setupWelcome } from "@/lib/campaign/setup-welcome";
+import { findVideoAssetIds } from "@/lib/campaign/creative-video";
+import { mediaPilotEnabled } from "@/lib/media/pilot";
+import { mediaUploadsEnabled } from "@/lib/media/store";
 import { BUDGET_PRESETS } from "@/lib/campaign/budget";
 import { setupPhone } from "@/lib/brand/setup-fields";
 import { brandDestination } from "@/lib/brand/usable";
-import { maskWhatsAppNumber } from "@/lib/meta/whatsapp-status-shared";
+import { maskWhatsAppNumber } from "@/lib/meta-shared/whatsapp-status-shared";
 import { fundingMode } from "@/lib/payments/operator-funding";
-import { canUseMetaConnect, metaAppReviewPending } from "@/lib/meta/pilot-access";
+import { canUseMetaConnect, metaAppReviewPending } from "@/services/meta-access";
 import { adResultsEnabled } from "@/lib/campaign/ad-results-store";
 import { ledgerTotals } from "@/lib/campaign/ledger";
 import { draftDtoSchema, type DraftDTO } from "@/lib/campaign/connect-contracts";
 import { listEditableDrafts } from "@/lib/campaign/draft-repository";
-import { requireOwnedBusiness } from "@/lib/meta/connection-access";
+import { requireOwnedBusiness } from "@/services/meta-connection";
 import { createClient } from "@/lib/supabase/server";
 import { ReadyAdsNextStep } from "@/components/ready-ads-next-step";
 import { isProspectSession } from "@/lib/prospect-session";
@@ -30,7 +35,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import {
   getMetaConnection,
-} from "@/lib/meta/credentials";
+} from "@/services/meta-access";
 import {
   getActiveCampaignBudgets,
   getApprovedCreatives,
@@ -41,6 +46,15 @@ import {
 } from "@/lib/supabase/queries";
 
 export const metadata = { title: "Campaigns" };
+
+function logReadError(name: string, error: unknown) {
+  console.error(`[campaigns.${name}]`, error instanceof Error ? error.message : typeof error);
+}
+
+function observeRead<T>(name: string, read: Promise<T>): Promise<T> {
+  void read.catch((error: unknown) => logReadError(name, error));
+  return read;
+}
 
 /** #847: the owner's saved drafts in the first render, read as /api/campaign-drafts does; on any error the client loads them as before. */
 async function savedDrafts(businessId: string): Promise<DraftDTO[] | undefined> {
@@ -58,22 +72,23 @@ export default async function CampaignsPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const params = await searchParams;
-  const business = await getPrimaryBusiness();
+  const [business, locale] = await Promise.all([getPrimaryBusiness(), requestLocale()]);
+  const tp = translator(locale, "pages");
 
   if (!business) {
     return (
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Campaigns</h1>
+        <h1 className="text-2xl font-bold text-slate-900">{tp("campaignsTitle")}</h1>
         <Card className="mt-6">
           <CardContent className="flex flex-col items-start gap-4 p-8">
             <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
               <Building2 className="h-6 w-6" />
             </span>
             <p className="max-w-md text-slate-600">
-              Set up your business and generate some creatives first.
+              {tp("campaignsSetup")}
             </p>
             <Link href="/brand">
-              <Button>Set up your business</Button>
+              <Button>{tp("setUpBusiness")}</Button>
             </Link>
           </CardContent>
         </Card>
@@ -81,10 +96,23 @@ export default async function CampaignsPage({
     );
   }
 
-  const campaignData = getCampaignPage(business.id).then(async (page) => ({
+  const campaignPage = getCampaignPage(business.id);
+  const campaignData = campaignPage.then(async (page) => ({
     ...page,
     results: await getLatestResultsWithEnquiries(page.campaigns.map((campaign) => campaign.id)),
   }));
+  const metaWait = observeRead("metaWait", campaignPage.then((page) =>
+    page.campaigns.some((campaign) => campaign.meta_campaign_id) ? metaWaitFor(business.id) : null));
+  const campaignWordsRead = observeRead("campaignWords", requestWords("campaigns"));
+  const setupWordsRead = observeRead("setupWords", setupWords());
+  const verdictWordsRead = observeRead("verdictWords", requestWords("verdict"));
+  const whatsappWordsRead = observeRead("whatsappWords", requestWords("whatsappMessage"));
+  const currentUser = createClient().then((supabase) => supabase.auth.getUser())
+    .then(({ data, error }) => {
+      if (error) { logReadError("user", error); return null; }
+      return data.user;
+    })
+    .catch((error: unknown) => { logReadError("user", error); return null; });
   // #1342: the Settings cap and the live budgets, for the cap line; on error the line is left out and Activate still refuses.
   const spendCap = Promise.resolve()
     .then(() => Promise.all([getSpendLimits(business.id), getActiveCampaignBudgets(business.id)]))
@@ -100,6 +128,14 @@ export default async function CampaignsPage({
     ledgerTotals(),
   ]);
   const approved = approvedRows.map(clientCreative);
+  const pilotEligible = async () => {
+    if (!mediaUploadsEnabled()) return false;
+    const actor = await requireOwnedBusiness(business.id);
+    return mediaPilotEnabled(actor.businessId);
+  };
+  const videoAssetIds = () => createClient().then((supabase) => findVideoAssetIds(
+    supabase, business.id, approved.flatMap((creative) => creative.media_asset_id ? [creative.media_asset_id] : []),
+  ));
   const metaReady = connection.ready;
   const reconnectBy = connection.source === "oauth" && !connection.expired ? reconnectByLabel(connection.tokenExpiresAt) : null;
   const campaigns = page.campaigns;
@@ -109,8 +145,9 @@ export default async function CampaignsPage({
 
   // #1271 (#1251 WS1 step 3): a first-timer with ready ads and no campaign yet gets Go live; `?all=1` opens this page.
   // Before App Review an owner who can't connect still gets ReadyAdsNextStep below (#336).
-  const canConnect = async () => metaReady || await createClient().then((supabase) => supabase.auth.getUser())
-    .then(({ data }) => Boolean(data.user && canUseMetaConnect(data.user.id))).catch(() => false);
+  const canConnect = async () => metaReady || await currentUser
+    .then((user) => Boolean(user && canUseMetaConnect(user.id)))
+    .catch((error: unknown) => { logReadError("connect", error); return false; });
   // #1934 (CPO #1924): a returning owner's "New campaign" ends here too, with Page and payment already done.
   const again = params.again === "1";
   // #2646: SetupGoLive only launches WhatsApp, so a website business goes live from the composer below.
@@ -131,30 +168,36 @@ export default async function CampaignsPage({
     const lastDaily = again && last?.daily_budget != null ? Number(last.daily_budget) : null;
     const initialDaily = lastDaily === null ? undefined
       : BUDGET_PRESETS.reduce((best, amount) => Math.abs(amount - lastDaily) < Math.abs(best - lastDaily) ? amount : best);
+    const prepare = campaignsTranslator(await requestWords("campaigns"));
     return <SetupGoLive business={business} ads={ads} pageConnected={metaReady} funding={funding} returning={again} initialDaily={initialDaily}
-      whatsappNumber={masked ? maskWhatsAppNumber(`+91${masked}`) : null} weeklyCap={weeklyCap} welcome={welcome} words={await setupWords()} appReviewPending={metaAppReviewPending()} />;
+      whatsappNumber={masked ? maskWhatsAppNumber(`+91${masked}`) : null} weeklyCap={weeklyCap} welcome={welcome} words={await setupWordsRead}
+      whatsappWords={await whatsappWordsRead}
+      videoAssetIds={await videoAssetIds()} prepareWords={{ working: prepare("picker.preparing"), delayed: prepare("picker.prepareLong"),
+        waiting: prepare("picker.prepareWaiting"), ready: prepare("picker.prepared"), error: prepare("picker.prepareFailed"), retry: prepare("targeting.retry") }}
+      appReviewPending={metaAppReviewPending()} />;
   }
 
+  const campaignWords = await campaignWordsRead;
+  const t = campaignsTranslator(campaignWords), lang = campaignWords.locale === "en" ? undefined : campaignWords.locale;
   return (
     <div>
-      <PageHeader
-        title="Campaigns"
-        description="Launch your approved ads on Meta, pause them and see what they bring in."
-      />
+      <PageHeader title={t("header.pageTitle")} description={t("header.pageDescription")} lang={lang} />
       {/* #757: warn a week before the Facebook connection stops working, while managing still works. */}
       {reconnectBy && (
         <Alert variant="warning" className="mt-6">
-          Reconnect Facebook by {reconnectBy} to keep managing your ads. <Link href="/settings" className="font-medium underline underline-offset-4">Open Settings</Link>
+          <span lang={lang}>{t("header.reconnectBy", { date: reconnectBy })} <Link href="/settings" className="font-medium underline underline-offset-4">{t("header.openSettings")}</Link></span>
         </Alert>
       )}
       <div className="mt-6">
         {/* Before Meta's App Review a new owner can't connect, so the setup form would be a dead end (#336). */}
         {!metaReady && !campaigns.length && approved.length ? (
           <ReadyAdsNextStep approved={approved} businessId={business.id} sample={await isProspectSession()}
-            appReviewPending={metaAppReviewPending()} words={await setupWords()} />
+            appReviewPending={metaAppReviewPending()} words={await setupWordsRead} />
         ) : <Campaigns
           business={business}
           approved={approved}
+          videoAssetIds={await videoAssetIds()}
+          mediaPilotEnabled={await pilotEligible()}
           initialCampaigns={campaigns}
           initialNextCursor={page.nextCursor}
           initialDrafts={drafts}
@@ -167,11 +210,12 @@ export default async function CampaignsPage({
           whatsappLedger={ledger?.whatsapp ? { chats: ledger.whatsapp.results, spendRupees: ledger.whatsapp.spendRupees } : null}
           adAccountId={connection.adAccountId ?? ""}
           weeklyCap={weeklyCap}
-          verdictWords={await requestWords("verdict")}
-          campaignWords={await requestWords("campaigns")}
-          metaWaitUntil={campaigns.some((campaign) => campaign.meta_campaign_id) ? await metaWaitFor(business.id) : null}
+          verdictWords={await verdictWordsRead}
+          campaignWords={campaignWords}
+          whatsappWords={await whatsappWordsRead}
+          metaWaitUntil={await metaWait}
           newCampaign={params.new === "1" ? { creativeIds: requested, review: params.review === "1", budget: chosenBudget } : undefined}
-          internal={await createClient().then((supabase) => supabase.auth.getUser()).then(({ data }) => isInternalUser(data.user)).catch(() => false)}
+          internal={await currentUser.then(isInternalUser).catch((error: unknown) => { logReadError("internal", error); return false; })}
         />}
       </div>
     </div>

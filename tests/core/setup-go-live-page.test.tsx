@@ -3,6 +3,9 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Business, Creative } from "@/lib/types";
 
+vi.mock("@/lib/media/config", () => ({ mediaUploadsEnabled: () => false, mediaVideoEnabled: () => false }));
+vi.mock("@/lib/media/pilot", () => ({ mediaPilotEnabled: () => false }));
+
 // #1271: which first-timers the Campaigns page sends to Go live, and the budget it carries to the review.
 const m = vi.hoisted(() => ({
   getPrimaryBusiness: vi.fn(), getCampaignPage: vi.fn(), getLatestResultsWithEnquiries: vi.fn(async () => ({})),
@@ -66,6 +69,18 @@ describe("core: Campaigns → Go live for a first-timer (#1271)", () => {
     document.body.innerHTML = "";
     await page({ all: "1", new: "1", budget: "99999", creatives: "a" });
     expect(m.campaigns.mock.calls[0][0].newCampaign.budget).toBeUndefined();
+  });
+
+  it("#780: a selected owner-written ad reaches Review instead of the first-timer setup redirect", async () => {
+    const ownerAd = { ...ad("owner-photo"), generation: { ownWords: true, sourceFacts: [] } };
+    m.getApprovedCreatives.mockResolvedValue([ownerAd]);
+    await expect(page({ new: "1", review: "1", creatives: "owner-photo" })).rejects.toThrow("redirect:/create");
+    await page({ all: "1", new: "1", review: "1", creatives: "owner-photo" });
+    expect(m.goLive).not.toHaveBeenCalled();
+    expect(m.campaigns.mock.calls[0][0]).toMatchObject({
+      approved: [{ id: "owner-photo", status: "approved" }],
+      newCampaign: { creativeIds: ["owner-photo"], review: true },
+    });
   });
 
   it("#1432: approved ads made from an earlier step 1 (or outside the setup) send the owner back to step 2", async () => {

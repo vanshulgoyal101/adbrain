@@ -71,7 +71,7 @@
           "before": "MAZDZD",
           "after": "MAZDZD"
         },
-        "next": "https://graph.facebook.com/v26.0/search?type=adgeolocation&q=Austin%2C+Texas&location_types=%5B%22city%22%2C%22region%22%2C%22country%22%5D&limit=10&access_token=REDACTED&after=MAZDZD"
+        "next": "https://graph.facebook.com/v27.0/search?type=adgeolocation&q=Austin%2C+Texas&location_types=%5B%22city%22%2C%22region%22%2C%22country%22%5D&limit=10&access_token=REDACTED&after=MAZDZD"
       }
     }
   },

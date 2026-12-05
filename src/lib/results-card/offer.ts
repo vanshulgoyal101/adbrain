@@ -6,7 +6,7 @@ import { setupPhone } from "@/lib/brand/setup-fields";
  * owner logged at least 5 real enquiries (Add an enquiry, #1624) in the last 7 days; raw chats never count. Share
  * or Not this week hides it for 7 days. The card never shows money, budgets or customers.
  */
-export const RESULTS_CARD_FLOOR = 5;
+const RESULTS_CARD_FLOOR = 5;
 export const RESULTS_CARD_WINDOW_MS = 7 * 86_400_000;
 export const RESULTS_CARD_EVENTS = {
   shown: "results_card.shown",

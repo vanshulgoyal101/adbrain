@@ -46,13 +46,6 @@ beforeEach(() => {
 });
 
 describe("setAdDelivery (#1045)", () => {
-  // #1146: the waiting new-audience copy has its own copy of the ad, which a pause here wouldn't reach.
-  it("refuses, before any Meta call, while a new audience waits to be switched on", async () => {
-    m.waiting = true;
-    await expect(setAdDelivery(context, "c1", "22", "pause")).rejects.toMatchObject({ status: 409, code: "switch_pending" });
-    expect(m.setAdStatus).not.toHaveBeenCalled();
-  });
-
   it("pauses a card ad (a capped copy from the stored results) and records it on the campaign", async () => {
     expect(await setAdDelivery(context, "c1", "22", "pause", "expensive")).toEqual({ adId: "22", status: "PAUSED", effectiveStatus: "PAUSED", changed: true });
     expect(m.setAdStatus).toHaveBeenCalledWith("100", "22", "PAUSED");

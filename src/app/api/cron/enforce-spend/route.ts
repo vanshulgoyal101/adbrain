@@ -12,10 +12,10 @@ import { saveOutsideChanges } from "@/lib/campaign/outside-changes";
 import {
   requireScheduledBusiness,
   withMetaConnection,
-} from "@/lib/meta/connection-access";
+} from "@/services/meta-connection";
 import { readStoredCampaignBinding } from "@/lib/campaign/binding";
-import { reauthEntry, type ReauthEntry } from "@/lib/meta/reauth";
-import { managedAccountsEnabled } from "@/lib/meta/managed-account";
+import { reauthEntry, type ReauthEntry } from "@/services/meta-reauth";
+import { managedAccountsEnabled } from "@/services/meta-managed";
 import { sweepManagedSpendCaps } from "@/lib/managed/spend-cap-wiring";
 import {
   DEFAULT_SPEND_LIMITS,
@@ -187,9 +187,10 @@ async function handleGET(request: Request) {
       // since the last refresh, so Meta's own end time decides. An unreadable answer still pauses (fail closed).
       if (ended.has(id) && !decision.toPause.includes(id)) {
         const extended = await withMetaConnection(context, { purpose: "read_insights", binding, expectedGeneration: storedBinding.metaConnectionGeneration },
-          meta => meta.getCampaignInsights(campaign.meta_campaign_id!))
-          .then(async ({ metaState }) => {
-            const metaEnd = metaState ? metaCapEndTime(campaign.raw, metaState) : null;
+          meta => meta.getCampaignState(campaign.meta_campaign_id!))
+          .then(async (metaState) => {
+            if (!metaState) return false;
+            const metaEnd = metaCapEndTime(campaign.raw, metaState);
             if (!metaEnd || Date.parse(metaEnd) <= Date.now()) return false;
             await saveOutsideChanges(context, campaign, metaState).catch(() => null);
             return true;

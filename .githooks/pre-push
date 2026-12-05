@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# #2955: catch on the Mac, in ~10 s, what most often fails a PR's first CI run (lint, boundaries, the unit tests
+# next to the change), instead of a red run and a failure email per push. CI still runs everything.
+# Enabled once per clone: git config core.hooksPath .githooks   Skip once: git push --no-verify
+set -uo pipefail
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+[[ -d node_modules ]] || { echo "pre-push: no node_modules here; skipped (CI checks it)."; exit 0; }
+# shellcheck source=../scripts/lib/dev-env.sh
+source scripts/lib/dev-env.sh
+use_pinned_node "$root" || exit 0
+
+base="$(git merge-base HEAD origin/next 2>/dev/null)" || exit 0
+files=()
+while IFS= read -r f; do files+=("$f"); done < <(git diff --name-only --diff-filter=ACMR "$base" HEAD | grep -E '\.(ts|tsx|mjs|js)$')
+[[ ${#files[@]} -gt 0 ]] || exit 0
+
+fail=0
+log="$(mktemp)"
+echo "pre-push: ${#files[@]} changed file(s): lint, boundaries, related tests"
+node node_modules/eslint/bin/eslint.js --no-warn-ignored "${files[@]}" || fail=1
+node scripts/check-boundaries.mjs --base "$base" >"$log" 2>&1 || { cat "$log"; fail=1; }
+node node_modules/vitest/vitest.mjs related "${files[@]}" --run --reporter=dot --passWithNoTests --maxWorkers=2 >"$log" 2>&1 \
+  || { grep -vE '^\{"source"' "$log" | tail -40; fail=1; }
+rm -f "$log"
+
+if [[ $fail -ne 0 ]]; then
+  echo "pre-push: fix the above, or push anyway with: git push --no-verify"
+  exit 1
+fi

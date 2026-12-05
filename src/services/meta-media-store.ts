@@ -1,8 +1,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { MediaAsset, MetaMediaStore, MetaUploadPatch, MetaUploadRow, NewMetaUpload } from "./meta-media";
+import { mediaBucket } from "@/lib/media/rules";
+import { readVerifiedMedia, type MediaRow } from "@/lib/media/store";
+import { metaClientForBusiness } from "@/lib/meta/credentials";
+import {
+  ensureMetaMedia, metaMediaPort, type MediaAsset, type MetaMediaResult, type MetaMediaStore, type MetaUploadPatch, type MetaUploadRow,
+  type NewMetaUpload,
+} from "./meta-media";
 
-/** #749: `media_meta_uploads` (20261102_media_meta_uploads.sql) and the `media_assets` it points at, service role only. */
+/** #749: the service role writes uploads; owners can read their own media and upload rows under RLS. */
 type Admin = Pick<SupabaseClient, "from" | "storage">;
+type Reader = Pick<SupabaseClient, "from">;
 
 const UPLOAD_COLUMNS = "id, business_id, media_asset_id, ad_account_id, kind, attempt, upload_name, image_hash, video_id, status, problem, width, height, length_ms, instagram_eligible, claimed_at, checked_at";
 /** Meta fetches the file within seconds of the POST; one hour also covers its single 389 retry. */
@@ -16,10 +23,10 @@ type UploadDbRow = {
   instagram_eligible: boolean | null; claimed_at: string; checked_at: string | null;
 };
 
-export function supabaseMetaMediaStore(admin: Admin): MetaMediaStore {
+export function supabaseMetaMediaReader(database: Reader): Pick<MetaMediaStore, "asset" | "upload"> {
   return {
     async asset(businessId, assetId) {
-      const { data, error } = await admin.from("media_assets").select("id, business_id, kind, status, deleted_at, path")
+      const { data, error } = await database.from("media_assets").select("id, business_id, kind, status, deleted_at, path")
         .eq("id", assetId).eq("business_id", businessId).maybeSingle();
       if (error) throw new Error("Couldn't read the media file.");
       if (!data) return null;
@@ -27,11 +34,17 @@ export function supabaseMetaMediaStore(admin: Admin): MetaMediaStore {
       return { id: row.id, businessId: row.business_id, kind: row.kind, status: row.status, deletedAt: row.deleted_at, path: row.path } satisfies MediaAsset;
     },
     async upload(assetId, adAccountId) {
-      const { data, error } = await admin.from("media_meta_uploads").select(UPLOAD_COLUMNS)
+      const { data, error } = await database.from("media_meta_uploads").select(UPLOAD_COLUMNS)
         .eq("media_asset_id", assetId).eq("ad_account_id", adAccountId).maybeSingle();
       if (error) throw new Error("Couldn't read the Meta upload.");
       return data ? fromDb(data as UploadDbRow) : null;
     },
+  };
+}
+
+function supabaseMetaMediaStore(admin: Admin): MetaMediaStore {
+  return {
+    ...supabaseMetaMediaReader(admin),
     async insert(row) {
       const { data, error } = await admin.from("media_meta_uploads").insert(toDb(row)).select(UPLOAD_COLUMNS).single();
       if (error?.code === UNIQUE_VIOLATION) return null;
@@ -47,9 +60,9 @@ export function supabaseMetaMediaStore(admin: Admin): MetaMediaStore {
   };
 }
 
-/** The signed link Meta pulls an owner's video from (private `media` bucket). */
-export async function signedMediaUrl(admin: Admin, asset: MediaAsset): Promise<string> {
-  const { data, error } = await admin.storage.from("media").createSignedUrl(asset.path, VIDEO_URL_SECONDS);
+/** The signed link Meta pulls an owner's video from (its private bucket, `media-video` for videos: #748). */
+async function signedMediaUrl(admin: Admin, asset: MediaAsset): Promise<string> {
+  const { data, error } = await admin.storage.from(mediaBucket(asset.kind)).createSignedUrl(asset.path, VIDEO_URL_SECONDS);
   if (error || !data?.signedUrl) throw new Error("Couldn't prepare the video for Meta.");
   return data.signedUrl;
 }
@@ -77,4 +90,19 @@ function toDb(row: NewMetaUpload | MetaUploadPatch): Record<string, unknown> {
     if (column && value !== undefined) out[column] = value;
   }
   return out;
+}
+
+/**
+ * #749 production wiring for a row the caller read through RLS: the business's own Meta connection (its account and
+ * write mode, so the smoke account stays pause-only), the sha256-checked bytes and the service-role store.
+ */
+export async function sendOwnMediaToMeta(admin: SupabaseClient, row: MediaRow, retry?: boolean): Promise<MetaMediaResult> {
+  const client = await metaClientForBusiness(row.business_id);
+  if (!client) return { status: "refused", reason: "bad_account" };
+  return ensureMetaMedia({
+    store: supabaseMetaMediaStore(admin),
+    meta: metaMediaPort(client),
+    readBytes: () => readVerifiedMedia(admin, row),
+    signedUrl: (asset) => signedMediaUrl(admin, asset),
+  }, { businessId: row.business_id, assetId: row.id, retry });
 }

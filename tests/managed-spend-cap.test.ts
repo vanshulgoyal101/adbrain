@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { childSpendCap, type ChildSpendCapInput } from "@/lib/managed/spend-cap";
-import { createAnnualPaymentQuote } from "@/lib/payments/allocation";
+import { createAnnualPaymentQuote } from "@/lib/payments-shared/allocation";
 
 // A customer who prepaid ₹500 on the annual quote: ₹100 service, ₹400 for Meta with GST included.
 const quote = createAnnualPaymentQuote(50_000);

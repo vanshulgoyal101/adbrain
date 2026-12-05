@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "7 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -20,10 +20,17 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - name: Main equals production
         shell: bash
         run: |
           [ -n "$VERCEL_TOKEN" ] || { echo "::warning::VERCEL_TOKEN is not set; drift check skipped"; exit 0; }
+          # #2899: Vercel skips a deploy whose diff has no runtime file, so production may serve an older commit.
+          served=$(node scripts/production-guard.mjs live | jq -r '.sha // empty' || true)
+          if [[ "$served" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$served^{commit}" 2>/dev/null && node scripts/vercel-ignore.mjs "$served" HEAD; then
+            echo "OK: production serves ${served:0:7}; main HEAD changed nothing it serves."; exit 0
+          fi
           node scripts/production-guard.mjs drift "$(git rev-parse HEAD)" "$(git log -1 --format=%ct)" | tee drift.txt
       - name: Alert once
         if: failure()

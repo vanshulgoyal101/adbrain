@@ -132,7 +132,7 @@ describe("<Studio> generation", () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 404, json: async () => ({ error: "Generation not found." }) });
     render(<Studio business={business} initialCreatives={[]} />);
     fireEvent.click(await screen.findByRole("button", { name: /check saved results/i }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("No generation was started");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Nothing was started");
     expect(localStorage.getItem("adbrain:studio-generation:b1")).toBeNull();
     expect(vi.mocked(global.fetch).mock.calls.map(([, init]) => init?.method ?? "GET")).toEqual(["GET"]);
   });
@@ -143,7 +143,7 @@ describe("<Studio> generation", () => {
     global.fetch = vi.fn().mockResolvedValue(okJson({ status: "unresolved", creatives: [creative()] }));
     render(<Studio business={business} initialCreatives={[]} />);
     fireEvent.click(await screen.findByRole("button", { name: /check saved results/i }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("unresolved");
+    expect(await screen.findByRole("alert")).toHaveTextContent("still checking");
     expect(localStorage.getItem("adbrain:studio-generation:b1")).toBe(JSON.stringify(intent));
     expect(vi.mocked(global.fetch).mock.calls.map(([, init]) => init?.method ?? "GET")).toEqual(["GET"]);
   });
@@ -270,7 +270,7 @@ describe("<Studio> generation", () => {
     render(<Studio business={business} initialCreatives={[]} />);
     fireEvent.change(screen.getByLabelText(/what are we advertising/i), { target: { value: "Solar installation" } });
     fireEvent.click(screen.getByRole("button", { name: /generate ads/i }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("1 ads saved; 1 failed");
+    expect(await screen.findByRole("alert")).toHaveTextContent("1 ads saved; 1 couldn't be made");
     expect(screen.getByRole("heading", { name: "Cut your power bill" })).toBeInTheDocument();
   });
   it("refuses to generate without a brief", async () => {
@@ -979,6 +979,24 @@ describe("<Studio> empty state", () => {
 });
 
 describe("<Studio> review board", () => {
+  it("keeps status counts and keyboard filtering available with many ads", async () => {
+    const user = userEvent.setup();
+    const ads = Array.from({ length: 40 }, (_, index) =>
+      creative({ id: `c${index}`, status: index < 13 ? "approved" : "draft" }));
+    render(<Studio business={business} initialCreatives={ads} />);
+    const status = screen.getByRole("group", { name: "Ad status" });
+    expect(within(status).getByRole("radio", { name: "All (40)" })).toBeChecked();
+    const approved = within(status).getByRole("radio", { name: "Approved (13)" });
+    approved.focus();
+    await user.keyboard(" ");
+    expect(approved).toBeChecked();
+    expect(within(status).getByRole("radio", { name: "Needs review (27)" })).not.toBeChecked();
+    expect(screen.getByRole("link", { name: "Create campaign (13)" })).toHaveAttribute(
+      "href",
+      `/campaigns?new=1&creatives=${ads.slice(0, 13).map((ad) => ad.id).join(",")}`,
+    );
+  });
+
   // #1162: on a phone the details sit below every batch; a tile tap must bring them into view.
   it.each([
     { width: "phone", wide: false, scrolls: true },

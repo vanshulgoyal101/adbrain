@@ -113,7 +113,7 @@ describe("<BrandForm> prefill", () => {
   // #2345: the app layout's notices words reach the client fallbacks, so a Hindi owner reads Hindi with no server reply.
   it("shows its own fallbacks in the owner's language", () => {
     render(<NoticesProvider words={{ locale: "hi", messages: hi.notices }}><BrandAssets businessId="b1" initialAssets={[]} /></NoticesProvider>);
-    fireEvent.change(screen.getByLabelText("Image file"), { target: { files: [new File(["x".repeat(6 * 1024 * 1024)], "big.png", { type: "image/png" })] } });
+    fireEvent.change(screen.getByLabelText(hi.notices.brandTexts.imageFile), { target: { files: [new File(["x".repeat(6 * 1024 * 1024)], "big.png", { type: "image/png" })] } });
     fireEvent.click(screen.getByRole("button", { name: "Upload" }));
     expect(screen.getByText("5 MB से छोटी तस्वीर चुनें।")).toBeInTheDocument();
     expect(h.storageFrom).not.toHaveBeenCalled();
@@ -194,6 +194,17 @@ describe("<BrandForm> prefill", () => {
     expect(preview).toHaveTextContent("VoiceWarm, plain-spoken.");
   });
 
+  // #2980: these answers wrap on a phone (textarea) but stay one line.
+  it("wraps long audience, voice and address answers without allowing line breaks", () => {
+    render(<BrandForm business={business()} />);
+    for (const label of ["Target audience", "Brand voice", "Address"]) {
+      const field = screen.getByLabelText(label) as HTMLTextAreaElement;
+      expect(field.tagName).toBe("TEXTAREA");
+      fireEvent.change(field, { target: { value: "first part\nsecond part" } });
+      expect(field.value).toBe("first part second part");
+    }
+  });
+
   it("updates brand readiness as missing context is supplied", () => {
     render(<BrandForm business={business({ offers: [], usps: [] })} />);
     const preview = screen.getByRole("region", { name: "Preview" });
@@ -263,6 +274,44 @@ describe("<BrandForm> prefill", () => {
     rerender(<BrandForm business={business({ logo_url: "https://example.com/logo.png" })} photoCount={2} />);
     expect(screen.queryByRole("link", { name: "Add logo" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Add real photos" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the Save area in flow and a keyboard jump available while saving", async () => {
+    let finishSave!: (result: { ok: boolean }) => void;
+    saveBusiness.mockImplementationOnce(() => new Promise(resolve => { finishSave = resolve; }));
+    render(<BrandForm business={business()} />);
+    const jump = screen.getByRole("link", { name: "Jump to Save your business" });
+    const save = screen.getByRole("button", { name: "Save your business" });
+    const area = screen.getByRole("group", { name: "Save your business" });
+    expect(jump).toHaveAttribute("href", `#${area.id}`);
+    expect(area).toContainElement(save);
+    expect(area).not.toHaveClass("sticky");
+    expect(area).not.toHaveClass("fixed");
+
+    fireEvent.click(save);
+    await waitFor(() => expect(saveBusiness).toHaveBeenCalledOnce());
+    expect(save).toBeDisabled();
+    area.focus();
+    expect(area).toHaveFocus();
+    await act(async () => finishSave({ ok: true }));
+  });
+
+  it("leaves a visible field in place and scrolls a clipped focused field", () => {
+    render(<BrandForm business={business()} />);
+    const description = screen.getByRole("textbox", { name: "Description" });
+    const scroll = vi.fn();
+    Object.defineProperty(description, "scrollIntoView", { value: scroll, configurable: true });
+    const bounds = vi.spyOn(description, "getBoundingClientRect");
+    const rect = (top: number, bottom: number) => ({
+      top, bottom, left: 20, right: 220, width: 200, height: bottom - top, x: 20, y: top, toJSON: () => ({}),
+    }) as DOMRect;
+
+    bounds.mockReturnValue(rect(100, 160));
+    fireEvent.focus(description);
+    expect(scroll).not.toHaveBeenCalled();
+    bounds.mockReturnValue(rect(window.innerHeight - 30, window.innerHeight + 30));
+    fireEvent.focus(description);
+    expect(scroll).toHaveBeenCalledWith({ block: "center", inline: "nearest" });
   });
 
   it("does not claim a newly edited brand is still saved", async () => {

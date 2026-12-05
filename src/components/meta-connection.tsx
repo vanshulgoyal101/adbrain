@@ -1,7 +1,8 @@
 "use client";
 
-import { reconnectByLabel } from "@/lib/meta/token-expiry";
-import { translator, type AppLocale } from "@/i18n/locale";
+import { reconnectByLabel } from "@/lib/meta-shared/token-expiry";
+import type { AppLocale } from "@/i18n/locale";
+import { useWords } from "@/i18n/client-words";
 import { useState } from "react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useRouter } from "next/navigation";
@@ -10,8 +11,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MetaConnectDialog } from "@/components/meta-connect/meta-connect-dialog";
-import type { MetaConnection } from "@/lib/meta/credentials";
-import { connectTrustLine } from "@/lib/trust-lines";
+import type { MetaConnection } from "@/services/meta-access";
 import type { FundingMode } from "@/lib/payments/operator-funding";
 
 export function MetaConnectionPanel({
@@ -31,7 +31,8 @@ export function MetaConnectionPanel({
   /** #1916, #1438: the panel's language. */
   locale?: AppLocale;
 }) {
-  const t = translator(locale, "settings");
+  const t = useWords(locale, "settings");
+  const ts = useWords(locale, "setup");
   const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
@@ -63,7 +64,7 @@ export function MetaConnectionPanel({
   }
 
   return (
-    <Card>
+    <Card lang={locale}>
       {confirmDialog}
       <CardHeader>
         <CardTitle as="h2" className="flex items-center gap-2">
@@ -92,7 +93,7 @@ export function MetaConnectionPanel({
         {!connection.ready && connection.source !== "env" && (
           <p className="text-sm text-slate-600">{t("meta.intro")}</p>
         )}
-        {businessId && fundingMode && <p className="text-sm text-slate-700">{connectTrustLine(fundingMode)}</p>}
+        {businessId && fundingMode && <p className="text-sm text-slate-700">{ts(fundingMode === "managed" ? "goLive.trustManaged" : "goLive.trustOwn")}</p>}
         {!businessId && <Alert variant="warning">{t("meta.noBusiness")}</Alert>}
         {businessId && !oauthConfigured && (
           <Alert variant="warning">{t("meta.notConfigured")}</Alert>
@@ -105,7 +106,7 @@ export function MetaConnectionPanel({
             </Button>
           )}
           {connection.source === "oauth" && (
-            <Button variant="danger" size="sm" disabled={!businessId || disconnecting} onClick={() => void disconnect()}>
+            <Button variant="danger" disabled={!businessId || disconnecting} onClick={() => void disconnect()}>
               {t(disconnecting ? "meta.disconnecting" : "meta.disconnect")}
             </Button>
           )}

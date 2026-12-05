@@ -1,10 +1,11 @@
+import { translator } from "@/i18n/locale";
 import { leadAnswers } from "@/lib/leads/answers";
 import { answersLine, deliverOwnerAlert, type AlertConfig, type AlertLanguage, type AlertStore } from "@/lib/alerts/sender";
 
 /** #701 v1: only leads Meta received in the last 24 h get an alert (CPO spec §2). */
-export const LEAD_ALERT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const LEAD_ALERT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 /** Alerts sent per business per sync run; the rest go on the next run (still under 24 h old). */
-export const LEAD_ALERTS_PER_RUN = 20;
+const LEAD_ALERTS_PER_RUN = 20;
 
 export type AlertLead = {
   id: string;
@@ -18,8 +19,6 @@ export type AlertLead = {
 
 export { leadAnswers };
 
-const NOT_GIVEN: Record<AlertLanguage, string> = { en: "not given", hi: "नहीं दिया" };
-
 /** "+919800000009" → "+91 98000 00009"; WhatsApp turns it into a tap-to-call link. */
 export function displayPhone(phone: string | null): string | null {
   if (!phone) return null;
@@ -30,7 +29,7 @@ export function displayPhone(phone: string | null): string | null {
 
 /** `adbrain_lead_alert` body: {{1}} business, {{2}} name, {{3}} phone, {{4}} answers, {{5}} ad. */
 export function leadAlertParams(businessName: string, lead: AlertLead, language: AlertLanguage): string[] {
-  const missing = NOT_GIVEN[language];
+  const missing = translator(language, "alerts")("notGiven");
   const answers = leadAnswers(lead.field_data);
   return [
     businessName.trim() || "AdBrain",

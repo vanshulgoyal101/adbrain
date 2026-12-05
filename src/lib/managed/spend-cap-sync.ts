@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { MetaError } from "@/lib/meta/client";
+import { META_GST_RATE_BPS } from "@/lib/meta/gst";
 import { childSpendCap, SpendCapInputError, type ChildSpendCapDecision } from "./spend-cap";
 import { SpendCapLeaseLostError, type RecordedSpendCapDecision, type SpendCapStore } from "./spend-cap-store";
 
@@ -10,8 +11,7 @@ import { SpendCapLeaseLostError, type RecordedSpendCapDecision, type SpendCapSto
  * figures before releasing. So the last limit written comes from the latest balance.
  */
 
-/** Meta charges 18% GST on ads in India; a higher rate in Meta's own evidence wins. */
-export const META_GST_RATE_BPS = 1800;
+export { META_GST_RATE_BPS };
 /** "stop" lowers the limit to the smallest positive one; Meta's real minimum is recorded by #527. */
 export const STOP_SPEND_CAP_PAISE = 100;
 const MAX_PASSES = 5;

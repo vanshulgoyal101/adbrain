@@ -15,6 +15,10 @@ export type CampaignResult =
     customers?: number;
     /** #1994: enquiries marked Booked or Customer; not a stored column. */
     booked?: number;
+    /** #2965: enquiries the owner marked qualified, booked or customer (real ones); not a stored column. */
+    marked_real?: number;
+    /** #2906: logged enquiries that were calls, not chats (leads.contact_kind); not a stored column. */
+    calls?: number;
   };
 export type AdInstruction =
   Database["public"]["Tables"]["ad_instructions"]["Row"];

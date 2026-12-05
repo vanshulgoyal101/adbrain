@@ -42,10 +42,14 @@ describe("check-boundaries (#2070)", () => {
   });
 
   it("fails a baseline that grew against the base branch, even when it matches the code", () => {
-    const result = compare([ui, money], [ui, money], [ui]);
+    const result = compare([ui, money], [ui, money], [ui, edge("R6-money-not-in-adapters", "src/lib/meta/old.ts", "src/lib/managed/spend-cap-wiring.ts")]);
     expect(result.ok).toBe(false);
     expect(result.grown).toEqual([money]);
-    expect(report(result)).toContain("| R6-money-not-in-adapters | 1 | 1 | +1 |");
+    expect(report(result)).toContain("| R6-money-not-in-adapters | 1 | 1 | 0 |");
+  });
+
+  it("accepts the first baseline of a rule the base branch has no entry of (#3185)", () => {
+    expect(compare([ui, money], [ui, money], [ui]).grown).toEqual([]);
   });
 
   it("passes a slice that shrinks the baseline and prints the shrink", () => {
@@ -55,13 +59,13 @@ describe("check-boundaries (#2070)", () => {
   });
 });
 
-describe("source checks C1–C5 (#2071, #2337)", () => {
+describe("source checks C1–C6 (#2071, #2337, #1438)", () => {
   const rules = (file: string, text: string) => checkFile(file, text).map(v => `${v.rule} ${v.to}`);
   const graphCall = "const r = await fetch(`${GRAPH}/me`);\n";
 
   it("C1: Graph URLs only in Meta's adapter (and the CSP)", () => {
     expect(rules("src/lib/alerts/x.ts", graphCall)).toContain("C1-graph-urls-in-meta graph.facebook.com");
-    expect(rules("src/app/api/x/route.ts", 'fetch("https://graph.facebook.com/v26.0/me")')).toContain("C1-graph-urls-in-meta graph.facebook.com");
+    expect(rules("src/app/api/x/route.ts", 'fetch("https://graph.facebook.com/v27.0/me")')).toContain("C1-graph-urls-in-meta graph.facebook.com");
     expect(rules("src/lib/meta/x.ts", graphCall + "appSecretProof(t)")).toEqual([]);
     expect(rules("src/channels/meta/x.ts", graphCall + "appSecretProof(t)")).toEqual([]);
     expect(rules("src/lib/security/headers.ts", '"connect-src https://graph.facebook.com"')).toEqual([]);
@@ -133,9 +137,45 @@ describe("source checks C1–C5 (#2071, #2337)", () => {
     expect(compare([english(2)], [english(3)]).ok).toBe(true);
     const none = compare([], [english(3)]);
     expect(none.ok).toBe(true);
-    expect(report(none)).toContain("Routes with no English errors left (passes) (1)");
+    expect(report(none)).toContain("Files with no English errors or fallbacks left (passes) (1)");
     expect(compare([], [big(900)]).ok).toBe(false);
     expect(compare([english(4)], [english(4)], [english(3)]).ok).toBe(false);
+  });
+
+  const fallback = (lines: number, from = "src/components/x.tsx") => ({ rule: "C6-english-fallbacks", from, to: "English fallback texts", lines });
+
+  it("C6: counts a screen's English fallback texts; translated fallbacks, codes and non-screens don't count", () => {
+    const text = 'setError(data.error ?? "Couldn\'t save. Try again.");\nconst name = ad.title || "Untitled ad";\n'
+      + 'throw new Error("Image download failed.");\nsetError("No connection. Nothing changed.");\n'
+      + 'setError(reason instanceof Error ? reason.message : `We could not check ${x}.`);\n'
+      + 'setError(data.error ?? t("saveFailed")); const v = x ?? ""; throw new Error("not_found"); const k = y || "Draft";\n';
+    expect(checkFile("src/components/x.tsx", text)).toEqual([fallback(5)]);
+    expect(checkFile("src/app/(app)/x/page.tsx", text)).toEqual([fallback(5, "src/app/(app)/x/page.tsx")]);
+    for (const file of ["src/lib/x.ts", "src/components/x.ts", "src/app/admin/x/page.tsx"]) expect(checkFile(file, text)).toEqual([]);
+  });
+
+  it("C6: a new English fallback fails; fewer or none pass without a baseline edit", () => {
+    const more = compare([fallback(4)], [fallback(3)]);
+    expect(more.ok).toBe(false);
+    expect(report(more)).toContain("New English fallback texts (1)");
+    expect(report(more)).toContain("(3 → 4 texts)");
+    expect(report(more)).not.toContain("Big files that grew");
+    expect(report(more)).not.toContain("New English-only errors");
+    expect(compare([fallback(1, "src/components/y.tsx")], []).ok).toBe(false);
+    expect(compare([fallback(2)], [fallback(3)]).ok).toBe(true);
+    expect(compare([], [fallback(3)]).ok).toBe(true);
+  });
+
+  it("C7: counts literal English text between tags on owner screens, not translated text or signed-out pages", () => {
+    const text = "<h1>Your ads</h1><p>{t(\"x\")}</p><p>Nothing here yet.</p><b>{n}</b><span>ok</span>";
+    const found = { rule: "C7-english-jsx-text", from: "src/components/x.tsx", to: "English JSX texts", lines: 2 };
+    expect(checkFile("src/components/x.tsx", text)).toEqual([found]);
+    expect(checkFile("src/components/login-form.tsx", text)).toEqual([]);
+    expect(checkFile("src/lib/x.ts", text)).toEqual([]);
+  });
+
+  it("C7: a TypeScript arrow return type is not English text", () => {
+    expect(checkFile("src/components/x.tsx", "type F = (a: string) => Promise<void>;")).toEqual([]);
   });
 
   it("a rule the base branch's checker doesn't define yet is compared with itself", () => {

@@ -39,7 +39,7 @@ describe("Meta lead pagination", () => {
     const client = new MetaClient(creds);
     expect((await client.listLeadForms()).map(form => form.id)).toEqual(["f1", "f2"]);
     expect((await client.listLeadsForForm("f2")).map(lead => lead.id)).toEqual(["lead1", "lead2"]);
-    expect(fetchMock.mock.calls.every(([url]) => String(url).startsWith("https://graph.facebook.com/v26.0/"))).toBe(true);
+    expect(fetchMock.mock.calls.every(([url]) => String(url).startsWith("https://graph.facebook.com/v27.0/"))).toBe(true);
     expect(String(fetchMock.mock.calls[2][0])).toContain("after=forms2");
     expect(String(fetchMock.mock.calls[4][0])).toContain("after=leads2");
   });
@@ -70,15 +70,23 @@ describe("MetaClient Page-token lookup", () => {
   it.each([
     [{ id: "999", has_whatsapp_business_number: true, whatsapp_number: "+91 98765-43210" }, "+919876543210"],
     [{ id: "999", has_whatsapp_business_number: false, whatsapp_number: "+919876543210" }, null],
-    [{ id: "other", has_whatsapp_business_number: true, whatsapp_number: "+919876543210" }, null],
-    [{ id: "999", has_whatsapp_business_number: true, whatsapp_number: "123<script>" }, null],
-    [{ id: "999", has_whatsapp_business_number: true }, null],
   ])("requires Page-owned WhatsApp Business number evidence: %j", async (page, expected) => {
     const fetchMock = vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(Response.json({ access_token: "page-token" }))
       .mockResolvedValueOnce(Response.json(page));
     expect(await new MetaClient(creds).getWhatsAppNumber(null)).toBe(expected);
     expect(fetchMock.mock.calls.every(([, init]) => init?.method === "GET")).toBe(true);
+  });
+
+  it.each([
+    { id: "other", has_whatsapp_business_number: true, whatsapp_number: "+919876543210" },
+    { id: "999", has_whatsapp_business_number: true, whatsapp_number: "123<script>" },
+    { id: "999", has_whatsapp_business_number: true },
+  ])("reports an incomplete Page answer as unreadable: %j", async (page) => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json({ access_token: "page-token" }))
+      .mockResolvedValueOnce(Response.json(page));
+    await expect(new MetaClient(creds).getWhatsAppNumber(null)).rejects.toThrow("WhatsApp Page number could not be read");
   });
 
   it("propagates search cancellation to the provider request", async () => {
@@ -182,23 +190,24 @@ describe("MetaClient.verifyCampaignActivation", () => {
 });
 
 describe("campaign object binding", () => {
-  it.each([false, true])("selects canonical lead counts independent of action order (reverse=%s)", reverse => {
+  it.each([false, true])("reads on-Facebook form leads (lead_grouped) over the all-leads aggregate, independent of action order (reverse=%s)", reverse => {
     const actions = [
       { action_type: "offsite_conversion.fb_pixel_lead", value: "99" },
       { action_type: "onsite_conversion.lead_grouped", value: "4" },
       { action_type: "lead", value: "5" },
     ];
     expect(decodeCampaignInsights({ data: [{ spend: "100.50", actions: reverse ? actions.reverse() : actions }] }, "instant_form"))
-      .toMatchObject({ leads: 5, spend: 100.5, cpl: 20.1 });
+      .toMatchObject({ leads: 4, spend: 100.5, cpl: 25.125 });
   });
 
-  it("uses grouped leads only when the aggregate is absent, never substring matches", () => {
+  it("falls back to the lead aggregate only when lead_grouped is absent, never substring matches", () => {
     expect(decodeCampaignInsights({ data: [{ actions: [{ action_type: "onsite_conversion.lead_grouped", value: "4" }] }] }, "instant_form").leads).toBe(4);
+    expect(decodeCampaignInsights({ data: [{ actions: [{ action_type: "lead", value: "9" }] }] }, "instant_form").leads).toBe(9);
     expect(decodeCampaignInsights({ data: [{ actions: [{ action_type: "unrelated_lead_event", value: "99" }] }] }, "instant_form").leads).toBe(0);
   });
 
   it("does not reject fractional metrics for unrelated actions", () => {
-    expect(decodeCampaignInsights({ data: [{ actions: [{ action_type: "unrelated", value: "1.25" }, { action_type: "lead", value: "0" }, { action_type: "onsite_conversion.lead_grouped", value: "4" }] }] }, "instant_form").leads).toBe(0);
+    expect(decodeCampaignInsights({ data: [{ actions: [{ action_type: "unrelated", value: "1.25" }, { action_type: "lead", value: "7" }, { action_type: "onsite_conversion.lead_grouped", value: "0" }] }] }, "instant_form").leads).toBe(0);
   });
 
   it.each([
@@ -358,7 +367,7 @@ describe("MetaClient.updateCampaignStatus", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(3);
     const [url, init] = fetchMock.mock.calls[2];
-    expect(String(url)).toBe("https://graph.facebook.com/v26.0/camp_1");
+    expect(String(url)).toBe("https://graph.facebook.com/v27.0/camp_1");
     expect(init?.method).toBe("POST");
     const body = String(init?.body);
     expect(body).toContain("status=PAUSED");
@@ -452,7 +461,7 @@ describe("MetaClient.createLeadCampaign checkpoints", () => {
     vi.spyOn(client, "getWhatsAppNumber").mockResolvedValue("+919876543210");
     vi.spyOn(client, "uploadAdImage").mockResolvedValue("image-hash");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ id: "created-id" }));
-    await client.createLeadCampaign({ name: "WhatsApp", dailyBudgetRupees: 200, destination: "whatsapp", whatsappNumber: "+919876543210", link: "https://example.com", creatives: [{ imageUrl: "https://example.com/ad.png", headline: "Offer", message: "Contact us" }], location: { countries: ["IN"] }, ageMin: 25, ageMax: 60 });
+    await client.createLeadCampaign({ name: "WhatsApp", dailyBudgetRupees: 200, destination: "whatsapp", whatsappNumber: "+919876543210", whatsappNumberSource: "page", link: "https://example.com", creatives: [{ imageUrl: "https://example.com/ad.png", headline: "Offer", message: "Contact us" }], location: { countries: ["IN"] }, ageMin: 25, ageMax: 60 });
     const forms = fetchMock.mock.calls.map(([, init]) => new URLSearchParams(String(init?.body)));
     expect(forms[0].get("objective")).toBe("OUTCOME_ENGAGEMENT");
     expect(forms[1].get("destination_type")).toBe("WHATSAPP");
@@ -471,7 +480,7 @@ describe("MetaClient.createLeadCampaign checkpoints", () => {
     vi.spyOn(client, "uploadAdImage").mockResolvedValue("image-hash");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ id: "created-id" }));
     const whatsappGreeting = { autofill: "Namaste! Mujhe jaankari chahiye.", greeting: "Namaste! Swagat hai." };
-    await client.createLeadCampaign({ name: "WhatsApp", dailyBudgetRupees: 200, destination: "whatsapp", whatsappNumber: "+919876543210", whatsappGreeting, link: "https://example.com", creatives: [{ imageUrl: "https://example.com/ad.png", headline: "Offer", message: "Contact us" }], location: { countries: ["IN"] }, ageMin: 25, ageMax: 60 });
+    await client.createLeadCampaign({ name: "WhatsApp", dailyBudgetRupees: 200, destination: "whatsapp", whatsappNumber: "+919876543210", whatsappNumberSource: "page", whatsappGreeting, link: "https://example.com", creatives: [{ imageUrl: "https://example.com/ad.png", headline: "Offer", message: "Contact us" }], location: { countries: ["IN"] }, ageMin: 25, ageMax: 60 });
     const story = JSON.parse(new URLSearchParams(String(fetchMock.mock.calls[2][1]?.body)).get("object_story_spec")!);
     // Shape from Meta's Click-to-WhatsApp guide, "Adding autofill message with a greeting message".
     expect(JSON.parse(story.link_data.page_welcome_message)).toEqual({
