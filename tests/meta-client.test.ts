@@ -70,6 +70,8 @@ describe("MetaClient Page-token lookup", () => {
   it.each([
     [{ id: "999", has_whatsapp_business_number: true, whatsapp_number: "+91 98765-43210" }, "+919876543210"],
     [{ id: "999", has_whatsapp_business_number: false, whatsapp_number: "+919876543210" }, null],
+    // #2838: Meta's real answer for a Page with no linked number is the id alone (recorded Oct 23 and Dec 5).
+    [{ id: "999" }, null],
   ])("requires Page-owned WhatsApp Business number evidence: %j", async (page, expected) => {
     const fetchMock = vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(Response.json({ access_token: "page-token" }))

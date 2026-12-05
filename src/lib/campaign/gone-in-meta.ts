@@ -25,13 +25,6 @@ export function pausableCampaigns<T extends Pick<Campaign, "id" | "name" | "stat
     .map(({ id, name, meta_ad_account_id, meta_campaign_id }) => ({ id, name, meta_ad_account_id, meta_campaign_id }));
 }
 
-/** #1903 (CPO #1601): lines for a campaign paused, or its daily budget changed, in Meta Ads Manager. */
-export const OUTSIDE_LINES = {
-  paused: "This was paused in Meta Ads Manager. Nothing is spending.",
-  budget: (now: string, was: string) => `The daily budget was changed in Meta Ads Manager: now ${now} a day (was ${was}).`,
-  endTime: (now: string) => `End date changed in Meta Ads Manager: now ${now}.`,
-} as const;
-
 type OutsideRow = Pick<Campaign, "status" | "daily_budget" | "raw">;
 type BudgetChange = { wasRupees: number; nowRupees: number; at: string };
 type EndTimeChange = { was: string; now: string; at: string };

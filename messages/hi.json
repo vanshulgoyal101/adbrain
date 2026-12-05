@@ -1155,7 +1155,10 @@
         "in_review": "रिव्यू में",
         "draft": "ड्राफ़्ट",
         "paused": "रुका हुआ",
-        "ended": "खत्म"
+        "ended": "खत्म",
+        "deletedInMeta": "Meta में डिलीट",
+        "archivedInMeta": "Meta में आर्काइव",
+        "pausedInMeta": "Meta में रुका"
       },
       "attention": "ध्यान दें",
       "perDay": "{money} रोज़",
@@ -1190,7 +1193,12 @@
       "pausedResume": "रुका हुआ — कोई खर्च नहीं हुआ। जब तैयार हों, फिर चालू करें।",
       "waitingDelivery": "Meta के विज्ञापन दिखाना शुरू करने का इंतज़ार है।",
       "nothingSpent": "अभी तक कोई खर्च नहीं हुआ।",
-      "editAdHint": "लोगों को बताएँ कि टैप के बाद क्या करना है, जैसे 'टैप करें, फिर Send दबाएँ'।"
+      "editAdHint": "लोगों को बताएँ कि टैप के बाद क्या करना है, जैसे 'टैप करें, फिर Send दबाएँ'।",
+      "madeOutside": "AdBrain के बाहर बना",
+      "metaDeleted": "यह कैंपेन Meta Ads Manager में डिलीट हुआ है, इसलिए यहाँ न चल सकता है न बदला जा सकता है। आगे कोई खर्च नहीं होगा। तब तक के नतीजे नीचे हैं।",
+      "metaPaused": "इसे Meta Ads Manager में रोका गया है। कोई खर्च नहीं हो रहा।",
+      "metaBudget": "Meta Ads Manager में रोज़ का बजट बदला गया: अब {now} रोज़ (पहले {was})।",
+      "metaEndTime": "Meta Ads Manager में खत्म होने की तारीख बदली गई: अब {date}।"
     },
     "notices": {
       "preparationTimedOut": "कैंपेन की तैयारी में समय लग गया। {detail}",

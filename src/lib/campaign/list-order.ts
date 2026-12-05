@@ -18,6 +18,17 @@ export function listGroup(campaign: Campaign, { reviews, now = Date.now() }: { r
   return runningNow(campaign, now) && !pausedInMeta(campaign) ? "running" : "paused";
 }
 
+export type StatusKey = ListGroup | "draft" | "deletedInMeta" | "archivedInMeta" | "pausedInMeta";
+
+/** The card's one status word (`card.status.<key>`): a Meta-side deletion or pause says so, in the owner's language. */
+export function statusKey(campaign: Campaign, context: { reviews?: readonly Review[]; now?: number }): StatusKey {
+  const gone = goneInMeta(campaign);
+  if (gone) return gone === "Deleted in Meta" ? "deletedInMeta" : "archivedInMeta";
+  if (pausedInMeta(campaign)) return "pausedInMeta";
+  const group = listGroup(campaign, context);
+  return group === "paused" && campaign.status === "draft" ? "draft" : group;
+}
+
 /** Needs action → running → in review → paused → ended; newest first within each. Stable for equal times. */
 export function orderCampaigns(campaigns: readonly Campaign[], context: { reviews: Record<string, readonly Review[]>; now?: number }): Campaign[] {
   const rank = new Map(campaigns.map((campaign) => [campaign.id, LIST_GROUPS.indexOf(listGroup(campaign, { reviews: context.reviews[campaign.id], now: context.now }))]));

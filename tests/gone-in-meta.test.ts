@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  GONE_LINES, OUTSIDE_LINES, budgetChangedInMeta, goneInMeta, metaDailyBudgetPaise, outsideChanges, pausedInMeta, recentlyDeletedInMeta, recentlyRaisedInMeta,
+  GONE_LINES, budgetChangedInMeta, goneInMeta, metaDailyBudgetPaise, outsideChanges, pausedInMeta, recentlyDeletedInMeta, recentlyRaisedInMeta,
 } from "@/lib/campaign/gone-in-meta";
 import type { MetaCampaignState } from "@/lib/meta/insights";
+import { campaignsTranslator } from "@/i18n/words";
+import { namespaceMessages } from "@/i18n/locale";
 
 // #1600 (CPO #1601): words for a campaign deleted in Meta Ads Manager.
 describe("gone in Meta (#721, #1600)", () => {
@@ -60,7 +62,6 @@ describe("changed in Meta Ads Manager (#1903)", () => {
     // AdBrain paused it itself: nothing to say.
     expect(outsideChanges({ ...row, status: "paused" }, state({ status: "PAUSED" }), [], now)).toBeNull();
     expect(pausedInMeta({ status: "paused", raw: { metaPausedAt: now.toISOString() } })).toBe(false);
-    expect(OUTSIDE_LINES.paused).toBe("This was paused in Meta Ads Manager. Nothing is spending.");
   });
 
   it("follows a budget changed in Meta, keeps the first budget as 'was', and drops the line when it goes back", () => {
@@ -68,7 +69,6 @@ describe("changed in Meta Ads Manager (#1903)", () => {
     expect(up).toEqual({ daily_budget: 800, raised: true, raw: { keep: 1, metaBudgetChange: { wasRupees: 500, nowRupees: 800, at: now.toISOString() } } });
     const raisedRow = { ...row, daily_budget: 800, raw: up.raw };
     expect(budgetChangedInMeta(raisedRow)).toEqual({ wasRupees: 500, nowRupees: 800, at: now.toISOString(), raised: true });
-    expect(OUTSIDE_LINES.budget("₹800", "₹500")).toBe("The daily budget was changed in Meta Ads Manager: now ₹800 a day (was ₹500).");
 
     expect(recentlyRaisedInMeta(raisedRow, now.getTime() + 6 * 86_400_000)?.nowRupees).toBe(800);
     expect(recentlyRaisedInMeta(raisedRow, now.getTime() + 8 * 86_400_000)).toBeNull();
@@ -88,5 +88,31 @@ describe("changed in Meta Ads Manager (#1903)", () => {
     expect(outsideChanges(row, state(), [], now)).toBeNull();
     expect(outsideChanges(row, state({ lifetimeBudget: "900000" }), [], now)).toBeNull();
     expect(outsideChanges({ ...row, daily_budget: null }, state({ adSets: [{ id: "as1", status: "ACTIVE", dailyBudget: "80000" }] }), [], now)).toBeNull();
+  });
+});
+
+// #3367: the card's Meta-side lines follow the owner's language (a Hindi page showed them in English).
+describe("Meta-side card lines in English and Hindi (#3367)", () => {
+  const lines = (t: ReturnType<typeof campaignsTranslator>) => [
+    t("card.madeOutside"), t("card.metaDeleted"), t("card.metaPaused"),
+    t("card.metaBudget", { now: "₹800", was: "₹500" }), t("card.metaEndTime", { date: "29 Oct" }),
+  ];
+
+  it("keeps the English words", () => {
+    expect(lines(campaignsTranslator())).toEqual([
+      "Made outside AdBrain", GONE_LINES.deleted, "This was paused in Meta Ads Manager. Nothing is spending.",
+      "The daily budget was changed in Meta Ads Manager: now ₹800 a day (was ₹500).", "End date changed in Meta Ads Manager: now 29 Oct.",
+    ]);
+  });
+
+  it("says each in Hindi, with the amounts and date filled in", () => {
+    const hi = lines(campaignsTranslator({ locale: "hi", messages: namespaceMessages("hi", "campaigns") }));
+    expect(hi).toEqual([
+      "AdBrain के बाहर बना",
+      "यह कैंपेन Meta Ads Manager में डिलीट हुआ है, इसलिए यहाँ न चल सकता है न बदला जा सकता है। आगे कोई खर्च नहीं होगा। तब तक के नतीजे नीचे हैं।",
+      "इसे Meta Ads Manager में रोका गया है। कोई खर्च नहीं हो रहा।",
+      "Meta Ads Manager में रोज़ का बजट बदला गया: अब ₹800 रोज़ (पहले ₹500)।",
+      "Meta Ads Manager में खत्म होने की तारीख बदली गई: अब 29 Oct।",
+    ]);
   });
 });
