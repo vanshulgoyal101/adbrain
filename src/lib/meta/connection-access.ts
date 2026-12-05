@@ -12,7 +12,7 @@ import {
   type ConnectionPurpose,
 } from "./connect-contracts";
 import { decryptMetaToken, fromPostgresBytea } from "./token-store";
-import { verifyMetaCapabilities } from "./capability-verification";
+import { verifyMetaCapabilities, type AccountRead } from "./capability-verification";
 import { canUseMetaConnect } from "./pilot-access";
 import { observeIdentity } from "@/lib/observability/context";
 import { recordProductEvent, withEventScope } from "@/lib/observability/logger";
@@ -303,7 +303,8 @@ async function withConnectionCredentials<Result>(
 
 export async function recheckMetaConnection(context: AuthorizedBusiness, expectedGeneration: number): Promise<ConnectionDTO> {
   return withConnectionCredentials(context, { purpose: "verify", expectedGeneration }, async (credentials, connection) => {
-    const capabilities = await verifyMetaCapabilities(credentials.accessToken, connection.selected!);
+    const seen: { account?: AccountRead } = {};
+    const capabilities = await verifyMetaCapabilities(credentials.accessToken, connection.selected!, (read) => { seen.account = read; });
     const checkedAt = new Date().toISOString();
     const storedCapabilities = {
       canReadInsights: { ...capabilities.canReadInsights, blockers: [...capabilities.canReadInsights.blockers] },
@@ -312,7 +313,10 @@ export async function recheckMetaConnection(context: AuthorizedBusiness, expecte
       canActivate: { ...capabilities.canActivate, blockers: [...capabilities.canActivate.blockers] },
     };
     const { data, error } = await createAdminClient().from("meta_connections")
-      .update({ capabilities: storedCapabilities, last_checked_at: checkedAt })
+      .update({
+        capabilities: storedCapabilities, last_checked_at: checkedAt,
+        ...(seen.account ? { account_status: seen.account.status, account_spend_cap: seen.account.spendCap, account_amount_spent: seen.account.amountSpent, account_read_at: checkedAt } : {}),
+      })
       .eq("business_id", context.businessId).eq("generation", expectedGeneration)
       .eq("authorization_status", "connected").select("business_id").maybeSingle();
     if (error || !data) throw new ConnectionAccessError("CONFLICT", "Meta connection changed during verification.");

@@ -26,6 +26,10 @@ export type MetaTables = {
       selection_reason: string | null;
       generation: number;
       last_checked_at: string | null;
+      account_status: number | null;
+      account_spend_cap: number | null;
+      account_amount_spent: number | null;
+      account_read_at: string | null;
       updated_at: string;
     };
     Insert: {
@@ -43,6 +47,10 @@ export type MetaTables = {
       selection_reason?: string | null;
       generation?: number;
       last_checked_at?: string | null;
+      account_status?: number | null;
+      account_spend_cap?: number | null;
+      account_amount_spent?: number | null;
+      account_read_at?: string | null;
       updated_at?: string;
     };
     Update: Partial<Database["public"]["Tables"]["meta_connections"]["Insert"]>;
