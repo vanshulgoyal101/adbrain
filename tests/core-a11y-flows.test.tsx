@@ -64,7 +64,7 @@ describe("Connect Meta steps are accessible (#3196)", () => {
   for (const [lang, ui] of both(<ConnectedStep connection={connection} selected={assets as never} reviewActivation onContinue={vi.fn()} onChange={vi.fn()} />)) {
     it(`Connected, ${lang}`, async () => { expect(await seriousViolations(render(ui).container)).toEqual([]); });
   }
-  for (const [lang, ui] of both(<MetaConnectDialog businessId={connection.businessId} intent="connect" open onClose={vi.fn()} onConnected={vi.fn()}
+  for (const [lang, ui] of both(<MetaConnectDialog businessId={connection.businessId} intent={{ kind: "setup" }} open onClose={vi.fn()} onConnected={vi.fn()}
     client={{ status: vi.fn(async () => connection) } as never} />)) {
     it(`the dialog, ${lang}`, async () => {
       const { container } = render(ui);
