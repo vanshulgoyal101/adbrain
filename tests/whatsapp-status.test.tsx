@@ -2,7 +2,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WhatsAppStatusPanel } from "@/components/whatsapp-status";
-import { maskWhatsAppNumber } from "@/lib/meta/whatsapp-status-shared";
+import { maskWhatsAppNumber } from "@/lib/meta-shared/whatsapp-status-shared";
 
 const businessId = "11111111-1111-4111-8111-111111111111";
 

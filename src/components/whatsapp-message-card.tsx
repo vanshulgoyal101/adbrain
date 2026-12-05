@@ -6,7 +6,7 @@ import { creativeThumbnailUrl } from "@/lib/creative/thumbnail";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { saveWhatsAppTemplate, type WhatsAppTemplateResult } from "@/app/(app)/brand/whatsapp-template-actions";
-import { ICE_BREAKER_LIMITS } from "@/lib/meta/limits";
+import { ICE_BREAKER_LIMITS } from "@/lib/meta-shared/limits";
 import { whatsappTemplateSchema, type WhatsAppTemplate } from "@/lib/campaign/whatsapp-template";
 import { prefillWelcome, questionsWelcome } from "@/lib/campaign/whatsapp-greeting";
 import { whatsappMessageTranslator, type Words } from "@/i18n/words";

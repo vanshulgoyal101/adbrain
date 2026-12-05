@@ -1,6 +1,6 @@
 "use client";
 
-import { reconnectByLabel } from "@/lib/meta/token-expiry";
+import { reconnectByLabel } from "@/lib/meta-shared/token-expiry";
 import { translator, type AppLocale } from "@/i18n/locale";
 import { useState } from "react";
 import { useConfirm } from "@/components/ui/confirm-dialog";

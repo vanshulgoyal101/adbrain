@@ -5,7 +5,7 @@ import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { HelpOnWhatsApp } from "@/components/support-link";
 import type { AdReview } from "@/services/meta-client";
-import { rejectedAdsSentence, rejectionCopy, type RejectionAction } from "@/lib/meta/rejection-copy";
+import { rejectedAdsSentence, rejectionCopy, type RejectionAction } from "@/lib/meta-shared/rejection-copy";
 import { verdictTranslator, type Words } from "@/i18n/words";
 import { cn } from "@/lib/utils";
 

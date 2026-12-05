@@ -1,4 +1,4 @@
-import { maskWhatsAppNumber, maskedWhatsAppNumberPattern, type WhatsAppNumberSource } from "./whatsapp-status-shared";
+import { maskWhatsAppNumber, maskedWhatsAppNumberPattern, type WhatsAppNumberSource } from "@/lib/meta-shared/whatsapp-status-shared";
 import { normalizeWhatsAppNumber } from "./whatsapp-numbers";
 
 export async function resolveWhatsAppNumberCandidate(

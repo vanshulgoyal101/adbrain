@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import recorded from "./fixtures/meta/ad-review.json";
 import segments from "./fixtures/meta/ad-review-segments.json";
 import { adReviewState, MetaClient } from "@/lib/meta/client";
-import { rejectedAdsSentence, rejectionCopy } from "@/lib/meta/rejection-copy";
+import { rejectedAdsSentence, rejectionCopy } from "@/lib/meta-shared/rejection-copy";
 import hi from "../../messages/hi.json";
 
 // #1305: Meta's real review answer for Solaride's one disapproved ad (Free Survey CHD-PKL, Sep 2026), recorded

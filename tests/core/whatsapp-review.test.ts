@@ -4,7 +4,7 @@ import recorded from "./fixtures/meta/whatsapp-number.json";
 import refused from "./fixtures/meta/whatsapp-business-refused.json";
 import { prepareCampaignReview, type PreflightLoaders } from "@/lib/campaign/preflight-service";
 import type { DraftRecord } from "@/lib/campaign/draft-store";
-import type { WhatsAppNumberSource } from "@/lib/meta/whatsapp-status-shared";
+import type { WhatsAppNumberSource } from "@/lib/meta-shared/whatsapp-status-shared";
 import { MetaClient } from "@/lib/meta/client";
 import { whatsappNumberForBusiness } from "@/lib/meta/whatsapp-bindings";
 

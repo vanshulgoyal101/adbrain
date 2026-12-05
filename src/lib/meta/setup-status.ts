@@ -1,5 +1,5 @@
 import { getConnectionStatus, requireOwnedBusiness, withMetaConnection } from "@/lib/meta/connection-access";
-import { setupChecklist, type SetupRow } from "@/lib/meta/setup-checklist";
+import { setupChecklist, type SetupRow } from "@/lib/meta-shared/setup-checklist";
 
 /** #1016: the owner's Meta setup checklist, read through the owned connection (GETs only). Null before a connection. */
 export async function readSetupChecklist(businessId: string): Promise<SetupRow[] | null> {

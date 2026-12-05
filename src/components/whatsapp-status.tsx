@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { MessageCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { parseWhatsAppStatus, type WhatsAppStatus } from "@/lib/meta/whatsapp-status-shared";
+import { parseWhatsAppStatus, type WhatsAppStatus } from "@/lib/meta-shared/whatsapp-status-shared";
 import { settingsTranslator, type Words } from "@/i18n/words";
 
 /** #235: shows early whether WhatsApp chat ads can run, with a linking guide while they can't. */

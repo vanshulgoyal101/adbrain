@@ -1,5 +1,5 @@
 import { MetaError } from "../errors";
-import { ICE_BREAKER_LIMITS } from "../limits";
+import { ICE_BREAKER_LIMITS } from "@/lib/meta-shared/limits";
 
 /**
  * How a click-to-WhatsApp chat opens (#840): the business's greeting, then either a message

@@ -1,84 +1,9 @@
 {
   "cruiser": [
     {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/(app)/campaigns/page.tsx",
-      "to": "src/lib/meta/token-expiry.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/(app)/campaigns/page.tsx",
-      "to": "src/lib/meta/whatsapp-status-shared.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/(app)/settings/page.tsx",
-      "to": "src/lib/meta/setup-checklist.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/components/campaigns.tsx",
-      "to": "src/lib/meta/setup-checklist.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/components/campaigns.tsx",
-      "to": "src/lib/meta/whatsapp-status-shared.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/components/edit-audience-dialog.tsx",
-      "to": "src/lib/meta/locales.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/components/meta-connection.tsx",
-      "to": "src/lib/meta/token-expiry.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/components/meta-setup-checklist.tsx",
-      "to": "src/lib/meta/setup-checklist.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/components/rejected-ads.tsx",
-      "to": "src/lib/meta/rejection-copy.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/components/whatsapp-message-card.tsx",
-      "to": "src/lib/meta/limits.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/components/whatsapp-status.tsx",
-      "to": "src/lib/meta/whatsapp-status-shared.ts"
-    },
-    {
-      "rule": "R2-client-no-server",
-      "from": "src/components/campaigns.tsx",
-      "to": "src/lib/meta/setup-checklist.ts"
-    },
-    {
-      "rule": "R2-client-no-server",
-      "from": "src/components/campaigns.tsx",
-      "to": "src/lib/meta/whatsapp-status-shared.ts"
-    },
-    {
       "rule": "R2-client-no-server",
       "from": "src/components/customer-balance.tsx",
       "to": "src/lib/payments/customer-balance-contracts.ts"
-    },
-    {
-      "rule": "R2-client-no-server",
-      "from": "src/components/edit-audience-dialog.tsx",
-      "to": "src/lib/meta/locales.ts"
-    },
-    {
-      "rule": "R2-client-no-server",
-      "from": "src/components/meta-connection.tsx",
-      "to": "src/lib/meta/token-expiry.ts"
     },
     {
       "rule": "R2-client-no-server",
@@ -87,23 +12,8 @@
     },
     {
       "rule": "R2-client-no-server",
-      "from": "src/components/rejected-ads.tsx",
-      "to": "src/lib/meta/rejection-copy.ts"
-    },
-    {
-      "rule": "R2-client-no-server",
       "from": "src/components/setup-go-live.tsx",
       "to": "src/lib/payments/allocation.ts"
-    },
-    {
-      "rule": "R2-client-no-server",
-      "from": "src/components/whatsapp-message-card.tsx",
-      "to": "src/lib/meta/limits.ts"
-    },
-    {
-      "rule": "R2-client-no-server",
-      "from": "src/components/whatsapp-status.tsx",
-      "to": "src/lib/meta/whatsapp-status-shared.ts"
     }
   ],
   "checks": []

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { MetaClient } from "./client";
-import { maskWhatsAppNumber } from "./whatsapp-status-shared";
+import { maskWhatsAppNumber } from "@/lib/meta-shared/whatsapp-status-shared";
 import { getManagedAccount, managedCredentials } from "./managed-account";
 
 export type ManagedWhatsAppCheck =

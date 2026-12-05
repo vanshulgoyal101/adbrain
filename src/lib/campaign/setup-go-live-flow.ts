@@ -5,8 +5,8 @@ import { createCampaignRequestSchema, type CreateCampaignRequest, type DraftInpu
 import { campaignNameDate, defaultCampaignName } from "@/lib/campaign/draft-name";
 import { defaultTargeting, targetingFromEditor } from "@/lib/campaign/editor-targeting";
 import { buildManualDraftInput } from "@/lib/campaign/manual-draft-input";
-import { parseWhatsAppStatus } from "@/lib/meta/whatsapp-status-shared";
-import type { WhatsAppNumberSource } from "@/lib/meta/whatsapp-status-shared";
+import { parseWhatsAppStatus } from "@/lib/meta-shared/whatsapp-status-shared";
+import type { WhatsAppNumberSource } from "@/lib/meta-shared/whatsapp-status-shared";
 import type { MetaConnectClient } from "@/lib/meta-connect-ui/client";
 import { buildActivationPatch, buildCreateCampaignRequest, isTerminalOperation } from "@/lib/meta-connect-ui/campaign-flow";
 import type { Campaign } from "@/lib/types";

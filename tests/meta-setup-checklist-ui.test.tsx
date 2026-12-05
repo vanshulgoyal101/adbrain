@@ -2,7 +2,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { MetaSetupChecklist } from "@/components/meta-setup-checklist";
-import { setupChecklist } from "@/lib/meta/setup-checklist";
+import { setupChecklist } from "@/lib/meta-shared/setup-checklist";
 
 const reads = { portfolio: { id: "1", name: "Solaride" }, accountActive: true, currency: "INR", paymentMethod: false, pageListed: true, whatsapp: true };
 

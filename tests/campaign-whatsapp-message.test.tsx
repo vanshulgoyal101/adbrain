@@ -6,7 +6,7 @@ import { WhenTheyTap, whenTheyTapLine } from "@/components/when-they-tap";
 import { whatsappMessageTranslator } from "@/i18n/words";
 import hi from "../messages/hi.json";
 import en from "../messages/en.json";
-import { WHATSAPP_UNVERIFIED_STEP } from "@/lib/meta/setup-checklist";
+import { WHATSAPP_UNVERIFIED_STEP } from "@/lib/meta-shared/setup-checklist";
 import type { DraftDTO, DraftInput, ReviewDTO } from "@/lib/campaign/connect-contracts";
 import type { Business, Creative } from "@/lib/types";
 

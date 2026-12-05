@@ -14,7 +14,7 @@ import type { LeadDestination } from "@/lib/types/campaign";
 import type { ReviewDestination } from "@/lib/campaign/plan-check";
 import { websiteAdLink } from "@/lib/campaign/website-review";
 import type { WebsiteReach } from "@/lib/campaign/website-reach";
-import type { WhatsAppNumberSource } from "@/lib/meta/whatsapp-status-shared";
+import type { WhatsAppNumberSource } from "@/lib/meta-shared/whatsapp-status-shared";
 import { conversionGoal, websiteGoalOpen, type ConversionGoal, type ReviewTracking } from "@/lib/campaign/website-tracking";
 
 export type PreflightActor = {

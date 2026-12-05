@@ -1,9 +1,9 @@
 import { getConnectionStatus, requireOwnedBusiness, withMetaConnection } from "@/lib/meta/connection-access";
 import { isThrottleCode, MetaError } from "@/lib/meta/client";
-import { maskWhatsAppNumber, type WhatsAppStatus } from "./whatsapp-status-shared";
+import { maskWhatsAppNumber, type WhatsAppStatus } from "@/lib/meta-shared/whatsapp-status-shared";
 import { whatsappChoiceId } from "./whatsapp-choice";
 
-export type { WhatsAppStatus } from "./whatsapp-status-shared";
+export type { WhatsAppStatus } from "@/lib/meta-shared/whatsapp-status-shared";
 
 export function isWhatsAppThrottleError(error: unknown): boolean {
   return error instanceof MetaError && (error.status === 429 || isThrottleCode(error.code));

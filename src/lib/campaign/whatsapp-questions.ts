@@ -1,4 +1,4 @@
-import { ICE_BREAKER_LIMITS } from "@/lib/meta/limits";
+import { ICE_BREAKER_LIMITS } from "@/lib/meta-shared/limits";
 import type { WhatsAppTemplate } from "@/lib/campaign/whatsapp-template";
 
 type Language = WhatsAppTemplate["language"];

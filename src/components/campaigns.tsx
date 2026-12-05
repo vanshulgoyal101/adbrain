@@ -15,7 +15,7 @@ import { defaultTargeting, type TargetingValue } from "@/components/targeting-co
 import type { CampaignsProps, ComposerSetup } from "@/components/campaigns/types";
 import { useActivationReview } from "@/components/campaigns/use-activation-review";
 import { ActivationReviewPanel } from "@/components/campaigns/activation-review-panel";
-import { WHATSAPP_LINK_URL } from "@/lib/meta/setup-checklist";
+import { WHATSAPP_LINK_URL } from "@/lib/meta-shared/setup-checklist";
 import { CampaignEditDialogs } from "@/components/campaigns/campaign-edit-dialogs";
 import { CampaignListHeader } from "@/components/campaigns/campaign-list-header";
 import { useMetaConnectHandlers } from "@/components/campaigns/use-meta-connect-handlers";
@@ -40,7 +40,7 @@ import type { DraftDTO, OperationDTO } from "@/lib/campaign/connect-contracts";
 import { campaignNameDate, defaultCampaignName } from "@/lib/campaign/draft-name";
 import { websiteTrackingCopy } from "@/i18n/website-tracking";
 import { useCampaignPreparation } from "@/lib/meta-connect-ui/use-campaign-preparation";
-import { parseWhatsAppStatus, type WhatsAppStatus } from "@/lib/meta/whatsapp-status-shared";
+import { parseWhatsAppStatus, type WhatsAppStatus } from "@/lib/meta-shared/whatsapp-status-shared";
 import type { ConnectIntent } from "@/lib/meta/connect-contracts";
 import type { Campaign, Creative } from "@/lib/types";
 import { campaignAdCount, MEDIA_PILOT_AD_LIMIT } from "@/lib/campaign/ad-count";

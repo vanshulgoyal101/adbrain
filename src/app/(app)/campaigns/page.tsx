@@ -1,5 +1,5 @@
 import { metaWaitFor } from "@/services/meta-throttle";
-import { reconnectByLabel } from "@/lib/meta/token-expiry";
+import { reconnectByLabel } from "@/lib/meta-shared/token-expiry";
 import { requestWords, setupWords } from "@/i18n/request-locale";
 import { campaignsTranslator } from "@/i18n/words";
 import { Alert } from "@/components/ui/alert";
@@ -17,7 +17,7 @@ import { mediaUploadsEnabled } from "@/lib/media/store";
 import { BUDGET_PRESETS } from "@/lib/campaign/budget";
 import { setupPhone } from "@/lib/brand/setup-fields";
 import { brandDestination } from "@/lib/brand/usable";
-import { maskWhatsAppNumber } from "@/lib/meta/whatsapp-status-shared";
+import { maskWhatsAppNumber } from "@/lib/meta-shared/whatsapp-status-shared";
 import { fundingMode } from "@/lib/payments/operator-funding";
 import { canUseMetaConnect, metaAppReviewPending } from "@/services/meta-access";
 import { adResultsEnabled } from "@/lib/campaign/ad-results-store";
