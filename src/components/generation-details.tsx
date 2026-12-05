@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { useNotices } from "@/i18n/notices";
+import { useNotices, useNoticeGroup } from "@/i18n/notices";
 
 z.config({ jitless: true });
 
@@ -17,6 +17,7 @@ const receiptSchema = z.object({
 });
 
 export function GenerationDetails({ value }: { value: unknown }) {
+  const tx = useNoticeGroup("studioTexts");
   const tn = useNotices();
   const parsed = receiptSchema.safeParse(value);
   if (!parsed.success) return null;
@@ -24,24 +25,24 @@ export function GenerationDetails({ value }: { value: unknown }) {
   return (
     <details className="border-t border-slate-200 pt-3 text-xs text-slate-600">
       <summary className="flex min-h-11 cursor-pointer items-center font-medium text-slate-700">
-        Generation details
+        {tx("generationDetails")}
       </summary>
       <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 break-words">
-        <dt>Text</dt>
+        <dt>{tx("text")}</dt>
         <dd>
           {receipt.textModels
             .map((model) => `${model.provider}: ${model.model}`)
             .join(", ") || tn("generation.notReported")}
         </dd>
-        <dt>Image</dt>
+        <dt>{tx("image")}</dt>
         <dd>
           {receipt.image.provider}: {receipt.image.model}
         </dd>
-        <dt>Placement</dt>
+        <dt>{tx("placement")}</dt>
         <dd>{receipt.format}</dd>
-        <dt>Composition</dt>
+        <dt>{tx("composition")}</dt>
         <dd>{receipt.composition}</dd>
-        <dt>Image cost</dt>
+        <dt>{tx("imageCost")}</dt>
         <dd>
           {receipt.image.estimatedCostUsd === null
             ? tn("generation.notReported")

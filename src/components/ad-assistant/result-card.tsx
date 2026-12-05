@@ -5,7 +5,7 @@ import { setCreativeStatus } from "@/app/(app)/studio/actions";
 import { CopyEditNotice, CreativeEditor, UnsavedPreviewBadge, sameAdText, savedAdText, type AdText, type CopyEditNotes } from "@/components/creative-copy-editor";
 import { LivePicture, type PicturePreview } from "@/components/live-picture";
 import { Button } from "@/components/ui/button";
-import { useNotices } from "@/i18n/notices";
+import { useNotices, useNoticeGroup } from "@/i18n/notices";
 import { creativeThumbnailUrl } from "@/lib/creative/thumbnail";
 import type { Business, Creative } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -21,6 +21,7 @@ export function ResultCard({
   onStatus?: (status: "draft" | "approved") => void;
   onEdited?: (creative: Creative) => void;
 }) {
+  const tx = useNoticeGroup("studioTexts");
   const tn = useNotices();
   const [errored, setErrored] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -143,7 +144,7 @@ export function ResultCard({
             disabled={pending}
             className="min-h-11"
           >
-            <Pencil className="h-4 w-4" aria-hidden="true" /> Edit
+            <Pencil className="h-4 w-4" aria-hidden="true" /> {tx("edit")}
           </Button>
         </div>
         {saveError && <p className="text-xs text-red-600">{saveError}</p>}

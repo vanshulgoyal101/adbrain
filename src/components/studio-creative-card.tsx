@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { CheckCircle2, Eye, ImageIcon, Pencil, RefreshCw, RotateCcw, Trash2 } from "lucide-react";
-import { useNotices } from "@/i18n/notices";
+import { useNotices, useNoticeGroup } from "@/i18n/notices";
 import { PictureSourceBadge } from "@/components/picture-source-badge";
 import type { AppLocale } from "@/i18n/locale";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -39,6 +39,7 @@ export function CreativeCard({
   onDelete: (id: string) => void;
   onPreview: () => void;
 }) {
+  const tx = useNoticeGroup("studioTexts");
   const tn = useNotices();
   const [pending, startTransition] = useTransition();
   const [regenerating, setRegenerating] = useState(false);
@@ -154,7 +155,7 @@ export function CreativeCard({
           <div className="absolute inset-0 flex items-center justify-center">
             <span className="flex items-center gap-2 text-sm text-slate-500">
               <ImageIcon className="h-5 w-5" />
-              Image unavailable
+              {tx("imageUnavailable")}
             </span>
           </div>
         )}
@@ -230,7 +231,7 @@ export function CreativeCard({
             disabled={pending || regenerating}
             className="h-11 shrink-0"
           >
-            <Pencil className="h-4 w-4" /> Edit
+            <Pencil className="h-4 w-4" /> {tx("edit")}
           </Button>
           <Button
             size="sm"
@@ -242,11 +243,11 @@ export function CreativeCard({
           >
             {approved ? (
               <>
-                <RotateCcw className="h-4 w-4" /> Unapprove
+                <RotateCcw className="h-4 w-4" /> {tx("unapprove")}
               </>
             ) : (
               <>
-                <CheckCircle2 className="h-4 w-4" /> Approve
+                <CheckCircle2 className="h-4 w-4" /> {tx("approve")}
               </>
             )}
           </Button>
@@ -282,7 +283,7 @@ export function CreativeCard({
                   className="h-11 flex-1"
                   autoFocus
                 >
-                  Cancel
+                  {tx("cancel")}
                 </Button>
                 <Button
                   size="sm"
@@ -292,7 +293,7 @@ export function CreativeCard({
                   disabled={pending || regenerating}
                   className="h-11 flex-1"
                 >
-                  <RefreshCw className="h-4 w-4" /> Regenerate
+                  <RefreshCw className="h-4 w-4" /> {tx("regenerate")}
                 </Button>
               </div>
             </div>

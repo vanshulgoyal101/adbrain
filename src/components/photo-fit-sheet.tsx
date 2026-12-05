@@ -1,5 +1,5 @@
 "use client";
-import { useNotices } from "@/i18n/notices";
+import { useNotices, useNoticeGroup } from "@/i18n/notices";
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -42,13 +42,14 @@ export function PhotoFitSheet({
   onSubmit: (event: React.FormEvent) => void;
   onPickAnother: () => void;
 }) {
+  const tx = useNoticeGroup("studioTexts");
   const tn = useNotices();
   const fitUrl = (shape: "ad" | "square") =>
     `/api/creatives/${creativeId}/photo-fit?${new URLSearchParams({ photo, fit, shape })}`;
   return (
     <form aria-label={tn("labels.checkPhotoFit")} onSubmit={onSubmit} className="flex flex-col gap-3">
       <div>
-        <h3 className="text-base font-semibold text-slate-900">Check how your photo fits</h3>
+        <h3 className="text-base font-semibold text-slate-900">{tx("checkFit")}</h3>
         <p className="text-sm text-slate-600">
           {fit === "attention"
             ? "This is how it shows in Feed. Faces and the main subject are kept."
@@ -99,7 +100,7 @@ export function PhotoFitSheet({
         onClick={onPickAnother}
         className="min-h-11 text-sm font-medium text-slate-700 hover:text-slate-900 disabled:opacity-60"
       >
-        Pick another photo
+        {tx("pickAnother")}
       </button>
     </form>
   );
@@ -129,10 +130,11 @@ export function useBrandPhotos(businessId: string): string[] {
 }
 
 export function PhotoPicker({ photos, selected, onPick }: { photos: string[]; selected: string | null; onPick: (url: string) => void }) {
+  const tx = useNoticeGroup("studioTexts");
   if (photos.length === 0) return null;
   return (
     <fieldset className="flex flex-col gap-1.5">
-      <legend className="mb-1.5 text-sm font-medium text-slate-700">Use another photo</legend>
+      <legend className="mb-1.5 text-sm font-medium text-slate-700">{tx("useAnother")}</legend>
       <div className="grid grid-cols-4 gap-2">
         {photos.map((url, index) => (
           <button

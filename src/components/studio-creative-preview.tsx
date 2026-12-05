@@ -1,6 +1,6 @@
 "use client";
 
-import { useNotices } from "@/i18n/notices";
+import { useNotices, useNoticeGroup } from "@/i18n/notices";
 import { ImageIcon } from "lucide-react";
 import { savedCreativeDescription } from "@/lib/creative/concept";
 import { Status } from "@/components/ui/status";
@@ -16,6 +16,7 @@ export function CreativePreview({
   creative: Creative;
   onClose: () => void;
 }) {
+  const tx = useNoticeGroup("studioTexts");
   const tn = useNotices();
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
@@ -23,10 +24,10 @@ export function CreativePreview({
         <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/95 px-5 py-4 backdrop-blur sm:px-6">
           <div>
             <DialogDescription className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-700">
-              Meta feed preview
+              {tx("feedPreview")}
             </DialogDescription>
             <DialogTitle className="mt-0.5 text-lg font-semibold text-slate-950">
-              Review before approval
+              {tx("reviewBeforeApproval")}
             </DialogTitle>
           </div>
           <DialogClose aria-label={tn("labels.closePreview")} />
@@ -52,7 +53,7 @@ export function CreativePreview({
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="font-semibold text-slate-900">{businessName}</p>
-                  <p className="text-xs text-slate-500">Sponsored</p>
+                  <p className="text-xs text-slate-500">{tx("sponsored")}</p>
                 </div>
                 <Status tone={creative.status === "approved" ? "live" : "review"} className="text-sm text-slate-600">
                   {creative.status === "approved" ? "Approved" : "Needs review"}
@@ -62,7 +63,7 @@ export function CreativePreview({
             <div className="flex flex-1 flex-col gap-5 px-5 py-5 sm:px-6">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
-                  Primary text
+                  {tx("primaryText")}
                 </p>
                 <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-700">
                   {creative.primary_text || tn("studio.noPrimaryText")}
@@ -70,7 +71,7 @@ export function CreativePreview({
               </div>
               <div className="border-t border-slate-200 pt-5">
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
-                  Headline
+                  {tx("headline")}
                 </p>
                 <p className="mt-2 font-semibold text-slate-950">
                   {creative.headline || tn("studio.noHeadline")}
@@ -78,13 +79,13 @@ export function CreativePreview({
               </div>
               {savedCreativeDescription(creative.generation) && (
                 <div className="border-t border-slate-200 pt-5">
-                  <p className="text-xs font-semibold text-slate-400">Description</p>
+                  <p className="text-xs font-semibold text-slate-400">{tx("description")}</p>
                   <p className="mt-2 break-words text-sm leading-6 text-slate-700">{savedCreativeDescription(creative.generation)}</p>
                 </div>
               )}
               <div className="mt-auto flex items-center justify-between gap-3 border-t border-slate-200 pt-5">
                 <span className="text-xs text-slate-500">
-                  Facebook and Instagram feed
+                  {tx("feedPlacement")}
                 </span>
                 {creative.cta && (
                   <span className="rounded-md bg-slate-900 px-3 py-2 text-xs font-semibold text-white">

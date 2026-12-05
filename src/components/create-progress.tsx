@@ -7,7 +7,7 @@ import type { CreateProgressStage } from "@/lib/creative/generate";
 import { CREATE_IDLE_MS, CREATE_IDLE_NO_HEARTBEAT_MS } from "@/lib/creative/stream";
 import type { Creative } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { useNotices } from "@/i18n/notices";
+import { useNotices, useNoticeGroup } from "@/i18n/notices";
 
 export interface LiveAd {
   angleId?: string;
@@ -194,6 +194,7 @@ export function CreateProgress({ ads, makingMore = 0, makingMorePictures = false
 }
 
 function AdSkeleton({ ad, index }: { ad: LiveAd; index: number }) {
+  const tx = useNoticeGroup("studioTexts");
   const tn = useNotices();
   const adName = ad.angleName ?? tn("createStream.adNumber", { n: index + 1 });
   const rank = RANK[ad.stage];
@@ -208,7 +209,7 @@ function AdSkeleton({ ad, index }: { ad: LiveAd; index: number }) {
       {failed ? (
         <p className="flex items-start gap-2 p-3 text-xs text-slate-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
-          This ad could not be finished. The other ads carry on.
+          {tx("adNotFinished")}
         </p>
       ) : (
         <ol className="flex flex-col gap-1.5 p-3 text-xs">

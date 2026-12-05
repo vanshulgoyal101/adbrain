@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { useNotices } from "@/i18n/notices";
+import { useNotices, useNoticeGroup } from "@/i18n/notices";
 import type { PicturePreview } from "@/components/live-picture";
 import { PhotoFitSheet, PhotoPicker, useBrandPhotos } from "@/components/photo-fit-sheet";
 import type { CopyEditNotes } from "@/components/creative-copy-editor";
@@ -27,6 +27,7 @@ export function BackgroundEditor({
   onBusy?: (busy: boolean) => void;
   onPreview?: (preview: PicturePreview | null) => void;
 }) {
+  const tx = useNoticeGroup("studioTexts");
   const tn = useNotices();
   const [instruction, setInstruction] = useState("");
   const photos = useBrandPhotos(creative.business_id);
@@ -89,12 +90,12 @@ export function BackgroundEditor({
   }
 
   return (
-    <form aria-label="Change the picture" onSubmit={save} className="flex flex-col gap-3">
+    <form aria-label={tx("changePicture")} onSubmit={save} className="flex flex-col gap-3">
       {/* #1901: the owner's photos first, then an AI picture; neither changes the words. */}
       <PhotoPicker photos={photos} selected={photo} onPick={(url) => setPhoto((current) => (current === url ? null : url))} />
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
-          <Label htmlFor={id}>Or describe an AI picture</Label>
+          <Label htmlFor={id}>{tx("describeAiPicture")}</Label>
           <span className="text-xs tabular-nums text-slate-400">{instruction.length}/300</span>
         </div>
         <Textarea
@@ -121,7 +122,7 @@ export function BackgroundEditor({
       </p>
       <div className="flex gap-2">
         <Button type="button" size="sm" variant="outline" onClick={onCancel} disabled={saving} className="h-11 flex-1">
-          Cancel
+          {tx("cancel")}
         </Button>
         <Button
           type="submit"

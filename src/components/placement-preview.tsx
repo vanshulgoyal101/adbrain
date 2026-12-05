@@ -1,5 +1,5 @@
 "use client";
-import { useNotices } from "@/i18n/notices";
+import { useNotices, useNoticeGroup } from "@/i18n/notices";
 
 import { useState } from "react";
 import type { MetaSpecResult, MetaSpecVerdict } from "@/lib/media/meta-specs";
@@ -32,13 +32,14 @@ export function PlacementPreview({ imageUrl, title, verdicts, whatsapp }: {
   verdicts: MetaSpecResult | null;
   whatsapp?: { greeting: string; message: string } | null;
 }) {
+  const tx = useNoticeGroup("studioTexts");
   const tn = useNotices();
   const [tab, setTab] = useState<Tab>("feed");
   const tabs = whatsapp ? TABS : TABS.filter((item) => item.id !== "whatsapp");
   const note = placementNote(verdicts, tab);
   const picture = imageUrl
     ? <img src={imageUrl} alt={title} className="h-full w-full object-cover" />
-    : <span className="flex h-full w-full items-center justify-center text-sm text-slate-400">No picture</span>;
+    : <span className="flex h-full w-full items-center justify-center text-sm text-slate-400">{tx("noPicture")}</span>;
 
   return (
     <section aria-label={`Preview of ${title}`} className="flex flex-col gap-3">

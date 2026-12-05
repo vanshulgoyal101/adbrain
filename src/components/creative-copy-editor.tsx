@@ -1,5 +1,5 @@
 "use client";
-import { useNotices } from "@/i18n/notices";
+import { useNotices, useNoticeGroup } from "@/i18n/notices";
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { LivePicture, type PicturePreview } from "@/components/live-picture";
 import { updateCreativeCopy, type CopyEditResult } from "@/app/(app)/studio/actions";
@@ -48,6 +48,7 @@ function CreativeCopyEditor({
   /** Called with every edit so the card can preview it live; null when the editor closes. */
   onDraft?: (copy: AdText | null) => void;
 }) {
+  const tx = useNoticeGroup("studioTexts");
   const tn = useNotices();
   const [copy, setCopy] = useState<EditableCopy>(() => ({
     headline: creative.headline ?? "",
@@ -91,7 +92,7 @@ function CreativeCopyEditor({
     <form aria-label={tn("labels.editAdText")} onSubmit={save} className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
-          <Label htmlFor={field("headline")}>Headline</Label>
+          <Label htmlFor={field("headline")}>{tx("headline")}</Label>
           {counter("headline")}
         </div>
         <Input
@@ -104,7 +105,7 @@ function CreativeCopyEditor({
       </div>
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
-          <Label htmlFor={field("primary_text")}>Main text</Label>
+          <Label htmlFor={field("primary_text")}>{tx("mainText")}</Label>
           {counter("primary_text")}
         </div>
         <Textarea
@@ -117,7 +118,7 @@ function CreativeCopyEditor({
       </div>
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
-          <Label htmlFor={field("description")}>Description</Label>
+          <Label htmlFor={field("description")}>{tx("description")}</Label>
           {counter("description")}
         </div>
         <Input
@@ -129,7 +130,7 @@ function CreativeCopyEditor({
         />
       </div>
       <div className="flex flex-col gap-1">
-        <Label htmlFor={field("cta")}>Button</Label>
+        <Label htmlFor={field("cta")}>{tx("button")}</Label>
         <Select
           id={field("cta")}
           value={copy.cta}
@@ -148,11 +149,11 @@ function CreativeCopyEditor({
         </p>
       )}
       <p className="text-xs text-slate-500">
-        This changes the text shown with your ad. Words printed on the picture stay as they are.
+        {tx("copyEditNote")}
       </p>
       <div className="flex gap-2">
         <Button type="button" size="sm" variant="outline" onClick={onCancel} disabled={saving} className="h-11 flex-1">
-          Cancel
+          {tx("cancel")}
         </Button>
         <Button
           type="submit"
@@ -161,7 +162,7 @@ function CreativeCopyEditor({
           disabled={saving}
           className="h-11 flex-1"
         >
-          Save
+          {tx("save")}
         </Button>
       </div>
     </form>
@@ -191,6 +192,7 @@ function PictureWordsEditor({
   /** Live picture with the unsaved words (#387); null when there's nothing to preview. */
   onPreview?: (preview: PicturePreview | null) => void;
 }) {
+  const tx = useNoticeGroup("studioTexts");
   const tn = useNotices();
   // Keyed on the fields the overlay uses: some cards rebuild `creative` on every render.
   const { id, headline, primary_text, cta, angle, generation } = creative;
@@ -268,24 +270,24 @@ function PictureWordsEditor({
     <form aria-label={tn("labels.editPictureWords")} onSubmit={save} className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
-          <Label htmlFor={field("headline")}>Headline on picture</Label>
+          <Label htmlFor={field("headline")}>{tx("headlineOnPicture")}</Label>
           {counter("headline")}
         </div>
         <Input id={field("headline")} value={words.headline} maxLength={PICTURE_LIMITS.headline} onChange={(e) => set("headline", e.target.value)} autoFocus />
       </div>
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
-          <Label htmlFor={field("subhead")}>Offer line</Label>
+          <Label htmlFor={field("subhead")}>{tx("offerLine")}</Label>
           {counter("subhead")}
         </div>
         <Input id={field("subhead")} value={words.subhead} maxLength={PICTURE_LIMITS.subhead} placeholder={tn("labels.overlayHint")} onChange={(e) => set("subhead", e.target.value)} />
       </div>
       <div className="flex flex-col gap-1">
-        <Label htmlFor={field("phone")}>Phone</Label>
+        <Label htmlFor={field("phone")}>{tx("phone")}</Label>
         <Input id={field("phone")} type="tel" inputMode="tel" value={words.phone} maxLength={PICTURE_LIMITS.phone} placeholder={tn("labels.optional")} onChange={(e) => set("phone", e.target.value)} />
       </div>
       <div className="flex flex-col gap-1">
-        <Label htmlFor={field("ctaLabel")}>Button on picture</Label>
+        <Label htmlFor={field("ctaLabel")}>{tx("buttonOnPicture")}</Label>
         <Select
           id={field("ctaLabel")}
           value={words.showCta ? words.ctaLabel : ""}
@@ -309,11 +311,11 @@ function PictureWordsEditor({
         </p>
       )}
       <p className="text-xs text-slate-500">
-        Redraws only the words on the picture, on the same background. No AI and no cost.
+        {tx("redrawNote")}
       </p>
       <div className="flex gap-2">
         <Button type="button" size="sm" variant="outline" onClick={onCancel} disabled={saving} className="h-11 flex-1">
-          Cancel
+          {tx("cancel")}
         </Button>
         <Button type="submit" size="sm" variant="primary" disabled={saving} className="h-11 flex-1">
           {saving ? "Redrawing…" : "Save"}
