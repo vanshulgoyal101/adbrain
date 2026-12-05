@@ -1,25 +1,16 @@
 "use client";
 
-import { OWNER_WORDS } from "@/lib/copy/owner-words";
 import { useActionState, useRef, useState, type ReactNode } from "react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { Wand2 } from "lucide-react";
 import { saveBusiness } from "@/app/(app)/brand/actions";
 import { BrandPreview } from "@/components/brand-preview";
-import { Alert } from "@/components/ui/alert";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input, Label, Textarea } from "@/components/ui/input";
-import { PhoneField } from "@/components/ui/phone-field";
-import { TokenField } from "@/components/ui/token-field";
-import { Spinner } from "@/components/ui/spinner";
 import { normalizeWebsite, validateBrandFields } from "@/lib/brand/validation";
 import type { Business } from "@/lib/types";
 import type { BrandExtraction } from "@/lib/templates/ads";
 import { BrandSaveBar, type BrandSaveState } from "@/components/brand-save-bar";
-import { Field, ONE_LINE_CLASS, oneLine } from "@/components/brand-field";
-import { BrandLookFields } from "@/components/brand-look-fields";
-import { LANGUAGE_SUGGESTIONS, type FieldsState, fromBusiness, autofillSummary, firstLine } from "@/lib/brand/form-fields";
+import { BrandBasicsCard } from "@/components/brand-basics-card";
+import { BrandContactAndDetailsCards } from "@/components/brand-details-cards";
+import { type FieldsState, fromBusiness, autofillSummary, firstLine } from "@/lib/brand/form-fields";
 import { keepFocusedFieldVisible } from "@/components/brand-form-mobile";
 import { useNotices } from "@/i18n/notices";
 
@@ -46,8 +37,6 @@ export function BrandForm({ business, photoCount = 0, trackingCard }: { business
   const [confirm, confirmDialog] = useConfirm();
   const [autofillError, setAutofillError] = useState<string | null>(null);
   const [autofillNote, setAutofillNote] = useState<string | null>(null);
-  const [pasteOpen, setPasteOpen] = useState(false);
-  const [pastedText, setPastedText] = useState("");
   const websiteRevision = useRef(0);
   const autoTried = useRef<string | null>(null);
   const [savedLogo, setSavedLogo] = useState(business?.logo_url ?? "");
@@ -189,204 +178,11 @@ export function BrandForm({ business, photoCount = 0, trackingCard }: { business
         Jump to Save your business
       </a>
 
-      <div id="brand-identity" className="scroll-mt-6">
-      <Card>
-        <CardHeader className="flex items-center justify-between gap-4">
-          <CardTitle as="h2">Basics</CardTitle>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void autofill()}
-            disabled={autofilling || pending}
-          >
-            {autofilling ? <Spinner /> : <Wand2 className="h-4 w-4" />}
-            Autofill from website
-          </Button>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <Field label="Business name" required>
-            <Input
-              name="name"
-              required
-              value={fields.name}
-              onChange={(e) => set("name", e.target.value)}
-              placeholder="Your business name"
-            />
-          </Field>
-          <Field label="Website (optional: lets AdBrain fill this page for you)" error={errors.website}>
-            <Input
-              name="website"
-              value={fields.website}
-              onChange={(e) => set("website", e.target.value)}
-              onBlur={autofillOnBlur}
-              placeholder="example.com"
-              aria-invalid={errors.website ? true : undefined}
-            />
-            {!pasteOpen && !fields.website.trim() && (
-              <button type="button" onClick={() => setPasteOpen(true)} className="min-h-11 w-fit text-left text-sm font-medium text-blue-700 underline underline-offset-4">
-                No website? Paste a bio or listing
-              </button>
-            )}
-            {pasteOpen && (
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="brand-paste">Instagram bio, Google listing or catalogue text</Label>
-                <Textarea id="brand-paste" rows={4} value={pastedText} onChange={(e) => setPastedText(e.target.value)}
-                  placeholder="Paste what the business says about itself: what it sells, where, and a phone number." />
-                <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => void autofill(pastedText)} disabled={autofilling || pending || !pastedText.trim()}>
-                  {autofilling ? <Spinner /> : <Wand2 className="h-4 w-4" />}
-                  Fill from this text
-                </Button>
-              </div>
-            )}
-            {websiteLink && (
-              <p className="text-xs text-slate-500">
-                Ads link to{" "}
-                <a href={websiteLink} target="_blank" rel="noopener noreferrer" className="break-all font-medium text-blue-700 underline underline-offset-2">
-                  {websiteLink}
-                </a>
-              </p>
-            )}
-          </Field>
-          <Field label="Industry / business type">
-            <Input
-              name="vertical"
-              value={fields.vertical}
-              onChange={(e) => set("vertical", e.target.value)}
-              placeholder="Coffee shop, fitness studio, interior design…"
-            />
-          </Field>
-          <div className="sm:col-span-2">
-            <Field label="Description">
-              <Textarea
-                name="description"
-                rows={2}
-                value={fields.description}
-                onChange={(e) => set("description", e.target.value)}
-                placeholder="What your business does, in a sentence or two."
-              />
-            </Field>
-          </div>
-          {autofillError && (
-            <div className="sm:col-span-2">
-              <Alert variant="error">{autofillError}</Alert>
-            </div>
-          )}
-          {autofillNote && (
-            <div className="sm:col-span-2" aria-live="polite">
-              <Alert>{autofillNote}</Alert>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-      </div>
+      <BrandBasicsCard fields={fields} set={set} errors={errors} autofilling={autofilling} pending={pending} autofill={autofill} autofillOnBlur={autofillOnBlur} websiteLink={websiteLink} autofillError={autofillError} autofillNote={autofillNote} />
 
       {trackingCard}
 
-      <div id="brand-contact" className="scroll-mt-6">
-      <Card>
-        <CardHeader>
-          <CardTitle as="h2">Contact details</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <p className="text-sm text-slate-500 sm:col-span-2">
-            Shown on your ads so people can reach you. The phone number appears
-            on the generated poster.
-          </p>
-          <Field label="Phone" error={errors.phone}>
-            <PhoneField
-              name="phone"
-              value={fields.phone}
-              onChange={(v) => set("phone", v)}
-              invalid={Boolean(errors.phone)}
-            />
-          </Field>
-          <Field label="Email" error={errors.email}>
-            <Input
-              name="email"
-              type="email"
-              value={fields.email}
-              onChange={(e) => set("email", e.target.value)}
-              placeholder="hello@yourbusiness.com"
-              aria-invalid={errors.email ? true : undefined}
-            />
-          </Field>
-          <div className="sm:col-span-2">
-            <Field label="Address">
-              <Textarea
-                name="address"
-                rows={2}
-                className={ONE_LINE_CLASS}
-                value={fields.address}
-                onChange={(e) => set("address", oneLine(e.target.value))}
-                placeholder="SCO 12, Phase 3B2, Mohali 160059"
-              />
-            </Field>
-          </div>
-        </CardContent>
-      </Card>
-      </div>
-
-      <div id="brand-creative" className="scroll-mt-6">
-      <Card>
-        <CardHeader>
-          <CardTitle as="h2">Brand details</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          {/* #681: what ads need first (area, offer); styling after, so a phone reaches them sooner. */}
-          <Field label="Locations served">
-            <TokenField
-              name="locations"
-              value={fields.locations}
-              onChange={(v) => set("locations", v)}
-              placeholder="Type a city and press Enter"
-            />
-          </Field>
-          <Field label="Target audience">
-            <Textarea
-              name="target_audience"
-              rows={2}
-              className={ONE_LINE_CLASS}
-              value={fields.target_audience}
-              onChange={(e) => set("target_audience", oneLine(e.target.value))}
-              placeholder="the customers you most want to reach"
-            />
-          </Field>
-          <div className="sm:col-span-2">
-            <Field label="Offers" hint="one per line">
-              <Textarea
-                name="offers"
-                rows={2}
-                value={fields.offers}
-                onChange={(e) => set("offers", e.target.value)}
-                placeholder={"Free site survey this month"}
-              />
-            </Field>
-          </div>
-          <div className="sm:col-span-2">
-            <Field label={OWNER_WORDS.usps} hint="one per line">
-              <Textarea
-                name="usps"
-                rows={3}
-                value={fields.usps}
-                onChange={(e) => set("usps", e.target.value)}
-                placeholder={"25-year warranty\nSubsidy paperwork handled\n500+ installations"}
-              />
-            </Field>
-          </div>
-          <Field label="Languages">
-            <TokenField
-              name="languages"
-              value={fields.languages}
-              onChange={(v) => set("languages", v)}
-              suggestions={LANGUAGE_SUGGESTIONS}
-              placeholder="Type a language and press Enter"
-            />
-          </Field>
-          <BrandLookFields fields={fields} set={set} errors={errors} />
-        </CardContent>
-      </Card>
-      </div>
+      <BrandContactAndDetailsCards fields={fields} set={set} errors={errors} />
 
       {/* #681: on a phone the fields come first; on desktop this panel leads (order-first). */}
       <BrandPreview message={previewMessage} facts={previewFacts} checks={readinessChecks} />
