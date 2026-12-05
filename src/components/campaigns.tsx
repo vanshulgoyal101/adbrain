@@ -1,82 +1,47 @@
 "use client";
-
 import { useCallback, useEffect, useEffectEvent, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { HowItWorks } from "@/components/campaign-parts";
 import { useCampaignList } from "@/lib/meta-connect-ui/use-campaign-list";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import {
-  CheckCircle2,
-  ChevronRight,
-  Loader2,
-  Plus,
-  RefreshCw,
-  Sparkles,
-  Search,
-  Save,
-  Trash2,
-  X,
-} from "lucide-react";
-import { WhatsAppReadyChecklist } from "@/components/whatsapp-ready";
-import { useWhatsAppNumberSelection, WhatsAppNumberPicker } from "@/components/whatsapp-number-picker";
+import { ChevronRight, Loader2, Plus, Search, Trash2, X } from "lucide-react";
+import { useWhatsAppNumberSelection } from "@/components/whatsapp-number-picker";
 import { quotedAsk, whatsappGreeting, whatsappLanguageFor, withQuestionsLastLine, type WhatsAppLanguage } from "@/lib/campaign/whatsapp-greeting";
 import { updateCreativeCopy } from "@/app/(app)/studio/actions";
 import type { EditableCopy } from "@/lib/creative/concept";
-import { suggestedQuestions } from "@/lib/campaign/whatsapp-questions";
 import { whatsappTemplateSchema, type WhatsAppTemplate } from "@/lib/campaign/whatsapp-template";
 import { redrewChatNumber } from "@/lib/creative/chat-number";
-import { CampaignWhatsAppMessageDialog } from "@/components/campaign-whatsapp-message-dialog";
-import { draftFromSuggestion, draftFromTemplate, type Suggested } from "@/components/whatsapp-message-card";
+import { type Suggested } from "@/components/whatsapp-message-card";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input, Label, Textarea } from "@/components/ui/input";
-import {
-  TargetingControls,
-  defaultTargeting,
-  type TargetingValue,
-} from "@/components/targeting-controls";
-import { CampaignChat } from "@/components/campaign-chat";
+import { defaultTargeting, type TargetingValue } from "@/components/targeting-controls";
 import type { CampaignsProps, ComposerSetup } from "@/components/campaigns/types";
-import { BudgetField } from "@/components/campaigns/budget-field";
 import { useActivationReview } from "@/components/campaigns/use-activation-review";
 import { ActivationReviewPanel } from "@/components/campaigns/activation-review-panel";
 import { WHATSAPP_LINK_URL } from "@/lib/meta/setup-checklist";
 import { CampaignEditDialogs } from "@/components/campaigns/campaign-edit-dialogs";
 import { CampaignListHeader } from "@/components/campaigns/campaign-list-header";
 import { fetchDraftForms, useComposerLookups } from "@/components/campaigns/use-composer-lookups";
+import { useBackgroundAudiencePlan } from "@/components/campaigns/use-background-audience-plan";
+import { ComposerPanel } from "@/components/campaigns/composer-panel";
 import { useCampaignSync } from "@/components/campaigns/use-campaign-sync";
 import { useCampaignCardActions } from "@/components/campaigns/use-campaign-card-actions";
 import { CampaignCard } from "@/components/campaigns/campaign-card";
 import { PrepareReviewPanel, type PrepareReviewState } from "@/components/campaigns/prepare-review-panel";
 import { budgetFormStart } from "@/lib/campaign/budget-edit-form";
-import { CampaignLaunchReview } from "@/components/campaign-launch-review";
-import { PlacementPreview } from "@/components/placement-preview";
 import { brandDestination } from "@/lib/brand/usable";
-import { DestinationChoice, WebsiteDestinationFields, type ComposerDestination } from "@/components/campaign-destination";
+import { type ComposerDestination } from "@/components/campaign-destination";
 import { weeklyCapWords } from "@/components/weekly-cap-line";
-import { CampaignAdPicker } from "@/components/campaign-ad-picker";
-import { VideoPrepare, type VideoPreparationState } from "@/components/video-prepare";
+import { type VideoPreparationState } from "@/components/video-prepare";
 import type { PicturePreview } from "@/components/live-picture";
-import { CopyEditNotice, CreativeEditor, UnsavedPreviewBadge, sameAdText, savedAdText, type AdText, type CopyEditNotes } from "@/components/creative-copy-editor";
+import { sameAdText, savedAdText, type AdText, type CopyEditNotes } from "@/components/creative-copy-editor";
 import { MetaConnectDialog } from "@/components/meta-connect/meta-connect-dialog";
-import {
-  createMetaConnectClient,
-  MetaConnectClientError,
-} from "@/lib/meta-connect-ui/client";
-import {
-  buildCreateCampaignRequest,
-  canStartCreate,
-  isTerminalOperation,
-  stableOperationKey,
-} from "@/lib/meta-connect-ui/campaign-flow";
+import { createMetaConnectClient, MetaConnectClientError } from "@/lib/meta-connect-ui/client";
+import { buildCreateCampaignRequest, canStartCreate, isTerminalOperation, stableOperationKey } from "@/lib/meta-connect-ui/campaign-flow";
 import type { DraftDTO, DraftInput, OperationDTO, ReviewDTO } from "@/lib/campaign/connect-contracts";
-import { fetchAudiencePlan, needsAudiencePlan, plannedTargeting, type AudiencePlanReply } from "@/lib/campaign/audience-plan";
+import { fetchAudiencePlan, needsAudiencePlan, plannedTargeting } from "@/lib/campaign/audience-plan";
 import { campaignNameDate, defaultCampaignName, draftForSelection } from "@/lib/campaign/draft-name";
-import { REVIEW_AND_SPEND, whatsappExpectation } from "@/lib/campaign/expectations";
-import { creativeThumbnailUrl } from "@/lib/creative/thumbnail";
 import { websiteTrackingCopy } from "@/i18n/website-tracking";
 import { useCampaignPreparation } from "@/lib/meta-connect-ui/use-campaign-preparation";
 import { targetingFromEditor, targetingToEditor } from "@/lib/campaign/editor-targeting";
@@ -88,26 +53,18 @@ import { effectiveDailyBudget, weeklyCapNotice, type CampaignSpend } from "@/lib
 import { campaignAdCount, campaignAdSetCount, MEDIA_PILOT_AD_LIMIT } from "@/lib/campaign/ad-count";
 import { runningNow } from "@/lib/campaign/activation";
 import { CampaignConnectPrompt, CampaignRecoveryNotice } from "@/components/campaign-review-notices";
-import { CampaignLeadFormSelect } from "@/components/campaign-lead-form-select";
 import { campaignsTranslator } from "@/i18n/words";
 import { useNotices } from "@/i18n/notices";
 import { CampaignSyncNotice } from "@/components/campaign-sync-notice";
 import type { RerunPrefill } from "@/lib/campaign/rerun";
 import { readCampaignRecovery, recoveryStorageKey, writeCampaignRecovery, type CampaignRecovery } from "@/lib/meta-connect-ui/recovery";
-import { HelpOnWhatsApp } from "@/components/support-link";
-import { cn } from "@/lib/utils";
 import { useMounted } from "@/lib/use-mounted";
 import { refreshIfStale, staleCampaignIds } from "@/lib/campaign/results-freshness";
 import { goneInMeta } from "@/lib/campaign/gone-in-meta";
-import { CampaignTestOptions } from "@/components/campaign-test-options";
 import { formatMoney } from "@/lib/format";
 import { audiencePlanKey, keptLeadForm, readLeadFormMemory, saveLeadFormMemory } from "@/lib/campaign/campaigns-memory";
 
 const subscribeNever = () => () => {};
-
-
-const BACKGROUND_PLAN_DELAY_MS = 1500;
-const MAX_BACKGROUND_PLANS = 3;
 
 
 // #681: a draft past its 7 days, or removed in another tab, can't be updated; the owner's current choices go into a new one.
@@ -758,13 +715,7 @@ function BusinessCampaigns({
     });
   }
 
-  // #366: plan the audience in the background once ads are chosen, so Prepare usually doesn't wait for the AI.
-  const backgroundPlanRef = useRef<{ key: string; reply: Promise<AudiencePlanReply>; controller: AbortController } | null>(null);
-  const backgroundPlansRef = useRef(0);
-  function backgroundKeyFor(input: DraftInput): string {
-    return audiencePlanKey({ ...input, goal: draftGoal });
-  }
-  const backgroundPlanKey = (() => {
+    const backgroundPlanKey = (() => {
     if (!showComposer || creationMode !== "manual" || selected.size === 0 || pilotLimitError) return null;
     try {
       const planned = { goal: draftGoal, creativeIds: [...selected], targeting: targetingFromEditor(targeting, plannedAreas, plannedExclusions), destination };
@@ -773,50 +724,13 @@ function BusinessCampaigns({
       return null;
     }
   })();
-  const startBackgroundPlan = useEffectEvent(() => {
-    if (isPreparing() || unresolvedRecovery() || backgroundPlansRef.current >= MAX_BACKGROUND_PLANS) return;
-    let input: DraftInput;
-    try {
-      input = manualDraftInput(false);
-    } catch {
-      return;
-    }
-    const key = backgroundKeyFor(input);
-    if (!needsAudiencePlan(input) || backgroundPlanRef.current?.key === key) return;
-    backgroundPlansRef.current += 1;
-    backgroundPlanRef.current?.controller.abort();
-    const controller = new AbortController();
-    const reply = fetchAudiencePlan((...args) => fetch(...args), input, controller.signal);
-    reply.catch(() => {});
-    backgroundPlanRef.current = { key, reply, controller };
+  const takeBackgroundPlan = useBackgroundAudiencePlan({
+    planKey: backgroundPlanKey,
+    pilotLimitError,
+    goal: draftGoal,
+    canStart: () => !isPreparing() && !unresolvedRecovery(),
+    buildInput: () => manualDraftInput(false),
   });
-  useEffect(() => {
-    if (!backgroundPlanKey) return;
-    const timer = window.setTimeout(startBackgroundPlan, BACKGROUND_PLAN_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [backgroundPlanKey]);
-  useEffect(() => {
-    if (!pilotLimitError) return;
-    backgroundPlanRef.current?.controller.abort();
-    backgroundPlanRef.current = null;
-  }, [pilotLimitError]);
-  useEffect(() => () => backgroundPlanRef.current?.controller.abort(), []);
-
-  /** The background reply for exactly this input, used once; null if there is none or it failed. */
-  function takeBackgroundPlan(input: DraftInput, signal: AbortSignal): Promise<AudiencePlanReply | null> | null {
-    const planned = backgroundPlanRef.current;
-    if (!planned) return null;
-    backgroundPlanRef.current = null;
-    // A stale plan is stopped quietly; Prepare plans for itself.
-    if (planned.key !== backgroundKeyFor(input)) {
-      planned.controller.abort();
-      return null;
-    }
-    return Promise.race([
-      planned.reply.catch(() => null),
-      new Promise<null>((resolve) => signal.addEventListener("abort", () => resolve(null), { once: true })),
-    ]).then((reply) => (reply?.response.ok ? reply : null));
-  }
 
   async function recommendAudience(input: DraftInput, signal: AbortSignal, reuseBackground = false): Promise<DraftInput> {
     setPreparationStage(signal, "Recommending audience...");
@@ -1207,338 +1121,20 @@ function BusinessCampaigns({
 
       {/* #847 T6: while a setup is open, saved drafts fold to one line above it; #1154: otherwise they follow the campaigns. */}
       {showComposer && savedDraftsBlock}
-      <div id="campaign-composer" hidden={!showComposer}>
-      {(
-        <>
-          {/* #1164: one exit above the page (Close); starting over lives with the setup it discards. */}
-          <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3">
-            <h2 className="text-[17px] font-semibold text-slate-950">New campaign</h2>
-            {showComposer && <Button variant="ghost" size="sm" onClick={startNewCampaign}><Trash2 className="h-4 w-4" aria-hidden="true" />Discard and start new</Button>}
-          </div>
-          {approved.length > 0 && connectedForDraft ? (
-            <p aria-label="Launch preflight" className="flex items-start gap-2 pb-1 text-sm text-slate-600">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 flex-none text-emerald-600" aria-hidden="true" />
-              <span>{approved.length} approved {approved.length === 1 ? "ad" : "ads"}, Meta connected. Created paused: nothing spends until you activate.</span>
-            </p>
-          ) : <section
-            aria-label="Launch preflight"
-            className="grid gap-3 border-y border-slate-200 py-4 sm:grid-cols-3"
-          >
-            {[
-              ["Ads", approved.length ? `${approved.length} approved` : "Needs approval", Boolean(approved.length)],
-              ["Meta connection", connectedForDraft ? "Connected" : "Not connected", connectedForDraft],
-              ["Safety", "Created paused", true],
-            ].map(([label, value, ready]) => (
-              <div key={label as string} className="flex items-start gap-3 py-2">
-                <CheckCircle2 className={cn("mt-0.5 h-4 w-4 flex-none", ready ? "text-emerald-600" : "text-amber-600")} />
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-slate-500">{label}</p>
-                  <p className="mt-1 truncate text-sm font-semibold text-slate-900">{value}</p>
-                </div>
-              </div>
-            ))}
-          </section>}
-          {!connectedForDraft && <p className="-mt-1 mb-2"><HelpOnWhatsApp label="Stuck connecting Meta? Help on WhatsApp" /></p>}
-          <div className="my-4 flex flex-col gap-4 sm:flex-row sm:gap-8">
-          <fieldset disabled={preparing || creating} className="flex flex-wrap gap-2">
-            <legend className="mb-2 text-xs font-medium text-slate-500">Campaign setup</legend>
-            {[["manual", "Choose settings"], ["guided", "Plan with AdBrain"]].map(([value, label]) => <label key={value} className={cn("flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm", creationMode === value ? "border-blue-300 bg-blue-50 text-blue-700" : "border-slate-200")}><input ref={value === "guided" ? guidedModeRef : undefined} type="radio" name="creation-mode" value={value} checked={creationMode === value} onChange={() => setCreationMode(value)} className="accent-blue-600" />{label}</label>)}
-          </fieldset>
-          <DestinationChoice value={destination} offerWebsite={internal} words={campaignWords} disabled={preparing || creating || destinationRecoveryLocked} describedBy={showDestinationLock ? "destination-lock-reason" : undefined}
-            onChange={(value) => { if (!unresolvedRecovery()) { destinationChosenRef.current = true; setDestination(value); setPrepareReview(null); } }} />
-          </div>
-          {showDestinationLock && <p id="destination-lock-reason" role="status" className="mb-4 text-sm text-amber-800">Destination is locked until the previous campaign request is resolved.</p>}
-          {showComposer && destination === "whatsapp" && <div className="mb-4"><WhatsAppReadyChecklist businessId={business.id} />
-            {/* #1171 (QA): WhatsApp stays the default; an owner without a linked number can still run ads today. */}
-            {whatsappStatus?.state !== "ready" && <Button type="button" variant="ghost" className="mt-1 h-11 px-0 text-blue-700" disabled={preparing || creating || destinationRecoveryLocked} onClick={() => switchDestination("instant_form")}>No WhatsApp number yet? Use an Instant form for now</Button>}
-          </div>}
-          {showComposer && creationMode === "manual" && destination === "website" && <div className="mb-4"><WebsiteDestinationFields website={business.website} words={campaignWords} goalChoice={{ value: websiteGoal, tracking: undefined, onChange: (value) => { setWebsiteGoal(value); if (!unresolvedRecovery()) setPrepareReview(null); }, copy: websiteCopy.goals, disabled: preparing || creating || destinationRecoveryLocked }} /></div>}
-          {showComposer && creationMode === "guided" && <CampaignChat
-            businessId={business.id}
-            {...(destination === "website"
-              ? { destination: "website" as const, websiteGoal, websiteDraftMismatch: websiteCopy.chat.draftMismatch }
-              : { destination, ...(destination === "whatsapp" ? whatsappSelection.guidedProps : {}) })}
-            onStarted={() => { destinationChosenRef.current = true; }}
-            onDraftReady={(draft) => void handleGuidedDraft(draft)}
-            onEditManually={(goal) => {
-              if (unresolvedRecovery()) return;
-              setDraftGoal(goal);
-              setCreationMode("manual");
-              setPrepareReview(null);
-            }}
-          />}
-        </>
-      )}
-
-      {(
-        <Card hidden={creationMode !== "manual"} className="min-w-0 rounded-none border-0 bg-white" onChange={() => { if (!unresolvedRecovery()) setPrepareReview(null); }}>
-          <CardContent className="flex flex-col gap-5 px-0 pt-0">
-            <fieldset disabled={preparing || creating} className="flex min-w-0 flex-col gap-5">
-            {approved.length === 0 ? (
-              <div className="flex flex-col items-start gap-3 py-2">
-                <p className="text-sm text-slate-500">
-                  You need at least one approved creative before you can launch.
-                  Head to the Creative Studio, generate a few ads, and approve
-                  the ones you like.
-                </p>
-                <Link href="/studio">
-                  <Button variant="outline" size="sm">
-                    <Sparkles className="h-4 w-4" /> Go to Creative Studio
-                  </Button>
-                </Link>
-              </div>
-            ) : (
-              <>
-                <div>
-                  {mediaPilotEnabled && <p className="mt-1 text-sm text-slate-600">{tc("picker.pilotLimit", { max: MEDIA_PILOT_AD_LIMIT })}</p>}
-                  {pilotLimitError && <p id="pilot-limit-error" role="alert" className="mt-1 text-sm font-medium text-red-800">{pilotLimitError}</p>}
-                  {/* #724: above the grid, so it shows where focus lands on the first ad. */}
-                  {placedError?.at === "ads" && <p id="ads-error" role="alert" className="mt-1 text-sm font-medium text-red-800">{placedError.message}</p>}
-                  <CampaignAdPicker
-                    ads={pickerAds}
-                    selected={[...selected]}
-                    dailyBudgetInr={totalDailyBudget}
-                    videoAssetIds={videoAssetIds}
-                    words={campaignWords}
-                    editingAdId={editingAdId}
-                    adPicture={adPicture}
-                    hasPlacedError={placedError?.at === "ads"}
-                    hasPilotLimitError={Boolean(pilotLimitError)}
-                    onSelectionChange={useSelectedAds}
-                    onEditAd={(id) => { setAdEditNotes(null); setEditingAdId(id); }}
-                  />
-                  {selectedVideos.length > 0 && <VideoPrepare
-                    assetIds={selectedVideos}
-                    labels={Object.fromEntries(selectedVideoItems.map((item) => [item.id, item.label]))}
-                    onProgress={onVideoProgress}
-                    words={{ working: tc("picker.preparing"), delayed: tc("picker.prepareLong"), waiting: tc("picker.prepareWaiting"),
-                      ready: tc("picker.prepared"), error: tc("picker.prepareFailed"), retry: tc("targeting.retry") }}
-                  />}
-                  {editingAd && (
-                    <section aria-label="Edit ad" className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-3">
-                      <p className="mb-1 truncate text-sm font-medium text-slate-800">Editing: {adDraft?.headline ?? editingAd.headline}</p>
-                      {adDraftUnsaved && <div className="mb-2"><UnsavedPreviewBadge /></div>}
-                      <CreativeEditor
-                        key={editingAd.id}
-                        creative={editingAd}
-                        brand={business}
-                        onDraft={setAdDraft}
-                        onPicturePreview={setAdPicture}
-                        onCancel={() => setEditingAdId(null)}
-                        onSaved={(next, notes) => {
-                          setEditedAds((current) => ({ ...current, [next.id]: next }));
-                          setAdEditNotes({ id: next.id, notes });
-                          setEditingAdId(null);
-                          // A review prepared before the edit would show the old words.
-                          if (!unresolvedRecovery()) setPrepareReview(null);
-                        }}
-                      />
-                    </section>
-                  )}
-                  {adEditNotes && !editingAd && (
-                    <div className="mt-3">
-                      <p className="mb-1 truncate text-xs font-medium text-slate-700">
-                        {pickerAds.find((c) => c.id === adEditNotes.id)?.headline}
-                      </p>
-                      <CopyEditNotice notes={adEditNotes.notes} />
-                    </div>
-                  )}
-                </div>
-
-                <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-3">
-                  <div className="flex min-w-0 flex-col gap-1.5">
-                    <Label htmlFor="name">Campaign name</Label>
-                    <Input
-                      id="name"
-                      ref={nameInputRef}
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                    />
-                  </div>
-                  <BudgetField
-                    budget={budget}
-                    abTest={abTest}
-                    totalDailyBudget={totalDailyBudget}
-                    error={placedError?.at === "budget" ? placedError.message : null}
-                    cap={composerCap}
-                    onChange={(value) => { setBudget(value); if (placedError?.at === "budget") setPlacedError(null); }}
-                    onPreset={(amount) => { setBudget(amount); if (!unresolvedRecovery()) setPrepareReview(null); }}
-                  />
-                  {destination === "instant_form" && (
-                    <CampaignLeadFormSelect
-                      value={leadFormId} forms={availableForms} error={placedError?.at === "leadform" ? placedError.message : undefined}
-                      onChange={(id) => { setLeadFormId(id); if (placedError?.at === "leadform") setPlacedError(null); }}
-                      placeholder={connectedForDraft ? "Choose a lead form" : "Connect Meta to choose a form"}
-                      hint={autoReviewPending && !leadFormId && !formsLoading && availableForms.length > 1 ? "Choose the form for these enquiries, and Review opens." : undefined}
-                    />
-                  )}
-                  {destination === "whatsapp" && <WhatsAppNumberPicker
-                    options={whatsappOptions} selected={whatsappSelection.selectedChoice} wanted={whatsappSelection.wantedMask}
-                    businessUnavailable={whatsappStatus?.state === "ready" && whatsappStatus.businessUnavailable === true}
-                    notLinked={whatsappStatus?.state === "not_linked"} checking={connectedForDraft && !whatsappStatus}
-                    onChoose={whatsappSelection.choose}
-                  />}
-                  {destination === "whatsapp" && <div className="flex min-w-0 flex-col gap-1.5">
-                    {/* #840: which WhatsApp message this campaign sends; the language picker drives only the suggestion. */}
-                    <span className="text-sm font-medium leading-none text-slate-900">WhatsApp message</span>
-                    <p className="text-sm text-slate-700">
-                      {whatsappMessage ? "Edited for this campaign" : savedWhatsAppMessage ? "Your saved message" : "Suggested message"}
-                      {" · "}
-                      <button id="whatsapp-message" type="button" onClick={() => setMessageEditorOpen(true)} className="inline-flex min-h-11 items-center font-medium text-blue-700 underline">Edit for this campaign</button>
-                    </p>
-                    {messageEditorOpen && (() => {
-                      const ads = adsFor(selected);
-                      const suggested = suggestedMessages(ads);
-                      const language = whatsappLanguage !== "ad" ? whatsappLanguage : adsLanguage(ads);
-                      const current = whatsappMessage ?? savedWhatsAppMessage;
-                      return <CampaignWhatsAppMessageDialog businessId={business.id} businessName={business.name} firstOffer={business.offers?.[0]} words={whatsappWords}
-                        initial={current ? draftFromTemplate(current) : draftFromSuggestion(suggested, language)} suggested={suggested}
-                        suggestedQuestions={(chosen) => suggestedQuestions(business, chosen === "auto" ? language : chosen)}
-                        followsSuggestion={!current} edited={Boolean(whatsappMessage)} onClose={() => setMessageEditorOpen(false)}
-                        onUse={(template, saved) => {
-                          setWhatsAppMessage(template);
-                          if (saved) setSavedWhatsAppMessage(saved);
-                          setMessageEditorOpen(false);
-                          if (!unresolvedRecovery()) setPrepareReview(null);
-                        }} />;
-                    })()}
-                  </div>}
-                  {destination === "whatsapp" && !whatsappMessage && !savedWhatsAppMessage && <div className="flex min-w-0 flex-col gap-1.5">
-                    <Label htmlFor="whatsapp-language">Message language</Label>
-                    <select
-                      id="whatsapp-language"
-                      value={whatsappLanguage}
-                      onChange={(e) => { setWhatsAppLanguage(e.target.value as WhatsAppLanguage); if (!unresolvedRecovery()) setPrepareReview(null); }}
-                      className="h-11 w-full min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-3 text-sm outline-none focus:border-blue-500"
-                    >
-                      <option value="ad">Same as the ad</option>
-                      <option value="en">English</option>
-                      <option value="hi">Hindi (हिंदी)</option>
-                      <option value="hinglish">Hinglish</option>
-                      <option value="pa">Punjabi (ਪੰਜਾਬੀ)</option>
-                    </select>
-                    <p className="text-xs text-slate-500">The short message a customer sends you in one tap.</p>
-                  </div>}
-                </div>
-
-                {/* #761: what to expect, from AdBrain's own runs (#588 ledger; #1307: facts with n until 20 results). #1038: no lead-form figure until AdBrain has run lead forms. */}
-                <p className="-mt-2 text-xs text-slate-500">
-                  {destination === "website" ? tc("destination.expectWebsite") : <>What to expect: {destination === "whatsapp"
-                    ? whatsappExpectation(whatsappLedger ?? undefined)
-                    : <>AdBrain hasn&apos;t run enough instant-form campaigns yet to quote a cost per enquiry.</>} {REVIEW_AND_SPEND}</>}
-                </p>
-
-                {destination === "instant_form" && formsLoading && <p role="status" className="text-sm text-slate-500">Loading lead forms...</p>}
-                {destination === "instant_form" && formsError && (
-                  <Alert variant="warning">
-                    Couldn’t load lead forms: {formsError}
-                    <Button variant="outline" onClick={() => setFormsRetry(current => current + 1)} disabled={formsLoading}>
-                      <RefreshCw className="h-4 w-4" aria-hidden="true" /> Retry lead forms
-                    </Button>
-                  </Alert>
-                )}
-
-                <details id="who-sees-it" open={whoOpen} onToggle={(event) => setWhoOpen(event.currentTarget.open)} className="group border-y border-slate-200">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 [&::-webkit-details-marker]:hidden">
-                    <ChevronRight className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-open:rotate-90" aria-hidden="true" />
-                    <span className="text-sm font-medium text-slate-900">Change who sees it</span>
-                    <span className="min-w-0 truncate text-xs text-slate-500 max-sm:hidden">Goal, places, age, gender, A/B test</span>
-                  </summary>
-                <div className="flex flex-col gap-4 pb-4 pt-2">
-                <div className="flex flex-col gap-2">
-                  <div><Label htmlFor="campaign-goal">Campaign goal</Label><Input id="campaign-goal" value={draftGoal} onChange={(event) => setDraftGoal(event.target.value)} placeholder="Qualified enquiries for the current offer" /></div>
-                  <Label className="mt-4">Audience &amp; location</Label>
-                  <TargetingControls words={campaignWords}
-                    value={targeting}
-                    onDecide={(field) => void requestAudienceRecommendation(field)}
-                    onChange={(value) => { setTargeting(value.radiusKm !== targeting.radiusKm ? { ...value, locationMode: "manual" } : value); if (!unresolvedRecovery()) setPrepareReview(null); }}
-                    brandAreas={business.locations ?? []}
-                    plannedAreas={plannedAreas}
-                    plannedExclusions={plannedExclusions}
-                    areaFields={<>
-                      <div><Label htmlFor="planned-areas">Planned areas</Label><Textarea id="planned-areas" rows={2} placeholder="One place per line" value={includedNames} onChange={(event) => { setIncludedNames(event.target.value); setPrepareReview(null); }} className="mt-1 rounded-md p-2" /></div>
-                      <div><Label htmlFor="planned-exclusions">Excluded areas</Label><Textarea id="planned-exclusions" rows={2} placeholder="One place per line" value={excludedNames} onChange={(event) => { setExcludedNames(event.target.value); setPrepareReview(null); }} className="mt-1 rounded-md p-2" /></div>
-                    </>}
-                  />
-                  <Button id="recommend-audience" variant="outline" onClick={() => void requestAudienceRecommendation()} disabled={preparing || selected.size === 0 || budget <= 0}>
-                    <Sparkles className="h-4 w-4" aria-hidden="true" /> Recommend audience
-                  </Button>
-                  {targeting.audience && <div className="space-y-3 border-t border-slate-200 pt-3">
-                    <p className="text-sm text-slate-700">{targeting.audience.rationale}</p>
-                    <div><Label htmlFor="audience-interests">Interests (up to 5, one per line)</Label>
-                      <Textarea id="audience-interests" rows={3} value={targeting.audience.interestNames.join("\n")} onChange={(event) => setTargeting({ ...targeting, audience: { ...targeting.audience!, interestNames: event.target.value.split("\n") } })} className="mt-1 rounded-md p-2" />
-                    </div>
-                    <p className="text-xs text-slate-500">Interest signals are not verified ownership or purchase intent. Meta may expand detailed targeting for lead optimization.</p>
-                  </div>}
-                </div>
-
-                <CampaignTestOptions abTest={abTest} onAbTest={setAbTest} totalDailyBudget={totalDailyBudget}
-                  adSetCount={composerAdSetCount} agePending={abTest && targeting.ageMode === "ai"}
-                  {...(internal ? { noFacebookReels, onNoFacebookReels: setNoFacebookReels } : {})} />
-                </div>
-                </details>
-
-                <div className="grid gap-5 border-t border-slate-200 pt-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(15rem,1fr)]">
-                  <CampaignLaunchReview
-                    selectedCount={selected.size}
-                    budget={totalDailyBudget}
-                    leadFormName={selectedLeadForm?.name}
-                    destination={destination}
-                    websiteReview={destination === "website" ? { goal: websiteGoal, attribution: null, copy: websiteCopy.review } : undefined}
-                    whatsappNumber={destination === "whatsapp" && whatsappSelection.draft.whatsappNumber ? whatsappSelection.draft.whatsappNumber : undefined}
-                    website={business.website} websiteAds={destination === "website" ? adsFor(selected) : undefined} words={campaignWords}
-                    weeklyCap={composerCap}
-                    animateImage={internal && animateImage}
-                    onAnimateImage={internal ? (value) => { setAnimateImage(value); setPrepareReview(null); } : undefined}
-                    audience={`${audiencePreview}; ${targeting.ageMode === "manual" ? `ages ${targeting.ageMin}-${targeting.ageMax === 65 ? "65+" : targeting.ageMax}` : "ages picked by AdBrain when you check"}; ${{ all: "All genders", men: "Men", women: "Women" }[targeting.gender ?? "all"]}; ${targeting.cityScope === "city_only" ? "city only (no added radius)" : `city radius ${targeting.radiusKm} km`}${targeting.audience?.interestNames.length ? `; interests: ${targeting.audience.interestNames.join(", ")}` : ""}`}
-                  />
-                  {previewAds.length > 0 && (
-                    <section aria-label={tc("review.previewEachAd")} className="min-w-0">
-                      <h3 className="mb-3 text-sm font-semibold text-slate-900">{tc("review.previewEachAd")}</h3>
-                      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-                        {previewAds.map((ad) => {
-                          const title = ad.headline?.trim() || tc("picker.thisAd");
-                          const isVideo = ad.media_asset_id !== null && ad.media_asset_id !== undefined
-                            && videoAssetIds.includes(ad.media_asset_id);
-                          return <div key={ad.id} className="flex min-w-0 flex-col gap-2"><PlacementPreview imageUrl={ad.image_url} title={title} verdicts={null} />
-                            {isVideo && <p className="text-xs text-slate-500">{tc("review.videoPreviewUnavailable")}</p>}</div>;
-                        })}
-                      </div>
-                    </section>
-                  )}
-                </div>
-
-                {placedError?.at === "composer" && <p ref={placedErrorRef} role="alert" className="scroll-mt-24 text-sm font-medium text-red-800">{placedError.message}</p>}
-                <div className="flex flex-wrap items-center gap-3">
-                  <Button variant="outline" onClick={() => void prepareManualCampaign(false)} disabled={preparing || creating}>
-                    <Save className="h-4 w-4" aria-hidden="true" /> Save draft
-                  </Button>
-                  {/* #772: incomplete stays tappable (aria-disabled, so telemetry skips it) and says what's missing beside the control. */}
-                  <Button data-product-event="campaign.review" onClick={() => void prepareManualCampaign()} disabled={preparing} aria-disabled={selected.size === 0 || budget <= 0 || composerCap?.exceeds || Boolean(pilotLimitError) || undefined}>
-                    {preparing ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <CheckCircle2 className="h-4 w-4" />
-                    )}
-                    Check my campaign (nothing spends)
-                  </Button>
-                </div>
-                <details className="border-t border-slate-200 pt-3"><summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-slate-500">After campaign creation</summary><HowItWorks /></details>
-              </>
-            )}
-            </fieldset>
-            {preparing && (
-              <div className="mt-3 flex flex-wrap items-center gap-3">
-                <p role="status" className="text-sm text-slate-600">{preparationStage}</p>
-                <Button variant="outline" onClick={() => stopPreparation()}>
-                  <X className="h-4 w-4" aria-hidden="true" /> Stop preparation
-                </Button>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
-      </div>
+      <ComposerPanel s={{
+        abTest, adDraft, adDraftUnsaved, adEditNotes, adPicture, adsFor, adsLanguage, animateImage, approved, audiencePreview, autoReviewPending,
+        availableForms, budget, business, campaignWords, composerAdSetCount, composerCap, connectedForDraft, creating, creationMode, destination,
+        destinationChosenRef, destinationRecoveryLocked, draftGoal, editingAd, editingAdId, excludedNames, formsError, formsLoading, guidedModeRef,
+        handleGuidedDraft, includedNames, internal, leadFormId, mediaPilotEnabled, messageEditorOpen, name, nameInputRef, noFacebookReels,
+        onVideoProgress, pickerAds, pilotLimitError, placedError, placedErrorRef, plannedAreas, plannedExclusions, preparationStage,
+        prepareManualCampaign, preparing, previewAds, requestAudienceRecommendation, savedWhatsAppMessage, selected, selectedLeadForm,
+        selectedVideoItems, selectedVideos, setAbTest, setAdDraft, setAdEditNotes, setAdPicture, setAnimateImage, setBudget, setCreationMode,
+        setDestination, setDraftGoal, setEditedAds, setEditingAdId, setExcludedNames, setFormsRetry, setIncludedNames, setLeadFormId,
+        setMessageEditorOpen, setName, setNoFacebookReels, setPlacedError, setPrepareReview, setSavedWhatsAppMessage, setTargeting, setWebsiteGoal,
+        setWhatsAppLanguage, setWhatsAppMessage, setWhoOpen, showComposer, showDestinationLock, startNewCampaign, stopPreparation, suggestedMessages,
+        switchDestination, targeting, tc, totalDailyBudget, unresolvedRecovery, useSelectedAds, videoAssetIds, websiteCopy, websiteGoal,
+        whatsappLanguage, whatsappLedger, whatsappMessage, whatsappOptions, whatsappSelection, whatsappStatus, whatsappWords, whoOpen,
+      }} />
 
       <div>
         <CampaignListHeader tc={tc} businessId={business.id} metaReady={metaReady} liveCount={liveCount} syncing={syncing} syncError={syncError}

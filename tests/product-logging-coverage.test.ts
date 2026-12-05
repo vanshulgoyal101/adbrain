@@ -8,7 +8,7 @@ import { productActions } from "@/lib/observability/client-events";
 describe("product logging integration coverage", () => {
   it("annotates key workflows with fixed allowlisted action codes only", () => {
     const actions = new Set<string>();
-    for (const name of ["studio/make-more-form", "studio/ads-header", "studio/ad-list", "studio-creative-card", "brand-form", "campaigns", "campaigns/activation-review-panel", "campaigns/campaign-card", "campaigns/campaign-list-header", "campaigns/prepare-review-panel", "campaign-card-menu", "campaign-run-control", "campaign-review-notices", "lead-inbox/follow-up-editor", "lead-inbox/follow-up-cell", "lead-inbox/detail-pane", "brand-assets", "production-checkout", "meta-connection", "ready-ads-next-step", "support-link", "home-week-card"]) {
+    for (const name of ["studio/make-more-form", "studio/ads-header", "studio/ad-list", "studio-creative-card", "brand-form", "campaigns/composer-panel", "campaigns/activation-review-panel", "campaigns/campaign-card", "campaigns/campaign-list-header", "campaigns/prepare-review-panel", "campaign-card-menu", "campaign-run-control", "campaign-review-notices", "lead-inbox/follow-up-editor", "lead-inbox/follow-up-cell", "lead-inbox/detail-pane", "brand-assets", "production-checkout", "meta-connection", "ready-ads-next-step", "support-link", "home-week-card"]) {
       const path = join(process.cwd(), `src/components/${name}.tsx`);
       const source = ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
       let count = 0;
