@@ -59,6 +59,18 @@ describe("owner replies to a lead alert (#2908)", () => {
     expect(sent.text.body).toBe(replyConfirmation("marked_real"));
   });
 
+  it("#3308: confirms in the owner's saved language", async () => {
+    vi.stubEnv("OWNER_ALERTS_ENABLED", "true");
+    vi.stubEnv("ALERTS_WHATSAPP_PHONE_ID", "123456");
+    vi.stubEnv("ALERTS_WHATSAPP_TOKEN", "tok");
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    rpc.mockResolvedValueOnce({ data: "marked_not_real", error: null }).mockResolvedValueOnce({ data: { language: "hi" }, error: null });
+    const { POST } = await import("@/app/api/whatsapp/webhook/route");
+    expect((await POST(post(delivery([reply("2", { id: "wamid.alert" })])))).status).toBe(200);
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body)).text.body).toBe(replyConfirmation("marked_not_real", "hi"));
+  });
+
   it("does nothing for a 1 that quotes no alert, and sends nothing for an ignored reply", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);

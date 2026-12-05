@@ -48,7 +48,10 @@ export const POST = observeRoute("/api/whatsapp/webhook", "POST", async (request
       const { data, error } = await admin.rpc("owner_alert_reply", { p_phone: message.from, p_reply_to: message.replyTo, p_choice: choice });
       if (error) return NextResponse.json({ error: "Reply could not be recorded." }, { status: 503 });
       const config = ownerAlertsConfig();
-      const text = typeof data === "string" ? replyConfirmation(data) : null;
+      // #3308: the confirmation is in the owner's saved language (English when it can't be read).
+      const known = typeof data === "string" && replyConfirmation(data) !== null;
+      const language = known ? ownerLanguage((await admin.rpc("owner_alert_results", { p_phone: message.from })).data) ?? "en" : "en";
+      const text = typeof data === "string" ? replyConfirmation(data, language) : null;
       // The lead is already updated; a failed confirmation must not make Meta retry the delivery.
       if (config && text) await sendText(config, { to: message.from, text, replyTo: message.replyTo }).catch(() => undefined);
       continue;

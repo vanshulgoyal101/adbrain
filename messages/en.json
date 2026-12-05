@@ -2322,7 +2322,7 @@
       "qualified": "Qualified",
       "booked": "Booked",
       "customer": "Customer",
-      "closed": "Closed"
+      "closed": "Not interested"
     },
     "view": {
       "label": "Show",
@@ -2338,7 +2338,6 @@
     },
     "state": {
       "test": "Test from Meta",
-      "notInterested": "Not interested",
       "contacted": "Contacted",
       "contactedIn": "Contacted in {time}",
       "contactedAfter": "{days, plural, one {Contacted after {days} day} other {Contacted after {days} days}}"
@@ -2824,6 +2823,9 @@
   "alerts": {
     "exampleBusiness": "Your business",
     "dailyLine": "{business}, {date}: ₹{spent} spent, {people}, {each}. Best ad: {best}",
+    "replyReal": "Saved: marked {status}, a real enquiry. Open Enquiries in AdBrain to follow up.",
+    "replyNotReal": "Saved: marked {status}, not a real enquiry.",
+    "replyUnchanged": "This enquiry has already moved on in AdBrain, so I left it as it is.",
     "notGiven": "not given",
     "unnamedAd": "Unnamed ad",
     "person": "{n} {count, plural, =1 {person} other {people}}",

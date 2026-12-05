@@ -1,10 +1,15 @@
 import { translator } from "@/i18n/locale";
 
-/** #2908: the one-line confirmation sent back inside the 24 h window after an owner answers a lead alert. */
-export function replyConfirmation(result: string): string | null {
-  if (result === "marked_real") return "Saved: marked as a real enquiry. Open Enquiries in AdBrain to follow up.";
-  if (result === "marked_not_real") return "Saved: marked as not a real enquiry.";
-  if (result === "unchanged") return "This enquiry has already moved on in AdBrain, so I left it as it is.";
+/**
+ * #2908: the one-line confirmation sent back inside the 24 h window after an owner answers a lead alert. #3308: in the owner's
+ * language, and it names the status the way every other screen does (a 1 is Qualified, a 2 is Not interested).
+ */
+export function replyConfirmation(result: string, language: "en" | "hi" = "en"): string | null {
+  const t = translator(language, "alerts");
+  const status = translator(language, "enquiries");
+  if (result === "marked_real") return t("replyReal", { status: status("status.qualified") });
+  if (result === "marked_not_real") return t("replyNotReal", { status: status("status.closed") });
+  if (result === "unchanged") return t("replyUnchanged");
   return null;
 }
 
