@@ -20,6 +20,7 @@ import { cardResultCount } from "@/lib/campaign/card-figures";
 import { budgetFormStart } from "@/lib/campaign/budget-edit-form";
 import { lastCampaignComparison } from "@/lib/campaign/card-verdict";
 import { campaignAttention } from "@/lib/campaign/health";
+import { listGroup } from "@/lib/campaign/list-order";
 import { GONE_LINES, OUTSIDE_LINES, budgetChangedInMeta, endTimeChangedInMeta, goneInMeta, madeOutsideAdBrain, pausedInMeta } from "@/lib/campaign/gone-in-meta";
 import { resultsWaitLine, throttleActive } from "@/lib/campaign/meta-wait";
 import { campaignDestination } from "@/lib/campaign/outcomes";
@@ -30,6 +31,13 @@ import type { Business, Campaign, CampaignResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type AdReviews = Parameters<typeof rejectedMetaMessage>[0];
+
+/** #3304: one short word in the owner's language; a Meta-side pause or deletion keeps its own words. */
+function statusWord(c: Campaign, reviews: AdReviews | undefined, tc: ReturnType<typeof campaignsTranslator>): string {
+  if (goneInMeta(c) || pausedInMeta(c)) return campaignStatus(c).label;
+  const group = listGroup(c, { reviews });
+  return tc(`card.status.${group === "paused" && c.status === "draft" ? "draft" : group}`);
+}
 
 /** Read at render time only after mount (the line is gated on `mounted`), so server and client markup agree. */
 const msSince = (iso: string) => Date.now() - new Date(iso).getTime();
@@ -97,7 +105,7 @@ export function CampaignCard({
           {c.name ?? `${business.name} — ${c.objective}`}
         </h3>
         <Status tone={campaignStatus(c).tone} className="text-sm text-slate-600">
-          {campaignStatus(c).label}
+          {statusWord(c, reviews[c.id], tc)}
         </Status>
         {reviews[c.id]?.length ? <AdReviewBadge reviews={reviews[c.id]} words={verdictWords} /> : null}
         {attention ? <Badge className="bg-red-50 text-red-800">{tc("card.attention")}</Badge> : null}

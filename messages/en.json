@@ -1118,6 +1118,14 @@
       }
     },
     "card": {
+      "status": {
+        "needs_action": "Needs action",
+        "running": "Running",
+        "in_review": "In review",
+        "draft": "Draft",
+        "paused": "Paused",
+        "ended": "Ended"
+      },
       "attention": "Needs attention",
       "perDay": "{money} a day",
       "noResults": "No results yet. Refresh to get Meta's latest numbers.",
