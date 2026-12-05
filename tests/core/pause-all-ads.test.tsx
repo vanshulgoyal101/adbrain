@@ -26,7 +26,7 @@ async function pauseAll(locale?: "hi") {
   const user = userEvent.setup();
   const view = render(<PauseAllAds campaigns={live} locale={locale} />);
   await user.click(screen.getByRole("button", { name: locale ? "सारे विज्ञापन रोकें" : "Pause all ads" }));
-  const dialog = screen.getByRole("dialog");
+  const dialog = await screen.findByRole("dialog");
   return { user, dialog, view };
 }
 
