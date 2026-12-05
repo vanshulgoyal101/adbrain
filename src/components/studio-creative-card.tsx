@@ -213,7 +213,7 @@ export function CreativeCard({
             onClick={onPreview}
             data-product-event="creative.inspect"
             aria-label={`Preview ${creative.headline ?? "creative"}`}
-            title="Enlarge ad"
+            title={tn("labels.enlargeAd")}
             className="h-11 w-11 shrink-0 p-0"
           >
             <Eye className="h-4 w-4" />
@@ -255,8 +255,8 @@ export function CreativeCard({
             variant="ghost"
             onClick={remove}
             disabled={pending || regenerating}
-            aria-label="Delete ad"
-            title="Delete ad"
+            aria-label={tn("labels.deleteAd")}
+            title={tn("labels.deleteAd")}
             className="h-11 w-11 shrink-0 p-0"
           >
             <Trash2 className="h-4 w-4 text-slate-400" />

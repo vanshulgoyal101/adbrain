@@ -29,7 +29,7 @@ export function CreativePreview({
               Review before approval
             </DialogTitle>
           </div>
-          <DialogClose aria-label="Close preview" />
+          <DialogClose aria-label={tn("labels.closePreview")} />
         </header>
 
         <div className="grid lg:grid-cols-[1.15fr_0.85fr]">
