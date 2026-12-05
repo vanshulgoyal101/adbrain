@@ -4,7 +4,6 @@ import type { ConfirmOptions } from "@/components/ui/confirm-dialog";
 import type { campaignsTranslator } from "@/i18n/words";
 import { refreshNotice } from "@/lib/campaign/campaigns-memory";
 import { WAITING_COLUMNS, WAITING_DAYS, waitingByCampaign, type WaitingLeadRow } from "@/lib/leads/waiting";
-import { createClient as createBrowserClient } from "@/lib/supabase/client";
 import type { Campaign, CampaignResult } from "@/lib/types";
 
 type AdReviews = Parameters<typeof rejectedMetaMessage>[0];
@@ -93,15 +92,14 @@ export function useCampaignCardActions({
   useEffect(() => {
     if (!liveIds) return;
     let live = true;
-    try {
-      void createBrowserClient().from("leads").select(WAITING_COLUMNS).in("campaign_id", liveIds.split(","))
-        .eq("workflow_status", "new").is("first_contacted_at", null)
-        .gte("created_at", new Date(Date.now() - WAITING_DAYS * 86_400_000).toISOString()).limit(500)
-        .then(({ data }) => {
-          if (!live || !Array.isArray(data)) return;
-          setWaitingReplies(waitingByCampaign(data as WaitingLeadRow[]));
-        }, () => undefined);
-    } catch { /* no browser Supabase config (tests) */ }
+    // The Supabase browser client is a separate chunk (#3263): the list paints first, the waiting counts follow.
+    void import("@/lib/supabase/client").then(({ createClient }) => createClient().from("leads").select(WAITING_COLUMNS).in("campaign_id", liveIds.split(","))
+      .eq("workflow_status", "new").is("first_contacted_at", null)
+      .gte("created_at", new Date(Date.now() - WAITING_DAYS * 86_400_000).toISOString()).limit(500)
+      .then(({ data }) => {
+        if (!live || !Array.isArray(data)) return;
+        setWaitingReplies(waitingByCampaign(data as WaitingLeadRow[]));
+      })).catch(() => undefined); // no browser Supabase config (tests)
     return () => { live = false; };
   }, [liveIds]);
 
