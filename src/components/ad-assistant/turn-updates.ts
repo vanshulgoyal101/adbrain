@@ -10,7 +10,7 @@ export function withStatus(turns: Turn[], id: string, status: "draft" | "approve
 }
 
 /** The fields an owner's edit on a card changes. */
-export function pickEditable({ headline, primary_text, cta, generation, image_url }: Creative) {
+function pickEditable({ headline, primary_text, cta, generation, image_url }: Creative) {
   return { headline, primary_text, cta, generation, image_url };
 }
 

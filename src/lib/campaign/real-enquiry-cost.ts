@@ -16,7 +16,7 @@ export function costPerRealEnquiry(spend: number | null | undefined, real: numbe
 type MarkedLead = { campaign_id: string | null; workflow_status: string; full_name?: string | null };
 
 /** Real enquiries per campaign, Meta test leads and enquiries without a campaign left out. */
-export function realEnquiriesByCampaign(leads: MarkedLead[]): Map<string, number> {
+function realEnquiriesByCampaign(leads: MarkedLead[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const lead of leads) {
     if (!lead.campaign_id || !isReal(lead.workflow_status) || isMetaTestLead({ full_name: lead.full_name ?? null })) continue;

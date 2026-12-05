@@ -35,7 +35,7 @@ export type TrackingStatus = {
   totalEvents: number | null;
 };
 
-export const TRACKING_WINDOW_DAYS = 7;
+const TRACKING_WINDOW_DAYS = 7;
 const PAGE_LIMIT = 10;
 
 type GraphPage<T> = { data?: T[]; paging?: { next?: string; cursors?: { after?: string } } };

@@ -36,7 +36,7 @@ function brandLine(brand: BrandContext): string {
 
 export const INTERVIEW_PROMPT_VERSION = "interview-v5";
 
-export const INTERVIEW_MAX_TOKENS = 2400;
+const INTERVIEW_MAX_TOKENS = 2400;
 /**
  * #2249: Groq counts the `max_tokens` reservation against its 1,000 output tokens a minute, so 2,400 tripped it on a
  * second quick turn (smoke, Oct 31 14:13Z). Its interview replies peak at 532 tokens (p99 532, 63 successes, Oct 25 to

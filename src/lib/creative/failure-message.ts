@@ -23,7 +23,7 @@ export function creativeFailureMessage(error: unknown): string {
   return GENERIC_CREATIVE_FAILURE;
 }
 
-export const creativeFailureStages = ["text", "picture", "provider", "save", "timeout", "other"] as const;
+const creativeFailureStages = ["text", "picture", "provider", "save", "timeout", "other"] as const;
 export type CreativeFailureStage = (typeof creativeFailureStages)[number];
 
 /** #2515: the step that lost an ad, so `creative.batch` tells text, picture, provider and save losses apart. */

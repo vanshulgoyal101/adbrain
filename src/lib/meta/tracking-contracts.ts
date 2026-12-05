@@ -6,7 +6,7 @@ const pixelId = z.string().regex(/^\d{1,32}$/);
 const time = z.string().max(64).refine((value) => Number.isFinite(Date.parse(value)));
 const count = z.number().int().nonnegative().safe();
 
-export const trackingStatusSchema: z.ZodType<TrackingStatus> = z.object({
+const trackingStatusSchema: z.ZodType<TrackingStatus> = z.object({
   state: z.enum(["none", "unreadable", "quiet", "event_missing", "ready"]),
   unreadable: z.enum(["reconnect", "throttled", "list_failed", "not_listed", "unavailable", "stats_failed", "stats_incomplete"]).nullable(),
   pixelId: pixelId.nullable(),

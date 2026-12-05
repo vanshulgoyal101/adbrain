@@ -10,16 +10,16 @@ import type { ConversionGoal } from "@/lib/campaign/website-tracking";
  * Home pass in what's already stored; nothing here reads or changes a campaign, and no action raises a budget or
  * changes targeting (CEO money rule).
  */
-export const EVIDENCE_MIN_RESULTS = 5;
+const EVIDENCE_MIN_RESULTS = 5;
 export const EVIDENCE_MIN_SPEND = 500;
-export const NO_RESULTS_MIN_SPEND = 300;
+const NO_RESULTS_MIN_SPEND = 300;
 /** The Analyst's gates (#1255, Oct 28): compare only with ≥ 20 results behind the typical cost; quote a range from 30. */
-export const COMPARE_MIN_RESULTS = 20;
-export const RANGE_MIN_RESULTS = 30;
+const COMPARE_MIN_RESULTS = 20;
+const RANGE_MIN_RESULTS = 30;
 /** Bands around the typical cost, wide because n = 20 is only ±40–55%. */
-export const COSTLY_RATIO = 1.5;
-export const CHEAPER_RATIO = 0.67;
-export const OPENS_WORTH_MENTIONING = 10;
+const COSTLY_RATIO = 1.5;
+const CHEAPER_RATIO = 0.67;
+const OPENS_WORTH_MENTIONING = 10;
 const DAY_MS = 86_400_000;
 
 /**

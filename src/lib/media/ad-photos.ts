@@ -7,7 +7,7 @@ import { MediaError, mediaViews, ownMedia, readVerifiedMedia, type MediaRow } fr
 
 export { MAX_AD_PHOTOS } from "@/lib/media/rules";
 /** The whole describe step's budget; a photo still undescribed by then is used with Brand-only words. */
-export const DESCRIBE_BUDGET_MS = 25_000;
+const DESCRIBE_BUDGET_MS = 25_000;
 
 export type AdPhoto = { mediaId: string; url: string; notes: PhotoNotes | null };
 

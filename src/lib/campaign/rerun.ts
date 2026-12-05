@@ -106,7 +106,7 @@ export function rerunPrefill(input: {
  * are added, set ages and gender win, and the distance fits the composer's 5–80 km. A running Save refuses language and
  * out-of-area changes (the draft has no languages, and review adds out-of-area exclusions to every new campaign).
  */
-export function withPreparedAudience(targeting: TargetingInputDTO | undefined, form: AudienceEditForm | null | undefined): TargetingInputDTO | undefined {
+function withPreparedAudience(targeting: TargetingInputDTO | undefined, form: AudienceEditForm | null | undefined): TargetingInputDTO | undefined {
   if (!form) return targeting;
   const value = targeting ? targetingToEditor(targeting) : { ...defaultTargeting };
   const area = form.included.length > 0;

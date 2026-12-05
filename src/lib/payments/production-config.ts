@@ -83,7 +83,7 @@ export type PaymentSubject = { businessId: string; userId: string; verificationC
 const rupees = (paise: number) => `INR ${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(paise / 100)}`;
 
 // #1235 (CEO, Oct 28): new checkouts' terms speak of "your ad budget", never AdBrain's share. v1 stays for old orders.
-export const PRICING_V2_APPROVAL_REFERENCE = "https://github.com/vanshulgoyal101/adbrain/issues/1235#issuecomment-6467091869";
+const PRICING_V2_APPROVAL_REFERENCE = "https://github.com/vanshulgoyal101/adbrain/issues/1235#issuecomment-6467091869";
 export const PRICING_V2_APPROVED_AT = "2026-10-28T10:52:31Z";
 const VERIFICATION_REFUND_TERMS = "This verification payment remains recorded separately from service and advertising funds. Refund requests are handled by the operator under applicable law; no automatic refund is initiated. Mandatory customer rights remain applicable.";
 const verificationScope = (quote: ProductionPaymentQuote) => `One real ${rupees(quote.totalPaise)} payment to verify checkout for the selected internal pilot. This is not the annual service and grants no service or advertising allocation, renewal or ad activation. AdBrain absorbs gateway fees; no additional checkout charge applies.`;

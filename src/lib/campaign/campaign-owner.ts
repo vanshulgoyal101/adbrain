@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { campaignsOwnedElsewhere, type CampaignClaim } from "@/lib/campaign/sync-ownership";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export const OWNED_ELSEWHERE = "This campaign belongs to another of your AdBrain businesses. Change it from that business; deleting it here only removes this copy.";
+const OWNED_ELSEWHERE = "This campaign belongs to another of your AdBrain businesses. Change it from that business; deleting it here only removes this copy.";
 
 /**
  * #1138: the Meta campaign ids, among `metaCampaignIds`, that another AdBrain business owns (#1057's rule: the one
@@ -10,7 +10,7 @@ export const OWNED_ELSEWHERE = "This campaign belongs to another of your AdBrain
  * must never write to Meta or count toward this business's spend. Other businesses' rows are hidden by RLS, so
  * claims are read with the service role (ids only). Throws when storage can't answer, so callers fail closed.
  */
-export async function metaCampaignsOwnedElsewhere(businessId: string, metaCampaignIds: readonly (string | null | undefined)[]): Promise<Set<string>> {
+async function metaCampaignsOwnedElsewhere(businessId: string, metaCampaignIds: readonly (string | null | undefined)[]): Promise<Set<string>> {
   const ids = [...new Set(metaCampaignIds.filter((id): id is string => Boolean(id)))];
   if (!ids.length) return new Set();
   const { data, error } = await createAdminClient().from("campaigns")

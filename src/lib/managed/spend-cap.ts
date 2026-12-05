@@ -44,7 +44,7 @@ export class SpendCapInputError extends Error {
 const paise = (value: number) => Number.isSafeInteger(value) && value >= 0;
 
 /** The media (excluding GST) a customer can buy in total, net of media on their other accounts, in paise. */
-export function lifetimeMediaAllowancePaise(input: Pick<ChildSpendCapInput,
+function lifetimeMediaAllowancePaise(input: Pick<ChildSpendCapInput,
   "advertisingAllocationPaise" | "advertisingRefundedPaise" | "taxRateBps" | "mediaOnOtherAccountsPaise">): number {
   const net = Math.max(0, input.advertisingAllocationPaise - input.advertisingRefundedPaise);
   // The largest media m with ceil(m × (1 + GST)) ≤ net, so media plus Meta's GST fits the ad share.

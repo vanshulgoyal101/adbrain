@@ -13,7 +13,7 @@ import { postWhatsAppMessage } from "@/lib/meta/whatsapp-cloud-send";
  */
 export const ALERT_MONTH_CAP = 4000;
 /** Characters of the answers line in a lead alert (one template parameter, one line). */
-export const ANSWERS_LIMIT = 300;
+const ANSWERS_LIMIT = 300;
 
 export type AlertKind = "lead" | "daily";
 export type AlertLanguage = "en" | "hi";

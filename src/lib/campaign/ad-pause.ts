@@ -7,7 +7,7 @@ import { BEST_AD_MIN_RESULTS } from "@/lib/meta/insights";
  * campaign card offers to pause just that ad. Never automatic; nothing but that ad's status changes.
  * Same evidence bar as "Best" (#783): at least 5 enquiries across the campaign.
  */
-export const PAUSE_COST_RATIO = 2;
+const PAUSE_COST_RATIO = 2;
 export const KEEP_HIDES_MS = 3 * 24 * 60 * 60 * 1000;
 
 export type PauseSuggestion = {

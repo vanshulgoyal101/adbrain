@@ -10,7 +10,7 @@ import { translator } from "@/i18n/locale";
  */
 
 /** Sends only from 09:00 IST, and until noon so a failed morning run can still catch up. */
-export const DAILY_SEND_WINDOW_IST = { from: 9, until: 12 } as const;
+const DAILY_SEND_WINDOW_IST = { from: 9, until: 12 } as const;
 
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 
@@ -22,7 +22,7 @@ export function istYesterday(now: Date): string {
 }
 
 /** The hour of day in India, 0–23. */
-export function istHour(now: Date): number {
+function istHour(now: Date): number {
   return new Date(now.getTime() + IST_OFFSET_MS).getUTCHours();
 }
 

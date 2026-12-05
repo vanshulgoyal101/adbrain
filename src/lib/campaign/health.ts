@@ -16,7 +16,7 @@ const flagSchema = z.object({
   since: z.iso.datetime(),
   key: z.string().regex(/^[a-f0-9]{12}$/),
 });
-export const campaignHealthSchema = z.object({
+const campaignHealthSchema = z.object({
   checkedAt: z.iso.datetime(),
   activeSince: z.iso.datetime(),
   flags: z.array(flagSchema).max(HEALTH_KINDS.length),

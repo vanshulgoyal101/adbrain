@@ -4,7 +4,7 @@
  * typical cost (#1255 gates). Review reads the live totals (`ledgerTotals`, hourly); these recorded figures are the
  * fallback when that read fails.
  */
-export const WHATSAPP_LEDGER = { chats: 6, spendRupees: 1195 } as const;
+const WHATSAPP_LEDGER = { chats: 6, spendRupees: 1195 } as const;
 
 const MIN_POOLED_RESULTS = 20;
 /** "about" figures: ₹100 steps from ₹1,000, ₹10 from ₹100, exact below. */

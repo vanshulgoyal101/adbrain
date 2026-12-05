@@ -22,7 +22,7 @@ export function isProspectAccount(user: AccountIdentity): boolean {
 }
 
 /** #1324/#2230: the production smoke login (a listed auth user id). */
-export function isSmokeUser(user: AccountIdentity): boolean {
+function isSmokeUser(user: AccountIdentity): boolean {
   return Boolean(user && internal.smokeUserIds.includes(user.id));
 }
 
