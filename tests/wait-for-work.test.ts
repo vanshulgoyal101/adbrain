@@ -748,12 +748,12 @@ describe("report an unchanged owned item once, then wait (#3084)", () => {
   it("keeps an item quiet while its last word is unchanged, and reminds after NAG_MS", () => {
     const keys = new Map([[3011, "https://x/c1"], [3013, "none"]]);
     const nagged = { "3011:https://x/c1": t - 5 * 60_000, "3013:none": t - NAG_MS - 1 };
-    expect(quietNags([item(3011), item(3013)], keys, nagged, t).map((i) => i.number)).toEqual([3013]);
+    expect(quietNags([item(3011), item(3013)], keys, nagged, t).map((i: { number: number }) => i.number)).toEqual([3013]);
   });
   it("reports at once when someone posts a new word, and when nothing was reported yet", () => {
     const nagged = { "3011:https://x/c1": t - 60_000 };
-    expect(quietNags([item(3011)], new Map([[3011, "https://x/c2"]]), nagged, t).map((i) => i.number)).toEqual([3011]);
-    expect(quietNags([item(3011), item(9)], new Map(), {}, t).map((i) => i.number)).toEqual([3011, 9]);
+    expect(quietNags([item(3011)], new Map([[3011, "https://x/c2"]]), nagged, t).map((i: { number: number }) => i.number)).toEqual([3011]);
+    expect(quietNags([item(3011), item(9)], new Map(), {}, t).map((i: { number: number }) => i.number)).toEqual([3011, 9]);
   });
 });
 
