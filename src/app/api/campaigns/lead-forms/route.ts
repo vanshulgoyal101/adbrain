@@ -21,7 +21,7 @@ async function handleGET(request: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: await ownerError("signInRequired") }, { status: 401 });
   }
 
   const business = await getPrimaryBusiness();

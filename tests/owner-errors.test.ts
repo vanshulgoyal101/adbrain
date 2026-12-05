@@ -245,6 +245,14 @@ const ENGLISH: Record<OwnerErrorKey, string> = {
   syncRequestInvalid: "Provide a valid syncId or an empty request.",
   businessInvalid: "Invalid business.",
   preferenceRequestInvalid: "Invalid preference request.",
+  // #3079: the operation, results-card, sync and cursor refusals.
+  operationNotFound: "Operation not found.",
+  operationAccessUnchecked: "Operation access could not be checked.",
+  operationStatusUnchecked: "Operation status could not be checked.",
+  chooseBusiness: "Choose a business.",
+  chooseAction: "Choose an action.",
+  resultsCardNone: "There's no results card this week.",
+  syncCursorInvalid: "Invalid sync cursor.",
 };
 // The messages that take values, rendered with these.
 const VALUES: Partial<Record<OwnerErrorKey, Record<string, string | number>>> = {
