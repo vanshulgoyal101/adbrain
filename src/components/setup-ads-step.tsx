@@ -1,6 +1,7 @@
 "use client";
 
 import { PictureSourceBadge } from "@/components/picture-source-badge";
+import { useNotices } from "@/i18n/notices";
 import { setupTranslator, type SetupWords } from "@/i18n/setup-words";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { preload } from "react-dom";
@@ -55,6 +56,7 @@ export function SetupAdsStep({ business, initialAds, sample = false, earlier = f
 }) {
   // #1681: Brand language first, else the segment's default (solar → Hinglish); the chips before a tapped batch change it.
   const t = setupTranslator(words);
+  const tn = useNotices();
   const locale = words?.locale ?? "en";
   const [language, setLanguage] = useState<CreateLanguageId>(() => defaultAdLanguage(business.languages, business.vertical));
   const languageLabel = CREATE_LANGUAGES.find((item) => item.id === language)?.label ?? "English";
@@ -295,7 +297,7 @@ export function SetupAdsStep({ business, initialAds, sample = false, earlier = f
       if (!response.ok) throw new Error("export");
       downloadBlob(await response.blob(), "adbrain-sample-pack.zip");
     } catch {
-      setSaveError((current) => current ?? "The download didn't finish. Check your connection and try again.");
+      setSaveError((current) => current ?? tn("setup.downloadFailed"));
     } finally {
       setDownloading(false);
     }

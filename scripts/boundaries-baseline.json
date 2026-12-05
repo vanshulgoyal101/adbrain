@@ -915,24 +915,6 @@
     },
     {
       "rule": "C6-english-fallbacks",
-      "from": "src/components/assets-library.tsx",
-      "to": "English fallback texts",
-      "lines": 4
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/brand-form.tsx",
-      "to": "English fallback texts",
-      "lines": 4
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/campaign-chat.tsx",
-      "to": "English fallback texts",
-      "lines": 4
-    },
-    {
-      "rule": "C6-english-fallbacks",
       "from": "src/components/campaigns.tsx",
       "to": "English fallback texts",
       "lines": 1
@@ -942,12 +924,6 @@
       "from": "src/components/claim-business.tsx",
       "to": "English fallback texts",
       "lines": 2
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/create-progress.tsx",
-      "to": "English fallback texts",
-      "lines": 4
     },
     {
       "rule": "C6-english-fallbacks",
@@ -966,18 +942,6 @@
       "from": "src/components/generation-details.tsx",
       "to": "English fallback texts",
       "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/instructions.tsx",
-      "to": "English fallback texts",
-      "lines": 4
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/lead-inbox.tsx",
-      "to": "English fallback texts",
-      "lines": 2
     },
     {
       "rule": "C6-english-fallbacks",
@@ -1035,19 +999,7 @@
     },
     {
       "rule": "C6-english-fallbacks",
-      "from": "src/components/setup-ads-step.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
       "from": "src/components/sign-out-button.tsx",
-      "to": "English fallback texts",
-      "lines": 1
-    },
-    {
-      "rule": "C6-english-fallbacks",
-      "from": "src/components/studio.tsx",
       "to": "English fallback texts",
       "lines": 1
     },

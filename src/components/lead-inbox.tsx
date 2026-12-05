@@ -195,7 +195,7 @@ export function LeadInbox({
         body: JSON.stringify({ workflow_status: draftStatus, follow_up_note: draftNote }),
       });
       const data = await response.json() as { lead?: Lead };
-      if (!response.ok || data.lead?.id !== selected.id || data.lead.business_id !== selected.business_id) throw new Error("Save failed");
+      if (!response.ok || data.lead?.id !== selected.id || data.lead.business_id !== selected.business_id) throw new Error("save-mismatch");
       const savedRow = { status: data.lead.workflow_status ?? "new", note: data.lead.follow_up_note ?? "" };
       setSelected(data.lead);
       setDraftStatus(savedRow.status);
@@ -238,7 +238,7 @@ export function LeadInbox({
         method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ workflow_status: status }),
       });
       const data = await response.json() as { lead?: Lead };
-      if (!response.ok || data.lead?.id !== lead.id || data.lead.business_id !== lead.business_id) throw new Error("Save failed");
+      if (!response.ok || data.lead?.id !== lead.id || data.lead.business_id !== lead.business_id) throw new Error("save-mismatch");
       const savedRow = { status: data.lead.workflow_status ?? status, note: data.lead.follow_up_note ?? "" };
       setConfirmed(current => ({ ...current, [draftKey(lead)]: savedRow }));
       if (selected?.id === lead.id) { setSelected(data.lead); setDraftStatus(savedRow.status); }
