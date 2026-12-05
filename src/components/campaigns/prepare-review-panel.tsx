@@ -3,6 +3,7 @@ import { CheckCircle2, ChevronRight, Loader2, RefreshCw, Rocket, TriangleAlert }
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { WebsiteReviewFacts, reviewWebsiteUrl } from "@/components/campaign-destination";
+import { FeedCutNote } from "@/components/campaigns/feed-cut-note";
 import { HelpOnWhatsApp } from "@/components/support-link";
 import { WhenTheyTap } from "@/components/when-they-tap";
 import { campaignsTranslator, type Words } from "@/i18n/words";
@@ -165,6 +166,7 @@ export function PrepareReviewPanel({
               ad={(() => { const first = adsFor(prepareReview.draft.input.creativeIds.slice(0, 1))[0]; return first ? { headline: first.headline, imageUrl: first.image_url } : null; })()}
               onEdit={editMessage} />
           )}
+          <FeedCutNote ads={adsFor(prepareReview.draft.input.creativeIds)} tc={tc} />
           {/* #419 2(b): Meta's new-advertiser guidance, as plain notes; never blocks the send. */}
           {prepareReview.review.planWarnings?.length ? (
             <ul className="mt-3 space-y-1 text-amber-800" aria-label={tc("review.beforeYouSend")}>

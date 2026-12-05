@@ -1245,7 +1245,12 @@
       "createdPaused": "Paused campaign created. Review it before activation.",
       "opFailed": "The operation failed before completion. Review the draft and start a new reviewed attempt.",
       "partial": "Meta only partly created this campaign. Do not retry it. Everything it made is paused, so nothing can spend. Sync brings it in if it has an ad set; an empty campaign shows only in Ads Manager.",
-      "startNew": "Start a new campaign"
+      "startNew": "Start a new campaign",
+      "feedCut": {
+        "label": "Where the feed cuts your text",
+        "primary": "In the feed, Meta usually cuts the text at about 125 characters. People will see “{shown}…” and then “See more”.",
+        "headline": "Meta may cut a headline over 40 characters in the feed. People will see “{shown}…”."
+      }
     },
     "targeting": {
       "decide": "Let AdBrain decide",
