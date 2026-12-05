@@ -245,7 +245,7 @@ const MONEY_SOURCES = {
   presets: ["src/lib/campaign/budget.ts", /BUDGET_PRESETS = \[([\d_, ]+)\]/],
   days: ["src/components/setup-go-live.tsx", /SETUP_RUN_DAY_CHOICES = \[SETUP_RUN_DAYS, ([\d_]+)\]/],
   defaultDays: ["src/components/setup-go-live.tsx", /SETUP_RUN_DAYS = ([\d_]+);/],
-  gstBps: ["src/lib/payments/allocation.ts", /taxRateBps \?\? ([\d_]+)/],
+  gstBps: ["src/lib/payments-shared/allocation.ts", /taxRateBps \?\? ([\d_]+)/],
   planPaise: ["src/lib/plan/status.ts", /PLAN_PRICE_PAISE = ([\d_]+)/],
   evidenceSpend: ["src/lib/campaign/verdict.ts", /EVIDENCE_MIN_SPEND = ([\d_]+)/],
   bestMargin: ["src/lib/meta/insights.ts", /BEST_AD_MARGIN = ([\d.]+)/],
