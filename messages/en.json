@@ -17,6 +17,10 @@
     "noEnquiriesYet": "No enquiries yet",
     "noChatsYet": "No chats yet",
     "untitledCampaign": "Untitled campaign",
+    "continueAd": "Continue your ad: {offer}",
+    "continueAdButton": "Continue",
+    "continueAdDismiss": "Dismiss",
+    "untitledAd": "Untitled ad",
     "contactTime": "You usually contact people within <strong>{time}</strong> (last 30 days).",
     "seeEnquiries": "See enquiries",
     "customersLine": "{n, plural, one {# became a customer} other {# became customers}} · {cost} ad spend per customer",
@@ -1451,7 +1455,21 @@
     "createAlreadyRunning": "This campaign operation is already running.",
     "reviewBlockersFirst": "Campaign preparation is blocked. Resolve the review blockers before creating.",
     "reviewChangedBeforeCreate": "Campaign review changed. Review again before creating.",
-    "campaignQueueUnavailable": "Campaign queue is unavailable. No inline fallback was attempted."
+    "campaignQueueUnavailable": "Campaign queue is unavailable. No inline fallback was attempted.",
+    "draftAccessUnchecked": "Draft access could not be checked.",
+    "draftNotFound": "Draft not found.",
+    "draftUpdateInvalid": "Draft update is invalid.",
+    "draftChangedReloadSave": "Draft changed in another tab. Reload before saving.",
+    "draftVersionRequired": "A valid draft version is required.",
+    "draftKeptForRecovery": "This draft has a campaign operation and must be retained for recovery.",
+    "draftStillHere": "The draft is still here. Try again in a minute.",
+    "draftChangedReloadRemove": "Draft changed in another tab. Reload before removing it.",
+    "generationIdReused": "Generation ID was already used for different inputs.",
+    "creativeMigrationNeeded": "Creative generation needs its database migration.",
+    "viewedTimeInvalid": "Invalid viewed time.",
+    "syncRequestInvalid": "Provide a valid syncId or an empty request.",
+    "businessInvalid": "Invalid business.",
+    "preferenceRequestInvalid": "Invalid preference request."
   },
   "notices": {
     "studio": {
@@ -1467,7 +1485,8 @@
       "deleteOffline": "Couldn't delete this ad. Check your connection and try again.",
       "adCreativeAlt": "Ad creative",
       "noPrimaryText": "No primary text",
-      "noHeadline": "No headline"
+      "noHeadline": "No headline",
+      "untitledAd": "Untitled ad"
     },
     "assistant": {
       "earlierRunning": "Your earlier ads may still be being made. Check Review for saved ads before starting more.",
@@ -1532,6 +1551,37 @@
       "checkOffline": "Couldn't check Meta for enquiries. Check your connection.",
       "imported": "{count, plural, one {# new enquiry} other {# new enquiries}} from Meta.",
       "someUnchecked": "Some enquiries on Meta couldn't be checked. The ones below are saved; tap Check now to try again."
+    },
+    "createStream": {
+      "adNumber": "Ad {n}"
+    },
+    "brandForm": {
+      "addOffer": "Add an offer or proof point to shape the message.",
+      "notAdded": "Not added",
+      "enterWebsite": "Enter your website URL first, or paste a bio or listing.",
+      "readFailed": "We couldn't read that page. Type the details in, or try another link.",
+      "websiteChanged": "Website changed during autofill. Run it again for the current website."
+    },
+    "campaignChat": {
+      "planFailed": "Planning failed.",
+      "planIncomplete": "Planning returned an incomplete response.",
+      "planOffline": "Planning failed — check your connection.",
+      "draftSaved": "Draft saved. Review the account, audience, budget, and blockers before creating the paused campaign.",
+      "created": "Campaign created."
+    },
+    "instructions": {
+      "saveFailed": "Could not save.",
+      "saveOffline": "Could not save. Your edits are still here; check your connection and retry.",
+      "deleteFailed": "Could not delete.",
+      "deleteOffline": "Could not delete. Check your connection and retry."
+    },
+    "assets": {
+      "copyFailed": "Could not copy the link. Use Open to access the image.",
+      "downloadFailedVideo": "Download failed. Retry or use Open to view the original video.",
+      "downloadFailedImage": "Download failed. Retry or use Open to view the original image."
+    },
+    "setup": {
+      "downloadFailed": "The download didn't finish. Check your connection and try again."
     }
   },
   "enquiries": {

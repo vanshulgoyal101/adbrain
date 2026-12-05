@@ -16,7 +16,7 @@ export const GET = observeRoute("/api/leads/unseen", "GET", async (request: Requ
     const params = new URL(request.url).searchParams;
     const since = params.get("since");
     if (params.size !== 1 || !since || !z.iso.datetime().safeParse(since).success) {
-      return NextResponse.json({ error: "Invalid viewed time." }, { status: 400 });
+      return NextResponse.json({ error: await ownerError("viewedTimeInvalid") }, { status: 400 });
     }
     const unseen = () => database.from("leads").select("id", { count: "exact", head: true })
       .eq("business_id", business.id).gt("created_at", since);

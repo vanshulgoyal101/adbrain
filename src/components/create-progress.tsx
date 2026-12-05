@@ -7,6 +7,7 @@ import type { CreateProgressStage } from "@/lib/creative/generate";
 import { CREATE_IDLE_MS, CREATE_IDLE_NO_HEARTBEAT_MS } from "@/lib/creative/stream";
 import type { Creative } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useNotices } from "@/i18n/notices";
 
 export interface LiveAd {
   angleId?: string;
@@ -34,7 +35,7 @@ export async function readCreateResponse(
   const read = () => new Promise<ReadableStreamReadResult<string>>((resolve, reject) => {
     const timer = setTimeout(() => {
       reader.cancel().catch(() => {});
-      reject(new Error("We lost contact while making your ads. Open Studio to see what was saved."));
+      reject(new Error("stream-idle"));
     }, heartbeats ? CREATE_IDLE_MS : CREATE_IDLE_NO_HEARTBEAT_MS);
     reader.read().then(
       (chunk) => { clearTimeout(timer); resolve(chunk); },
@@ -60,7 +61,7 @@ export async function readCreateResponse(
       }
       onLine(line);
     }
-    if (done) throw new Error("Your ads didn't finish. Open Studio to see what was saved, then try again.");
+    if (done) throw new Error("stream-ended");
   }
 }
 
@@ -192,13 +193,15 @@ export function CreateProgress({ ads, makingMore = 0, makingMorePictures = false
 }
 
 function AdSkeleton({ ad, index }: { ad: LiveAd; index: number }) {
+  const tn = useNotices();
+  const adName = ad.angleName ?? tn("createStream.adNumber", { n: index + 1 });
   const rank = RANK[ad.stage];
   const failed = ad.stage === "failed";
   return (
-    <div aria-label={`${ad.angleName ?? `Ad ${index + 1}`}: ${failed ? "could not be finished" : ad.stage === "starting" || ad.stage === "queued" ? "waiting to start" : "in progress"}`} className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <div aria-label={`${adName}: ${failed ? "could not be finished" : ad.stage === "starting" || ad.stage === "queued" ? "waiting to start" : "in progress"}`} className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
       <div className={cn("relative aspect-[4/3] bg-slate-100 sm:aspect-square", !failed && "motion-safe:animate-pulse")}>
         <span className="absolute left-2 top-2 rounded-md bg-white/90 px-2 py-0.5 text-xs font-medium text-slate-700">
-          {ad.angleName ?? `Ad ${index + 1}`}
+          {adName}
         </span>
       </div>
       {failed ? (

@@ -40,7 +40,7 @@ async function handlePOST(req: Request, { params }: { params: Promise<{ id: stri
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: await ownerError("signInRequired") }, { status: 401 });
 
   const body = await req.json().catch(() => null);
   const parsed = backgroundRequestSchema.safeParse(body);

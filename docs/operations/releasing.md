@@ -217,6 +217,11 @@ Vercel Hobby allows 100 production deploys a day, and every push to `main` is on
   `deploy-train-kick-lock` branch (a lock, not a queue); a lock left by a killed kick clears
   itself when no other kick is running. Running the workflow by hand runs a kick too.
   That's at most 24 deploys a day (#2899); each train gets the production guard's smoke.
+- **Schema before code (#3075).** Before pointing `deploy-train`, the `promote` job reads production's
+  `private.schema_migrations` (read-only `backup_reader`, `production-secrets` environment) and refuses when
+  `db/migrations/*.sql` files that the commit adds over `main` are missing, naming them
+  ([`train-migrations.mjs`](../../scripts/train-migrations.mjs)). Release them with `node scripts/release.mjs`.
+  A migration shipped unapplied on purpose (a flag keeps its code off) is listed in that script.
 - **No-runtime deploys are skipped (#2899).** [`vercel.json`](../../vercel.json) `ignoreCommand` runs
   `scripts/vercel-ignore.mjs`, which skips the build when the diff since the last deployed commit holds only
   docs, tests, `e2e`, `evals`, `db`, `.github`, Markdown and `scripts/` files (list: `scripts/lib/runtime-files.mjs`).

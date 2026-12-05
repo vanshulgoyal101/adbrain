@@ -185,7 +185,7 @@ export function Studio({
                 </div>
                 <div className="p-3">
                   <p className="line-clamp-2 min-h-10 text-sm font-medium text-slate-900">
-                    {creative.headline || "Untitled ad"}
+                    {creative.headline || tn("studio.untitledAd")}
                   </p>
                   <Status tone={creative.status === "approved" ? "live" : "review"} className="mt-2 text-xs text-slate-600">
                     {statusLabel}

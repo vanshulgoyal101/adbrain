@@ -8,6 +8,7 @@ import type { BrandAsset, CreativePreview } from "@/lib/types";
 import { downloadBlob } from "@/lib/download";
 import { creativeThumbnailUrl } from "@/lib/creative/thumbnail";
 import { AssetResultBadge, AssetResultsNotice, type AssetResultProps } from "@/components/asset-result-badge";
+import { useNotices } from "@/i18n/notices";
 
 const PAGE = 24;
 
@@ -22,10 +23,10 @@ const VIDEO_EXTENSIONS = new Map([["video/mp4", "mp4"], ["video/quicktime", "mov
 
 async function downloadFile(url: string, filename: string, extensions: ReadonlyMap<string, string>) {
   const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
-  if (!res.ok) throw new Error("Download failed.");
+  if (!res.ok) throw new Error("download-failed");
   const blob = await res.blob();
   const extension = extensions.get(blob.type.split(";")[0]);
-  if (!extension || !blob.size) throw new Error("The response was not a supported file.");
+  if (!extension || !blob.size) throw new Error("unsupported-file");
   downloadBlob(blob, filename.replace(/\.[^.]+$/, `.${extension}`));
 }
 
@@ -62,6 +63,7 @@ export function AssetTile({
   /** #778: extra controls under the standard actions (own photos: Rename, Delete). */
   children?: React.ReactNode;
 }) {
+  const tn = useNotices();
   const [copied, setCopied] = useState(false);
   const [broken, setBroken] = useState(!url);
   const [originalFallback, setOriginalFallback] = useState(false);
@@ -105,7 +107,7 @@ export function AssetTile({
               setError(null);
               setDownloading(true);
               try { await (kind === "video" ? downloadVideo(url, filename) : downloadImage(url, filename)); }
-              catch { setError(kind === "video" ? "Download failed. Retry or use Open to view the original video." : "Download failed. Retry or use Open to view the original image."); }
+              catch { setError(tn(kind === "video" ? "assets.downloadFailedVideo" : "assets.downloadFailedImage")); }
               finally { setDownloading(false); }
             }}
             aria-label={downloading ? "Downloading" : "Download"}
@@ -123,7 +125,7 @@ export function AssetTile({
                 await navigator.clipboard.writeText(url);
                 setCopied(true);
                 setTimeout(() => setCopied(false), 1500);
-              } catch { setError("Could not copy the link. Use Open to access the image."); }
+              } catch { setError(tn("assets.copyFailed")); }
             }}
             aria-label={copied ? "Copied" : "Copy link"}
             title="Copy link"
@@ -161,6 +163,7 @@ export function AssetsLibrary({
   /** #1317: a prospect's ads are samples: no Download, Copy link or Open on them (the owner's own uploads keep theirs). */
   sample?: boolean;
 } & AssetResultProps) {
+  const tn = useNotices();
   const generated = creatives.filter((c) => c.image_url);
   // #847: 88+ full images made a 44,000 px phone page; show a page at a time.
   const [shown, setShown] = useState(PAGE);
@@ -187,7 +190,7 @@ export function AssetsLibrary({
                 key={`${c.id}:${c.image_url}`}
                 url={c.image_url as string}
                 thumbnailUrl={creativeThumbnailUrl(c.image_url as string)}
-                title={c.headline ?? "Ad creative"}
+                title={c.headline ?? tn("studio.adCreativeAlt")}
                 filename={`adbrain-${slugify(c.headline ?? c.angle ?? "creative", c.id.slice(0, 6))}.jpg`}
                 meta={c.status === "approved" ? <Status tone="live">Approved</Status> : undefined}
                 actions={!sample}

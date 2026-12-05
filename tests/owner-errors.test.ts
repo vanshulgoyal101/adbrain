@@ -230,6 +230,21 @@ const ENGLISH: Record<OwnerErrorKey, string> = {
   enquiryInvalid: "Invalid enquiry.",
   enquiryWhatsAppOnly: "Real enquiries can be logged on WhatsApp campaigns only.",
   enquiryNotSaved: "The enquiry could not be saved. Try again.",
+  // #3068: the draft, creative, enquiry-sync and preference routes.
+  draftAccessUnchecked: "Draft access could not be checked.",
+  draftNotFound: "Draft not found.",
+  draftUpdateInvalid: "Draft update is invalid.",
+  draftChangedReloadSave: "Draft changed in another tab. Reload before saving.",
+  draftVersionRequired: "A valid draft version is required.",
+  draftKeptForRecovery: "This draft has a campaign operation and must be retained for recovery.",
+  draftStillHere: "The draft is still here. Try again in a minute.",
+  draftChangedReloadRemove: "Draft changed in another tab. Reload before removing it.",
+  generationIdReused: "Generation ID was already used for different inputs.",
+  creativeMigrationNeeded: "Creative generation needs its database migration.",
+  viewedTimeInvalid: "Invalid viewed time.",
+  syncRequestInvalid: "Provide a valid syncId or an empty request.",
+  businessInvalid: "Invalid business.",
+  preferenceRequestInvalid: "Invalid preference request.",
 };
 // The messages that take values, rendered with these.
 const VALUES: Partial<Record<OwnerErrorKey, Record<string, string | number>>> = {

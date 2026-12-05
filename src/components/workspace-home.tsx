@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { ContinueAd } from "@/components/continue-ad";
 import { PauseAllAds } from "@/components/pause-all-ads";
 import { Building2, CheckCircle2, ChevronRight, ImageIcon } from "lucide-react";
 import { SpendStatusBanner } from "@/components/spend-status";
@@ -115,6 +116,8 @@ export function WorkspaceHome({
             : t("startWithBusiness")}
         </p>
       </header>
+
+      {business && <ContinueAd businessId={business.id} title={t("continueAd", { offer: "{offer}" })} button={t("continueAdButton")} dismiss={t("continueAdDismiss")} />}
 
       {spendStatus ?? (spend && (spend.status === "approaching" || spend.status === "over") && (
         <SpendStatusBanner evaluation={spend} />
@@ -299,7 +302,7 @@ export function WorkspaceHome({
             <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-2">
               {creatives.slice(0, 4).map((creative) => (
                 <li key={creative.id} className="min-w-0">
-                  <Link href={`/studio?creative=${encodeURIComponent(creative.id)}`} aria-label={`${creative.headline || "Untitled ad"}: ${reviewLabel(creative).toLowerCase()}`} className="group block">
+                  <Link href={`/studio?creative=${encodeURIComponent(creative.id)}`} aria-label={`${creative.headline || t("untitledAd")}: ${reviewLabel(creative).toLowerCase()}`} className="group block">
                     <div className="flex aspect-[4/5] items-center justify-center overflow-hidden rounded-md bg-slate-100">
                       {creative.image_url ? (
                         <img

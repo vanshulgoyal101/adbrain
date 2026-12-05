@@ -17,6 +17,7 @@ import { useSessionDraft } from "@/lib/use-session-draft";
 import { cn } from "@/lib/utils";
 import type { PlannerQuestion, PlannerAnswer as Answer, PlannerLLMResult } from "@/lib/campaign/planner";
 import type { LeadDestination, WebsiteGoal, WhatsAppNumberSource } from "@/lib/types/campaign";
+import { useNotices } from "@/i18n/notices";
 
 type Turn =
   | { role: "user"; text: string }
@@ -78,6 +79,7 @@ export function CampaignChat(props: CampaignChatProps) {
 }
 
 function CampaignChatSession(props: CampaignChatProps) {
+  const tn = useNotices();
   const { businessId, destination = "whatsapp", whatsappNumber, whatsappNumberSource, whatsappNumberChoiceId, onStarted, onCreated, onDraftReady, onEditManually } = props;
   const sessionKey = `adbrain:campaign-chat:${businessId}${props.destination === "website" ? `:website:${props.websiteGoal}` : destination === "whatsapp" ? ":whatsapp" : ""}`;
   // Keeps the interview alive across tab changes; a finished one is discarded.
@@ -138,7 +140,7 @@ function CampaignChatSession(props: CampaignChatProps) {
       };
       if (controller.signal.aborted) return;
       if (!res.ok) {
-        setError(data.error ?? "Planning failed.");
+        setError(data.error ?? tn("campaignChat.planFailed"));
         return;
       }
       if (props.destination === "website" && data.ready === true) {
@@ -153,7 +155,7 @@ function CampaignChatSession(props: CampaignChatProps) {
       }
       if ((data.ready === false && !data.handoff && !data.questions?.length)
         || (data.ready !== false && !(data.ready === true && (data.draft || data.campaign)))) {
-        setError("Planning returned an incomplete response.");
+        setError(tn("campaignChat.planIncomplete"));
         return;
       }
       setSession((s) => ({ ...s, collected: answers, pending: null }));
@@ -169,7 +171,7 @@ function CampaignChatSession(props: CampaignChatProps) {
           ...sessionRef.current,
           collected: answers,
           pending: null,
-          turns: [...sessionRef.current.turns, { role: "summary", text: data.draft ? "Draft saved. Review the account, audience, budget, and blockers before creating the paused campaign." : data.summary ?? "Campaign created." }],
+          turns: [...sessionRef.current.turns, { role: "summary", text: data.draft ? tn("campaignChat.draftSaved") : data.summary ?? tn("campaignChat.created") }],
         };
         setSession(completed);
         try { sessionStorage.setItem(sessionKey, JSON.stringify(completed)); }
@@ -179,7 +181,7 @@ function CampaignChatSession(props: CampaignChatProps) {
       }
     } catch {
       if (!controller.signal.aborted) {
-        setError("Planning failed — check your connection.");
+        setError(tn("campaignChat.planOffline"));
       }
     } finally {
       if (!controller.signal.aborted) {

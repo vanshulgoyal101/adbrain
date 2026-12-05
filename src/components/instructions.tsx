@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Textarea } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import type { AdInstruction } from "@/lib/types";
+import { useNotices } from "@/i18n/notices";
 
 export function Instructions({
   businessId,
@@ -70,6 +71,7 @@ function InstructionEditor({
   instruction?: AdInstruction;
   onDone?: () => void;
 }) {
+  const tn = useNotices();
   const router = useRouter();
   const [title, setTitle] = useState(instruction?.title ?? "");
   const [content, setContent] = useState(instruction?.content ?? "");
@@ -90,13 +92,13 @@ function InstructionEditor({
           isActive,
         });
         if (!res.ok) {
-          setError(res.error ?? "Could not save.");
+          setError(res.error ?? tn("instructions.saveFailed"));
           return;
         }
         onDone?.();
         router.refresh();
       } catch {
-        setError("Could not save. Your edits are still here; check your connection and retry.");
+        setError(tn("instructions.saveOffline"));
       }
     });
   }
@@ -112,9 +114,9 @@ function InstructionEditor({
       try {
         const res = await deleteInstruction(instruction.id, businessId);
         if (res.ok) router.refresh();
-        else setError(res.error ?? "Could not delete.");
+        else setError(res.error ?? tn("instructions.deleteFailed"));
       } catch {
-        setError("Could not delete. Check your connection and retry.");
+        setError(tn("instructions.deleteOffline"));
       }
     });
   }

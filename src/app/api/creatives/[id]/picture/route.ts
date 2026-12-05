@@ -44,7 +44,7 @@ async function handlePOST(req: Request, { params }: { params: Promise<{ id: stri
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: await ownerError("signInRequired") }, { status: 401 });
 
   const body = await req.json().catch(() => null);
   // #387: `preview: true` renders the words for the editor's live preview and saves nothing.

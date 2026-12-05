@@ -27,12 +27,12 @@ async function handlePOST(request?: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: await ownerError("signInRequired") }, { status: 401 });
   }
 
   const business = await getPrimaryBusiness();
   if (!business) {
-    return NextResponse.json({ error: "No business found" }, { status: 400 });
+    return NextResponse.json({ error: await ownerError("businessMissing") }, { status: 400 });
   }
 
   let syncId: string | undefined;
@@ -41,7 +41,7 @@ async function handlePOST(request?: Request) {
     if (input.length > 1024) throw new Error("Invalid input");
     syncId = z.object({ syncId: z.uuid().optional() }).strict().parse(input ? JSON.parse(input) : {}).syncId;
   } catch {
-    return NextResponse.json({ error: "Provide a valid syncId or an empty request." }, { status: 400 });
+    return NextResponse.json({ error: await ownerError("syncRequestInvalid") }, { status: 400 });
   }
   let synced;
   try {

@@ -20,10 +20,10 @@ const inputSchema = z.object({
 
 export const GET = observeRoute("/api/preferences", "GET", async (req: Request) => {
   const businessId = new URL(req.url).searchParams.get("businessId");
-  if (!businessId || !z.uuid().safeParse(businessId).success) return NextResponse.json({ error: "Invalid business." }, { status: 400 });
+  if (!businessId || !z.uuid().safeParse(businessId).success) return NextResponse.json({ error: await ownerError("businessInvalid") }, { status: 400 });
   const client = await createClient();
   const { data: { user } } = await client.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: await ownerError("signInRequired") }, { status: 401 });
   const { data: business } = await client.from("businesses").select("id").eq("id", businessId).eq("owner_id", user.id).maybeSingle();
   if (!business) return NextResponse.json({ error: await ownerError("businessNotFound") }, { status: 404 });
   try {
@@ -36,11 +36,11 @@ export const GET = observeRoute("/api/preferences", "GET", async (req: Request) 
 export const POST = observeRoute("/api/preferences", "POST", async (req: Request) => {
   const client = await createClient();
   const { data: { user } } = await client.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: await ownerError("signInRequired") }, { status: 401 });
   const limited = await rateLimitResponse(`preferences:${user.id}`, { limit: 30, windowMs: 5 * 60_000 });
   if (limited) return limited;
   const parsed = inputSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "Invalid preference request." }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: await ownerError("preferenceRequestInvalid") }, { status: 400 });
   const { businessId, operation, expectedEpoch, category, value } = parsed.data;
   const { error } = await client.rpc("change_declared_preferences", {
     p_business_id: businessId, p_operation: operation, p_expected_epoch: expectedEpoch,
