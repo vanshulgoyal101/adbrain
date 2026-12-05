@@ -711,12 +711,6 @@
     },
     {
       "rule": "C4-file-size",
-      "from": "src/components/setup-ads-step.tsx",
-      "to": "> 400 lines",
-      "lines": 404
-    },
-    {
-      "rule": "C4-file-size",
       "from": "src/components/studio.tsx",
       "to": "> 400 lines",
       "lines": 635

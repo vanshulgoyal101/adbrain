@@ -12,6 +12,7 @@ import { AdLanguageChips } from "@/components/ad-language-chips";
 import { applyCreateLine, readCreateResponse, type LiveAd } from "@/components/create-progress";
 import { SampleViewer } from "@/components/sample-viewer";
 import { SetupSpine } from "@/components/setup-spine";
+import { storyFor } from "@/lib/setup/story";
 import { takeMakeTap } from "@/lib/setup/steps";
 import { forget, keep, publish, publishedWithin, readKept, readResult } from "@/lib/setup/batch-memory";
 import { Alert } from "@/components/ui/alert";
@@ -23,21 +24,10 @@ import { CREATE_LANGUAGES, defaultAdLanguage, type CreateLanguageId } from "@/li
 import type { Business, Creative } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+export { storyFor };
 const FULL_BATCH = 3;
 const AI_ANSWER = "Let the AI decide the best option based on the brand.";
 const MAX_INTERVIEW_TURNS = 4;
-
-/** One line at a time (#1251 CPO strings, `setup.ads.story` in messages/); a key per step, so #1320 can add option-specific words. */
-type Story = "reading" | "writing" | "checking" | "pictures" | "almost";
-
-/** The furthest any ad has got; the story never goes backwards. */
-export function storyFor(slots: LiveAd[] | null): Story {
-  if (!slots) return "reading";
-  if (slots.some((slot) => slot.creative || slot.stage === "ready")) return "almost";
-  if (slots.some((slot) => slot.stage === "image")) return "pictures";
-  if (slots.some((slot) => slot.stage === "checking" || slot.stage === "fixing")) return "checking";
-  return "writing";
-}
 
 // #1402, #2553: the status GET allows 150 reads per 5 minutes per owner; every 10 s for 4 minutes stays well inside it.
 const POLL_MS = 10_000;
