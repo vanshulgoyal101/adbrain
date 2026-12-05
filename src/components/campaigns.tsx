@@ -3,7 +3,7 @@
 import { startTransition, useCallback, useEffect, useEffectEvent, useReducer, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { CampaignEnquiryDeleteItem, CampaignEnquiryFeedback } from "@/components/enquiry-erasure";
+import { CampaignEnquiryFeedback } from "@/components/enquiry-erasure";
 import { HowItWorks } from "@/components/campaign-parts";
 import { CampaignMarkedFigures } from "@/components/campaign-marked-figures";
 import { useCampaignList } from "@/lib/meta-connect-ui/use-campaign-list";
@@ -12,11 +12,8 @@ import Link from "next/link";
 import {
   CheckCircle2,
   ChevronRight,
-  ExternalLink,
   FileText,
   Loader2,
-  MessageCircle,
-  Pencil,
   Plus,
   RefreshCw,
   Rocket,
@@ -25,8 +22,6 @@ import {
   Save,
   MoreHorizontal,
   Trash2,
-  Users,
-  IndianRupee,
   TriangleAlert,
   X,
 } from "lucide-react";
@@ -42,7 +37,7 @@ import { CampaignWhatsAppMessageDialog } from "@/components/campaign-whatsapp-me
 import { WhenTheyTap } from "@/components/when-they-tap";
 import { AdReviewBadge } from "@/components/ad-review-badge";
 import { draftFromSuggestion, draftFromTemplate, type Suggested } from "@/components/whatsapp-message-card";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -115,13 +110,13 @@ import { lastCampaignComparison } from "@/lib/campaign/card-verdict";
 import { WAITING_COLUMNS, WAITING_DAYS, waitingByCampaign, type WaitingLeadRow } from "@/lib/leads/waiting";
 import { CampaignConnectPrompt, CampaignRecoveryNotice } from "@/components/campaign-review-notices";
 import { CampaignLeadFormSelect } from "@/components/campaign-lead-form-select";
+import { CampaignCardMenu } from "@/components/campaign-card-menu";
 import { CardResults, ResultsAge } from "@/components/campaign-card-results";
 import { InstantFormVerdict } from "@/components/campaign-instant-form-verdict";
 import { ageText, campaignsTranslator, verdictTranslator, type Words } from "@/i18n/words";
 import { useNotices } from "@/i18n/notices";
 import { CampaignSyncNotice } from "@/components/campaign-sync-notice";
 import { campaignAttention } from "@/lib/campaign/health";
-import { campaignWhatsAppSummary } from "@/lib/campaign/results-summary";
 import { skippedCampaignLines, type SkippedCampaign } from "@/lib/campaign/sync-skips";
 import type { RerunPrefill } from "@/lib/campaign/rerun";
 import { activateTrustLine } from "@/lib/trust-lines";
@@ -2320,51 +2315,11 @@ function BusinessCampaigns({
                           {/* #417: the visible text is the label, or its short form on a phone. */}
                           <span className="sm:hidden">{tc("card.refreshShort")}</span><span className="hidden sm:inline">{tc("card.refresh")}</span>
                         </Button>}
-                        <DropdownMenu>
-                          <DropdownMenuTrigger
-                            aria-label={tc("card.moreActions", { name: c.name ?? tc("card.thisCampaign") })}
-                            disabled={deletingId === c.id}
-                            className="inline-flex size-11 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
-                          >
-                            {deletingId === c.id ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <MoreHorizontal className="h-5 w-5" aria-hidden="true" />}
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent>
-                            {r && (
-                              <DropdownMenuItem asChild>
-                                <a href={`https://wa.me/?text=${encodeURIComponent(campaignWhatsAppSummary(c, r))}`} target="_blank" rel="noopener noreferrer" data-product-event="campaign.share_results">
-                                  <MessageCircle className="h-4 w-4" aria-hidden="true" /> {tc("card.share")}
-                                </a>
-                              </DropdownMenuItem>
-                            )}
-                            {c.meta_campaign_id && (
-                              <DropdownMenuItem asChild>
-                                <a href={adsLink(c)} target="_blank" rel="noopener noreferrer">
-                                  <ExternalLink className="h-4 w-4" aria-hidden="true" /> {tc("card.openAdsManager")}
-                                </a>
-                              </DropdownMenuItem>
-                            )}
-                            {c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (
-                              <DropdownMenuItem data-product-event="campaign.edit_audience" onSelect={() => setAudienceEdit(c)}>
-                                <Users className="h-4 w-4" aria-hidden="true" /> {tc("card.editAudience")}
-                              </DropdownMenuItem>
-                            )}
-                            {budgetEditable && (
-                              <DropdownMenuItem data-product-event="campaign.edit_budget" onSelect={() => setBudgetEdit({ campaign: c, start: budgetFormStart(c)! })}>
-                                <IndianRupee className="h-4 w-4" aria-hidden="true" /> {tc("card.editBudget")}
-                              </DropdownMenuItem>
-                            )}
-                            {c.meta_campaign_id && (c.status === "paused" || c.status === "active") && reviewableCampaign(c) && (c.meta_ad_ids?.length ?? 0) > 0 && (
-                              <DropdownMenuItem data-product-event="campaign.edit_ad" onSelect={() => setAdEdit(c)}>
-                                <Pencil className="h-4 w-4" aria-hidden="true" /> {tc("card.editAdWords")}
-                              </DropdownMenuItem>
-                            )}
-                            {c.meta_campaign_id && <DropdownMenuSeparator />}
-                            {c.status !== "draft" && <CampaignEnquiryDeleteItem campaign={c} askConfirm={askConfirm} onError={setCardError} onNotice={setCardNotice} />}
-                            <DropdownMenuItem variant="danger" onSelect={() => void deleteCampaign(c)}>
-                              <Trash2 className="h-4 w-4" aria-hidden="true" /> {tc("card.delete")}
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        <CampaignCardMenu
+                          c={c} r={r} adsHref={adsLink(c)} deleting={deletingId === c.id} budgetEditable={!!budgetEditable} tc={tc} askConfirm={askConfirm}
+                          onEditAudience={() => setAudienceEdit(c)} onEditBudget={() => setBudgetEdit({ campaign: c, start: budgetFormStart(c)! })}
+                          onEditAd={() => setAdEdit(c)} onDelete={() => void deleteCampaign(c)} onError={setCardError} onNotice={setCardNotice}
+                        />
                       </div>
                     </div>
                     {attention ? <p className="text-sm font-medium text-red-800">{attention}</p> : null}
