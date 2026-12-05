@@ -250,7 +250,7 @@ export function WebsiteReviewFacts({ url, ads, words, websiteReview }: {
   const row = "grid grid-cols-[5.75rem_1fr] gap-3 sm:grid-cols-[7.5rem_1fr] sm:gap-4";
   return <>
     <div className={row}><dt className="text-slate-500">{t("destination.goal")}</dt><dd className="min-w-0 text-slate-900"><WebsiteGoal words={words} review={websiteReview} /></dd></div>
-    <div className={row}><dt className="text-slate-500">{t("destination.reviewWebsite")}</dt><dd className="min-w-0 text-slate-900"><WebsiteReviewFact url={url} ads={ads} words={words} /><span className="block text-slate-600">Shown on Facebook, Instagram and Messenger</span></dd></div>
+    <div className={row}><dt className="text-slate-500">{t("destination.reviewWebsite")}</dt><dd className="min-w-0 text-slate-900"><WebsiteReviewFact url={url} ads={ads} words={words} /><span className="block text-slate-600">{t("destination.shownOn")}</span></dd></div>
     {websiteReview && <div className={row}><dt className="text-slate-500">{websiteReview.copy.attributionLabel}</dt><dd className="min-w-0 break-words text-slate-900"><WebsiteAttribution review={websiteReview} /></dd></div>}
   </>;
 }
