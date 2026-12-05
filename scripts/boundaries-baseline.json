@@ -693,12 +693,6 @@
     },
     {
       "rule": "C4-file-size",
-      "from": "src/lib/creative/concept.ts",
-      "to": "> 400 lines",
-      "lines": 427
-    },
-    {
-      "rule": "C4-file-size",
       "from": "src/lib/meta/client.ts",
       "to": "> 400 lines",
       "lines": 2273
