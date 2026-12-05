@@ -136,6 +136,7 @@ import { refreshIfStale, staleCampaignIds } from "@/lib/campaign/results-freshne
 import { GONE_LINES, OUTSIDE_LINES, budgetChangedInMeta, endTimeChangedInMeta, goneInMeta, madeOutsideAdBrain, pausedInMeta } from "@/lib/campaign/gone-in-meta";
 import { CampaignTestOptions } from "@/components/campaign-test-options";
 import { formatDate, formatDay, formatMoney, formatMoneyExact } from "@/lib/format";
+import { formatDay, formatMoney, formatMoneyExact, formatPerDay } from "@/lib/format";
 
 const subscribeNever = () => () => {};
 
@@ -149,23 +150,6 @@ function serviceAreaLine(area: NonNullable<ReviewDTO["serviceArea"]>, tc: Return
 
 const LEAD_FORMS_FRESH_MS = 60_000;
 const CAMPAIGNS_FRESH_MS = 15 * 60_000;
-function readCampaignSyncTime(key: string): number {
-  try { return Number(localStorage.getItem(key)); } catch { return 0; }
-}
-
-function saveCampaignSyncTime(key: string, completedAt: number) {
-  try { localStorage.setItem(key, String(completedAt)); } catch { return; }
-}
-
-/** #1004: the lead form this owner last prepared a Review with, preselected while the Page still has it. */
-function readLeadFormMemory(key: string): string {
-  try { return localStorage.getItem(key) ?? ""; } catch { return ""; }
-}
-
-function saveLeadFormMemory(key: string, formId: string | null | undefined) {
-  if (!formId) return;
-  try { localStorage.setItem(key, formId); } catch { return; }
-}
 
 type PrepareReviewState =
   | { status: "checking"; draft: DraftDTO; connection: ConnectionDTO }
@@ -242,30 +226,9 @@ type CampaignsProps = {
 const BACKGROUND_PLAN_DELAY_MS = 1500;
 const MAX_BACKGROUND_PLANS = 3;
 
-type AudiencePlanInput = Pick<DraftInput, "goal" | "creativeIds" | "targeting" | "destination">;
-
-/** Keep the chosen lead form while the Page still has it; else the last one used (#1004); with exactly one form, choose it (#667). */
-function keptLeadForm(current: string, forms: { id: string }[], lastUsed = ""): string {
-  if (forms.some(form => form.id === current)) return current;
-  if (lastUsed && forms.some(form => form.id === lastUsed)) return lastUsed;
-  return forms.length === 1 ? forms[0].id : "";
-}
-
-/** What a finished results refresh tells the owner (#671): new numbers, or none since the last fetch. */
 /** The clock, read in an event handler (#1333); kept outside the component for the compiler's purity rule. */
 const currentTime = () => Date.now();
 
-function refreshNotice(previous: CampaignResult | undefined, next: CampaignResult | undefined, t: ReturnType<typeof campaignsTranslator>): string {
-  const keys = ["impressions", "clicks", "leads", "spend", "conversations", "whatsapp_opens", "landing_page_views", "link_clicks"] as const;
-  if (!next) return t("notices.checkedNone");
-  if (!previous || keys.some(key => (previous[key] ?? null) !== (next[key] ?? null))) return t("notices.updatedNow");
-  return t("notices.checkedSince", { since: formatDate(previous.fetched_at) });
-}
-
-/**
- * What the audience plan depends on (#366): the owner's goal, the ads, the targeting and the destination.
- * The goal is the Campaign goal field only; a campaign name or budget typed later doesn't re-plan (#504).
- */
 // #681: a draft past its 7 days, or removed in another tab, can't be updated; the owner's current choices go into a new one.
 async function saveOverDraft(client: ReturnType<typeof createMetaConnectClient>, previous: DraftDTO | null | undefined, input: DraftInput, signal?: AbortSignal): Promise<DraftDTO> {
   if (!previous) return client.saveDraft(input, signal);
@@ -275,10 +238,6 @@ async function saveOverDraft(client: ReturnType<typeof createMetaConnectClient>,
     if (!(reason instanceof MetaConnectClientError && reason.code === "NOT_FOUND")) throw reason;
     return client.saveDraft(input, signal);
   }
-}
-
-function audiencePlanKey(input: AudiencePlanInput): string {
-  return JSON.stringify([input.goal, [...input.creativeIds].sort(), input.targeting, input.destination]);
 }
 
 export function Campaigns(props: CampaignsProps) {
@@ -969,7 +928,7 @@ function BusinessCampaigns({
         if (!data.nextCursor) {
           const completedAt = new Date();
           setLastSynced(completedAt);
-          saveCampaignSyncTime(syncStorageKey, completedAt.getTime());
+          saveSyncTime(syncStorageKey, completedAt.getTime());
         }
         const { count: skippedCount, named } = syncSkippedRef.current;
         // #847: an automatic sync that finished with nothing to report stays quiet, so the list doesn't jump on load.
@@ -987,7 +946,7 @@ function BusinessCampaigns({
   const syncStaleCampaigns = useEffectEvent(() => { void syncFromMeta(true); });
   useEffect(() => {
     if (!metaReady) return;
-    const completedAt = readCampaignSyncTime(syncStorageKey);
+    const completedAt = readSyncTime(syncStorageKey);
     const age = Date.now() - completedAt;
     if (completedAt > 0 && age >= 0 && age < CAMPAIGNS_FRESH_MS) return;
     const timer = window.setTimeout(syncStaleCampaigns, 0);

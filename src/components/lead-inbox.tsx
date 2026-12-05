@@ -26,8 +26,8 @@ import { LeadInboxEmpty, LeadInboxSkeleton } from "@/components/lead-inbox-empty
 import { LeadDetailPane } from "@/components/lead-inbox/detail-pane";
 import { LeadReplyDialog } from "@/components/lead-inbox/reply-dialog";
 import { useWide, initials } from "@/components/lead-inbox/use-wide";
-import { readLeadSyncTime, saveLeadSyncTime } from "@/components/lead-inbox/sync-time";
 import { LeadSyncStatus } from "@/components/lead-sync-status";
+import { readSyncTime, saveSyncTime } from "@/lib/campaign/campaigns-memory";
 
 const LEADS_FRESH_MS = 15 * 60_000;
 
@@ -284,7 +284,7 @@ export function LeadInbox({
       }
       if (data.sync?.state === "complete") {
         const at = Date.now();
-        if (syncStorageKey) saveLeadSyncTime(syncStorageKey, at);
+        if (syncStorageKey) saveSyncTime(syncStorageKey, at);
         setSyncedAt(at);
       }
       // #1260: 'Updated just now' says a quiet check found nothing; only news gets a sentence.
@@ -301,7 +301,7 @@ export function LeadInbox({
   const syncStaleLeads = useEffectEvent(() => { void sync(); });
   useEffect(() => {
     if (!metaReady || !syncStorageKey) return;
-    const completedAt = readLeadSyncTime(syncStorageKey);
+    const completedAt = readSyncTime(syncStorageKey);
     const age = Date.now() - completedAt;
     if (completedAt > 0 && age >= 0 && age < LEADS_FRESH_MS) return;
     const timer = window.setTimeout(syncStaleLeads, 0);
@@ -309,7 +309,7 @@ export function LeadInbox({
   }, [metaReady, syncStorageKey]);
 
   const now = new Date();
-  const lastSync = syncedAt ?? (mounted && syncStorageKey ? readLeadSyncTime(syncStorageKey) : 0);
+  const lastSync = syncedAt ?? (mounted && syncStorageKey ? readSyncTime(syncStorageKey) : 0);
 
   // Render a deterministic absolute date on the server and first client render
   // (same string on both sides = no hydration mismatch), then upgrade to the
