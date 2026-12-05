@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useEffectEvent, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useCampaignList } from "@/lib/meta-connect-ui/use-campaign-list";
@@ -22,8 +22,9 @@ import { ActivationReviewPanel } from "@/components/campaigns/activation-review-
 import { WHATSAPP_LINK_URL } from "@/lib/meta/setup-checklist";
 import { CampaignEditDialogs } from "@/components/campaigns/campaign-edit-dialogs";
 import { CampaignListHeader } from "@/components/campaigns/campaign-list-header";
-import { fetchDraftForms, useComposerLookups } from "@/components/campaigns/use-composer-lookups";
 import { useBackgroundAudiencePlan } from "@/components/campaigns/use-background-audience-plan";
+import { useDraftRecovery } from "@/components/campaigns/use-draft-recovery";
+import { saveOverDraft, usePrepareFlow } from "@/components/campaigns/use-prepare-flow";
 import { ComposerPanel } from "@/components/campaigns/composer-panel";
 import { useCampaignSync } from "@/components/campaigns/use-campaign-sync";
 import { useCampaignCardActions } from "@/components/campaigns/use-campaign-card-actions";
@@ -32,14 +33,12 @@ import { PrepareReviewPanel, type PrepareReviewState } from "@/components/campai
 import { budgetFormStart } from "@/lib/campaign/budget-edit-form";
 import { brandDestination } from "@/lib/brand/usable";
 import { type ComposerDestination } from "@/components/campaign-destination";
-import { weeklyCapWords } from "@/components/weekly-cap-line";
 import { type VideoPreparationState } from "@/components/video-prepare";
 import type { PicturePreview } from "@/components/live-picture";
 import { sameAdText, savedAdText, type AdText, type CopyEditNotes } from "@/components/creative-copy-editor";
 import { MetaConnectDialog } from "@/components/meta-connect/meta-connect-dialog";
 import { createMetaConnectClient, MetaConnectClientError } from "@/lib/meta-connect-ui/client";
-import { buildCreateCampaignRequest, canStartCreate, isTerminalOperation, stableOperationKey } from "@/lib/meta-connect-ui/campaign-flow";
-import type { DraftDTO, DraftInput, OperationDTO, ReviewDTO } from "@/lib/campaign/connect-contracts";
+import type { DraftDTO, DraftInput, OperationDTO } from "@/lib/campaign/connect-contracts";
 import { fetchAudiencePlan, needsAudiencePlan, plannedTargeting } from "@/lib/campaign/audience-plan";
 import { campaignNameDate, defaultCampaignName, draftForSelection } from "@/lib/campaign/draft-name";
 import { websiteTrackingCopy } from "@/i18n/website-tracking";
@@ -56,27 +55,15 @@ import { CampaignConnectPrompt, CampaignRecoveryNotice } from "@/components/camp
 import { campaignsTranslator } from "@/i18n/words";
 import { useNotices } from "@/i18n/notices";
 import { CampaignSyncNotice } from "@/components/campaign-sync-notice";
-import type { RerunPrefill } from "@/lib/campaign/rerun";
-import { readCampaignRecovery, recoveryStorageKey, writeCampaignRecovery, type CampaignRecovery } from "@/lib/meta-connect-ui/recovery";
+import { recoveryStorageKey, type CampaignRecovery } from "@/lib/meta-connect-ui/recovery";
 import { useMounted } from "@/lib/use-mounted";
 import { refreshIfStale, staleCampaignIds } from "@/lib/campaign/results-freshness";
 import { goneInMeta } from "@/lib/campaign/gone-in-meta";
 import { formatMoney } from "@/lib/format";
-import { audiencePlanKey, keptLeadForm, readLeadFormMemory, saveLeadFormMemory } from "@/lib/campaign/campaigns-memory";
+import { audiencePlanKey } from "@/lib/campaign/campaigns-memory";
 
 const subscribeNever = () => () => {};
 
-
-// #681: a draft past its 7 days, or removed in another tab, can't be updated; the owner's current choices go into a new one.
-async function saveOverDraft(client: ReturnType<typeof createMetaConnectClient>, previous: DraftDTO | null | undefined, input: DraftInput, signal?: AbortSignal): Promise<DraftDTO> {
-  if (!previous) return client.saveDraft(input, signal);
-  try {
-    return await client.updateDraft(previous.draftId, previous.version, input, signal);
-  } catch (reason) {
-    if (!(reason instanceof MetaConnectClientError && reason.code === "NOT_FOUND")) throw reason;
-    return client.saveDraft(input, signal);
-  }
-}
 
 export function Campaigns(props: CampaignsProps) {
   const [setups, saveSetup] = useReducer((current: Map<string, ComposerSetup>, [scope, setup]: [string, ComposerSetup]) => {
@@ -367,36 +354,7 @@ function BusinessCampaigns({
         ? `AdBrain decides from ${business.locations.join(", ")}`
         : "AdBrain decides from your business details";
 
-  function restoreDraft(draft: DraftDTO) {
-    const input = draft.input;
-    setName(input.name);
-    setSelected(new Set(input.creativeIds));
-    setBudget(input.dailyBudgetRupees);
-    setLeadFormId(input.leadFormId ?? "");
-    setDestination(input.destination ?? "instant_form");
-    setWebsiteGoal(input.websiteGoal ?? "visits");
-    whatsappSelection.restore(input);
-    setWhatsAppLanguage(input.whatsappLanguage ?? "ad");
-    setWhatsAppMessage(input.whatsappMessage ?? null);
-    destinationChosenRef.current = true;
-    setAbTest(input.abTest);
-    setAnimateImage(input.animateImage === true);
-    setNoFacebookReels(input.excludeFacebookReels === true);
-    setCreationMode("manual");
-    setDraftGoal(input.goal);
-    setIncludedNames((input.targeting.location?.includedNames ?? []).join("\n"));
-    setExcludedNames((input.targeting.location?.excludedNames ?? []).join("\n"));
-    setShowComposer(true);
-    setTargeting(targetingToEditor(input.targeting));
-  }
-
-  async function refreshDraftForms(signal?: AbortSignal) {
-    const forms = await fetchDraftForms<(typeof availableForms)[number]>(formsLoadFailed, signal);
-    if (signal?.aborted) return;
-    setAvailableForms(forms);
-    setLeadFormId(current => keptLeadForm(current, forms, readLeadFormMemory(leadFormMemoryKey)));
-  }
-
+  const { saveRecovery, restoreDraft, refreshDraftForms, reopenDraft, removeDraft, toggleComposer, startNewCampaign, rerunBusy, rerunError, runAgain } = useDraftRecovery({ setName, setSelected, setBudget, setLeadFormId, setDestination, setWebsiteGoal, whatsappSelection, setWhatsAppLanguage, setWhatsAppMessage, destinationChosenRef, setAbTest, setAnimateImage, setNoFacebookReels, setCreationMode, setDraftGoal, setIncludedNames, setExcludedNames, setShowComposer, setTargeting, availableForms, formsLoadFailed, setAvailableForms, leadFormMemoryKey, showComposer, connectedForDraft, business, destination, formsUnavailable, draftsLoadFailed, formsRetry, setFormsLoading, setFormsError, setSavedDrafts, setError, recoveryKey, fromReview, recoveryRef, preparedDraftRef, setRecoveryPending, operationRef, setNotice, setOperation, setRetryAllowed, hadInitialSetup, setConnectedForDraft, setPrepareReview, recoveryUnavailable, operationControllerRef, preparing, creating, unresolvedRecovery, tn, setDraftBusy, clearErrors, tc, askConfirm, hasHistory, focusOnOpenRef, operation, creationMode, nameInputRef, selected, internal, noticeRef });
   useEffect(() => {
     if (!showComposer || !connectedForDraft) return;
     const controller = new AbortController();
@@ -407,212 +365,6 @@ function BusinessCampaigns({
     return () => controller.abort();
   }, [showComposer, connectedForDraft, business.id]);
 
-  useComposerLookups({
-    ids: { businessId: business.id, ownerId: business.owner_id }, showComposer, connectedForDraft, destination, leadFormMemoryKey,
-    formsLoadFailed, formsUnavailable, draftsLoadFailed, formsRetry, setAvailableForms, setLeadFormId, setFormsLoading, setFormsError,
-    setSavedDrafts, setError,
-  });
-
-  useEffect(() => {
-    const saved = readCampaignRecovery(window.sessionStorage, recoveryKey, business.id);
-    if (!saved) return;
-    // A fresh campaign from Review starts clean unless a launch is still in flight; the old draft stays in Saved drafts.
-    if (fromReview && !saved.request) return;
-    recoveryRef.current = saved;
-    preparedDraftRef.current = saved.draft;
-    const controller = new AbortController();
-    void (async () => {
-      setRecoveryPending(Boolean(saved.request));
-      try {
-        const client = createMetaConnectClient();
-        if (saved.request) {
-          const found = await client.operationForRequest(business.id, saved.request.idempotencyKey, controller.signal);
-          if (controller.signal.aborted) return;
-          if (found?.state === "succeeded") {
-            // A finished launch is reported once; replaying it would reopen an already-sent draft.
-            window.sessionStorage.removeItem(recoveryKey);
-            recoveryRef.current = null;
-            preparedDraftRef.current = null;
-            operationRef.current = null;
-            setRecoveryPending(false);
-            setShowComposer(false);
-            setNotice("Paused campaign created. Review it before activating spend.");
-            return;
-          }
-          setOperation(found);
-          setRecoveryPending(!found);
-          setRetryAllowed(!found);
-        }
-        const draft = await client.draft(saved.draft.draftId, controller.signal).catch((reason: unknown) => {
-          // #681: a draft that expired or was removed leaves nothing to recover; without this the tab kept failing "Draft not found." on every load and Review.
-          if (saved.request || !(reason instanceof MetaConnectClientError && reason.code === "NOT_FOUND")) throw reason;
-          return null;
-        });
-        if (controller.signal.aborted) return;
-        if (!draft) {
-          window.sessionStorage.removeItem(recoveryKey);
-          recoveryRef.current = null;
-          preparedDraftRef.current = null;
-          return;
-        }
-        if (!hadInitialSetup || saved.request) restoreDraft(draft);
-        preparedDraftRef.current = draft;
-        const connection = await client.status(business.id, controller.signal);
-        if (controller.signal.aborted) return;
-        setConnectedForDraft(connection.authorization === "connected" && Boolean(connection.selected));
-        if (!saved.request) return;
-        const review = await client.preflight(business.id, draft.draftId, draft.version, controller.signal);
-        if (!controller.signal.aborted) setPrepareReview({ status: "ready", draft, connection, review });
-      } catch (reason) {
-        if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : recoveryUnavailable);
-      }
-    })();
-    return () => { controller.abort(); operationControllerRef.current?.abort(); };
-  }, [business.id, recoveryKey, hadInitialSetup, fromReview, recoveryUnavailable]);
-
-  function saveRecovery(recovery: CampaignRecovery) {
-    writeCampaignRecovery(window.sessionStorage, recoveryKey, recovery);
-    recoveryRef.current = recovery;
-    setSavedDrafts((drafts) => recovery.request
-      ? drafts.filter((draft) => draft.draftId !== recovery.draft.draftId)
-      : [recovery.draft, ...drafts.filter((draft) => draft.draftId !== recovery.draft.draftId)]);
-  }
-
-  async function reopenDraft(draftId: string) {
-    if (preparing || creating) return;
-    if (unresolvedRecovery()) { setError(tn("goLive.resolveBeforeDraft")); return; }
-    setDraftBusy(draftId);
-    clearErrors();
-    try {
-      const draft = await createMetaConnectClient().draft(draftId);
-      preparedDraftRef.current = draft;
-      saveRecovery({ draft, request: null, operationId: null });
-      setOperation(null);
-      setRecoveryPending(false);
-      setPrepareReview(null);
-      restoreDraft(draft);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : tc("notices.draftOpenFailed")); }
-    finally { setDraftBusy(null); }
-  }
-
-  async function removeDraft(draft: DraftDTO) {
-    if (preparing || creating) return;
-    if (!(await askConfirm({ title: `Remove saved draft "${draft.input.name}"?`, confirmLabel: "Remove draft", tone: "danger" }))) return;
-    setDraftBusy(draft.draftId);
-    try {
-      await createMetaConnectClient().deleteDraft(draft.draftId, draft.version);
-      setSavedDrafts((drafts) => drafts.filter((saved) => saved.draftId !== draft.draftId));
-      if (preparedDraftRef.current?.draftId === draft.draftId && !recoveryRef.current?.request) {
-        preparedDraftRef.current = null;
-        recoveryRef.current = null;
-        window.sessionStorage.removeItem(recoveryKey);
-        setPrepareReview(null);
-      }
-    } catch (reason) { setError(reason instanceof Error ? reason.message : tc("notices.draftStillHere")); }
-    finally { setDraftBusy(null); }
-  }
-
-  // #1588: with no campaigns the header button goes away on close, so focus moves to the empty state's New campaign.
-  const focusEmptyRef = useRef(false);
-  useEffect(() => {
-    if (!showComposer && focusEmptyRef.current) { focusEmptyRef.current = false; document.getElementById("campaigns-empty-new")?.focus(); }
-  }, [showComposer]);
-  function toggleComposer() {
-    if (preparing || creating) return;
-    if (showComposer) { focusEmptyRef.current = !hasHistory; setShowComposer(false); return; }
-    focusOnOpenRef.current = true;
-    setShowComposer(true);
-  }
-
-  async function startNewCampaign() {
-    if (preparing || creating) return;
-    // needs_reconciliation is terminal on the server; a new campaign uses a new request, so only in-flight work stays locked.
-    const reconciling = operation?.state === "needs_reconciliation";
-    if (unresolvedRecovery() && !reconciling) { setError(tn("goLive.resolveBeforeStart")); return; }
-    if (!(await askConfirm(reconciling
-      ? { title: "Start a new campaign?", description: "Meta only partly created the last campaign. Everything it made is paused, so nothing can spend. Sync brings it into Your campaigns if it has an ad set; an empty campaign shows only in Ads Manager, where you can delete it.", confirmLabel: "Start new campaign" }
-      : { title: "Discard this setup?", description: "Start a new campaign instead. Saved drafts stay available.", confirmLabel: "Discard and start new", tone: "danger" }))) return;
-    clearErrors();
-    preparedDraftRef.current = null;
-    recoveryRef.current = null;
-    operationRef.current = null;
-    window.sessionStorage.removeItem(recoveryKey);
-    setOperation(null);
-    setRecoveryPending(false);
-    setPrepareReview(null);
-    setCreationMode("manual");
-    setName(null);
-    setDraftGoal("");
-    setSelected(new Set());
-    setBudget(200);
-    setAbTest(false);
-    setNoFacebookReels(false);
-    setTargeting(defaultTargeting);
-    setIncludedNames("");
-    setExcludedNames("");
-    setLeadFormId("");
-    // #1171: WhatsApp is the channel (#680); an instant form only when the owner picks it. #2646: a website Brand starts on website.
-    setDestination(brandDestination(business));
-    whatsappSelection.restore({});
-    setWhatsAppLanguage("ad");
-    destinationChosenRef.current = false;
-    setShowComposer(true);
-    if (creationMode === "guided") focusOnOpenRef.current = true;
-    else nameInputRef.current?.focus();
-  }
-
-  // #1050: "Run this again" copies a campaign that worked into New campaign; Review → Send to Meta (paused) still decides.
-  const [rerunBusy, setRerunBusy] = useState<string | null>(null);
-  const [rerunError, setRerunError] = useState<{ id: string; message: string } | null>(null);
-  async function runAgain(campaign: Campaign) {
-    if (preparing || creating || rerunBusy) return;
-    setRerunError(null);
-    if (unresolvedRecovery()) { setRerunError({ id: campaign.id, message: tc("notices.resolveFirst") }); return; }
-    if (showComposer && selected.size && !(await askConfirm({ title: tc("notices.discardTitle"), description: tc("notices.discardCopy", { name: campaign.name ?? tc("card.thisCampaign") }), confirmLabel: tc("notices.discardAndCopy"), tone: "danger" }))) return;
-    setRerunBusy(campaign.id);
-    try {
-      const response = await fetch(`/api/campaigns/${campaign.id}/rerun`, { cache: "no-store" });
-      const data = await response.json().catch(() => null) as { prefill?: RerunPrefill; error?: string } | null;
-      if (!response.ok || !data?.prefill) throw new Error(data?.error ?? tc("notices.copyFailed"));
-      const prefill = data.prefill;
-      clearErrors();
-      preparedDraftRef.current = null;
-      recoveryRef.current = null;
-      operationRef.current = null;
-      window.sessionStorage.removeItem(recoveryKey);
-      setOperation(null);
-      setRecoveryPending(false);
-      setPrepareReview(null);
-      setCreationMode("manual");
-      setName(prefill.name);
-      setDraftGoal(prefill.goal);
-      setSelected(new Set(prefill.creativeIds));
-      setBudget(prefill.dailyBudgetRupees);
-      setAbTest(prefill.abTest);
-      setTargeting(prefill.targeting ? targetingToEditor(prefill.targeting) : defaultTargeting);
-      setIncludedNames((prefill.targeting?.location?.includedNames ?? []).join("\n"));
-      setExcludedNames((prefill.targeting?.location?.excludedNames ?? []).join("\n"));
-      setLeadFormId(prefill.leadFormId ?? "");
-      // #1216: a copy with a lead form is a form campaign, whatever the composer's default.
-      const copiedDestination = prefill.destination === "website" && !internal ? undefined : prefill.destination ?? (prefill.leadFormId ? "instant_form" : undefined);
-      if (copiedDestination) { setDestination(copiedDestination); setWebsiteGoal(prefill.websiteGoal ?? "visits"); } // #2595: website only where it is offered
-      destinationChosenRef.current = Boolean(copiedDestination);
-      whatsappSelection.restore(prefill);
-      setWhatsAppLanguage(prefill.whatsappLanguage ?? "ad");
-      setWhatsAppMessage(prefill.whatsappMessage ?? null);
-      flushSync(() => setShowComposer(true));
-      setNotice(prefill.dropped
-        ? `Copied "${campaign.name ?? "the campaign"}". ${prefill.dropped} ad${prefill.dropped === 1 ? " isn't" : "s aren't"} approved anymore, so ${prefill.dropped === 1 ? "it was" : "they were"} left out. Check it, then Review.`
-        : `Copied "${campaign.name ?? "the campaign"}" with its best ad first. Check it, then Review.`);
-      // The "Copied …" line and the copied ads come into view; the name field takes focus without jumping past them.
-      noticeRef.current?.scrollIntoView?.({ block: "start" });
-      nameInputRef.current?.focus({ preventScroll: true });
-    } catch (reason) {
-      setRerunError({ id: campaign.id, message: reason instanceof Error ? reason.message : tc("notices.copyFailed") });
-    } finally {
-      setRerunBusy(null);
-    }
-  }
 
   function finishDraftConnection(connection: ConnectionDTO) {
     setConnectedForDraft(true);
@@ -791,230 +543,8 @@ function BusinessCampaigns({
     }
   }
 
-  async function prepareManualCampaign(reviewAfterSave = true) {
-    if (isPreparing()) return;
-    if (unresolvedRecovery()) {
-      failAt("composer", "Check the existing campaign operation before preparing another campaign.");
-      return;
-    }
-    clearErrors();
-    setNotice(null);
-    setPrepareReview(null);
-    if (reviewAfterSave && selected.size === 0) {
-      failAt("ads", "Choose at least one ad to send to Meta.");
-      return;
-    }
-    if (reviewAfterSave && pilotLimitError) {
-      const field = document.getElementById("campaign-ad-picker")?.querySelector<HTMLElement>('button[aria-pressed]');
-      field?.scrollIntoView?.({ block: "center" });
-      field?.focus();
-      return;
-    }
-    if (reviewAfterSave && budget <= 0) {
-      failAt("budget", "Set a daily budget above ₹0.");
-      return;
-    }
-    if (reviewAfterSave && composerCap?.exceeds) {
-      failAt("budget", weeklyCapWords(composerCap));
-      return;
-    }
-    let input: DraftInput;
-    try {
-      input = manualDraftInput(reviewAfterSave);
-    } catch (reason) {
-      failAt("composer", reason instanceof Error ? reason.message : tc("notices.detailsIncomplete"));
-      return;
-    }
-    if (reviewAfterSave && connectedForDraft && (input.destination ?? "instant_form") === "instant_form" && !input.leadFormId) {
-      failAt("leadform", "Choose a lead form before preparing campaign review.");
-      return;
-    }
-    const signal = beginPreparation();
-    const client = createMetaConnectClient();
-    // #366: the connection check doesn't depend on the plan or the draft, so it runs alongside them.
-    const connectionCheck = reviewAfterSave ? client.status(business.id, signal) : null;
-    connectionCheck?.catch(() => {});
-    try {
-      if (reviewAfterSave && needsAudiencePlan(input)) {
-        input = await recommendAudience(input, signal, true);
-      }
-      signal.throwIfAborted();
-      setPreparationStage(signal, "Saving draft...");
-      // #1151: the same ads prepared again update their saved draft instead of adding another.
-      const previous = preparedDraftRef.current ?? draftForSelection(savedDrafts, input.creativeIds);
-      const over = recoveryRef.current?.request ? null : previous;
-      const draft = await saveOverDraft(client, over, input, signal);
-      if (over && over.draftId !== draft.draftId) setSavedDrafts((drafts) => drafts.filter((saved) => saved.draftId !== over.draftId));
-      signal.throwIfAborted();
-      saveRecovery({ draft, request: null, operationId: null });
-      if (reviewAfterSave && (input.destination ?? "instant_form") === "instant_form") saveLeadFormMemory(leadFormMemoryKey, input.leadFormId);
-      setOperation(null);
-      operationRef.current = null;
-      setRecoveryPending(false);
-      preparedDraftRef.current = draft;
-      if (!reviewAfterSave || !connectionCheck) { setPrepareReview(null); setNotice("Campaign draft saved."); return; }
-      setPreparationStage(signal, "Checking Meta connection...");
-      const connection = await connectionCheck;
-      signal.throwIfAborted();
-      setConnectedForDraft(connection.authorization === "connected" && Boolean(connection.selected));
-      if (connection.authorization !== "connected" || !connection.selected) {
-        setConnectionIntent({ kind: "setup" });
-        setConnectOpen(true);
-        return;
-      }
-      setPreparationStage(signal, "Checking campaign readiness...");
-      await loadPrepareReview(draft, connection, signal);
-    } catch (reason) {
-      if (!signal.aborted) failAt("composer", reason instanceof Error ? reason.message : tc("notices.draftSaveFailed"));
-    } finally {
-      finishPreparation(signal);
-    }
-  }
+  const { prepareManualCampaign, checkExistingOperation, createPreparedCampaign, autoReviewPending, handleGuidedDraft } = usePrepareFlow({ isPreparing, unresolvedRecovery, failAt, clearErrors, setNotice, setPrepareReview, selected, pilotLimitError, budget, composerCap, manualDraftInput, tc, connectedForDraft, beginPreparation, business, recommendAudience, setPreparationStage, preparedDraftRef, savedDrafts, recoveryRef, setSavedDrafts, saveRecovery, leadFormMemoryKey, setOperation, operationRef, setRecoveryPending, setConnectedForDraft, setConnectionIntent, setConnectOpen, loadPrepareReview, finishPreparation, newCampaign, initialSetup, recoveryPending, videosReady, destination, leadFormId, formsError, whatsappStatus, showComposer, operationControllerRef, setOperationChecking, acceptOperation, prepareReview, operation, setCreating, setSendingNew, setRetryAllowed, setShowComposer, setError, tn, restoreDraft, refreshDraftForms });
 
-  // #1004: from Create's 'Review this ad', the same prepare as the Review button runs once, after the
-  // WhatsApp check, once WhatsApp has a ready number (#1171: else its checklist shows first) or, for a form,
-  // a lead form is chosen or its error shown.
-  const autoReviewRef = useRef(Boolean(newCampaign?.review) && !initialSetup);
-  const [autoReviewPending, setAutoReviewPending] = useState(Boolean(newCampaign?.review) && !initialSetup);
-  const autoReview = useEffectEvent(() => {
-    if (!autoReviewRef.current || recoveryPending || unresolvedRecovery() || isPreparing() || !videosReady) return;
-    if (selected.size === 0 || (destination === "instant_form" && !leadFormId && !formsError)) return;
-    if (destination === "whatsapp" && whatsappStatus?.state !== "ready") return;
-    autoReviewRef.current = false;
-    setAutoReviewPending(false);
-    void prepareManualCampaign();
-  });
-  useEffect(() => {
-    if (!showComposer || !connectedForDraft || whatsappStatus === null) return;
-    const timer = window.setTimeout(autoReview, 0);
-    return () => window.clearTimeout(timer);
-  }, [showComposer, connectedForDraft, whatsappStatus, recoveryPending, selected, destination, leadFormId, formsError, videosReady]);
-
-  function stableIdempotencyKey(review: ReviewDTO): string {
-    const next = stableOperationKey(operationRef.current, review, () => crypto.randomUUID());
-    operationRef.current = next;
-    return next.idempotencyKey;
-  }
-
-  async function pollOperation(operationId: string): Promise<OperationDTO | null> {
-    const controller = operationControllerRef.current;
-    if (!controller) return null;
-    setOperationChecking(true);
-    try {
-      for (let attempt = 0; attempt < 60; attempt += 1) {
-        const next = await createMetaConnectClient().operation(operationId, controller.signal);
-        acceptOperation(next);
-        if (isTerminalOperation(next)) return next;
-        await new Promise<void>((resolve) => {
-          const timer = window.setTimeout(resolve, 1000);
-          controller.signal.addEventListener("abort", () => {
-            window.clearTimeout(timer);
-            resolve();
-          }, { once: true });
-        });
-        if (controller.signal.aborted) return null;
-      }
-      failAt("review", "Campaign creation is still processing. Check the operation status before taking another action.");
-      return null;
-    } catch (reason) {
-      if (!controller.signal.aborted) {
-        failAt("review", reason instanceof Error ? reason.message : tc("notices.operationStatusUnavailable"));
-      }
-      return null;
-    } finally {
-      setOperationChecking(false);
-    }
-  }
-
-  async function createPreparedCampaign() {
-    if (!prepareReview || prepareReview.status !== "ready") return;
-    const { draft, review } = prepareReview;
-    if (!review.canCreatePaused || !review.planHash || !review.selected || review.blockers.length) {
-      failAt("review", "Resolve the campaign review blockers before creating.");
-      return;
-    }
-    if (composerCap?.exceeds) {
-      failAt("budget", weeklyCapWords(composerCap));
-      return;
-    }
-    if (!canStartCreate(operation)) return;
-    clearErrors();
-    setNotice(null);
-    setCreating(true);
-    setSendingNew(!recoveryRef.current?.request);
-    operationControllerRef.current?.abort();
-    const controller = new AbortController();
-    operationControllerRef.current = controller;
-    try {
-      const request = recoveryRef.current?.request ?? buildCreateCampaignRequest(business.id, draft, review, stableIdempotencyKey(review));
-      saveRecovery({ draft: recoveryRef.current?.request ? recoveryRef.current.draft : draft, request, operationId: recoveryRef.current?.operationId ?? null });
-      setRecoveryPending(true);
-      setRetryAllowed(false);
-      const next = await createMetaConnectClient().createCampaign(
-        request,
-        controller.signal,
-      );
-      acceptOperation(next);
-      if (next.state === "succeeded") {
-        setNotice("Paused campaign created. Review it before activating spend.");
-        setShowComposer(false);
-      } else if (next.state === "needs_reconciliation") {
-        failAt("review", "Campaign creation needs reconciliation. Do not retry the create operation.");
-      } else if (next.state === "pending" || next.state === "running") {
-        await pollOperation(next.operationId);
-      }
-    } catch (reason) {
-      if (!controller.signal.aborted) {
-        failAt("review", reason instanceof Error ? reason.message : tc("notices.creationNotStarted"));
-      }
-    } finally {
-      setCreating(false);
-      setSendingNew(false);
-    }
-  }
-
-  async function checkExistingOperation() {
-    if (!operation && recoveryRef.current?.request) {
-      setOperationChecking(true);
-      try {
-        const next = await createMetaConnectClient().operationForRequest(business.id, recoveryRef.current.request.idempotencyKey);
-        if (next) acceptOperation(next);
-        else { setRetryAllowed(true); setNotice("No operation is recorded yet. Retrying will reuse the original request."); }
-      } catch (reason) { failAt("review", reason instanceof Error ? reason.message : tc("notices.operationStatusShort")); }
-      finally { setOperationChecking(false); }
-      return;
-    }
-    if (!operation || ["succeeded", "failed", "needs_reconciliation"].includes(operation.state)) return;
-    operationControllerRef.current?.abort();
-    operationControllerRef.current = new AbortController();
-    await pollOperation(operation.operationId);
-  }
-
-  async function handleGuidedDraft(draft: DraftDTO) {
-    if (unresolvedRecovery()) {
-      setError(tn("goLive.checkBeforePrepare"));
-      return;
-    }
-    saveRecovery({ draft, request: null, operationId: null });
-    setRecoveryPending(false);
-    preparedDraftRef.current = draft;
-    restoreDraft(draft);
-    setOperation(null);
-    operationRef.current = null;
-    clearErrors();
-    try {
-      const connection = await createMetaConnectClient().status(business.id);
-      if (connection.authorization !== "connected" || !connection.selected) {
-        setConnectionIntent({ kind: "setup" });
-        setConnectOpen(true);
-        return;
-      }
-      if ((draft.input.destination ?? "instant_form") === "instant_form") await refreshDraftForms();
-      await loadPrepareReview(draft, connection);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : tc("notices.reviewOpenFailed"));
-    }
-  }
 
   const { refresh, adsLink, deleteCampaign, refreshingId, deletingId, reviews, waitingReplies, weakAdCards, weakAdShown } = useCampaignCardActions({
     tc, adAccountId, campaigns, results, askConfirm, clearErrors, setCampaigns, setResults, setSummaries, setEndedHere, setCardError, setCardNotice,
