@@ -1,18 +1,14 @@
 "use client";
-import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useCampaignList } from "@/lib/meta-connect-ui/use-campaign-list";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronRight, Loader2, Plus, Search, Trash2, X } from "lucide-react";
+import { ChevronRight, Loader2, Plus, Search, X } from "lucide-react";
 import { useWhatsAppNumberSelection } from "@/components/whatsapp-number-picker";
-import { quotedAsk, whatsappGreeting, whatsappLanguageFor, withQuestionsLastLine, type WhatsAppLanguage } from "@/lib/campaign/whatsapp-greeting";
-import { updateCreativeCopy } from "@/app/(app)/studio/actions";
-import type { EditableCopy } from "@/lib/creative/concept";
+import { type WhatsAppLanguage } from "@/lib/campaign/whatsapp-greeting";
 import { whatsappTemplateSchema, type WhatsAppTemplate } from "@/lib/campaign/whatsapp-template";
-import { redrewChatNumber } from "@/lib/creative/chat-number";
-import { type Suggested } from "@/components/whatsapp-message-card";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { defaultTargeting, type TargetingValue } from "@/components/targeting-controls";
@@ -22,9 +18,15 @@ import { ActivationReviewPanel } from "@/components/campaigns/activation-review-
 import { WHATSAPP_LINK_URL } from "@/lib/meta/setup-checklist";
 import { CampaignEditDialogs } from "@/components/campaigns/campaign-edit-dialogs";
 import { CampaignListHeader } from "@/components/campaigns/campaign-list-header";
-import { useBackgroundAudiencePlan } from "@/components/campaigns/use-background-audience-plan";
+import { useMetaConnectHandlers } from "@/components/campaigns/use-meta-connect-handlers";
+import { useComposerDerived } from "@/components/campaigns/use-composer-derived";
+import { useAdWords } from "@/components/campaigns/use-ad-words";
+import { usePlacedErrors } from "@/components/campaigns/use-placed-errors";
+import { SavedDraftsList } from "@/components/campaigns/saved-drafts-list";
+import { useAdPickerState } from "@/components/campaigns/use-ad-picker-state";
+import { useComposerActions } from "@/components/campaigns/use-composer-actions";
 import { useDraftRecovery } from "@/components/campaigns/use-draft-recovery";
-import { saveOverDraft, usePrepareFlow } from "@/components/campaigns/use-prepare-flow";
+import { usePrepareFlow } from "@/components/campaigns/use-prepare-flow";
 import { ComposerPanel } from "@/components/campaigns/composer-panel";
 import { useCampaignSync } from "@/components/campaigns/use-campaign-sync";
 import { useCampaignCardActions } from "@/components/campaigns/use-campaign-card-actions";
@@ -33,34 +35,22 @@ import { PrepareReviewPanel, type PrepareReviewState } from "@/components/campai
 import { budgetFormStart } from "@/lib/campaign/budget-edit-form";
 import { brandDestination } from "@/lib/brand/usable";
 import { type ComposerDestination } from "@/components/campaign-destination";
-import { type VideoPreparationState } from "@/components/video-prepare";
-import type { PicturePreview } from "@/components/live-picture";
-import { sameAdText, savedAdText, type AdText, type CopyEditNotes } from "@/components/creative-copy-editor";
 import { MetaConnectDialog } from "@/components/meta-connect/meta-connect-dialog";
-import { createMetaConnectClient, MetaConnectClientError } from "@/lib/meta-connect-ui/client";
-import type { DraftDTO, DraftInput, OperationDTO } from "@/lib/campaign/connect-contracts";
-import { fetchAudiencePlan, needsAudiencePlan, plannedTargeting } from "@/lib/campaign/audience-plan";
-import { campaignNameDate, defaultCampaignName, draftForSelection } from "@/lib/campaign/draft-name";
+import type { DraftDTO, OperationDTO } from "@/lib/campaign/connect-contracts";
+import { campaignNameDate, defaultCampaignName } from "@/lib/campaign/draft-name";
 import { websiteTrackingCopy } from "@/i18n/website-tracking";
 import { useCampaignPreparation } from "@/lib/meta-connect-ui/use-campaign-preparation";
-import { targetingFromEditor, targetingToEditor } from "@/lib/campaign/editor-targeting";
-import { buildManualDraftInput } from "@/lib/campaign/manual-draft-input";
 import { parseWhatsAppStatus, type WhatsAppStatus } from "@/lib/meta/whatsapp-status-shared";
-import type { ConnectIntent, ConnectionDTO } from "@/lib/meta/connect-contracts";
+import type { ConnectIntent } from "@/lib/meta/connect-contracts";
 import type { Campaign, Creative } from "@/lib/types";
-import { effectiveDailyBudget, weeklyCapNotice, type CampaignSpend } from "@/lib/campaign/spend";
-import { campaignAdCount, campaignAdSetCount, MEDIA_PILOT_AD_LIMIT } from "@/lib/campaign/ad-count";
+import { campaignAdCount, MEDIA_PILOT_AD_LIMIT } from "@/lib/campaign/ad-count";
 import { runningNow } from "@/lib/campaign/activation";
 import { CampaignConnectPrompt, CampaignRecoveryNotice } from "@/components/campaign-review-notices";
 import { campaignsTranslator } from "@/i18n/words";
 import { useNotices } from "@/i18n/notices";
 import { CampaignSyncNotice } from "@/components/campaign-sync-notice";
 import { recoveryStorageKey, type CampaignRecovery } from "@/lib/meta-connect-ui/recovery";
-import { useMounted } from "@/lib/use-mounted";
-import { refreshIfStale, staleCampaignIds } from "@/lib/campaign/results-freshness";
 import { goneInMeta } from "@/lib/campaign/gone-in-meta";
-import { formatMoney } from "@/lib/format";
-import { audiencePlanKey } from "@/lib/campaign/campaigns-memory";
 
 const subscribeNever = () => () => {};
 
@@ -129,14 +119,8 @@ function BusinessCampaigns({
   );
   const { whatsappNumber, whatsappNumberSource, whatsappNumberChoiceId } = whatsappSelection;
   // #840: the chosen ads' words and stored language, as launch reads them for the WhatsApp message.
-  const adsFor = (ids: Iterable<string>) => { const wanted = new Set(ids); return approved.filter((creative) => wanted.has(creative.id)); };
-  const adWords = (ads: Creative[]) => ads.flatMap((creative) => [creative.headline ?? "", creative.primary_text ?? ""]);
-  const adLanguages = (ads: Creative[]) => ads.map((creative) => { const stored = (creative.generation as { language?: unknown } | null)?.language; return typeof stored === "string" ? stored : null; });
-  const adsLanguage = (ads: Creative[]) => whatsappLanguageFor(adWords(ads), adLanguages(ads));
-  const suggestedMessages = (ads: Creative[]): Suggested => Object.fromEntries((["en", "hi", "hinglish", "pa"] as const).map((language) => {
-    const text = whatsappGreeting(business, adWords(ads), [], adLanguages(ads), language);
-    return [language, { greeting: text.greeting, prefill: text.autofill }];
-  })) as Suggested;
+  const { adLanguages, adsFor, adsLanguage, suggestedMessages } = useAdWords({ approved, business });
+
   const [leadFormId, setLeadFormId] = useState(initialSetup?.leadFormId ?? leadForms[0]?.id ?? "");
   const leadFormMemoryKey = `campaign-lead-form:${business.owner_id}:${business.id}`;
   const [availableForms, setAvailableForms] = useState(leadForms);
@@ -166,26 +150,8 @@ function BusinessCampaigns({
   // #1155: who sees the ads folds under one line; it starts open only for a setup that already changed it.
   const [whoOpen, setWhoOpen] = useState(() => abTest || targeting.locationMode === "manual" || targeting.ageMode === "manual"
     || targeting.gender !== "all" || targeting.cityScope !== "city_only" || Boolean(targeting.audience) || Boolean(initialSetup?.excludedNames || initialSetup?.includedNames));
-  const [creating, setCreating] = useState(false);
-  const [sendingNew, setSendingNew] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  // #667: a composer or review error shows beside the control that needs fixing, not in the page banner far above it.
-  const [placedError, setPlacedError] = useState<{ at: "leadform" | "budget" | "ads" | "composer" | "review"; message: string } | null>(null);
-  const placedErrorRef = useRef<HTMLParagraphElement | null>(null);
-  useEffect(() => {
-    // #772: field errors focus their control; the ads error focuses the first ad.
-    const fieldId = placedError?.at === "leadform" || placedError?.at === "budget" ? placedError.at : placedError?.at === "ads" ? "campaign-ad-picker" : null;
-    if (fieldId) {
-      const target = document.getElementById(fieldId);
-      const field = fieldId === "campaign-ad-picker" ? target?.querySelector<HTMLElement>('button[aria-pressed]') : target;
-      field?.scrollIntoView?.({ block: "center" });
-      field?.focus();
-    } else if (placedError) placedErrorRef.current?.scrollIntoView?.({ block: "center" });
-  }, [placedError]);
-  function failAt(at: "leadform" | "budget" | "ads" | "composer" | "review", message: string) {
-    setError(null);
-    setPlacedError({ at, message });
-  }
+  const { setError, clearErrors, sendingNew, creating, placedError, setPlacedError, failAt, setCreating, setSendingNew, error, placedErrorRef } = usePlacedErrors();
+
   // #723: a Review blocker's fix opens the composer and jumps to the first of its controls on screen.
   function jumpToFix(targets: string[]) {
     flushSync(() => setShowComposer(true));
@@ -196,10 +162,6 @@ function BusinessCampaigns({
       : target?.matches("button, input, select, textarea") ? target : target?.querySelector<HTMLElement>("button, input, select, textarea");
     control?.scrollIntoView?.({ block: "center" });
     control?.focus();
-  }
-  function clearErrors() {
-    setError(null);
-    setPlacedError(null);
   }
   // #662: a card action's failure shows on that card, where the owner tapped (the page banner is off-screen on a phone).
   // #757: adsManager adds a direct link when AdBrain can't act for the owner (Meta refused its token).
@@ -236,31 +198,8 @@ function BusinessCampaigns({
   const [prepareReview, setPrepareReview] = useState<PrepareReviewState | null>(null);
   // Ads edited from the picker (#280); the server reads the saved copy at launch.
   const [editedAds, setEditedAds] = useState<Record<string, Creative>>({});
-  const [rewritingAsks, setRewritingAsks] = useState(false);
-  const [editingAdId, setEditingAdId] = useState<string | null>(null);
-  const [adEditNotes, setAdEditNotes] = useState<{ id: string; notes: CopyEditNotes } | null>(null);
-  const [adDraft, setAdDraft] = useState<AdText | null>(null);
-  const [adPicture, setAdPicture] = useState<PicturePreview | null>(null);
-  const savedPickerAds = approved.map((c) => editedAds[c.id] ?? c);
-  const editingAd = savedPickerAds.find((c) => c.id === editingAdId) ?? null;
-  const adDraftUnsaved = editingAd !== null && ((adDraft !== null && !sameAdText(adDraft, savedAdText(editingAd))) || adPicture !== null);
-  // While editing, the tile previews the unsaved headline (#387).
-  const pickerAds = savedPickerAds.map((c) => (c.id === editingAdId && adDraft ? { ...c, headline: adDraft.headline } : c));
-  const previewCreativeIds = prepareReview?.draft.input.creativeIds ?? [...selected];
-  const previewAds = previewCreativeIds.flatMap((id) => {
-    const ad = pickerAds.find((creative) => creative.id === id);
-    return ad ? [ad] : [];
-  });
-  const selectedVideoItems = showComposer && creationMode === "manual" && connectedForDraft
-    ? pickerAds.flatMap((ad) => selected.has(ad.id) && ad.media_asset_id && videoAssetIds.includes(ad.media_asset_id)
-      ? [{ id: ad.media_asset_id, label: ad.headline?.trim() || tc("picker.thisAd") }] : [])
-    : [];
-  const selectedVideos = selectedVideoItems.map((item) => item.id);
-  const videoKey = [...new Set(selectedVideos)].sort().join(",");
-  const [videoProgress, setVideoProgress] = useState<{ key: string; state: VideoPreparationState } | null>(null);
-  if (videoProgress && videoProgress.key !== videoKey) setVideoProgress(null);
-  const onVideoProgress = useCallback((state: VideoPreparationState) => setVideoProgress({ key: videoKey, state }), [videoKey]);
-  const videosReady = selectedVideos.length === 0 || (videoProgress?.key === videoKey && videoProgress.state === "ready");
+  const { rewritingAsks, setRewritingAsks, savedPickerAds, videosReady, adDraft, adDraftUnsaved, adEditNotes, adPicture, editingAd, editingAdId, onVideoProgress, pickerAds, previewAds, selectedVideoItems, selectedVideos, setAdDraft, setAdEditNotes, setAdPicture, setEditingAdId } = useAdPickerState({ approved, editedAds, prepareReview, selected, showComposer, creationMode, connectedForDraft, videoAssetIds, tc });
+
   const { preparing, preparationStage, beginPreparation, finishPreparation, stopPreparation, setPreparationStage, isPreparing } = useCampaignPreparation(`${business.owner_id}:${business.id}`, timedOut => {
     setPrepareReview(null);
     const detail = tc("notices.inputsPreserved");
@@ -305,56 +244,10 @@ function BusinessCampaigns({
   // #1926: deleted campaigns and saved drafts aren't running; with any of them the header keeps its New campaign.
   const liveCount = campaigns.filter(campaign => !goneInMeta(campaign)).length;
   const hasHistory = campaigns.length > 0 || savedDrafts.length > 0;
-  const composerAdSetCount = abTest && targeting.ageMode === "manual"
-    ? campaignAdSetCount(true, targeting.ageMin, targeting.ageMax) : abTest ? 2 : 1;
-  const totalDailyBudget = effectiveDailyBudget(budget, composerAdSetCount);
-  // #1342: live campaigns other than `exceptId`, the server's list updated by what this page has since turned on or off.
-  function otherLiveBudgets(exceptId?: string): CampaignSpend[] {
-    const byId = new Map((weeklyCap?.active ?? []).map((item) => [item.id, item]));
-    for (const c of campaigns) byId.set(c.id, { id: c.id, status: c.status, dailyBudget: c.daily_budget, spend: 0 });
-    return [...byId.values()].filter((item) => item.status === "active" && item.id !== exceptId);
-  }
-  const composerCap = weeklyCap ? weeklyCapNotice(otherLiveBudgets(), totalDailyBudget, weeklyCap.capRupees) : null;
-  const activationCap = weeklyCap && activationReview
-    ? weeklyCapNotice(otherLiveBudgets(activationReview.id), activationReview.daily_budget ?? 0, weeklyCap.capRupees)
-    : null;
-  const [summaries, setSummaries] = useState<Record<string, string>>({});
-  // #1003: stale live results refresh quietly on open, once per campaign per visit, one at a time.
-  const [updatingIds, setUpdatingIds] = useState<string[]>([]);
-  const backgroundTried = useRef(new Set<string>());
-  const mounted = useMounted();
-  useEffect(() => {
-    const ids = staleCampaignIds(campaigns, results).filter((id) => !backgroundTried.current.has(id));
-    if (!ids.length) return;
-    for (const id of ids) backgroundTried.current.add(id);
-    void (async () => {
-      for (const id of ids) {
-        setUpdatingIds((list) => [...list, id]);
-        const data = await refreshIfStale(id);
-        if (data?.result) setResults((previous) => ({ ...previous, [id]: data.result! }));
-        if (data?.summary) setSummaries((previous) => ({ ...previous, [id]: data.summary! }));
-        if (data?.gone && data.campaign) setEndedHere((ids) => new Set(ids).add(id));
-        // #721 deleted, #1903 paused or budget changed in Meta Ads Manager: the route returns the updated row.
-        if (data?.campaign) setCampaigns((list) => list.map((item) => (item.id === id ? data.campaign! : item)));
-        setUpdatingIds((list) => list.filter((item) => item !== id));
-      }
-    })();
-  }, [campaigns, results, setCampaigns, setResults]);
-  const selectedLeadForm = availableForms.find((form) => form.id === leadFormId);
-  const plannedAreas = includedNames.split("\n").map((value) => value.trim()).filter(Boolean);
-  const plannedExclusions = excludedNames.split("\n").map((value) => value.trim()).filter(Boolean);
-  const audiencePreview =
-    plannedAreas.length
-      ? `${[...(targeting.locationMode === "manual" ? targeting.included.map((place) => place.name) : []), ...plannedAreas].join(", ")}${plannedExclusions.length ? `; excluding ${plannedExclusions.join(", ")}` : ""}`
-      : targeting.locationMode === "manual"
-      ? targeting.included.length
-        ? targeting.included.map((place) => place.name).join(", ")
-        : "Choose an area"
-      : business.locations.length
-        ? `AdBrain decides from ${business.locations.join(", ")}`
-        : "AdBrain decides from your business details";
+  const { plannedAreas, plannedExclusions, composerCap, setSummaries, activationCap, audiencePreview, composerAdSetCount, selectedLeadForm, totalDailyBudget, summaries, mounted, updatingIds } = useComposerDerived({ abTest, targeting, budget, weeklyCap, campaigns, activationReview, results, setResults, setEndedHere, setCampaigns, availableForms, leadFormId, includedNames, excludedNames, business });
 
-  const { saveRecovery, restoreDraft, refreshDraftForms, reopenDraft, removeDraft, toggleComposer, startNewCampaign, rerunBusy, rerunError, runAgain } = useDraftRecovery({ setName, setSelected, setBudget, setLeadFormId, setDestination, setWebsiteGoal, whatsappSelection, setWhatsAppLanguage, setWhatsAppMessage, destinationChosenRef, setAbTest, setAnimateImage, setNoFacebookReels, setCreationMode, setDraftGoal, setIncludedNames, setExcludedNames, setShowComposer, setTargeting, availableForms, formsLoadFailed, setAvailableForms, leadFormMemoryKey, showComposer, connectedForDraft, business, destination, formsUnavailable, draftsLoadFailed, formsRetry, setFormsLoading, setFormsError, setSavedDrafts, setError, recoveryKey, fromReview, recoveryRef, preparedDraftRef, setRecoveryPending, operationRef, setNotice, setOperation, setRetryAllowed, hadInitialSetup, setConnectedForDraft, setPrepareReview, recoveryUnavailable, operationControllerRef, preparing, creating, unresolvedRecovery, tn, setDraftBusy, clearErrors, tc, askConfirm, hasHistory, focusOnOpenRef, operation, creationMode, nameInputRef, selected, internal, noticeRef });
+
+  const { saveRecovery, restoreDraft, refreshDraftForms, reopenDraft, removeDraft, toggleComposer, startNewCampaign, rerunBusy, rerunError, runAgain } = useDraftRecovery({ setName, setSelected, setBudget, setLeadFormId, setDestination, setWebsiteGoal, whatsappSelection, setWhatsAppLanguage, setWhatsAppMessage, destinationChosenRef, setAbTest, setAnimateImage, setNoFacebookReels, setCreationMode, setDraftGoal, setIncludedNames, setExcludedNames, setShowComposer, setTargeting, availableForms, formsLoadFailed, setAvailableForms, leadFormMemoryKey, showComposer, connectedForDraft, business, destination, formsUnavailable, draftsLoadFailed, formsRetry, setFormsLoading, setFormsError, setSavedDrafts, setError, recoveryKey, fromReview, recoveryRef, preparedDraftRef, setRecoveryPending, operationRef, setNotice, setOperation, setRetryAllowed, hadInitialSetup, setConnectedForDraft, setPrepareReview, recoveryUnavailable, operationControllerRef, preparing, creating, unresolvedRecovery: () => unresolvedRecovery(), tn, setDraftBusy, clearErrors, tc, askConfirm, hasHistory, focusOnOpenRef, operation, creationMode, nameInputRef, selected, internal, noticeRef });
   useEffect(() => {
     if (!showComposer || !connectedForDraft) return;
     const controller = new AbortController();
@@ -366,182 +259,8 @@ function BusinessCampaigns({
   }, [showComposer, connectedForDraft, business.id]);
 
 
-  function finishDraftConnection(connection: ConnectionDTO) {
-    setConnectedForDraft(true);
-    setReviewConnection(connection);
-    setConnectOpen(false);
-    setPrepareReview(null);
-    setShowComposer(true);
-    setFormsRetry(current => current + 1);
-    setNotice(destination === "whatsapp" ? "Meta connected. Check your WhatsApp number before continuing." : "Meta connected. Review your lead form before continuing.");
-  }
+  const { unresolvedRecovery, manualDraftInput, recommendAudience, loadPrepareReview, acceptOperation, openConnect, switchDestination, rewriteQuotedAsks, finishDraftConnection, requestAudienceRecommendation, useSelectedAds } = useComposerActions({ setConnectedForDraft, setReviewConnection, setConnectOpen, setPrepareReview, setShowComposer, setFormsRetry, setNotice, destination, recoveryRef, saveRecovery, setOperation, setRecoveryPending, setRetryAllowed, router, operation, setError, tn, destinationChosenRef, setDestination, jumpToFix, setConnectionIntent, business, tc, placedError, setPlacedError, setSelected, selected, budget, name, draftGoal, preparedDraftRef, creationMode, leadFormId, websiteGoal, whatsappSelection, whatsappLanguage, whatsappMessage, targeting, plannedAreas, plannedExclusions, abTest, internal, noFacebookReels, animateImage, showComposer, pilotLimitError, isPreparing, setPreparationStage, setTargeting, setIncludedNames, setExcludedNames, clearErrors, beginPreparation, failAt, finishPreparation, rewritingAsks, setRewritingAsks, savedPickerAds, adLanguages, setEditedAds, prepareManualCampaign: (...args: Parameters<typeof prepareManualCampaign>) => prepareManualCampaign(...args) });
 
-  function acceptOperation(next: OperationDTO) {
-    if (recoveryRef.current) saveRecovery({ ...recoveryRef.current, operationId: next.operationId });
-    setOperation(next);
-    setRecoveryPending(false);
-    setRetryAllowed(false);
-    if (next.state === "succeeded") {
-      setNotice("Paused campaign created. Review it before activating spend.");
-      setShowComposer(false);
-      router.refresh();
-    }
-  }
-
-  function unresolvedRecovery() {
-    return Boolean(recoveryRef.current?.request && (!operation || !["succeeded", "failed"].includes(operation.state)));
-  }
-
-  function switchDestination(value: ComposerDestination) {
-    if (unresolvedRecovery()) { setError(tn("goLive.checkBeforeDestination")); return; }
-    destinationChosenRef.current = true;
-    flushSync(() => { setDestination(value); setPrepareReview(null); });
-    jumpToFix([`destination-${value}`]);
-  }
-
-  function openConnect() {
-    if (unresolvedRecovery()) { setError(tn("goLive.checkBeforeConnect")); return; }
-    setConnectionIntent({ kind: "setup" });
-    setPrepareReview(null);
-    setConnectOpen(true);
-  }
-
-  async function loadPrepareReview(
-    draft: DraftDTO,
-    connection: ConnectionDTO,
-    signal?: AbortSignal,
-  ): Promise<void> {
-    setPrepareReview({ status: "checking", draft, connection });
-    try {
-      const review = await createMetaConnectClient().preflight(
-        business.id,
-        draft.draftId,
-        draft.version,
-        signal,
-      );
-      signal?.throwIfAborted();
-      setPrepareReview({ status: "ready", draft, connection, review });
-      if (redrewChatNumber(review.planWarnings)) router.refresh(); // #2274: show the redrawn pictures
-    } catch (reason: unknown) {
-      if (signal?.aborted) throw reason;
-      setPrepareReview({
-        status: "blocked",
-        draft,
-        connection,
-        message:
-          reason instanceof MetaConnectClientError && reason.code === "CONFLICT"
-            ? "This draft changed in another tab. Your local edits are preserved; reload the latest draft or resolve the conflict before continuing."
-            : reason instanceof Error
-              ? reason.message
-              : tc("review.reviewUnavailable"),
-      });
-    }
-  }
-
-  function useSelectedAds(ids: string[]) {
-    if (!unresolvedRecovery()) setPrepareReview(null);
-    if (placedError?.at === "ads") setPlacedError(null);
-    setSelected(new Set(ids));
-  }
-
-  function manualDraftInput(requireComplete = true): DraftInput {
-    if (requireComplete && selected.size === 0) throw new Error(tn("goLive.selectCreative"));
-    if (requireComplete && budget <= 0) throw new Error(tn("goLive.enterBudget"));
-    return buildManualDraftInput({
-      businessId: business.id,
-      name,
-      goal: draftGoal || name,
-      mode: preparedDraftRef.current?.input.mode === "guided" || creationMode === "guided" ? "guided" : "manual",
-      creativeIds: [...selected],
-      dailyBudgetRupees: budget,
-      leadFormId,
-      destination,
-      websiteGoal,
-      ...whatsappSelection.draft,
-      whatsappLanguage,
-      whatsappMessage,
-      targeting: targetingFromEditor(targeting, plannedAreas, plannedExclusions),
-      abTest,
-      excludeFacebookReels: internal && noFacebookReels,
-      animateImage: internal && animateImage,
-    });
-  }
-
-    const backgroundPlanKey = (() => {
-    if (!showComposer || creationMode !== "manual" || selected.size === 0 || pilotLimitError) return null;
-    try {
-      const planned = { goal: draftGoal, creativeIds: [...selected], targeting: targetingFromEditor(targeting, plannedAreas, plannedExclusions), destination };
-      return needsAudiencePlan(planned) ? audiencePlanKey(planned) : null;
-    } catch {
-      return null;
-    }
-  })();
-  const takeBackgroundPlan = useBackgroundAudiencePlan({
-    planKey: backgroundPlanKey,
-    pilotLimitError,
-    goal: draftGoal,
-    canStart: () => !isPreparing() && !unresolvedRecovery(),
-    buildInput: () => manualDraftInput(false),
-  });
-
-  async function recommendAudience(input: DraftInput, signal: AbortSignal, reuseBackground = false): Promise<DraftInput> {
-    setPreparationStage(signal, "Recommending audience...");
-    const background = reuseBackground ? takeBackgroundPlan(input, signal) : null;
-    const reply = (background && await background) || await fetchAudiencePlan((...args) => fetch(...args), input, signal);
-    signal.throwIfAborted();
-    const { targeting: recommended, notice } = plannedTargeting(input, reply);
-    if (notice) setNotice(notice);
-    setTargeting(targetingToEditor(recommended));
-    setIncludedNames((recommended.location?.includedNames ?? []).join("\n"));
-    setExcludedNames((recommended.location?.excludedNames ?? []).join("\n"));
-    setPrepareReview(null);
-    return { ...input, targeting: recommended };
-  }
-
-  async function requestAudienceRecommendation(field?: "location" | "age") {
-    if (unresolvedRecovery() || isPreparing()) return;
-    clearErrors();
-    setNotice(null);
-    setPrepareReview(null);
-    const signal = beginPreparation();
-    try {
-      const input = manualDraftInput();
-      if (field === "location") {
-        input.targeting.location = { ...input.targeting.location, mode: "ai", included: [], includedNames: [] };
-      }
-      if (field === "age") {
-        input.targeting.age = { ...input.targeting.age, mode: "ai" };
-        if (input.targeting.location?.included?.length || input.targeting.location?.includedNames?.length) {
-          input.targeting.location = { ...input.targeting.location, mode: "manual" };
-        }
-      }
-      await recommendAudience(input, signal);
-    } catch (reason) {
-      if (!signal.aborted) failAt("composer", reason instanceof Error ? reason.message : tc("notices.audienceSuggestFailed"));
-    } finally {
-      finishPreparation(signal);
-    }
-  }
-
-  /** #1198: Quick questions show no ready message, so the chosen ads stop quoting one; then Review runs again. */
-  async function rewriteQuotedAsks(creativeIds: string[]) {
-    if (rewritingAsks || unresolvedRecovery()) return;
-    setRewritingAsks(true);
-    try {
-      for (const ad of savedPickerAds.filter((item) => creativeIds.includes(item.id) && quotedAsk(item.primary_text))) {
-        const primaryText = withQuestionsLastLine(ad.primary_text ?? "", adLanguages([ad])[0]);
-        const text = savedAdText(ad);
-        const result = await updateCreativeCopy(ad.id, { ...text, cta: text.cta as EditableCopy["cta"], primary_text: primaryText });
-        if (!result.ok) { failAt("review", result.error ?? tn("goLive.adChangeFailed")); return; }
-        setEditedAds((current) => ({ ...current, [ad.id]: { ...ad, ...result.creative, primary_text: result.creative?.primary_text ?? primaryText } }));
-      }
-      await prepareManualCampaign();
-    } catch {
-      failAt("review", "The ad couldn't be changed. Edit its last line, then check again.");
-    } finally {
-      setRewritingAsks(false);
-    }
-  }
 
   const { prepareManualCampaign, checkExistingOperation, createPreparedCampaign, autoReviewPending, handleGuidedDraft } = usePrepareFlow({ isPreparing, unresolvedRecovery, failAt, clearErrors, setNotice, setPrepareReview, selected, pilotLimitError, budget, composerCap, manualDraftInput, tc, connectedForDraft, beginPreparation, business, recommendAudience, setPreparationStage, preparedDraftRef, savedDrafts, recoveryRef, setSavedDrafts, saveRecovery, leadFormMemoryKey, setOperation, operationRef, setRecoveryPending, setConnectedForDraft, setConnectionIntent, setConnectOpen, loadPrepareReview, finishPreparation, newCampaign, initialSetup, recoveryPending, videosReady, destination, leadFormId, formsError, whatsappStatus, showComposer, operationControllerRef, setOperationChecking, acceptOperation, prepareReview, operation, setCreating, setSendingNew, setRetryAllowed, setShowComposer, setError, tn, restoreDraft, refreshDraftForms });
 
@@ -557,23 +276,10 @@ function BusinessCampaigns({
   const [adEditHint, setAdEditHint] = useState<string | undefined>(undefined);
 
   const savedDraftsBlock = savedDrafts.length > 0 && (
-    <details aria-label={tc("header.savedDrafts")} className="group border-y border-slate-200 py-3">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
-        <ChevronRight className="h-4 w-4 text-slate-500 transition-transform group-open:rotate-90" aria-hidden="true" />
-        <h2>{tc("header.savedDrafts")}</h2>
-        <span className="font-normal text-slate-500">({savedDrafts.length})</span>
-      </summary>
-      <ul className="mt-1 divide-y divide-slate-100">
-        {savedDrafts.map((draft) => <li key={draft.draftId} className="flex min-w-0 items-center justify-between gap-3 py-2">
-          <button type="button" disabled={draftBusy !== null || creating || operationChecking} onClick={() => void reopenDraft(draft.draftId)} className="min-h-11 min-w-0 flex-1 text-left text-sm font-medium text-slate-800 hover:text-blue-700 disabled:opacity-50">
-            <span className="block wrap-break-word">{draft.input.name}</span>
-            <span className="mt-0.5 block text-xs font-normal text-slate-500">{formatMoney(draft.input.dailyBudgetRupees)} per ad set</span>
-          </button>
-          <Button variant="ghost" size="sm" className="h-11 w-11 p-0" title={`Remove ${draft.input.name}`} aria-label={`Remove ${draft.input.name}`} disabled={draftBusy !== null || creating} onClick={() => void removeDraft(draft)}><Trash2 className="h-4 w-4" aria-hidden="true" /></Button>
-        </li>)}
-      </ul>
-    </details>
+    <SavedDraftsList drafts={savedDrafts} busy={draftBusy !== null || creating} checking={operationChecking} title={tc("header.savedDrafts")} onReopen={(id) => void reopenDraft(id)} onRemove={(draft) => void removeDraft(draft)} />
   );
+
+  const { connectBeforeStart, onMetaConnected } = useMetaConnectHandlers({ connectionIntent, unresolvedRecovery, tn, setPrepareReview, manualDraftInput, preparedDraftRef, savedDrafts, recoveryRef, setSavedDrafts, saveRecovery, setOperation, operationRef, setRecoveryPending, setConnectionIntent, campaigns, openActivationReview, finishDraftConnection });
 
   return (
     <div className="flex flex-col gap-6">
@@ -619,34 +325,8 @@ function BusinessCampaigns({
         intent={connectionIntent}
         open={connectOpen}
         onClose={() => setConnectOpen(false)}
-        onBeforeStart={connectionIntent.kind === "setup" ? async () => {
-              if (unresolvedRecovery()) throw new Error(tn("goLive.checkOperationBeforeConnect"));
-              setPrepareReview(null);
-              const client = createMetaConnectClient();
-              const input = manualDraftInput(false);
-              const previous = preparedDraftRef.current ?? draftForSelection(savedDrafts, input.creativeIds);
-              const over = recoveryRef.current?.request ? null : previous;
-              const draft = await saveOverDraft(client, over, input);
-              if (over && over.draftId !== draft.draftId) setSavedDrafts((drafts) => drafts.filter((saved) => saved.draftId !== over.draftId));
-              preparedDraftRef.current = draft;
-              saveRecovery({ draft, request: null, operationId: null });
-              setOperation(null);
-              operationRef.current = null;
-              setRecoveryPending(false);
-              const prepareIntent = { kind: "prepare_campaign" as const, draftId: draft.draftId, draftVersion: draft.version };
-              setConnectionIntent(prepareIntent);
-              return prepareIntent;
-            } : undefined}
-        onConnected={(connection) => {
-          if (connectionIntent.kind === "review_activation") {
-            const campaign = campaigns.find((item) => item.id === connectionIntent.campaignId);
-            if (campaign) void openActivationReview(campaign, connection);
-          } else if (preparedDraftRef.current) {
-            void finishDraftConnection(connection);
-          } else {
-            window.location.reload();
-          }
-        }}
+        onBeforeStart={connectBeforeStart}
+        onConnected={onMetaConnected}
       />
 
       {/* #847 T6: while a setup is open, saved drafts fold to one line above it; #1154: otherwise they follow the campaigns. */}
