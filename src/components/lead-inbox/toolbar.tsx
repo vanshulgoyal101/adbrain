@@ -48,7 +48,10 @@ export function LeadToolbar({ t, query, setQuery, contactFilter, setContactFilte
           </select>
           </div>
         </div>
-        <div className={styles.resultCount} data-quiet={hasFilters || realShown < total || (exportHref && realShown > 0) ? undefined : true}><span role="status">{loading ? t("list.loading") : hasFilters || realShown < total ? t("list.count", { shown: realShown, total: total }) : ""}</span>{hasFilters && showClear && <button type="button" onClick={onClear}>{t("list.clearFilters")}</button>}{exportHref && realShown > 0 && <a href={exportHref} download>{t("list.download")}</a>}</div>
+        <div className={styles.resultRow}>
+        <div className={styles.resultCount} data-quiet={hasFilters || realShown < total ? undefined : true}><span role="status">{loading ? t("list.loading") : hasFilters || realShown < total ? t("list.count", { shown: realShown, total: total }) : ""}</span>{hasFilters && showClear && <button type="button" onClick={onClear}>{t("list.clearFilters")}</button>}</div>
+        {exportHref && realShown > 0 && <a href={exportHref} download>{t("list.download")}</a>}
+        </div>
     </div>
   );
 }

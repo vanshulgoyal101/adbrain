@@ -33,7 +33,9 @@
    refresh after a check says "Loading" (#2748: showing it moved the whole list down and back). */
 .resultCount[data-quiet] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .resultCount button { color: var(--color-blue-700); text-decoration: underline; }
-.resultCount a { margin-left: auto; color: var(--color-blue-700); text-decoration: underline; }
+.resultRow { display: flex; align-items: center; gap: 12px; }
+.resultRow > .resultCount { flex: 1; }
+.resultRow > a { font-size: 13px; margin-left: auto; color: var(--color-blue-700); text-decoration: underline; }
 .table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; text-align: left; }
 .table th { font-size: 13px; font-weight: 500; background: var(--color-slate-50); color: var(--color-slate-500); padding: 11px 12px; border-block: 1px solid var(--color-slate-200); text-transform: none; letter-spacing: 0; }
 /* #1107: Follow-up is wide enough that 'Became a customer' never breaks mid-word (one line from 1280, two at 1024). */
