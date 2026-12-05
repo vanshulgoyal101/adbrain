@@ -13,7 +13,7 @@ import {
   commitSelectedConnection,
   getConnectionAttempt,
   saveEncryptedMetaToken,
-} from "@/lib/meta/connection-repository";
+} from "@/services/meta-connections";
 import {
   buildCandidateDTOs,
   buildDiscoveryPairs,

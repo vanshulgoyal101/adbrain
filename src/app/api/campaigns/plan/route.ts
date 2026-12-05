@@ -8,7 +8,7 @@ import { configuredMonthlyTokenLimit, monthlyTokenUsage, persistLLMUsage } from 
 import { AllLLMProvidersFailedError, LLMError, NoLLMKeysError } from "@/lib/llm/types";
 import { fallbackAudienceTargeting, plannerPlanToDraftInput, rationaleForMatchedInterests } from "@/lib/campaign/planner-draft";
 import { ConnectionAccessError, requireOwnedBusiness, withMetaConnection } from "@/lib/meta/connection-access";
-import { friendlyMetaError, type LeadForm } from "@/lib/meta/client";
+import { friendlyMetaError, type LeadForm } from "@/services/meta-client";
 import { rateLimitResponse } from "@/lib/security/rate-limit";
 import { smokeFenceResponse, SmokeFenceError } from "@/lib/security/smoke-fence";
 import { smokeFence } from "@/lib/security/smoke-fence-server";

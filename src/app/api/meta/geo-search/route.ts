@@ -1,7 +1,7 @@
 import { ownerError } from "@/i18n/request-locale";
 import { observeRoute } from "@/lib/observability/logger";
 import { NextResponse } from "next/server";
-import { friendlyMetaError } from "@/lib/meta/client";
+import { friendlyMetaError } from "@/services/meta-client";
 import { metaClientForBusiness } from "@/lib/meta/credentials";
 import { getPrimaryBusiness } from "@/lib/supabase/queries";
 import { createClient } from "@/lib/supabase/server";

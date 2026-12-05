@@ -1,6 +1,6 @@
 import { observeRoute } from "@/lib/observability/logger";
 import { NextResponse } from "next/server";
-import { friendlyMetaError } from "@/lib/meta/client";
+import { friendlyMetaError } from "@/services/meta-client";
 import {
   ConnectionAccessError,
   requireOwnedBusiness,

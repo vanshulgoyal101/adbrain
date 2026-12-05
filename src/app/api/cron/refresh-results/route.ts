@@ -12,7 +12,7 @@ import { isTokenFailure, reauthEntry, type ReauthEntry } from "@/lib/meta/reauth
 import { readStoredCampaignBinding } from "@/lib/campaign/binding";
 import { saveCampaign, saveCampaignHealth, saveCampaignResult } from "@/lib/campaign/trusted-write";
 import { saveOutsideChanges } from "@/lib/campaign/outside-changes";
-import { CampaignGoneError, MetaError, MetaThrottledError, metaErrorCode, optionalAdResultsFailure } from "@/lib/meta/client";
+import { CampaignGoneError, MetaError, MetaThrottledError, metaErrorCode, optionalAdResultsFailure } from "@/services/meta-client";
 import { appThrottledUntil, recordThrottle, throttledBusinesses } from "@/services/meta-throttle";
 import { ConnectionAccessError } from "@/lib/meta/connection-access-error";
 import { assessCampaignHealth, readCampaignHealth, type CampaignHealth } from "@/lib/campaign/health";

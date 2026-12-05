@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adResultsEnabled } from "@/lib/campaign/ad-results-store";
 import { refreshAdAssetResults } from "@/lib/campaign/asset-results-store";
-import { CampaignGoneError, friendlyMetaError, isMetaReadInterruption, optionalAdResultsFailure, type AdResult, type AdReview } from "@/lib/meta/client";
+import { CampaignGoneError, friendlyMetaError, isMetaReadInterruption, optionalAdResultsFailure, type AdResult, type AdReview } from "@/services/meta-client";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logEvent } from "@/lib/audit";
 import { summarizeInsights } from "@/lib/creative/summary";

@@ -133,17 +133,7 @@
     {
       "rule": "R1-ui-no-channels",
       "from": "src/app/api/campaigns/[id]/refresh/route.ts",
-      "to": "src/lib/meta/client.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/[id]/refresh/route.ts",
       "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/[id]/route.ts",
-      "to": "src/lib/meta/client.ts"
     },
     {
       "rule": "R1-ui-no-channels",
@@ -159,11 +149,6 @@
       "rule": "R1-ui-no-channels",
       "from": "src/app/api/campaigns/create/route.ts",
       "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/lead-forms/route.ts",
-      "to": "src/lib/meta/client.ts"
     },
     {
       "rule": "R1-ui-no-channels",
@@ -189,11 +174,6 @@
       "rule": "R1-ui-no-channels",
       "from": "src/app/api/campaigns/operations/route.ts",
       "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/campaigns/plan/route.ts",
-      "to": "src/lib/meta/client.ts"
     },
     {
       "rule": "R1-ui-no-channels",
@@ -243,11 +223,6 @@
     {
       "rule": "R1-ui-no-channels",
       "from": "src/app/api/cron/refresh-results/route.ts",
-      "to": "src/lib/meta/client.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/cron/refresh-results/route.ts",
       "to": "src/lib/meta/connection-access-error.ts"
     },
     {
@@ -259,11 +234,6 @@
       "rule": "R1-ui-no-channels",
       "from": "src/app/api/cron/refresh-results/route.ts",
       "to": "src/lib/meta/reauth.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/cron/sync-leads/route.ts",
-      "to": "src/lib/meta/client.ts"
     },
     {
       "rule": "R1-ui-no-channels",
@@ -284,11 +254,6 @@
       "rule": "R1-ui-no-channels",
       "from": "src/app/api/internal/meta-traffic/route.ts",
       "to": "src/lib/meta/credentials.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/leads/sync/route.ts",
-      "to": "src/lib/meta/client.ts"
     },
     {
       "rule": "R1-ui-no-channels",
@@ -333,11 +298,6 @@
     {
       "rule": "R1-ui-no-channels",
       "from": "src/app/api/meta/connections/attempts/[id]/retry/route.ts",
-      "to": "src/lib/meta/connection-repository.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/connections/attempts/[id]/retry/route.ts",
       "to": "src/lib/meta/pilot-access.ts"
     },
     {
@@ -348,17 +308,7 @@
     {
       "rule": "R1-ui-no-channels",
       "from": "src/app/api/meta/connections/attempts/[id]/route.ts",
-      "to": "src/lib/meta/connection-repository.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/connections/attempts/[id]/route.ts",
       "to": "src/lib/meta/pilot-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/connections/attempts/[id]/select/route.ts",
-      "to": "src/lib/meta/connection-repository.ts"
     },
     {
       "rule": "R1-ui-no-channels",
@@ -393,11 +343,6 @@
     {
       "rule": "R1-ui-no-channels",
       "from": "src/app/api/meta/connections/start/route.ts",
-      "to": "src/lib/meta/connection-repository.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/connections/start/route.ts",
       "to": "src/lib/meta/oauth.ts"
     },
     {
@@ -428,11 +373,6 @@
     {
       "rule": "R1-ui-no-channels",
       "from": "src/app/api/meta/geo-search/route.ts",
-      "to": "src/lib/meta/client.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/geo-search/route.ts",
       "to": "src/lib/meta/credentials.ts"
     },
     {
@@ -459,11 +399,6 @@
       "rule": "R1-ui-no-channels",
       "from": "src/app/api/meta/oauth/callback/route.ts",
       "to": "src/lib/meta/connection-access.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/app/api/meta/oauth/callback/route.ts",
-      "to": "src/lib/meta/connection-repository.ts"
     },
     {
       "rule": "R1-ui-no-channels",
@@ -549,11 +484,6 @@
       "rule": "R1-ui-no-channels",
       "from": "src/components/meta-setup-checklist.tsx",
       "to": "src/lib/meta/setup-checklist.ts"
-    },
-    {
-      "rule": "R1-ui-no-channels",
-      "from": "src/components/rejected-ads.tsx",
-      "to": "src/lib/meta/client.ts"
     },
     {
       "rule": "R1-ui-no-channels",
