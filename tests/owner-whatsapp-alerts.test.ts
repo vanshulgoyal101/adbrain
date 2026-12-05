@@ -85,6 +85,28 @@ describe("POST /api/whatsapp/webhook (#701)", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  // #3279: the bad-input cases, none of which may write or message an owner.
+  it("#3279: a missing signature, an oversized body and signed malformed JSON write nothing", async () => {
+    const { POST } = await import("@/app/api/whatsapp/webhook/route");
+    const raw = JSON.stringify(delivery([text("919811112222", "STOP")]));
+    const url = "http://localhost/api/whatsapp/webhook";
+    expect((await POST(new Request(url, { method: "POST", body: raw }))).status).toBe(401);
+    const big = JSON.stringify({ filler: "x".repeat(4_300_000) });
+    expect((await POST(new Request(url, { method: "POST", body: big, headers: { "x-hub-signature-256": sign(big) } }))).status).toBe(413);
+    const broken = "{not json";
+    // Signed but unreadable: acknowledged so Meta doesn't retry a body that can never parse.
+    expect((await POST(new Request(url, { method: "POST", body: broken, headers: { "x-hub-signature-256": sign(broken) } }))).status).toBe(200);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("#3279: a replayed delivery repeats only the idempotent opt-in call", async () => {
+    const { POST } = await import("@/app/api/whatsapp/webhook/route");
+    const body = delivery([text("919811112222", "START a1b2c3d4e5")]);
+    expect((await POST(post(body))).status).toBe(200);
+    expect((await POST(post(body))).status).toBe(200);
+    expect(rpc.mock.calls.every(([name, args]) => name === "owner_alert_confirm" && args.p_code === "A1B2C3D4E5")).toBe(true);
+  });
+
   it("asks Meta to retry when the opt-out can't be recorded", async () => {
     rpc.mockResolvedValueOnce({ data: null, error: { code: "57014" } });
     const { POST } = await import("@/app/api/whatsapp/webhook/route");
