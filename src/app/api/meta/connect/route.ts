@@ -15,7 +15,7 @@ async function handlePOST(request: NextRequest) {
   const {
     data: { user },
   } = await authClient.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: await ownerError("signInRequired") }, { status: 401 });
 
   const body = z.object({
     businessId: z.string().trim().min(1).max(128),
@@ -35,7 +35,7 @@ async function handlePOST(request: NextRequest) {
   void adAccountId;
   void pageId;
   return NextResponse.json(
-    { error: "This selection endpoint has been replaced by the contextual connection flow." },
+    { error: await ownerError("selectionReplaced") },
     { status: 410 },
   );
 }
