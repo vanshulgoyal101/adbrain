@@ -63,7 +63,7 @@ const HAS_UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
 const FREE_PICTURES = ["pollinations", "cloudflare"];
 const BACKGROUND_INSTRUCTION = "plain light studio background";
 // Mirrors GO_LIVE_WHATSAPP_CHOOSE in src/lib/campaign/setup-go-live-flow.ts (#2841); a test keeps them equal.
-const GO_LIVE_WHATSAPP_CHOOSE = "Choose your WhatsApp number in Campaigns. Nothing was spent.";
+const GO_LIVE_WHATSAPP_CHOOSE = "Choose your WhatsApp number. Nothing was spent.";
 
 /** Supabase REST and Storage as the signed-in owner (#2145), so RLS scopes every read and delete. */
 async function supabaseFetch(auth, path, init = {}) {
