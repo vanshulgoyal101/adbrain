@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ChooseAds, type ChoosableAd } from "@/components/choose-ads";
-import { campaignsTranslator, type Words } from "@/i18n/words";
+import type { Words } from "@/i18n/words";
 
 const PHONE_PICKER_ADS = 6;
 
@@ -35,7 +35,7 @@ export function CampaignAdPickerGrid({ ads, selected, dailyBudgetInr, words, onS
       />
       {!showAllAds && hasHiddenAds && (
         <Button type="button" size="sm" variant="ghost" onClick={() => setShowAllAds(true)} className="mt-2 h-11 w-full sm:hidden">
-          {campaignsTranslator(words)("picker.choose.showAll", { count: ads.length })}
+          Show all {ads.length} ads
         </Button>
       )}
     </>

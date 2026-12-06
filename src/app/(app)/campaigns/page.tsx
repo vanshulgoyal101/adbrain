@@ -24,7 +24,6 @@ import { canUseMetaConnect, metaAppReviewPending } from "@/services/meta-access"
 import { adResultsEnabled } from "@/lib/campaign/ad-results-store";
 import { ledgerTotals } from "@/lib/campaign/ledger";
 import { draftDtoSchema, type DraftDTO } from "@/lib/campaign/connect-contracts";
-import { lastLaunchedWhatsAppMask } from "@/lib/campaign/last-whatsapp-number";
 import { listEditableDrafts } from "@/lib/campaign/draft-repository";
 import { requireOwnedBusiness } from "@/services/meta-connection";
 import { createClient } from "@/lib/supabase/server";
@@ -158,10 +157,7 @@ export default async function CampaignsPage({
     if (!current.length) redirect(again ? "/create?again=1" : "/create");
     const picked = current.filter((creative) => requested.includes(creative.id));
     const ads = (picked.length ? picked : current).slice(0, 3);
-    const [funding, lastWhatsAppMask] = await Promise.all([
-      fundingMode(business.id).catch(() => null),
-      createClient().then((supabase) => lastLaunchedWhatsAppMask(supabase, business.id)),
-    ]);
+    const funding = await fundingMode(business.id).catch(() => null);
     const masked = business.phone ? setupPhone(business.phone) : null;
     // #1529: the welcome Go live sends, from the same ad rows Review reads.
     const welcome = (() => {
@@ -173,7 +169,7 @@ export default async function CampaignsPage({
     const initialDaily = lastDaily === null ? undefined
       : BUDGET_PRESETS.reduce((best, amount) => Math.abs(amount - lastDaily) < Math.abs(best - lastDaily) ? amount : best);
     const prepare = campaignsTranslator(await requestWords("campaigns"));
-    return <SetupGoLive business={business} ads={ads} pageConnected={metaReady} funding={funding} returning={again} initialDaily={initialDaily} lastWhatsAppMask={lastWhatsAppMask}
+    return <SetupGoLive business={business} ads={ads} pageConnected={metaReady} funding={funding} returning={again} initialDaily={initialDaily}
       whatsappNumber={masked ? maskWhatsAppNumber(`+91${masked}`) : null} weeklyCap={weeklyCap} welcome={welcome} words={await setupWordsRead}
       whatsappWords={await whatsappWordsRead}
       videoAssetIds={await videoAssetIds()} prepareWords={{ working: prepare("picker.preparing"), delayed: prepare("picker.prepareLong"),
