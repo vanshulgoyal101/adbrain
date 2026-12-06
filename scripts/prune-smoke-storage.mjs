@@ -35,10 +35,13 @@ doomed as (select r.* from ranked r, refs where r.rn > ${keep} and r.created_at 
   and not exists (select 1 from private.creative_regeneration_claims g where g.creative_id = r.id)
   and position(r.id::text in refs.txt) = 0),
 kept as (select coalesce(string_agg(c::text, ' '), '') txt from public.creatives c where c.business_id in (select id from smoke) and c.id not in (select id from doomed)),
-files as (select o.name, (o.metadata->>'size')::bigint sz from storage.objects o, refs, kept
-  where o.bucket_id = '${BUCKET}' and split_part(o.name, '/', 1) in (select id::text from smoke)
-  and o.created_at < now() - interval '${days} days'
-  and position(o.name in kept.txt) = 0 and position(o.name in refs.txt) = 0)
+named as (select o.name, (o.metadata->>'size')::bigint sz, o.created_at,
+  -- #3484: a creative row stores only its originals-v1 URL, so a thumbnail is referenced through its original's name.
+  case when o.name ~ '/thumbnails-v1/[^/]+[.]webp$' then regexp_replace(replace(o.name, '/thumbnails-v1/', '/originals-v1/'), '[.]webp$', '') else o.name end ref
+  from storage.objects o where o.bucket_id = '${BUCKET}' and split_part(o.name, '/', 1) in (select id::text from smoke)),
+files as (select n.name, n.sz from named n, refs, kept
+  where n.created_at < now() - interval '${days} days'
+  and position(n.ref in kept.txt) = 0 and position(n.ref in refs.txt) = 0)
 select (select coalesce(json_agg(id), '[]') from doomed) creatives,
   (select coalesce(json_agg(name), '[]') from files) files,
   (select coalesce(round(sum(sz) / 1048576.0, 1), 0) from files) mb`;
