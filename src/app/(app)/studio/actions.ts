@@ -100,7 +100,7 @@ export async function updateCreativeCopy(
         return { ok: false, error: await ownerError("ownWordsInstructionsUnavailable") };
       }
       const problem = ownWordsCopyError([parsed.data], brandFacts(business, instructions), business.vertical);
-      if (problem) return { ok: false, error: problem.message };
+      if (problem) return { ok: false, error: await problem.ownerMessage() };
     } else {
       instructions = await getActiveInstructionsText(creative.business_id).catch(() => "");
     }

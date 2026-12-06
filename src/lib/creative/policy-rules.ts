@@ -11,7 +11,14 @@ export interface PolicyFinding {
   detail: string;
   /** What to write instead, for the repair message and the owner's warning. */
   fix: string;
+  /** The owner-facing wording of `fix`, in messages/*.json under `errors`. */
+  fixKey: PolicyFixKey;
 }
+
+export type PolicyFixKey =
+  | "policyFixCondition" | "policyFixNeglect" | "policyFixMoney" | "policyFixSuperlative"
+  | "policyFixUpToHealth" | "policyFixUpTo" | "policyFixZeroCost" | "policyFixNoFee"
+  | "policyFixTimedHealth" | "policyFixTimed";
 
 
 // A symptom, condition or health status: naming one about the reader asserts a personal attribute.
@@ -53,23 +60,23 @@ export function policyFindings(text: string, options: { vertical?: string | null
     const condition = CONDITION.exec(sentence)?.[0];
     if (health && condition && (question || SUFFERING.test(sentence) || new RegExp(`\\byour\\s+(?:\\S+\\s+){0,2}${condition}`, "iu").test(sentence))) {
       findings.push({ rule: "personal-attribute", detail: sentence,
-        fix: "don't ask about or name the reader's symptom or condition; name the service or offer instead (e.g. \"Back pain care in Austin\")" });
+        fix: "don't ask about or name the reader's symptom or condition; name the service or offer instead (e.g. \"Back pain care in Austin\")", fixKey: "policyFixCondition" });
       continue;
     }
     if (health && question && NEGLECT.test(sentence)) {
       findings.push({ rule: "personal-attribute", detail: sentence,
-        fix: "don't suggest the reader has neglected their health; name the service or offer instead" });
+        fix: "don't suggest the reader has neglected their health; name the service or offer instead", fixKey: "policyFixNeglect" });
       continue;
     }
     if (question && MONEY_TROUBLE.test(sentence)) {
       findings.push({ rule: "personal-attribute", detail: sentence,
-        fix: "don't ask about the reader's money troubles; state what the business offers instead" });
+        fix: "don't ask about the reader's money troubles; state what the business offers instead", fixKey: "policyFixMoney" });
     }
   }
   const superlative = SUPERLATIVE.exec(text)?.[0];
   if (superlative && !facts.includes(superlative.toLocaleLowerCase().replace(/^(?:the|our|[\p{L}]+['’]s)\s+(?:very\s+)?/u, ""))) {
     findings.push({ rule: "unsupported-superlative", detail: superlative,
-      fix: "remove the ranking or superlative; no supplied fact says it" });
+      fix: "remove the ranking or superlative; no supplied fact says it", fixKey: "policyFixSuperlative" });
   }
   // CTO (#805): a health outcome is refused even when cited; elsewhere a figure the Brand states (Solaride's
   // "up to 98%") is normal ad copy, and only an uncited one is refused.
@@ -77,7 +84,7 @@ export function policyFindings(text: string, options: { vertical?: string | null
   const figure = upTo?.match(/\d+(?:\.\d+)?\s*%/)?.[0].replace(/\s+/g, "");
   const cited = Boolean(figure && facts.replace(/\s+/g, "").includes(figure));
   if (upTo && (health || !cited)) {
-    findings.push({ rule: "exaggerated-result", detail: upTo,
+    findings.push({ rule: "exaggerated-result", detail: upTo, fixKey: health ? "policyFixUpToHealth" : "policyFixUpTo",
       fix: health
         ? "remove the \"up to\" percentage; Meta refuses best-case health results even when a fact states them"
         : "remove the \"up to\" percentage; no supplied fact states it" });
@@ -86,17 +93,17 @@ export function policyFindings(text: string, options: { vertical?: string | null
   const zero = ZERO_COST.exec(text)?.[0];
   if (zero && !stated(zero)) {
     findings.push({ rule: "exaggerated-result", detail: zero,
-      fix: "remove the zero-cost claim; no supplied fact says it, and Meta treats it as misleading" });
+      fix: "remove the zero-cost claim; no supplied fact says it, and Meta treats it as misleading", fixKey: "policyFixZeroCost" });
   }
   const noFee = NO_RESULT_NO_FEE.exec(text)?.[0];
   if (noFee && !stated(noFee)) {
     findings.push({ rule: "exaggerated-result", detail: noFee,
-      fix: "remove the result-or-refund promise; no supplied fact says it" });
+      fix: "remove the result-or-refund promise; no supplied fact says it", fixKey: "policyFixNoFee" });
   }
   const fast = FAST_OUTCOME.exec(text)?.[0];
   const span = fast?.match(/(?:\d+\s*|a few\s+|few\s+)?(?:days?|weeks?|hours?)$/i)?.[0];
   if (fast && (health || !span || !stated(span))) {
-    findings.push({ rule: "exaggerated-result", detail: fast,
+    findings.push({ rule: "exaggerated-result", detail: fast, fixKey: health ? "policyFixTimedHealth" : "policyFixTimed",
       fix: health
         ? "remove the timed result; Meta refuses health outcomes promised by a date"
         : "remove the timed result; no supplied fact says it" });
