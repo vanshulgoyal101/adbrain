@@ -46,21 +46,21 @@ const mainHead = async () => {
 
 const guardContext = "production-guard";
 
-/** True when the guard itself recorded a failed smoke for this commit (#3425); unknown counts as not bad. */
-async function knownBad(commit) {
+/** The smoke verdict the guard recorded for this commit ("success" | "failure"), or null when none or unreadable (#3425). */
+async function verdict(commit) {
   const repo = process.env.GITHUB_REPOSITORY;
-  if (!repo || !process.env.GH_TOKEN || !commit) return false;
+  if (!repo || !process.env.GH_TOKEN || !commit) return null;
   try {
     const response = await fetch(`https://api.github.com/repos/${repo}/commits/${commit}/statuses?per_page=100`, {
       headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${process.env.GH_TOKEN}` },
     });
-    if (!response.ok) return false;
-    const latest = (await response.json()).find((status) => status.context === guardContext);
-    return latest?.state === "failure";
+    if (!response.ok) return null;
+    return (await response.json()).find((status) => status.context === guardContext)?.state ?? null;
   } catch {
-    return false;
+    return null;
   }
 }
+const knownBad = async (commit) => (await verdict(commit)) === "failure";
 
 const [command, sha, landed] = process.argv.slice(2);
 if (command === "live") {
@@ -70,7 +70,16 @@ if (command === "live") {
   const ours = deployments.find((deployment) => deployment.meta?.githubCommitSha === sha);
   for (let i = 0; ; i++) {
     const current = await live();
-    if (current.sha === sha) { console.log(`Production serves ${sha.slice(0, 7)}`); break; }
+    if (current.sha === sha) {
+      console.log(`Production serves ${sha.slice(0, 7)}`);
+      // One smoke per commit (#2899): a repeat deploy event or a rollback target already has its verdict.
+      const earlier = await verdict(sha);
+      if (earlier) {
+        console.log(`Already judged: ${sha.slice(0, 7)} has a recorded smoke ${earlier}; skipping the repeat smoke`);
+        if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, "superseded=true\n");
+      }
+      break;
+    }
     if (ours && current.created > ours.created) {
       // The newer deployment's own run smokes production.
       console.log(`Superseded: production serves newer ${current.sha.slice(0, 7)}; skipping smoke for ${sha.slice(0, 7)}`);
