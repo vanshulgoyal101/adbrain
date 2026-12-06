@@ -366,6 +366,20 @@ describe("core: <SetupBusinessStep> (#1269)", () => {
     expect(mocks.saveAdLanguage).toHaveBeenCalledWith("b1", "pa");
   });
 
+  it("#3381: a failed ad-language save keeps the owner on step 1 instead of writing the ads in another language", async () => {
+    mocks.saveAdLanguage.mockResolvedValueOnce({ ok: false, error: "Your language wasn't saved. Try again." } as never);
+    await step();
+    type("What you sell", "Modular kitchens");
+    fireEvent.click(screen.getByRole("button", { name: "ਪੰਜਾਬੀ" }));
+    type("Where you serve", complete.locations);
+    type("Your offer", complete.offer);
+    type("WhatsApp number", complete.phone);
+    await act(async () => fireEvent.click(makeMyAds()));
+    expect(mocks.push).not.toHaveBeenCalled();
+    await act(async () => fireEvent.click(makeMyAds()));
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/create"));
+  });
+
   it("#2646: until website launch is live, only internal accounts see the destination choice", async () => {
     await step({ ...business, vertical: complete.vertical, locations: ["Jaipur"], offers: [complete.offer] });
     expect(screen.queryByRole("group", { name: "Where should customers go?" })).toBeNull();
