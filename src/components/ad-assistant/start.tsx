@@ -28,7 +28,7 @@ export function AssistantStart({ t, lang, business, goal, setGoal, opening, occa
   loading: boolean;
   start: (reviewFirst?: boolean) => void;
 }) {
-  const suggestions = creativeRecommendations(business, goal, recentGoals);
+  const suggestions = creativeRecommendations(business, goal, recentGoals, t);
   // #3316: with an empty goal and the facts saved, three template briefs sit above the suggestions.
   const starters = goal.trim() ? [] : starterBriefs(business, t);
   const quick = Boolean(goal.trim()) && hasCreateFacts(business);
