@@ -90,7 +90,7 @@ ads were made from older details or in Studio, Home takes you back to Your ads i
   customers pick you? (optional)": one line makes your ads sound like you.
 - **Takes:** about a minute. Your answers save as you type ("Saved").
 - **If it fails:** a field you missed is named in red, for example "Add at least one
-  city or area." or "Enter a 10-digit mobile number." If your website can't be read
+  city or area." or "Enter your WhatsApp number." If your website can't be read
   you see "We couldn't read that website. Fill it in yourself; it takes about a
   minute."
 
