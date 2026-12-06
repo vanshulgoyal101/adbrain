@@ -103,6 +103,8 @@ const TEXT_URLS: Record<TextProvider, string> = {
 type Replay = {
   /** Providers that answer with this HTTP status instead of a concept. */
   down?: Partial<Record<TextProvider, number>>;
+  /** #3461: each listed provider refuses this angle's first call with the status, then answers (a capacity blip). */
+  refuseOnce?: { angleId: string; status: Partial<Record<TextProvider, number>> };
   /** Text for the given 1-based attempt of an angle. */
   text?: (angle: Angle, attempt: number) => string;
   /** Wait the recorded run-4 latencies (on the virtual clock) for text and image calls. */
@@ -168,6 +170,7 @@ function angleFor(body: string): Angle {
 
 function stubProviders(replay: Replay = {}) {
   const attempts = new Map<string, number>();
+  const refused = new Set<TextProvider>();
   const text = replay.text ?? ((angle) => recorded(angle));
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = requestUrl(input);
@@ -183,6 +186,11 @@ function stubProviders(replay: Replay = {}) {
       const status = replay.down?.[provider];
       if (status) return Response.json({ error: { code: status, message: "Service unavailable", status: "UNAVAILABLE" } }, { status });
       const angle = angleFor(body);
+      const once = replay.refuseOnce?.status[provider];
+      if (once && replay.refuseOnce?.angleId === angle.angleId && !refused.has(provider)) {
+        refused.add(provider);
+        return Response.json({ error: { code: once, message: "Capacity", status: "UNAVAILABLE" } }, { status: once });
+      }
       const attempt = (attempts.get(angle.angleId) ?? 0) + 1;
       attempts.set(angle.angleId, attempt);
       const usage = angle.textAttempts[Math.min(attempt, angle.textAttempts.length) - 1];
@@ -432,6 +440,17 @@ describe("core: Create route on recorded run 4", () => {
     expect(mocks.progress.at(-1)).toMatchObject({ p_complete: true, p_uncertain: false });
     expect(batchEvent(info)).toMatchObject({ outcome: "success", attributes: { count: 3, failedCount: 0, topUp: 2 } });
     expect(batchEvent(info).attributes).not.toHaveProperty("failedStages");
+  });
+
+  it("#3461: an ad every provider refused once for capacity (503/429) is topped up and saved", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    stubProviders({ refuseOnce: { angleId: "offer", status: { openrouter: 503, google: 503, groq: 429 } } });
+    const response = await (await postCreate())();
+    const body = await response.json();
+    expect(response.status, JSON.stringify(body)).toBe(200);
+    expect(body.failures).toEqual([]);
+    expect(body.creatives).toHaveLength(3);
+    expect(batchEvent(info)).toMatchObject({ outcome: "success", attributes: { count: 3, failedCount: 0, topUp: 1 } });
   });
 
   it("says 2 of 3 honestly when the top-up also fails (#1123)", async () => {

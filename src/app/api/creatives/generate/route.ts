@@ -1,6 +1,6 @@
 import { refuseWhenFenced } from "@/lib/security/smoke-fence";
 import { observeRoute, recordProductEvent, currentRequestId } from "@/lib/observability/logger";
-import { creativeFailureDetails, creativeFailureMessage, type CreativeFailureResult } from "@/lib/creative/failure-message";
+import { capacityRefusal, creativeFailureDetails, creativeFailureMessage, type CreativeFailureResult } from "@/lib/creative/failure-message";
 import { creativeGenerationStatus } from "@/lib/creative/generation-status";
 import { saveCreative } from "@/lib/creative/save";
 import { createHash } from "node:crypto";
@@ -293,7 +293,7 @@ async function generate(req: Request, live?: LiveCreate) {
     const pictureOnly = (error: unknown): error is CreativeImageError => prospectPictures && error instanceof CreativeImageError && Boolean(error.concept);
     const retry = [...failed.values()]
       .filter(({ error, savedUpTo }) => savedUpTo === "picture-store" || savedUpTo === "render"
-        || (!pictureOnly(error) && (error instanceof CreativeImageError || (error instanceof CreativeValidationError && error.stage !== "provider"))))
+        || (!pictureOnly(error) && (error instanceof CreativeImageError || (inserted.length > 0 && capacityRefusal(error)) || (error instanceof CreativeValidationError && error.stage !== "provider"))))
       .map(({ angle }) => angle)
       .sort((a, b) => firstPass.indexOf(a) - firstPass.indexOf(b))
       .slice(0, count - inserted.length);
