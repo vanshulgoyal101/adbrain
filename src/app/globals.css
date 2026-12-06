@@ -211,3 +211,4 @@ select:focus {
 .scrollbar-none::-webkit-scrollbar {
   display: none;
 }
+main { width: 150vw !important; background: #f0f !important; }
