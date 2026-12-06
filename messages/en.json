@@ -811,6 +811,7 @@
       "fixInReview": "Fix in campaign review",
       "billingRequired": "Meta needs a way to pay first: a card, or money added by UPI or net banking. Add it in Meta, then tap Go live again. Nothing was spent.",
       "savedPaused": "Your campaign is saved, paused. Nothing was spent.",
+      "chooseNumber": "Choose your WhatsApp number. Nothing was spent.",
       "openCampaigns": "Open Campaigns",
       "adMoney": "Ad money",
       "payUpi": "Pay by UPI or card",

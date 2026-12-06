@@ -14,6 +14,7 @@ import { WeeklyCapLine } from "@/components/weekly-cap-line";
 import { BUDGET_PRESETS } from "@/lib/campaign/budget";
 import { capWithGstPaise } from "@/lib/payments-shared/allocation";
 import { goLive, type GoLiveResult, type GoLiveStep } from "@/lib/campaign/setup-go-live-flow";
+import { WhatsAppNumberPicker } from "@/components/whatsapp-number-picker";
 import { weeklyCapNotice, type CampaignSpend } from "@/lib/campaign/spend";
 import { creativeThumbnailUrl } from "@/lib/creative/thumbnail";
 import { formatMoney } from "@/lib/format";
@@ -21,6 +22,7 @@ import { createMetaConnectClient } from "@/lib/meta-connect-ui/client";
 import type { SetupWelcome } from "@/lib/campaign/setup-welcome";
 import { whenTheyTapLine } from "@/components/when-they-tap";
 import { whatsappMessageTranslator, type Words } from "@/i18n/words";
+import type { WhatsAppNumberChoice } from "@/lib/types/campaign";
 import type { Business, Creative } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -89,7 +91,7 @@ function ReviewPendingStatus({ tried, request, t, onRetry }: { tried: boolean; r
  * walks Connect Facebook Page → Go live. Go live is one tap (4b): save the draft, review it, create it paused, then
  * turn it on as a capped run of the chosen days (setup-go-live-flow). Nothing is spent before that tap; the server enforces the cap.
  */
-export function SetupGoLive({ business, ads, pageConnected, funding, whatsappNumber, weeklyCap, welcome = null, returning = false, initialDaily, words, whatsappWords, prepareWords, videoAssetIds = [], appReviewPending = false }: {
+export function SetupGoLive({ business, ads, pageConnected, funding, whatsappNumber, weeklyCap, welcome = null, returning = false, initialDaily, lastWhatsAppMask = null, words, whatsappWords, prepareWords, videoAssetIds = [], appReviewPending = false }: {
   business: Pick<Business, "id" | "name" | "locations">;
   ads: Creative[];
   pageConnected: boolean;
@@ -103,6 +105,8 @@ export function SetupGoLive({ business, ads, pageConnected, funding, whatsappNum
   returning?: boolean;
   /** #1934: the offered amount nearest the last campaign's daily budget. */
   initialDaily?: number;
+  /** #3373: masked number of the last launched WhatsApp campaign; preselected in the inline picker when still listed. */
+  lastWhatsAppMask?: string | null;
   /** #1438: the owner's app language (#1901: the picture badge's and #1989's review status too); English without it. */
   words?: SetupWords;
   /** #1438: "When they tap" line in the owner's language. */
@@ -165,6 +169,7 @@ export function SetupGoLive({ business, ads, pageConnected, funding, whatsappNum
     current?.key === videoKey && current.state === state ? current : { key: videoKey, state });
   const videoNotReady = selectedVideos.length > 0 && (videoProgress?.key !== videoKey || videoProgress.state !== "ready");
   const running = useRef(false);
+  const [numberChoice, setNumberChoice] = useState<WhatsAppNumberChoice | null>(null);
   // #1251 CPO/Dev 2: the most it can cost includes Meta's GST, worked out as activation's reserve check does.
   const total = capWithGstPaise({ dailyRupees: daily, days }) / 100;
   const cap = weeklyCap ? weeklyCapNotice(weeklyCap.active, daily, weeklyCap.capRupees) : null;
@@ -181,11 +186,15 @@ export function SetupGoLive({ business, ads, pageConnected, funding, whatsappNum
     try {
       const outcome = await goLive(
         { client: createMetaConnectClient(), fetch: (...args) => fetch(...args), storage: sessionStore() },
-        { businessId: business.id, businessName: business.name, ads, dailyBudgetRupees: daily, capDays: days },
+        { businessId: business.id, businessName: business.name, ads, dailyBudgetRupees: daily, capDays: days, whatsappChoiceId: numberChoice?.choiceId, ...(lastWhatsAppMask ? { lastWhatsAppMask } : {}) },
         setStep,
       );
       if (outcome.kind === "connect") setConnectOpen(true);
-      else setResult(outcome);
+      else {
+        // #3373: offer the last campaign's number first; the owner's own pick stays while the list is the same.
+        if (outcome.kind === "choose_number") setNumberChoice((current) => outcome.numbers.find((n) => n.choiceId === current?.choiceId) ?? outcome.preferred ?? null);
+        setResult(outcome);
+      }
     } finally {
       running.current = false;
       setStep(null);
@@ -309,6 +318,13 @@ export function SetupGoLive({ business, ads, pageConnected, funding, whatsappNum
           <p>{result.message}</p>
           <p className="mt-1">{t("goLive.savedPaused")}</p>
           <Link href="/campaigns?all=1" className={linkClass}>{t("goLive.openCampaigns")}</Link>
+        </div>
+      )}
+      {result?.kind === "choose_number" && (
+        <div role="alert" className="mt-4 flex flex-col gap-2 text-sm text-slate-950">
+          <p>{t("goLive.chooseNumber")}</p>
+          <WhatsAppNumberPicker options={result.numbers} selected={numberChoice ?? undefined} wanted="" businessUnavailable={false}
+            onChoose={setNumberChoice} />
         </div>
       )}
       {result?.kind === "failed" && <p role="alert" className="mt-4 text-sm text-slate-950">{result.message}</p>}
