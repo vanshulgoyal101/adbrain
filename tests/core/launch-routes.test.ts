@@ -272,6 +272,21 @@ describe("core: the launch routes, preflight → create → worker, on recorded 
     expect(JSON.parse(tape.posts().find((call) => call.path.endsWith("/adcreatives"))!.form.object_story_spec).page_id).toBe(PAGE);
   });
 
+  // #3448: a CAD own-billing account reviews and launches PAUSED with its own currency. The Meta answers are the INR
+  // recordings (same Graph shapes); TODO(#3448) swap in a CAD test ad account's validate_only tapes at floor-1 and the floor.
+  it("reviews and creates a campaign on a CAD ad account, carrying CAD and creating only PAUSED objects", async () => {
+    await seed("https://adbrain.vanshul.com");
+    (db.tables.meta_connections as Array<{ currency: string }>)[0].currency = "CAD";
+    const tape = replay(...reviewReads, ...reviewReads, createTape, geoTape, geoTape, geoTape);
+    const review = await preflight();
+    expect(review.body.data).toMatchObject({ canCreatePaused: true, blockers: [], currency: "CAD", selected: { currency: "CAD" } });
+    const create = await post("create", createRequest(review.body.data));
+    expect(create.status).toBe(200);
+    expect(create.body.data.blockers).toEqual([]);
+    for (const edge of ["campaigns", "adsets", "ads"]) expect(tape.posts().find((call) => call.path.endsWith(`/${edge}`))?.form.status).toBe("PAUSED");
+    expect(JSON.stringify(tape.sent)).not.toContain("ACTIVE");
+  });
+
   // #735: Meta made the campaign, then refused the image upload, before any ad set. AdBrain deletes the
   // empty PAUSED campaign (sync can't import a campaign without ad sets); if the delete fails, it reconciles.
   describe("a create that fails before any ad set", () => {
