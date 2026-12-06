@@ -158,11 +158,13 @@ export async function setCreativeStatus(
   status: "draft" | "approved",
 ): Promise<ActionResult> {
   return observeAction("server.setCreativeStatus", async () => {
+    const supabase = await createClient();
     if ((await headers()).has(SMOKE_FENCE_HEADER)) {
-      return { ok: false, error: await ownerError("studioSmokeBlocked") };
+      // #3460: a fenced walk may confirm a status the owner's ad already has (no write); any change is refused.
+      const { data: current } = await supabase.from("creatives").select("status").eq("id", id).maybeSingle();
+      return current?.status === status ? { ok: true } : { ok: false, error: await ownerError("studioSmokeBlocked") };
     }
 
-    const supabase = await createClient();
     if (status !== "draft" && status !== "approved") return { ok: false, error: await ownerError("studioStatusInvalid") };
     const { data: creative, error } = await supabase
       .from("creatives")

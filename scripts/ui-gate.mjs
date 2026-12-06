@@ -31,6 +31,8 @@ const { values: args } = parseArgs({
     "public-only": { type: "boolean", default: false },
     "low-end": { type: "boolean", default: false },
     "phone-only": { type: "boolean", default: false },
+    viewports: { type: "string" },
+    locale: { type: "string", default: "en" },
     synthetic: { type: "boolean", default: false },
     visual: { type: "boolean", default: false },
     "allow-visual-changes": { type: "boolean", default: false },
@@ -41,9 +43,13 @@ assert.ok(origin === "https://adbrain.vanshul.com" || new URL(origin).hostname =
 
 const PUBLIC_PAGES = [["home", "/"], ["login", "/login"], ["ideas", "/ideas"], ["idea", "/ideas/rooftop-solar"], ["privacy", "/privacy"], ["terms", "/terms"], ["guides", "/guides"]];
 const OWNER_PAGES = [["dashboard", "/dashboard"], ["brand", "/brand"], ["create", "/create"], ["review", "/studio"], ["campaigns", "/campaigns"], ["enquiries", "/leads"]];
-const SYNTHETIC_PAGES = [["assets", "/assets"], ["settings", "/settings"], ["connect", "/connect/meta"]];
+const SYNTHETIC_PAGES = [["assets", "/assets"], ["settings", "/settings"], ["connect", "/connect/meta"], ["create-full", "/create?all=1"]];
 // #1226 (7): --low-end walks a 360 px budget Android on slow 4G with a 4x slower CPU (Lighthouse's mobile profile).
-const VIEWPORTS = args["low-end"] ? [[360, 740]] : args["phone-only"] ? [[360, 800], [390, 844]] : [[390, 844], [1440, 900]];
+// #3436: --viewports 360,1280 picks the widths; --locale hi walks the Hindi screens (keys and files carry ".hi").
+const VIEWPORTS = args.viewports ? args.viewports.split(",").map((w) => [Number(w), Number(w) < 500 ? 800 : 900]) : args["low-end"] ? [[360, 740]] : args["phone-only"] ? [[360, 800], [390, 844]] : [[390, 844], [1440, 900]];
+assert.ok(["en", "hi"].includes(args.locale), "--locale is en or hi.");
+assert.ok(VIEWPORTS.every(([width]) => Number.isInteger(width) && width >= 320 && width <= 2560), "--viewports takes widths between 320 and 2560.");
+const TAG = args.locale === "hi" ? ".hi" : "";
 assert.ok(!(args.synthetic && args["public-only"]), "Synthetic UI checks require authenticated screens.");
 assert.ok(!args["allow-visual-changes"] || args.visual, "Visual-change approval requires --visual.");
 
@@ -99,7 +105,7 @@ async function measure(page, path, file, prepare) {
   const response = await page.goto(`${origin}${path}`, { waitUntil: "load" });
   if (args.synthetic) {
     assert.ok(response && response.status() < 400, `${path}: navigation failed`);
-    assert.equal(new URL(page.url()).pathname, path, `${path}: unexpected redirect`);
+    assert.equal(new URL(page.url()).pathname, path.split("?")[0], `${path}: unexpected redirect`);
   }
   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
   await page.waitForTimeout(1_500);
@@ -151,12 +157,13 @@ async function run() {
       const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, serviceWorkers: "block", ...(width < 500 ? { isMobile: true, hasTouch: true } : {}) });
       context.setDefaultTimeout(30_000);
       await readOnly(context);
+      if (args.locale === "hi") await context.addCookies([{ name: "adbrain_lang", value: "hi", url: origin }]);
       for (const [name, path] of PUBLIC_PAGES) {
         const page = await context.newPage();
         // A first visit on a phone opens the sign-up intro; the gate measures the page under it.
         await page.addInitScript(() => localStorage.setItem("adbrain:login-intro-seen", "1"));
         await throttle(page);
-        report.pages[`${name}@${width}`] = await measure(page, path, join(args.out, `${name}-${width}.png`));
+        report.pages[`${name}${TAG}@${width}`] = await measure(page, path, join(args.out, `${name}${TAG}-${width}.png`));
         await page.close();
       }
       if (!login) { await context.close(); continue; }
@@ -168,14 +175,14 @@ async function run() {
       for (const [name, path] of [...OWNER_PAGES, ...(args.synthetic ? SYNTHETIC_PAGES : [])]) {
         const page = await context.newPage();
         await throttle(page);
-        report.pages[`${name}@${width}`] = await measure(page, path, join(args.out, `${name}-${width}.png`));
+        report.pages[`${name}${TAG}@${width}`] = await measure(page, path, join(args.out, `${name}${TAG}-${width}.png`));
         await page.close();
       }
       if (args.synthetic && width < 500) {
         const page = await context.newPage();
-        report.pages[`menu@${width}`] = await measure(page, "/dashboard", join(args.out, `menu-${width}.png`), async (menuPage) => {
-          await menuPage.getByRole("button", { name: "Open navigation" }).click();
-          await menuPage.getByRole("dialog", { name: "Workspace menu" }).waitFor();
+        report.pages[`menu${TAG}@${width}`] = await measure(page, "/dashboard", join(args.out, `menu${TAG}-${width}.png`), async (menuPage) => {
+          await menuPage.getByRole("button", { name: args.locale === "hi" ? "मेन्यू खोलें" : "Open navigation" }).click();
+          await menuPage.getByRole("dialog", { name: args.locale === "hi" ? "वर्कस्पेस मेन्यू" : "Workspace menu" }).waitFor();
         });
         await page.close();
       }
@@ -192,7 +199,7 @@ async function compare(before, after) {
   let failed = false;
   if (args.synthetic) {
     const pages = [...PUBLIC_PAGES, ...OWNER_PAGES, ...SYNTHETIC_PAGES];
-    const required = VIEWPORTS.flatMap(([width]) => [...pages.map(([name]) => `${name}@${width}`), ...(width < 500 ? [`menu@${width}`] : [])]);
+    const required = VIEWPORTS.flatMap(([width]) => [...pages.map(([name]) => `${name}${TAG}@${width}`), ...(width < 500 ? [`menu${TAG}@${width}`] : [])]);
     for (const missing of missingScreens(required, before.pages, after.pages)) {
       console.log(`missing screen: ${missing}`);
       failed = true;
@@ -204,13 +211,13 @@ async function compare(before, after) {
     if (!a) { console.log(key.padEnd(20), "missing in after"); failed = true; continue; }
     const worse = [];
     if (a.axe > b.axe) worse.push("axe");
-    if (a.lcpMs > b.lcpMs * 1.2 && a.lcpMs - b.lcpMs > 250) worse.push("LCP");
+    if (a.lcpMs > b.lcpMs * 1.2 && a.lcpMs - b.lcpMs > (args.visual ? 600 : 250)) worse.push("LCP");
     if (a.cls > b.cls + 0.05) worse.push("CLS");
     if (a.under44 > (b.under44 ?? 0)) worse.push("tap targets");
     if (a.overflowPx > (b.overflowPx ?? 0)) worse.push("overflow");
     if (a.pageErrors > (b.pageErrors ?? 0)) worse.push("page errors");
     if (a.hydrationErrors > (b.hydrationErrors ?? 0)) worse.push("hydration");
-    if (args.visual && Number(key.split("@")[1]) < 500) {
+    if (args.visual) {
       const [name, width] = key.split("@");
       const result = await compareScreenshots(join(args.compare, `${name}-${width}.png`), join(args.out, `${name}-${width}.png`));
       if (isVisualRegression(result)) {

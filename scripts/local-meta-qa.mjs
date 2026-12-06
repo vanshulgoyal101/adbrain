@@ -9,7 +9,8 @@ import { createClient } from "@supabase/supabase-js";
 import { buildSchema } from "./build-schema.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const dockerEnv = { ...process.env, DOCKER_HOST: `unix://${process.env.HOME}/.colima/adbrain-qa/docker.sock` };
+// #3436: CI has a normal Docker daemon; on the Mac the dedicated Colima profile is used.
+const dockerEnv = { ...process.env, DOCKER_HOST: process.env.CI ? process.env.DOCKER_HOST : `unix://${process.env.HOME}/.colima/adbrain-qa/docker.sock` };
 const local = JSON.parse(execFileSync("supabase", ["status", "--workdir", root, "-o", "json"], { env: dockerEnv, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }));
 for (const key of ["API_URL", "DB_URL"]) assert.ok(["127.0.0.1", "localhost"].includes(new URL(local[key]).hostname), "Only loopback Supabase is permitted.");
 const derive = label => createHmac("sha256", local.SERVICE_ROLE_KEY).update(`adbrain-local-qa:${label}`).digest("base64");
@@ -71,7 +72,7 @@ if (mode === "setup") {
       user = created.data.user;
     }
     const businessId = "11111111-1111-4111-8111-111111111111";
-    await database.query("insert into public.businesses (id,owner_id,name,vertical,description,locations) values ($1,$2,'QA Solar','solar','Local synthetic review fixture',ARRAY['Bengaluru']) on conflict (id) do nothing", [businessId, user.id]);
+    await database.query("insert into public.businesses (id,owner_id,name,vertical,description,locations,offers,phone) values ($1,$2,'QA Solar','solar','Local synthetic review fixture',ARRAY['Bengaluru'],ARRAY['Rooftop solar installation'],'+919876543210') on conflict (id) do nothing", [businessId, user.id]);
     for (const [index, headline] of ["Review your rooftop", "Plan your solar installation"].entries()) {
       await database.query("insert into public.creatives (id,business_id,brief,angle,image_url,headline,primary_text,cta,status) values ($1,$2,'Rooftop assessment','Value','/solar-example.jpg',$3,'Book a local rooftop assessment.','Book Now','draft') on conflict (id) do nothing", [`55555555-5555-4555-8555-55555555555${index}`, businessId, headline]);
     }

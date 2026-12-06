@@ -58,7 +58,7 @@ describe("phone screenshot comparison (#2748)", () => {
     const directory = await mkdtemp(join(tmpdir(), "ui-gate-test-"));
     const before = join(directory, "before");
     const after = join(directory, "after");
-    const names = ["home", "login", "ideas", "idea", "privacy", "terms", "guides", "dashboard", "brand", "create", "review", "campaigns", "enquiries", "assets", "settings", "connect", "menu"];
+    const names = ["home", "login", "ideas", "idea", "privacy", "terms", "guides", "dashboard", "brand", "create", "review", "campaigns", "enquiries", "assets", "settings", "connect", "create-full", "menu"];
     const metric = { axe: 0, lcpMs: 100, cls: 0, under44: 0, overflowPx: 0, pageErrors: 0, hydrationErrors: 0 };
     const pages = Object.fromEntries(names.map((name) => [`${name}@360`, { ...metric }]));
     const run = (...extra: string[]) => spawnSync(process.execPath, [
@@ -84,6 +84,35 @@ describe("phone screenshot comparison (#2748)", () => {
       expect(failures.status).toBe(1);
       expect(failures.stdout).toMatch(/review@360.*WORSE: hydration/);
       expect(failures.stdout).toContain("missing screen: head: connect@360");
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }, 90_000);
+
+  it("compares the Hindi screens at 1280 px under their own keys (#3436)", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "ui-gate-hi-"));
+    const before = join(directory, "before");
+    const after = join(directory, "after");
+    const names = ["home", "login", "ideas", "idea", "privacy", "terms", "guides", "dashboard", "brand", "create", "review", "campaigns", "enquiries", "assets", "settings", "connect", "create-full"];
+    const metric = { axe: 0, lcpMs: 100, cls: 0, under44: 0, overflowPx: 0, pageErrors: 0, hydrationErrors: 0 };
+    const pages = Object.fromEntries(names.map((name) => [`${name}.hi@1280`, { ...metric }]));
+    const run = (...extra: string[]) => spawnSync(process.execPath, [
+      "scripts/ui-gate.mjs", "--synthetic", "--viewports", "1280", "--locale", "hi", "--visual", "--compare-only",
+      "--compare", before, "--out", after, ...extra,
+    ], { cwd: process.cwd(), encoding: "utf8" });
+    try {
+      await Promise.all([mkdir(before), mkdir(after)]);
+      const black = await image(1, 1, new Uint8Array(3));
+      const white = await image(1, 1, new Uint8Array([255, 255, 255]));
+      await Promise.all(names.flatMap((name) => [
+        writeFile(join(before, `${name}.hi-1280.png`), black),
+        writeFile(join(after, `${name}.hi-1280.png`), name === "campaigns" ? white : black),
+      ]));
+      await Promise.all([before, after].map((dir) => writeFile(join(dir, "report.json"), JSON.stringify({ pages }))));
+      const broken = run();
+      expect(broken.status).toBe(1);
+      expect(broken.stdout).toMatch(/campaigns\.hi@1280.*WORSE: visual/);
+      expect(run("--allow-visual-changes").status).toBe(0);
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
