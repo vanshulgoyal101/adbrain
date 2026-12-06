@@ -171,7 +171,7 @@ export function useActivationReview({ business, tc, tn, setError, setCardError, 
           setReviewConnection(null);
         }
       } else {
-        const data = (await res.json()) as { error?: string; code?: string };
+        const data = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
         rollBack();
         fail(data.error ?? tc("notices.updateFailed"), data.code === "META_REAUTH" && Boolean(c.meta_campaign_id));
       }

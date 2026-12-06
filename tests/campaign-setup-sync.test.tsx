@@ -535,6 +535,21 @@ describe("campaign sync feedback", () => {
     await waitFor(() => expect(card.queryByRole("alert")).toBeNull());
   });
 
+  // #3383: a gateway timeout is an HTML page, not JSON; the card must say the refresh or pause failed, not that the owner is offline.
+  it.each([
+    ["refresh", "paused", "/api/campaigns/campaign-1/refresh", "Refresh results", "Couldn't refresh results."],
+    ["pause", "active", "/api/campaigns/campaign-1", "Pause", "Couldn't update the campaign."],
+  ])("names a failed %s when the server's error page isn't JSON, not 'check your connection'", async (_name, status, path, button, message) => {
+    const campaign = { id: "campaign-1", business_id: business.id, name: "Saved campaign", status, meta_campaign_id: "meta-1", daily_budget: 500, ...launched } as unknown as Campaign;
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => url === path
+      ? new Response("<html>Gateway Timeout</html>", { status: 504 })
+      : Response.json({ campaigns: [], nextCursor: null })));
+    render(<Campaigns business={business} approved={[creative]} initialCampaigns={[campaign]} initialResults={{}} leadForms={[]} leadFormError={null} metaReady={false} adAccountId="act_1" />);
+    const card = within(screen.getByRole("heading", { name: "Saved campaign" }).closest("article")!);
+    fireEvent.click(card.getByRole("button", { name: button }));
+    expect(await card.findByRole("alert")).toHaveTextContent(message);
+  });
+
   // #671: a refresh always answers on the card, even when Meta's numbers didn't move.
   it("says on the card whether a refresh brought new results", async () => {
     const campaign = { id: "campaign-1", business_id: business.id, name: "Saved campaign", status: "paused", meta_campaign_id: "meta-1", daily_budget: 500, ...launched } as unknown as Campaign;
