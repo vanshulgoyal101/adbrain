@@ -84,7 +84,7 @@ export default async function BrandPage({ searchParams }: { searchParams: Promis
   return (
     <div>
       <PageHeader
-        title={OWNER_WORDS.business}
+        title={translator(locale, "pages")("brandTitle")}
         description={
           <p>{translator(locale, "pages")("brandIntro")}</p>
         }

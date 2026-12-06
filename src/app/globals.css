@@ -1,5 +1,17 @@
 @import "tailwindcss";
 @import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/noto-sans";
+
+/* #3426: ₹ lives in DM Sans' latin-ext file, which loads on demand; until then the browser drew it in the Devanagari
+   fallback. Hold ₹ back (block) rather than draw it in another font. */
+@font-face {
+  font-family: "DM Sans Variable";
+  font-style: normal;
+  font-display: block;
+  font-weight: 100 1000;
+  src: url("../../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+20B9;
+}
 
 :root {
   /* #403 design system: one set of tokens for the homepage and the app. */
@@ -32,8 +44,8 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-accent: var(--accent);
   --color-surface-subtle: var(--surface-subtle);
-  /* #1503: one stack. Hindi and Punjabi use the phone's own faces (Android: Noto, iOS: Kohinoor/Mukta Mahee): no download. */
-  --font-sans: "DM Sans Variable", "Noto Sans Devanagari", "Kohinoor Devanagari", "Noto Sans Gurmukhi", "Mukta Mahee", sans-serif;
+  /* DM Sans remains the Latin face; bundled Noto Sans supplies ₹ and scripts DM Sans does not cover. */
+  --font-sans: "DM Sans Variable", "Noto Sans Variable", "Noto Sans Devanagari", "Kohinoor Devanagari", "Noto Sans Gurmukhi", "Mukta Mahee", sans-serif;
   --font-display: var(--font-sans);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --color-primary-hover: var(--primary-hover);

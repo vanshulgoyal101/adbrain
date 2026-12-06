@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { Spinner } from "@/components/ui/spinner";
 
 /** #403/#847: primary (leaf, solid; grey when disabled), secondary/outline, quiet/ghost (text), danger (outline; solid red only in a confirm dialog). */
 type Variant = "primary" | "secondary" | "outline" | "ghost" | "quiet" | "danger";
@@ -26,23 +27,55 @@ export interface ButtonProps
   variant?: Variant;
   size?: Size;
   ref?: React.Ref<HTMLButtonElement>;
+  /** #3430: work in progress. Shows a spinner, ignores clicks and keeps the label's width so nothing jumps. */
+  busy?: boolean;
+  /** #3430: why the button can't be used now. Only shown while disabled; stays focusable so it can be read. */
+  disabledReason?: string;
 }
 
 export function Button({
   className,
   variant = "primary",
   size = "md",
+  busy = false,
+  disabledReason,
+  disabled,
+  children,
+  onClick,
+  title,
+  "aria-describedby": describedBy,
   ...props
 }: ButtonProps) {
+  const explained = Boolean(disabled && disabledReason) && !busy;
+  const inert = busy || explained;
+  const reasonId = React.useId();
   return (
     <button
       className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-medium tracking-normal transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50",
+        "relative inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-medium tracking-normal transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50",
         variants[variant],
         sizes[size],
+        inert && "cursor-not-allowed",
+        busy && "cursor-progress",
         className,
       )}
+      disabled={inert ? undefined : disabled}
+      aria-disabled={inert || disabled ? true : undefined}
+      aria-busy={busy || undefined}
+      aria-describedby={explained ? reasonId : describedBy}
+      title={explained ? disabledReason : title}
+      onClick={inert ? (event) => event.preventDefault() : onClick}
       {...props}
-    />
+    >
+      {busy ? (
+        <>
+          <span className="invisible inline-flex items-center justify-center gap-2">{children}</span>
+          <Spinner className="absolute" />
+        </>
+      ) : (
+        children
+      )}
+      {explained ? <span id={reasonId} className="sr-only">{disabledReason}</span> : null}
+    </button>
   );
 }
