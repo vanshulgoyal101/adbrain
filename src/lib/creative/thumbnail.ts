@@ -9,3 +9,14 @@ export function creativeThumbnailUrl(originalUrl: string): string {
     return originalUrl;
   }
 }
+
+/** #3439: a stored URL that stops at a folder has no file to show; callers render the placeholder instead of a broken image. */
+export function hasCreativeImageFile(url: string | null | undefined): url is string {
+  if (!url) return false;
+  try {
+    const name = new URL(url).pathname.split("/").pop() ?? "";
+    return name.length > 0;
+  } catch {
+    return false;
+  }
+}
