@@ -61,6 +61,8 @@ jobs:
         id: wait
         timeout-minutes: 7
         if: github.event_name == 'deployment_status' && env.VERCEL_TOKEN != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: node scripts/production-guard.mjs wait "$SHA"
       # No token (CEO, #413): fix forward, no rollback. #1457: wait until the domain's X-AdBrain-Release is this commit
       # (or a newer one, whose own run smokes it); fail if it never is, so a pinned domain can't pass a smoke of an old build.
