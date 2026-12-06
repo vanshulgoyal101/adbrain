@@ -30,7 +30,7 @@ const browser = await chromium.launch({ headless: true });
 
 async function visit(page: Page, path: string, planted: boolean) {
   const consoleErrors: string[] = [];
-  const onConsole = (message: { type(): string; text(): string }) => { if (message.type() === "error") consoleErrors.push(message.text()); };
+  const onConsole = (message: { type(): string; text(): string }) => { if (message.type() === "error" && !message.text().includes("net::ERR_BLOCKED_BY_CLIENT")) consoleErrors.push(message.text()); }; // the walk's own blocked writes (#3352)
   const onPageError = (error: Error) => consoleErrors.push(error.message);
   page.on("console", onConsole);
   page.on("pageerror", onPageError);
