@@ -72,7 +72,7 @@ if (mode === "setup") {
       user = created.data.user;
     }
     const businessId = "11111111-1111-4111-8111-111111111111";
-    await database.query("insert into public.businesses (id,owner_id,name,vertical,description,locations) values ($1,$2,'QA Solar','solar','Local synthetic review fixture',ARRAY['Bengaluru']) on conflict (id) do nothing", [businessId, user.id]);
+    await database.query("insert into public.businesses (id,owner_id,name,vertical,description,locations,offers,phone) values ($1,$2,'QA Solar','solar','Local synthetic review fixture',ARRAY['Bengaluru'],ARRAY['Rooftop solar installation'],'+919876543210') on conflict (id) do nothing", [businessId, user.id]);
     for (const [index, headline] of ["Review your rooftop", "Plan your solar installation"].entries()) {
       await database.query("insert into public.creatives (id,business_id,brief,angle,image_url,headline,primary_text,cta,status) values ($1,$2,'Rooftop assessment','Value','/solar-example.jpg',$3,'Book a local rooftop assessment.','Book Now','draft') on conflict (id) do nothing", [`55555555-5555-4555-8555-55555555555${index}`, businessId, headline]);
     }
