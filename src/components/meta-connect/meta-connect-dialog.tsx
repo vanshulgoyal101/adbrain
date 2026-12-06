@@ -1,5 +1,6 @@
 "use client";
 
+import { failureText } from "@/lib/failure-text";
 import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useNotices, useNoticeGroup } from "@/i18n/notices";
@@ -59,7 +60,7 @@ export function MetaConnectDialog({
   const failText = (reason: unknown, fallback: string): string => {
     const key = reason instanceof MetaConnectClientError && reason.code !== "UNAVAILABLE" ? blockerKey({ code: reason.code }) : null;
     if (key) return tn(`metaConnectSteps.${key}` as never);
-    return reason instanceof Error ? reason.message : fallback;
+    return failureText(reason, fallback);
   };
   const [inTabUrl, setInTabUrl] = useState<string | null>(null);
   const fallbackTimerRef = useRef<number | null>(null);

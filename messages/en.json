@@ -1709,6 +1709,11 @@
     "preferencesUnavailable": "We couldn't load your preferences just now. Try again in a minute.",
     "preferencesChanged": "Your preferences changed somewhere else. Reload the page before saving.",
     "preferencesNotSaved": "We couldn't save your preferences. Try again.",
+    "tooManyRequests": "Too many requests in a row. Wait a minute and try again.",
+    "protectionUnavailable": "We couldn't check this request just now. Try again in a minute.",
+    "preferencesPaused": "Preferences are paused. Turn them on to save a preference.",
+    "preferencesContentRejected": "A preference is a short style note, like \"short headlines\". It can't include links, numbers, prices, offers, places or personal details.",
+    "preferencesLimitReached": "You've saved the most preferences allowed (12). Forget one to add another.",
     "preferencesSavedNotLoaded": "Saved, but we couldn't show the update. Refresh the page to check.",
     "chooseAnswer": "Choose one of the answers.",
     "questionNotOpen": "This question isn't open.",
@@ -1925,7 +1930,9 @@
     "login": {
       "linkFailed": "Could not send a sign-in link. Please try again.",
       "googleFailed": "Could not sign in with Google. Please try again.",
-      "signInFailed": "Could not sign in. Please try again."
+      "signInFailed": "Could not sign in. Please try again.",
+      "badCredentials": "That email and password don't match. Check them, or get a sign-in link by email or use Google.",
+      "emailInvalid": "That email address doesn't look right. Check it and try again."
     },
     "sample": {
       "alt": "Sample ad"

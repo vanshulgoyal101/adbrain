@@ -1,5 +1,6 @@
 "use client";
 
+import { failureText } from "@/lib/failure-text";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
@@ -37,7 +38,7 @@ export function ProspectHandOver({ businessId, businessName, ads, checks, latest
       if (!response.ok) throw new Error(body?.error ?? tn("handOver.failed"));
       router.refresh();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : tn("handOver.failed"));
+      setError(failureText(reason, tn("handOver.failed")));
     } finally {
       setBusy(false);
     }

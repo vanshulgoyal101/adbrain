@@ -6,6 +6,8 @@ import {
 } from "@/lib/security/rate-limit";
 
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
+const locale = vi.hoisted(() => ({ value: undefined as string | undefined }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => (locale.value ? { value: locale.value } : undefined) }) }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ rpc }) }));
 
 afterEach(() => {
@@ -76,6 +78,17 @@ describe("rateLimitResponse", () => {
     expect(res).not.toBeNull();
     expect(res!.status).toBe(429);
     expect(res!.headers.get("Retry-After")).toBeTruthy();
+  });
+
+  it("answers in the owner's language", async () => {
+    locale.value = "hi";
+    await rateLimitResponse("z", { limit: 1, windowMs: 60_000 });
+    const hindi = (await (await rateLimitResponse("z", { limit: 1, windowMs: 60_000 }))!.json()).error;
+    expect(hindi).toMatch(/[\u0900-\u097F]/);
+    locale.value = undefined;
+    _resetRateLimits();
+    await rateLimitResponse("z", { limit: 1, windowMs: 60_000 });
+    expect((await (await rateLimitResponse("z", { limit: 1, windowMs: 60_000 }))!.json()).error).toMatch(/Too many requests/);
   });
 });
 

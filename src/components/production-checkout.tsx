@@ -1,5 +1,6 @@
 "use client";
 
+import { failureText } from "@/lib/failure-text";
 import { useNotices } from "@/i18n/notices";
 import { formatMoneyExact } from "@/lib/format";
 import Script from "next/script";
@@ -93,7 +94,7 @@ export function ProductionCheckout({ businessId }: { businessId: string }) {
     controller.current = pending;
     try { await operation(pending.signal); }
     catch (failure) {
-      if (active.current && !pending.signal.aborted) setError(failure instanceof Error ? failure.message : tn("checkout.unconfirmed"));
+      if (active.current && !pending.signal.aborted) setError(failureText(failure, tn("checkout.unconfirmed")));
     } finally {
       if (controller.current === pending) { busy.current = false; if (active.current) setWorking(false); }
     }

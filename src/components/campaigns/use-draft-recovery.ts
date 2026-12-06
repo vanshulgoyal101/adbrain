@@ -1,5 +1,6 @@
 "use client";
 
+import { failureText } from "@/lib/failure-text";
 import type { WebsiteGoal } from "@/lib/types/campaign";
 import type { ConfirmOptions } from "@/components/ui/confirm-dialog";
 
@@ -181,7 +182,7 @@ export function useDraftRecovery(c: DraftRecoveryContext) {
         const review = await client.preflight(business.id, draft.draftId, draft.version, controller.signal);
         if (!controller.signal.aborted) setPrepareReview({ status: "ready", draft, connection, review });
       } catch (reason) {
-        if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : recoveryUnavailable);
+        if (!controller.signal.aborted) setError(failureText(reason, recoveryUnavailable));
       }
     })();
     return () => { controller.abort(); operationControllerRef.current?.abort(); };
@@ -208,7 +209,7 @@ export function useDraftRecovery(c: DraftRecoveryContext) {
       setRecoveryPending(false);
       setPrepareReview(null);
       restoreDraft(draft);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : tc("notices.draftOpenFailed")); }
+    } catch (reason) { setError(failureText(reason, tc("notices.draftOpenFailed"))); }
     finally { setDraftBusy(null); }
   }
 
@@ -225,7 +226,7 @@ export function useDraftRecovery(c: DraftRecoveryContext) {
         window.sessionStorage.removeItem(recoveryKey);
         setPrepareReview(null);
       }
-    } catch (reason) { setError(reason instanceof Error ? reason.message : tc("notices.draftStillHere")); }
+    } catch (reason) { setError(failureText(reason, tc("notices.draftStillHere"))); }
     finally { setDraftBusy(null); }
   }
 
@@ -325,7 +326,7 @@ export function useDraftRecovery(c: DraftRecoveryContext) {
       noticeRef.current?.scrollIntoView?.({ block: "start" });
       nameInputRef.current?.focus({ preventScroll: true });
     } catch (reason) {
-      setRerunError({ id: campaign.id, message: reason instanceof Error ? reason.message : tc("notices.copyFailed") });
+      setRerunError({ id: campaign.id, message: failureText(reason, tc("notices.copyFailed")) });
     } finally {
       setRerunBusy(null);
     }

@@ -1,5 +1,6 @@
 "use client";
 
+import { failureText } from "@/lib/failure-text";
 import { useId, useState } from "react";
 import { Loader2, Plus, UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -54,7 +55,7 @@ export function WhatsAppEnquiries({ campaignId, spend, enquiries, calls = 0, onL
       setCustomer(undo ? { id: undo, undone: true } : data.id ? { id: data.id } : null);
       setSaved(false);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("log.saveFailed"));
+      setError(failureText(reason, t("log.saveFailed")));
     } finally {
       setCustomerBusy(false);
     }
@@ -75,7 +76,7 @@ export function WhatsAppEnquiries({ campaignId, spend, enquiries, calls = 0, onL
       setOpen(false);
       setSaved(true);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("log.enquiryFailed"));
+      setError(failureText(reason, t("log.enquiryFailed")));
     } finally {
       setSaving(false);
     }

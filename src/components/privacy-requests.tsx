@@ -1,5 +1,6 @@
 "use client";
 
+import { failureText } from "@/lib/failure-text";
 import { useEffect, useMemo, useState } from "react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import Link from "next/link";
@@ -37,7 +38,7 @@ export function PrivacyRequests({ initialRequests = null, initialOperatorAvailab
       if (!response.ok) throw new Error(body.error ?? loadFailed);
       return body.requests as PrivacyRequest[];
     }).then(rows => { if (active) setRequests(rows); })
-      .catch(cause => { if (active) setError((cause as Error).message); });
+      .catch(cause => { if (active) setError(failureText(cause, loadFailed)); });
     fetch("/api/privacy-requests/operator?check=1", { cache: "no-store" })
       .then(response => { if (active) setOperatorAvailable(response.ok); })
       .catch(() => {});
@@ -56,7 +57,7 @@ export function PrivacyRequests({ initialRequests = null, initialOperatorAvailab
       if (!response.ok) throw new Error(body.error ?? t("privacy.submitFailed"));
       setRequests(current => [body.request as PrivacyRequest, ...(current ?? [])].slice(0, 20));
       setNotice(t(kind === "export" ? "privacy.exportReceived" : "privacy.deleteReceived"));
-    } catch (cause) { setError((cause as Error).message); }
+    } catch (cause) { setError(failureText(cause, t("privacy.submitFailed"))); }
     finally { setBusy(false); }
   }
 
@@ -99,7 +100,7 @@ export function PrivacyOperatorQueue() {
       if (!response.ok) throw new Error(body.error ?? tn("privacyQueue.loadFailed"));
       return body.requests as PrivacyRequest[];
     }).then(rows => { if (active) setRequests(rows); })
-      .catch(cause => { if (active) setError((cause as Error).message); });
+      .catch(cause => { if (active) setError(failureText(cause, tn("privacyQueue.loadFailed"))); });
     return () => { active = false; };
   }, []);
 
@@ -114,7 +115,7 @@ export function PrivacyOperatorQueue() {
       if (!response.ok) throw new Error(body.error ?? tn("privacyQueue.updateFailed"));
       setRequests(current => current?.flatMap(item => item.id !== row.id ? [item] :
         status === "in_review" ? [body.request as PrivacyRequest] : []) ?? null);
-    } catch (cause) { setError((cause as Error).message); }
+    } catch (cause) { setError(failureText(cause, tn("privacyQueue.updateFailed"))); }
     finally { setBusy(false); }
   }
 
