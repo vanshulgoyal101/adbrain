@@ -30,6 +30,8 @@ export async function graph<T>(ctx: TransportContext,
     token?: string;
     form?: Record<string, string>;
     signal?: AbortSignal;
+    /** #3374: this GET may also repeat once after a timeout without a job deadline; the caller bounds its own time. */
+    retryTimeout?: boolean;
   } = {},
 ): Promise<T> {
   const method = opts.method ?? "GET";
@@ -38,11 +40,11 @@ export async function graph<T>(ctx: TransportContext,
   } catch (error) {
     // #1199: a read is safe to repeat, so one failed GET (network, 5xx) gets one more try. Writes never repeat
     // (they may have been done), nor does a call the caller or the route's budget stopped. A timeout already
-    // spent 15 s, so it repeats only under a job deadline (the launch worker); a 60 s route without one could be
+    // spent 15 s, so it repeats only under a job deadline (the launch worker) or when the caller opts in (#3374); a 60 s route without one could be
     // killed mid-write (Reviewer on #1204).
     const stopped = Boolean(opts.signal?.aborted || ctx.executionSignal?.aborted);
     const timedOut = error instanceof Error && error.name === "TimeoutError";
-    if (method !== "GET" || stopped || !transientReadFailure(error) || (timedOut && !ctx.executionSignal)) throw error;
+    if (method !== "GET" || stopped || !transientReadFailure(error) || (timedOut && !ctx.executionSignal && !opts.retryTimeout)) throw error;
     await new Promise((resolve) => setTimeout(resolve, GET_RETRY_DELAY_MS));
     return graphOnce<T>(ctx, path, method, opts);
   }

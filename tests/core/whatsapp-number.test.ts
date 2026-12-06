@@ -677,13 +677,25 @@ describe("core: WhatsApp button number against recorded Graph reads (#157)", () 
     expect(vi.mocked(globalThis.fetch).mock.calls.length).toBe(0);
   });
 
-  it("#1199: without a job deadline (a 60 s route), a timeout is not repeated; a network error still is", async () => {
+  it("#3374: without a job deadline, the WhatsApp lookup repeats a timed-out read once (on the Dec 5 restore one 15 s timeout stopped Go live), never twice", async () => {
     const calls = flaky([timeout]);
+    expect(await new MetaClient(creds).whatsappNumbers()).toEqual({ page: null, business: both });
+    expect(calls.filter((path) => path.includes(WABA))).toHaveLength(2);
+    vi.restoreAllMocks();
+    const twice = flaky([timeout, timeout]);
     await expect(new MetaClient(creds).whatsappNumbers()).rejects.toMatchObject({ name: "TimeoutError" });
-    expect(calls.filter((path) => path.includes(WABA))).toHaveLength(1);
+    expect(twice.filter((path) => path.includes(WABA))).toHaveLength(2);
     vi.restoreAllMocks();
     flaky([network]);
     expect(await new MetaClient(creds).whatsappNumbers()).toEqual({ page: null, business: both });
+  });
+
+  it("#3374: a read that starts after the lookup has used 20 s is not repeated after a timeout", async () => {
+    const calls = flaky([timeout]);
+    let tick = 0;
+    vi.spyOn(Date, "now").mockImplementation(() => tick++ * 21_000);
+    await expect(new MetaClient(creds).whatsappNumbers()).rejects.toMatchObject({ name: "TimeoutError" });
+    expect(calls.filter((path) => path.includes(WABA))).toHaveLength(1);
   });
 
   it("#1199: never retries a POST (it may have been done)", async () => {
