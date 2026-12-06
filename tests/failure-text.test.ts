@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { failureText } from "@/lib/failure-text";
+import { MetaConnectClientError } from "@/lib/meta-connect-ui/client";
 
 describe("failureText", () => {
   it("keeps the words the server sent", () => {
@@ -19,5 +20,10 @@ describe("failureText", () => {
   it("falls back for anything that isn't an error with a message", () => {
     expect(failureText("offline", "Try again")).toBe("Try again");
     expect(failureText(new Error(" "), "Try again")).toBe("Try again");
+  });
+
+  it("#3462: the connection client's own developer sentences fall back; the server's owner words stay", () => {
+    expect(failureText(new MetaConnectClientError("AdBrain returned an invalid connection response.", { retryable: true }), "Couldn't check Meta")).toBe("Couldn't check Meta");
+    expect(failureText(new MetaConnectClientError("आपका सेशन खत्म हुआ।", { code: "SIGNED_OUT", ownerWords: true }), "x")).toBe("आपका सेशन खत्म हुआ।");
   });
 });
