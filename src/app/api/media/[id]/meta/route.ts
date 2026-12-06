@@ -57,6 +57,6 @@ export const POST = observeRoute("/api/media/[id]/meta", "POST", async (req: Req
     if (result.status === "refused") return refused(result.reason);
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
-    return mediaErrorResponse(error);
+    return await mediaErrorResponse(error);
   }
 });

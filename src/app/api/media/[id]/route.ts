@@ -25,7 +25,7 @@ export const PATCH = observeRoute("/api/media/[id]", "PATCH", async (req: Reques
     const row = await ownMedia(session.client, (await params).id);
     return NextResponse.json({ ok: true, asset: await updateMedia(createAdminClient() as unknown as SupabaseClient, row, parsed.data) });
   } catch (error) {
-    return mediaErrorResponse(error);
+    return await mediaErrorResponse(error);
   }
 });
 
@@ -38,6 +38,6 @@ export const DELETE = observeRoute("/api/media/[id]", "DELETE", async (_req: Req
     await deleteMedia(createAdminClient() as unknown as SupabaseClient, row);
     return NextResponse.json({ ok: true });
   } catch (error) {
-    return mediaErrorResponse(error);
+    return await mediaErrorResponse(error);
   }
 });

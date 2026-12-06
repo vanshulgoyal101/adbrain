@@ -1,5 +1,5 @@
 export class MediaError extends Error {
-  constructor(public status: number, public code: string, message: string) {
+  constructor(public status: number, public code: string, message: string, public values?: Record<string, string | number>) {
     super(message);
     this.name = "MediaError";
   }
