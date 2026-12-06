@@ -327,8 +327,21 @@ describe("media routes (#1209)", () => {
     vi.resetModules();
     const { mediaErrorResponse } = await import("@/lib/media/route-helpers");
     const { MediaError } = await import("@/lib/media/store");
-    const response = mediaErrorResponse(new MediaError(429, "MEDIA_QUOTA", "You've used 50 of 50 photo uploads this month."));
+    const response = await mediaErrorResponse(new MediaError(429, "MEDIA_QUOTA", "You've used 50 of 50 photo uploads this month.", { kind: "image", limit: 50 }));
     expect(response.status).toBe(429);
     await expect(response.json()).resolves.toEqual({ error: "You've used 50 of 50 photo uploads this month.", code: "MEDIA_QUOTA" });
+  });
+
+  it("#3391: says the refusal in Hindi when the owner's language is Hindi, with its values", async () => {
+    vi.resetModules();
+    vi.doMock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: "hi" }) }) }));
+    const { mediaErrorResponse } = await import("@/lib/media/route-helpers");
+    const { MediaError } = await import("@/lib/media/store");
+    const text = async (error: unknown) => ((await (await mediaErrorResponse(error)).json()) as { error: string }).error;
+    expect(await text(new MediaError(409, "MEDIA_IN_USE", "x", { name: "दिवाली ऑफ़र" }))).toBe("\"दिवाली ऑफ़र\" इस फ़ोटो का इस्तेमाल कर रहा है। पहले वह कैंपेन रोकें।");
+    expect(await text(new MediaError(429, "MEDIA_QUOTA", "x", { kind: "video", limit: 5 }))).toContain("5 में से 5 वीडियो");
+    expect(await text(new MediaError(404, "MEDIA_NOT_FOUND", "Photo not found."))).toBe("फ़ोटो नहीं मिली।");
+    expect(await text(new Error("boom"))).not.toMatch(/[A-Za-z]{4}/);
+    vi.doUnmock("next/headers");
   });
 });

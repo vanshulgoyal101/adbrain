@@ -517,7 +517,7 @@ describe("core: manage routes against recorded Graph responses (#649)", () => {
       spendLimitRequired: true,
       learning: { costPerResultRupees: null, pausedAt: null },
     });
-    expect(capabilities.verify).toHaveBeenCalledWith(ACCESS, expect.objectContaining({ adAccountId: ACCOUNT, pageId: PAGE }));
+    expect(capabilities.verify).toHaveBeenCalledWith(ACCESS, expect.objectContaining({ adAccountId: ACCOUNT, pageId: PAGE }), expect.any(Function));
     expect(writes()).toEqual([]);
     expect(new Set(graph.sent.map(call => call.access))).toEqual(new Set([ACCESS]));
     expect(graph.pending).toEqual([]);

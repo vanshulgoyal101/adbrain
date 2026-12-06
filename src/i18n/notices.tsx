@@ -20,3 +20,8 @@ export function useNoticeGroup(group: string) {
   const tn = useNotices();
   return (key: string): string => tn(`${group}.${key}` as never);
 }
+
+/** The owner's language for client code that formats names itself (Intl); English outside the provider. */
+export function useNoticesLocale() {
+  return useContext(NoticesContext)?.locale ?? "en";
+}

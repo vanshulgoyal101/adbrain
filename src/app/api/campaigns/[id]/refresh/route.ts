@@ -1,5 +1,5 @@
 import { observeRoute } from "@/lib/observability/logger";
-import { ownerError } from "@/i18n/request-locale";
+import { ownerError, ownerAccessError } from "@/i18n/request-locale";
 import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adResultsEnabled } from "@/lib/campaign/ad-results-store";
@@ -118,7 +118,7 @@ async function handlePOST(
     }
     const enforcement = await enforceAutoPauseWithStatus(campaign.business_id);
     if (err instanceof ConnectionAccessError) {
-      return NextResponse.json({ error: err.message, autoPaused: enforcement.paused, protectionConfirmed: enforcement.confirmed }, { status: err.code === "CONFLICT" ? 409 : 400 });
+      return NextResponse.json({ error: await ownerAccessError(err), autoPaused: enforcement.paused, protectionConfirmed: enforcement.confirmed }, { status: err.code === "CONFLICT" ? 409 : 400 });
     }
     return NextResponse.json({ error: friendlyMetaError(err, await ownerError("refreshFailed")), autoPaused: enforcement.paused, protectionConfirmed: enforcement.confirmed }, { status: 502 });
   }

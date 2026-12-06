@@ -35,7 +35,7 @@ export function useCampaignSync({
     try {
       const cursor = syncCursorRef.current;
       const res = await fetch(`/api/campaigns/sync${cursor ? `?after=${encodeURIComponent(cursor)}` : ""}`, { method: "POST" });
-      const data = (await res.json()) as {
+      const data = (await res.json().catch(() => ({}))) as {
         campaigns?: Campaign[];
         error?: string;
         nextCursor?: string | null;

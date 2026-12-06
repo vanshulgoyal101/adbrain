@@ -4,6 +4,8 @@
  * native validation is a convenience, not a guarantee.
  */
 
+import { phoneProblem } from "@/lib/brand/phone";
+
 /** Deliberately permissive: one @, no spaces, a dot-separated domain. */
 const EMAIL_RE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 
@@ -24,13 +26,8 @@ export function isValidHttpUrl(raw: string): boolean {
   }
 }
 
-/** Digits, with optional +, spaces, dashes, brackets. Length-checked on digits. */
-export function isValidPhone(raw: string): boolean {
-  const value = raw.trim();
-  if (!/^\+?[\d\s()-]+$/.test(value)) return false;
-  const digits = value.replace(/\D/g, "");
-  return digits.length >= 7 && digits.length <= 15;
-}
+/** #3379: the shared owner-phone rule (src/lib/brand/phone.ts). */
+export const isValidPhone = (raw: string): boolean => phoneProblem(raw) === null;
 
 /**
  * The website as a full link: owners type it bare ("solaride.in", "www.solaride.in/solar"), Meta
@@ -39,11 +36,22 @@ export function isValidPhone(raw: string): boolean {
 export function normalizeWebsite(raw: string | null | undefined): string | null {
   const value = (raw ?? "").trim();
   if (!value || /\s/.test(value)) return null;
-  if (/^https?:\/\//i.test(value)) return isValidHttpUrl(value) ? value : null;
+  if (/^https?:\/\//i.test(value)) return isValidHttpUrl(value) && isPublicSiteHost(new URL(value).hostname) ? value : null;
   // "javascript:", "mailto:" or "ftp://" are not websites; "vanshul.com:8080" is a port.
   if (/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(value)) return null;
   const url = `https://${value}`;
-  return isValidHttpUrl(url) && /\.[a-z]{2,}$/i.test(new URL(url).hostname) ? url : null;
+  return isValidHttpUrl(url) && isPublicSiteHost(new URL(url).hostname) ? url : null;
+}
+
+/**
+ * A name a customer can open: dotted, a real (any-script) TLD, not localhost, an internal name or
+ * an IP. The client can't import the server-side ssrf module, so this mirrors its named-host rules.
+ */
+function isPublicSiteHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/\.+$/, "");
+  if (host.includes(":") || /^[\d.]+$/.test(host)) return false;
+  if (host === "localhost" || /\.(local|localhost|internal)$/.test(host)) return false;
+  return /\.[^\s.\d][^\s.]*$/u.test(host);
 }
 
 /** A domain as well as a full URL is a valid website; it is stored normalised. */

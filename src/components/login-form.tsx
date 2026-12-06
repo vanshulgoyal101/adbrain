@@ -91,6 +91,14 @@ export function LoginForm({ newVisitor = false, onSucceeded, onCallbackDismiss }
     return `${window.location.origin}/auth/callback?redirect=${encodeURIComponent(redirect)}&via=${via}`;
   }
 
+  /** Supabase's own text is English and technical; say what to do in the owner's language. */
+  function problem(error: unknown, fallback: "linkFailed" | "googleFailed" | "signInFailed"): string {
+    const code = authCode(error);
+    if (code === "invalid_credentials") return tn("login.badCredentials");
+    if (code === "email_address_invalid") return tn("login.emailInvalid");
+    return tn(`login.${fallback}`);
+  }
+
   async function sendMagicLink(address = email) {
     if (pending) return;
     if (address === email && emailRef.current && !emailRef.current.reportValidity()) return;
@@ -121,7 +129,7 @@ export function LoginForm({ newVisitor = false, onSucceeded, onCallbackDismiss }
           focusGoogle.current = code === "over_email_send_rate_limit";
           return;
         }
-        throw new Error(error.message);
+        throw error;
       }
       reportAuthOutcome({ method: "email_link", outcome: "started" });
       remember();
@@ -130,7 +138,7 @@ export function LoginForm({ newVisitor = false, onSucceeded, onCallbackDismiss }
       setResendIn(RESEND_AFTER_S);
       setStatus("sent");
     } catch (error) {
-      setError(error instanceof Error ? error.message : tn("login.linkFailed"));
+      setError(problem(error, "linkFailed"));
       setStatus("idle");
     } finally {
       check.reset();
@@ -150,11 +158,11 @@ export function LoginForm({ newVisitor = false, onSucceeded, onCallbackDismiss }
       });
       if (error) {
         reportAuthOutcome({ method: "google", outcome: "failed", code: authCode(error) });
-        throw new Error(error.message);
+        throw error;
       }
       remember();
     } catch (error) {
-      setError(error instanceof Error ? error.message : tn("login.googleFailed"));
+      setError(problem(error, "googleFailed"));
     } finally {
       setPending(null);
     }
@@ -177,13 +185,18 @@ export function LoginForm({ newVisitor = false, onSucceeded, onCallbackDismiss }
       if (error) {
         const code = authCode(error);
         reportAuthOutcome({ method: "password", outcome: "failed", code });
-        throw new Error(code === "captcha_failed" ? SIGN_IN_CHECK_WORDS.rejected : error.message);
+        if (code === "captcha_failed") {
+          setError(SIGN_IN_CHECK_WORDS.rejected);
+          setPending(null);
+          return;
+        }
+        throw error;
       }
       reportAuthOutcome({ method: "password", outcome: "success" });
       remember();
       openAfterSignIn(redirect);
     } catch (error) {
-      setError(error instanceof Error ? error.message : tn("login.signInFailed"));
+      setError(problem(error, "signInFailed"));
       setPending(null);
     } finally {
       check.reset();

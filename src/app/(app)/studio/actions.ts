@@ -2,6 +2,8 @@
 
 import { pictureSource } from "@/lib/creative/picture-source";
 import { observeAction } from "@/lib/observability/logger";
+import { ownerError } from "@/i18n/request-locale";
+import type { OwnerErrorKey } from "@/i18n/locale";
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
@@ -23,12 +25,18 @@ export type CopyEditResult = ActionResult & {
   creative?: Pick<Creative, "headline" | "primary_text" | "cta" | "generation">;
 };
 
-const COPY_FIELD_NAMES: Record<string, string> = {
-  headline: "Headline",
-  primary_text: "Main text",
-  description: "Description",
-  cta: "Button",
+const COPY_FIELD_KEYS: Record<string, OwnerErrorKey> = {
+  headline: "studioFieldHeadline",
+  primary_text: "studioFieldPrimaryText",
+  description: "studioFieldDescription",
+  cta: "studioFieldCta",
 };
+
+/** #3391: a database error is logged, never shown; the owner gets one plain line in his language. */
+async function notSaved(scope: string, error: { message: string }): Promise<ActionResult> {
+  console.error(`[${scope}]`, error.message);
+  return { ok: false, error: await ownerError("studioNotSaved") };
+}
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -40,42 +48,42 @@ export async function updateCreativeCopy(
 ): Promise<CopyEditResult> {
   return observeAction("server.updateCreativeCopy", async () => {
     if ((await headers()).has(SMOKE_FENCE_HEADER)) {
-      return { ok: false, error: "This action is unavailable during a draft-only smoke." };
+      return { ok: false, error: await ownerError("studioSmokeBlocked") };
     }
 
     const parsed = editableCopySchema.safeParse(copy);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
-      const field = COPY_FIELD_NAMES[String(issue.path[0])] ?? "This field";
+      const field = await ownerError(COPY_FIELD_KEYS[String(issue.path[0])] ?? "studioFieldGeneric");
       const max = issue.code === "too_big" ? Number(issue.maximum) : null;
       return {
         ok: false,
         error: issue.code === "too_small"
-          ? `${field} can't be empty.`
+          ? await ownerError("pictureFieldEmpty", { field })
           : max !== null
-            ? `${field} must be ${max} characters or fewer.`
-            : `${field} isn't valid.`,
+            ? await ownerError("pictureFieldTooLong", { field, max })
+            : await ownerError("pictureFieldInvalid", { field }),
       };
     }
     const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return { ok: false, error: "Not authenticated." };
+    if (!user) return { ok: false, error: await ownerError("signInRequired") };
 
     const { data: creative, error } = await supabase
       .from("creatives")
       .select("business_id, generation")
       .eq("id", id)
       .maybeSingle();
-    if (error) return { ok: false, error: error.message };
-    if (!creative) return { ok: false, error: "We couldn't find this ad. It may have been deleted; refresh the page." };
+    if (error) return notSaved("studio.action", error);
+    if (!creative) return { ok: false, error: await ownerError("adNotFound") };
     const { data: business } = await supabase
       .from("businesses")
       .select("name, vertical, description, target_audience, usps, offers, locations")
       .eq("id", creative.business_id)
       .maybeSingle();
-    if (!business) return { ok: false, error: "We couldn't find this ad. It may have been deleted; refresh the page." };
+    if (!business) return { ok: false, error: await ownerError("adNotFound") };
 
     const { headline, primary_text, description, cta } = parsed.data;
     const generation = isRecord(creative.generation) ? creative.generation : {};
@@ -89,10 +97,10 @@ export async function updateCreativeCopy(
         instructions = await getActiveInstructionsText(creative.business_id);
       } catch (error) {
         console.error("[creative.edit.instructions]", error);
-        return { ok: false, error: "Couldn't load your Brand instructions. Try again." };
+        return { ok: false, error: await ownerError("ownWordsInstructionsUnavailable") };
       }
       const problem = ownWordsCopyError([parsed.data], brandFacts(business, instructions), business.vertical);
-      if (problem) return { ok: false, error: problem.message };
+      if (problem) return { ok: false, error: await problem.ownerMessage() };
     } else {
       instructions = await getActiveInstructionsText(creative.business_id).catch(() => "");
     }
@@ -115,8 +123,8 @@ export async function updateCreativeCopy(
       .eq("id", id)
       .select("headline, primary_text, cta, generation")
       .maybeSingle();
-    if (saveError) return { ok: false, error: saveError.message };
-    if (!saved) return { ok: false, error: "We couldn't find this ad. It may have been deleted; refresh the page." };
+    if (saveError) return notSaved("studio.action", saveError);
+    if (!saved) return { ok: false, error: await ownerError("adNotFound") };
 
     const { data: live } = await supabase
       .from("campaigns")
@@ -151,19 +159,19 @@ export async function setCreativeStatus(
 ): Promise<ActionResult> {
   return observeAction("server.setCreativeStatus", async () => {
     if ((await headers()).has(SMOKE_FENCE_HEADER)) {
-      return { ok: false, error: "This action is unavailable during a draft-only smoke." };
+      return { ok: false, error: await ownerError("studioSmokeBlocked") };
     }
 
     const supabase = await createClient();
-    if (status !== "draft" && status !== "approved") return { ok: false, error: "Invalid creative status." };
+    if (status !== "draft" && status !== "approved") return { ok: false, error: await ownerError("studioStatusInvalid") };
     const { data: creative, error } = await supabase
       .from("creatives")
       .update({ status })
       .eq("id", id)
       .select("business_id")
       .maybeSingle();
-    if (error) return { ok: false, error: error.message };
-    if (!creative) return { ok: false, error: "We couldn't find this ad. It may have been deleted; refresh the page." };
+    if (error) return notSaved("studio.action", error);
+    if (!creative) return { ok: false, error: await ownerError("adNotFound") };
     if (creative) {
       await logEvent({
         businessId: creative.business_id,
@@ -182,7 +190,7 @@ export async function setCreativeStatus(
 export async function deleteCreative(id: string): Promise<ActionResult> {
   return observeAction("server.deleteCreative", async () => {
     if ((await headers()).has(SMOKE_FENCE_HEADER)) {
-      return { ok: false, error: "This action is unavailable during a draft-only smoke." };
+      return { ok: false, error: await ownerError("studioSmokeBlocked") };
     }
 
     const supabase = await createClient();
@@ -192,8 +200,8 @@ export async function deleteCreative(id: string): Promise<ActionResult> {
       .select("business_id")
       .eq("id", id)
       .maybeSingle();
-    if (error) return { ok: false, error: error.message };
-    if (!creative) return { ok: false, error: "We couldn't find this ad. It may have been deleted; refresh the page." };
+    if (error) return notSaved("studio.action", error);
+    if (!creative) return { ok: false, error: await ownerError("adNotFound") };
     if (creative) {
       await logEvent({
         businessId: creative.business_id,

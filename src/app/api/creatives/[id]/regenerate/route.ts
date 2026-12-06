@@ -252,7 +252,7 @@ async function handlePOST(
       unresolved = paidAttemptStarted;
     }
     if (err instanceof NoLLMKeysError)
-      response = NextResponse.json({ error: err.message }, { status: 400 });
+      response = NextResponse.json({ error: await ownerError("somethingDidntAnswer") }, { status: 400 });
     else if (rejection && !unresolved)
       response = NextResponse.json({ error: await rejectionMessage(rejection.issues) }, { status: 422 });
     else if (!unresolved)

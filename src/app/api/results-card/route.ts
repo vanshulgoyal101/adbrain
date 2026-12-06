@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { ownerError } from "@/i18n/request-locale";
+import type { OwnerErrorKey } from "@/i18n/locale";
+import { ownerError, ownerAccessError } from "@/i18n/request-locale";
 import { z } from "zod";
 import { ConnectionAccessError, requireOwnedBusiness } from "@/services/business-access";
 import { observeRoute, recordProductEvent } from "@/lib/observability/logger";
@@ -31,7 +32,7 @@ async function handleGET(request: Request) {
     const jpeg = await renderResultsCard(await resultsCardInput(facts, businessId, url.searchParams.get("footer") !== "0"));
     return new Response(Buffer.from(jpeg), { headers: { "content-type": "image/jpeg", "cache-control": "private, no-store" } });
   } catch (error) {
-    return failure(error, "The card couldn't be made. Try again.");
+    return await failure(error, "cardNotMade");
   }
 }
 
@@ -45,14 +46,14 @@ async function handlePOST(request: Request) {
     recordProductEvent({ kind: "action", name: RESULTS_CARD_EVENTS[parsed.data.event], outcome: "success", businessId });
     return NextResponse.json({ ok: true });
   } catch (error) {
-    return failure(error, "That couldn't be saved. Try again.");
+    return await failure(error, "cardNotSaved");
   }
 }
 
-function failure(error: unknown, message: string) {
+async function failure(error: unknown, fallback: OwnerErrorKey) {
   if (error instanceof ConnectionAccessError) {
     const status = { UNAUTHENTICATED: 401, NOT_FOUND: 404, FORBIDDEN: 403, CONFLICT: 409, UNAVAILABLE: 503 }[error.code] ?? 503;
-    return NextResponse.json({ error: error.message }, { status });
+    return NextResponse.json({ error: await ownerAccessError(error) }, { status });
   }
-  return NextResponse.json({ error: message }, { status: 503 });
+  return NextResponse.json({ error: await ownerError(fallback) }, { status: 503 });
 }

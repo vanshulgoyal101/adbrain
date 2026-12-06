@@ -326,13 +326,13 @@ async function generate(req: Request, live?: LiveCreate) {
     failures = creativeFailureDetails([...failed.values()]);
     const noProvider = !inserted.length && failures.length === count && noProviderFailures === count;
     await progress(0, true, usageUnknown || inserted.length + failures.length < count, !inserted.length);
-    if (noProvider) return NextResponse.json({ error: new NoLLMKeysError().message, code: "NO_LLM_KEYS", failures }, { status: 400 });
+    if (noProvider) return NextResponse.json({ error: await ownerError("somethingDidntAnswer"), code: "NO_LLM_KEYS", failures }, { status: 400 });
   } catch (err) {
     const noProvider = err instanceof NoLLMKeysError;
     if (admitted) await progress(0, noProvider, !noProvider, noProvider).catch(() => {});
     if (err instanceof NoLLMKeysError) {
       return NextResponse.json(
-        { error: err.message, code: "NO_LLM_KEYS" },
+        { error: await ownerError("somethingDidntAnswer"), code: "NO_LLM_KEYS" },
         { status: 400 },
       );
     }

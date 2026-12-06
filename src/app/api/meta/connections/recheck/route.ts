@@ -1,4 +1,5 @@
 import { observeRoute, currentRequestId } from "@/lib/observability/logger";
+import { ownerAccessError } from "@/i18n/request-locale";
 import { NextResponse, type NextRequest } from "next/server";
 import {
   ConnectionAccessError,
@@ -44,7 +45,7 @@ async function handlePOST(request: NextRequest) {
     if (error instanceof ConnectionAccessError) {
       const status = error.code === "UNAUTHENTICATED" ? 401 : error.code === "NOT_FOUND" ? 404 : error.code === "FORBIDDEN" ? 403 : error.code === "CONFLICT" ? 409 : 503;
       return NextResponse.json(
-        { ok: false, error: { code: error.code, message: error.message, retryable: status >= 500 }, requestId },
+        { ok: false, error: { code: error.code, message: await ownerAccessError(error), retryable: status >= 500 }, requestId },
         { status, headers: { "Cache-Control": "no-store" } },
       );
     }

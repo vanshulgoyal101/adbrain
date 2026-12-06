@@ -1,5 +1,6 @@
 "use client";
 
+import { failureText } from "@/lib/failure-text";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, ShieldCheck } from "lucide-react";
@@ -61,7 +62,7 @@ export function SpendGuardrails({
       setSaved(true);
       router.refresh();
     } catch (err) {
-      setError((err as Error).message);
+      setError(failureText(err, t("spend.saveFailed")));
     } finally {
       setSaving(false);
     }

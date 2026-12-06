@@ -2,6 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // #1670: the owner's answer to "Make {business} yours?". The database checks the address, expiry, single use, one
 // business per account and the pre-checks; the route adds that a team login can't take a business (it would stay internal).
+const cookie = vi.hoisted(() => ({ lang: undefined as string | undefined }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: (name: string) => (name === "adbrain_lang" && cookie.lang ? { value: cookie.lang } : undefined) }),
+}));
 const m = vi.hoisted(() => ({ user: null as null | Record<string, unknown>, rpc: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { getUser: async () => ({ data: { user: m.user } }) }, rpc: m.rpc }),
@@ -48,5 +52,14 @@ describe("POST /api/prospect/claim (#1670)", () => {
     const response = await post({ transferId: TRANSFER, decision: "accept" });
     expect(response.status).toBe(409);
     expect((await response.json()).error).toMatch(/already has an AdBrain business/);
+  });
+
+  it("answers in Hindi for a Hindi owner and never echoes the database text (#3390)", async () => {
+    cookie.lang = "hi";
+    m.rpc.mockResolvedValueOnce({ data: null, error: { code: "22023", message: "Transfer expired" } });
+    const body = await (await post({ transferId: TRANSFER, decision: "accept" })).json();
+    cookie.lang = undefined;
+    expect(body.error).toMatch(/[\u0900-\u097F]/);
+    expect(body.error).not.toMatch(/Transfer expired/);
   });
 });

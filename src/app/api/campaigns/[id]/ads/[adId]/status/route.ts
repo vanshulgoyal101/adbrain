@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ownerError } from "@/i18n/request-locale";
+import { ownerError, ownerAccessError } from "@/i18n/request-locale";
 import { editErrorWords } from "@/lib/campaign/owner-edit-error";
 import { z } from "zod";
 import { apiError, readJson } from "@/lib/api";
@@ -46,7 +46,7 @@ export const POST = observeRoute("/api/campaigns/[id]/ads/[adId]/status", "POST"
     return NextResponse.json({ ok: true, result });
   } catch (error) {
     if (error instanceof CampaignEditError) return NextResponse.json({ error: await editErrorWords(error, ownerError), retryable: error.retryable }, { status: error.status });
-    if (error instanceof ConnectionAccessError) return apiError(error.message, error.code === "CONFLICT" ? 409 : error.code === "UNAUTHENTICATED" ? 401 : 400);
+    if (error instanceof ConnectionAccessError) return apiError(await ownerAccessError(error), error.code === "CONFLICT" ? 409 : error.code === "UNAUTHENTICATED" ? 401 : 400);
     console.error("[campaign.ad_pause]", error instanceof Error ? error.name : "error");
     return apiError("Could not change the ad.", 500);
   }

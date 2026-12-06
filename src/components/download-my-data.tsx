@@ -1,5 +1,6 @@
 "use client";
 
+import { failureText } from "@/lib/failure-text";
 import { useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ export function DownloadMyData({ words }: { words?: Words<"settings"> }) {
       document.body.append(link); link.click(); link.remove();
       URL.revokeObjectURL(url);
     } catch (cause) {
-      setError(cause instanceof TypeError ? t("privacy.downloadFailed") : (cause as Error).message);
+      setError(failureText(cause, t("privacy.downloadFailed")));
     } finally { setBusy(false); }
   }
 

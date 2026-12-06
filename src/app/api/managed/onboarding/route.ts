@@ -1,4 +1,5 @@
 import { observeRoute, currentRequestId } from "@/lib/observability/logger";
+import { ownerAccessError } from "@/i18n/request-locale";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { managedRouteUser } from "@/services/business-access";
@@ -24,7 +25,7 @@ async function handleGET(request: NextRequest) {
     actor = await requireOwnedBusiness(businessId.data);
   } catch (error) {
     if (error instanceof ConnectionAccessError) {
-      return fail(error.code === "UNAUTHENTICATED" ? 401 : error.code === "NOT_FOUND" ? 404 : 403, error.code, error.message);
+      return fail(error.code === "UNAUTHENTICATED" ? 401 : error.code === "NOT_FOUND" ? 404 : 403, error.code, await ownerAccessError(error));
     }
     return fail(503, "UNAVAILABLE", "Business access could not be checked.");
   }

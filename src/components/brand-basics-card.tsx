@@ -40,11 +40,11 @@ export function BrandBasicsCard({ fields, set, errors, autofilling, pending, aut
         disabled={autofilling || pending}
       >
         {autofilling ? <Spinner /> : <Wand2 className="h-4 w-4" />}
-        Autofill from website
+        {tx("autofillFromWebsite")}
       </Button>
     </CardHeader>
     <CardContent className="grid gap-4 sm:grid-cols-2">
-      <Field label="Business name" required>
+      <Field label={tx("nameLabel")} required>
         <Input
           name="name"
           required
@@ -53,7 +53,7 @@ export function BrandBasicsCard({ fields, set, errors, autofilling, pending, aut
           placeholder={tn("labels.businessName")}
         />
       </Field>
-      <Field label="Website (optional: lets AdBrain fill this page for you)" error={errors.website}>
+      <Field label={tx("websiteLabel")} error={errors.website}>
         <Input
           name="website"
           value={fields.website}
@@ -64,7 +64,7 @@ export function BrandBasicsCard({ fields, set, errors, autofilling, pending, aut
         />
         {!pasteOpen && !fields.website.trim() && (
           <button type="button" onClick={() => setPasteOpen(true)} className="min-h-11 w-fit text-left text-sm font-medium text-blue-700 underline underline-offset-4">
-            No website? Paste a bio or listing
+            {tx("noWebsite")}
           </button>
         )}
         {pasteOpen && (
@@ -74,20 +74,20 @@ export function BrandBasicsCard({ fields, set, errors, autofilling, pending, aut
               placeholder={tn("labels.pasteAbout")} />
             <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => void autofill(pastedText)} disabled={autofilling || pending || !pastedText.trim()}>
               {autofilling ? <Spinner /> : <Wand2 className="h-4 w-4" />}
-              Fill from this text
+              {tx("fillFromText")}
             </Button>
           </div>
         )}
         {websiteLink && (
           <p className="text-xs text-slate-500">
-            Ads link to{" "}
+            {tx("adsLinkTo")}{" "}
             <a href={websiteLink} target="_blank" rel="noopener noreferrer" className="break-all font-medium text-blue-700 underline underline-offset-2">
               {websiteLink}
             </a>
           </p>
         )}
       </Field>
-      <Field label="Industry / business type">
+      <Field label={tx("verticalLabel")}>
         <Input
           name="vertical"
           value={fields.vertical}
@@ -96,7 +96,7 @@ export function BrandBasicsCard({ fields, set, errors, autofilling, pending, aut
         />
       </Field>
       <div className="sm:col-span-2">
-        <Field label="Description">
+        <Field label={tx("descriptionLabel")}>
           <Textarea
             name="description"
             rows={2}

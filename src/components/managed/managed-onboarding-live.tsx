@@ -1,5 +1,6 @@
 "use client";
 
+import { failureText } from "@/lib/failure-text";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNotices } from "@/i18n/notices";
 import Link from "next/link";
@@ -36,7 +37,7 @@ function WhatsAppStep({ businessId, onLinked }: { businessId: string; onLinked: 
         onLinked();
       } else setMessage({ text: tn(`managedOnboarding.whatsapp.${result.status}`), error: result.status === "taken" || result.status === "unavailable" });
     } catch (reason) {
-      setMessage({ text: reason instanceof Error ? reason.message : tn("managedOnboarding.tryAgain"), error: true });
+      setMessage({ text: failureText(reason, tn("managedOnboarding.tryAgain")), error: true });
     } finally {
       setChecking(false);
     }
@@ -81,7 +82,7 @@ function CardStep({ businessId, onFunded }: { businessId: string; onFunded: () =
           : { text: tn(`managedOnboarding.funding.${result.reason}`), error: result.reason === "ACCOUNT_DISABLED" || result.reason === "ACCOUNT_CLOSED" });
       } else setMessage({ text: tn(`managedOnboarding.setup.${result.status}`), error: result.status === "invalid_email" || result.status === "unavailable" });
     } catch (reason) {
-      setMessage({ text: reason instanceof Error ? reason.message : tn("managedOnboarding.tryAgain"), error: true });
+      setMessage({ text: failureText(reason, tn("managedOnboarding.tryAgain")), error: true });
     } finally {
       setBusy(null);
     }
@@ -134,7 +135,7 @@ export function ManagedOnboardingLive({ businessId, initialAttemptId }: { busine
       setSnapshot(body.data as Snapshot);
       setLoadError(null);
     } catch (reason) {
-      if (!signal?.aborted) setLoadError(reason instanceof Error ? reason.message : tn("managedOnboarding.progressLoadFailed"));
+      if (!signal?.aborted) setLoadError(failureText(reason, tn("managedOnboarding.progressLoadFailed")));
     }
     return response;
   }, [businessId, tn]);
@@ -179,7 +180,7 @@ export function ManagedOnboardingLive({ businessId, initialAttemptId }: { busine
       popup?.close();
       clearOnboardingConnect(window.sessionStorage);
       setConnecting(false);
-      setConnectError(reason instanceof Error ? reason.message : tn("managedOnboarding.signInStartFailed"));
+      setConnectError(failureText(reason, tn("managedOnboarding.signInStartFailed")));
     }
   }
 

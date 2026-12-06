@@ -33,10 +33,10 @@ export async function monthlyUploads(admin: SupabaseClient, businessId: string, 
 
 function quotaError(kind: MediaKind, now = new Date()): MediaError {
   const limit = MEDIA_MONTHLY_LIMIT[kind];
-  if (kind === "image") return new MediaError(429, "MEDIA_QUOTA", `You've used ${limit} of ${limit} photo uploads this month.`);
+  if (kind === "image") return new MediaError(429, "MEDIA_QUOTA", `You've used ${limit} of ${limit} photo uploads this month.`, { kind: "image", limit });
   const next = Date.parse(monthStartIst(new Date(Date.parse(monthStartIst(now)) + 32 * 86_400_000))) + 5.5 * 3_600_000;
   const month = new Date(next).toLocaleString("en-GB", { month: "short", timeZone: "UTC" });
-  return new MediaError(429, "MEDIA_QUOTA", `You've used ${limit} of ${limit} videos this month. More from 1 ${month}; photos still work.`);
+  return new MediaError(429, "MEDIA_QUOTA", `You've used ${limit} of ${limit} videos this month. More from 1 ${month}; photos still work.`, { kind: "video", limit });
 }
 
 /** `rightsConfirmedAt`: when the route found the owner's current rights confirmation (#784, #1248's `hasCurrentMediaConsent`). */
@@ -311,7 +311,7 @@ export async function deleteMedia(admin: SupabaseClient, row: MediaRow): Promise
       .eq("business_id", row.business_id).eq("status", "active").overlaps("creative_ids", ids).limit(1);
     if (liveError) throw new MediaError(503, "MEDIA_UNAVAILABLE", "Couldn't check where this photo is used. Try again.");
     const campaign = (live as { name: string | null }[] | null)?.[0];
-    if (campaign) throw new MediaError(409, "MEDIA_IN_USE", `"${campaign.name ?? "A running campaign"}" uses this photo. Pause that campaign first.`);
+    if (campaign) throw new MediaError(409, "MEDIA_IN_USE", `"${campaign.name ?? "A running campaign"}" uses this photo. Pause that campaign first.`, { name: campaign.name ?? "" });
   }
   const { error: removeError } = await admin.storage.from(mediaBucket(row.kind)).remove([row.path]);
   if (removeError) {

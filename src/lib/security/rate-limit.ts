@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { ownerError } from "@/i18n/request-locale";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -82,13 +83,13 @@ export async function rateLimitResponse(
   if (result.ok) return null;
   if (result.unavailable) {
     return NextResponse.json(
-      { error: "Request protection is temporarily unavailable. Please try again shortly." },
+      { error: await ownerError("protectionUnavailable") },
       { status: 503, headers: { "Retry-After": "30" } },
     );
   }
   const retryAfter = Math.ceil(result.retryAfterMs / 1000);
   return NextResponse.json(
-    { error: "Too many requests. Please slow down and try again shortly." },
+    { error: await ownerError("tooManyRequests") },
     { status: 429, headers: { "Retry-After": String(retryAfter) } },
   );
 }

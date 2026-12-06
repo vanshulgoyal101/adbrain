@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
-import { LOCALE_COOKIE, namespaceMessages, ownerErrorIn, toLocale, type AppLocale, type OwnerErrorKey, type OwnerErrorValues } from "@/i18n/locale";
+import { BUSINESS_ACCESS_ERRORS, LOCALE_COOKIE, namespaceMessages, ownerErrorIn, toLocale, type AppLocale, type OwnerErrorKey, type OwnerErrorValues } from "@/i18n/locale";
 import type { Words } from "@/i18n/words";
 import type { SetupWords } from "@/i18n/setup-words";
 
@@ -33,6 +33,11 @@ export async function requestLocale(): Promise<AppLocale> {
 /** #2305: an API route's error in the owner's language (the same cookie as pages); English outside a request. */
 export async function ownerError(key: OwnerErrorKey, values?: OwnerErrorValues): Promise<string> {
   return ownerErrorIn(await requestLocale(), key, values);
+}
+
+/** #3390: a business-access refusal in the owner's language by its code, never the English `message`. */
+export async function ownerAccessError(error: { code: keyof typeof BUSINESS_ACCESS_ERRORS }): Promise<string> {
+  return ownerError(BUSINESS_ACCESS_ERRORS[error.code]);
 }
 
 /** #2312: a synchronous `ownerError` for one request, for routes that refuse from inside callbacks. */

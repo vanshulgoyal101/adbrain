@@ -1,5 +1,6 @@
 "use client";
 
+import { failureText } from "@/lib/failure-text";
 import { reconnectByLabel } from "@/lib/meta-shared/token-expiry";
 import type { AppLocale } from "@/i18n/locale";
 import { useWords } from "@/i18n/client-words";
@@ -57,7 +58,7 @@ export function MetaConnectionPanel({
       }
       router.refresh();
     } catch (error) {
-      setDisconnectError(error instanceof Error ? error.message : t("meta.disconnectFailed"));
+      setDisconnectError(failureText(error, t("meta.disconnectFailed")));
     } finally {
       setDisconnecting(false);
     }

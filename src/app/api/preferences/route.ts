@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { OwnerErrorKey } from "@/i18n/locale";
 import { ownerError } from "@/i18n/request-locale";
 import { z } from "zod";
 import { observeRoute } from "@/lib/observability/logger";
@@ -17,6 +18,17 @@ const inputSchema = z.object({
   value: z.string().trim().min(1).max(160).optional(),
 }).strict().refine(input => input.operation !== "save" || (input.category && input.value), "Choose a category and a preference.")
   .refine(input => input.operation !== "forget" || input.category, "Choose a category to forget.");
+
+/** The database rejects with English text; the owner gets the matching words in their language. */
+function rejectionKey(error: { code?: string; message?: string }): OwnerErrorKey {
+  if (error.code === "40001") return "preferencesChanged";
+  if (error.code === "42501") return "businessNotFound";
+  if (error.code !== "22023") return "preferencesNotSaved";
+  if (error.message === "Preferences are paused") return "preferencesPaused";
+  if (error.message === "Preference limit reached") return "preferencesLimitReached";
+  if (error.message === "Invalid preference content") return "preferencesContentRejected";
+  return "preferenceRequestInvalid";
+}
 
 export const GET = observeRoute("/api/preferences", "GET", async (req: Request) => {
   const businessId = new URL(req.url).searchParams.get("businessId");
@@ -46,9 +58,10 @@ export const POST = observeRoute("/api/preferences", "POST", async (req: Request
     p_business_id: businessId, p_operation: operation, p_expected_epoch: expectedEpoch,
     p_category: category ?? null, p_value: value ?? null,
   });
-  if (error) return NextResponse.json({ error: error.code === "40001" ? await ownerError("preferencesChanged") :
-    error.code === "42501" ? await ownerError("businessNotFound") : error.code === "22023" ? error.message : await ownerError("preferencesNotSaved") },
-  { status: error.code === "40001" ? 409 : error.code === "42501" ? 403 : error.code === "22023" ? 400 : 503 });
+  if (error) {
+    const status = error.code === "40001" ? 409 : error.code === "42501" ? 403 : error.code === "22023" ? 400 : 503;
+    return NextResponse.json({ error: await ownerError(rejectionKey(error)) }, { status });
+  }
   try {
     return NextResponse.json(await readPreferenceState(businessId), { headers: { "Cache-Control": "no-store" } });
   } catch {

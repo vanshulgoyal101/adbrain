@@ -1,4 +1,5 @@
 "use client";
+import { failureText } from "@/lib/failure-text";
 import { isSignedOut } from "@/lib/signed-out";
 
 import { campaignsTranslator } from "@/i18n/words";
@@ -121,7 +122,7 @@ export function usePrepareFlow(c: PrepareFlowContext) {
     try {
       input = manualDraftInput(reviewAfterSave);
     } catch (reason) {
-      if (!isSignedOut(reason)) failAt("composer", reason instanceof Error ? reason.message : tc("notices.detailsIncomplete"));
+      if (!isSignedOut(reason)) failAt("composer", failureText(reason, tc("notices.detailsIncomplete")));
       return;
     }
     if (reviewAfterSave && connectedForDraft && (input.destination ?? "instant_form") === "instant_form" && !input.leadFormId) {
@@ -164,7 +165,7 @@ export function usePrepareFlow(c: PrepareFlowContext) {
       setPreparationStage(signal, "Checking campaign readiness...");
       await loadPrepareReview(draft, connection, signal);
     } catch (reason) {
-      if (!signal.aborted) if (!isSignedOut(reason)) failAt("composer", reason instanceof Error ? reason.message : tc("notices.draftSaveFailed"));
+      if (!signal.aborted) if (!isSignedOut(reason)) failAt("composer", failureText(reason, tc("notices.draftSaveFailed")));
     } finally {
       finishPreparation(signal);
     }
@@ -217,7 +218,7 @@ export function usePrepareFlow(c: PrepareFlowContext) {
       return null;
     } catch (reason) {
       if (!controller.signal.aborted) {
-        if (!isSignedOut(reason)) failAt("review", reason instanceof Error ? reason.message : tc("notices.operationStatusUnavailable"));
+        if (!isSignedOut(reason)) failAt("review", failureText(reason, tc("notices.operationStatusUnavailable")));
       }
       return null;
     } finally {
@@ -264,7 +265,7 @@ export function usePrepareFlow(c: PrepareFlowContext) {
       }
     } catch (reason) {
       if (!controller.signal.aborted) {
-        if (!isSignedOut(reason)) failAt("review", reason instanceof Error ? reason.message : tc("notices.creationNotStarted"));
+        if (!isSignedOut(reason)) failAt("review", failureText(reason, tc("notices.creationNotStarted")));
       }
     } finally {
       setCreating(false);
@@ -279,7 +280,7 @@ export function usePrepareFlow(c: PrepareFlowContext) {
         const next = await createMetaConnectClient().operationForRequest(business.id, recoveryRef.current.request.idempotencyKey);
         if (next) acceptOperation(next);
         else { setRetryAllowed(true); setNotice("No operation is recorded yet. Retrying will reuse the original request."); }
-      } catch (reason) { if (!isSignedOut(reason)) failAt("review", reason instanceof Error ? reason.message : tc("notices.operationStatusShort")); }
+      } catch (reason) { if (!isSignedOut(reason)) failAt("review", failureText(reason, tc("notices.operationStatusShort"))); }
       finally { setOperationChecking(false); }
       return;
     }
@@ -311,7 +312,7 @@ export function usePrepareFlow(c: PrepareFlowContext) {
       if ((draft.input.destination ?? "instant_form") === "instant_form") await refreshDraftForms();
       await loadPrepareReview(draft, connection);
     } catch (reason) {
-      if (!isSignedOut(reason)) setError(reason instanceof Error ? reason.message : tc("notices.reviewOpenFailed"));
+      if (!isSignedOut(reason)) setError(failureText(reason, tc("notices.reviewOpenFailed")));
     }
   }
   return { prepareManualCampaign, checkExistingOperation, createPreparedCampaign, autoReviewPending, handleGuidedDraft };

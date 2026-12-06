@@ -12,9 +12,13 @@ const h = vi.hoisted(() => ({
   logEvent: vi.fn(),
   revalidatePath: vi.fn(),
   instructions: vi.fn(),
+  lang: undefined as string | undefined,
 }));
 
-vi.mock("next/headers", () => ({ headers: async () => h.requestHeaders }));
+vi.mock("next/headers", () => ({
+  headers: async () => h.requestHeaders,
+  cookies: async () => ({ get: () => (h.lang ? { value: h.lang } : undefined) }),
+}));
 vi.mock("next/cache", () => ({ revalidatePath: h.revalidatePath }));
 vi.mock("@/lib/audit", () => ({ logEvent: h.logEvent }));
 vi.mock("@/lib/supabase/queries", () => ({ getActiveInstructionsText: h.instructions }));
@@ -98,7 +102,7 @@ describe("updateCreativeCopy", () => {
 
   it("refuses when signed out and saves nothing", async () => {
     h.getUser.mockResolvedValue({ data: { user: null } });
-    await expect(save()).resolves.toEqual({ ok: false, error: "Not authenticated." });
+    await expect(save()).resolves.toEqual({ ok: false, error: "Sign in required." });
     expect(h.updates).toEqual([]);
   });
 
@@ -117,6 +121,16 @@ describe("updateCreativeCopy", () => {
   ])("enforces Create's limits: %o", async (over, error) => {
     await expect(save(over)).resolves.toEqual({ ok: false, error });
     expect(h.updates).toEqual([]);
+  });
+
+  it("#3391: says a refusal in Hindi when the owner's language is Hindi", async () => {
+    h.lang = "hi";
+    try {
+      await expect(save({ headline: "x".repeat(41) })).resolves.toEqual({ ok: false, error: "हेडलाइन में ज़्यादा से ज़्यादा 40 अक्षर हो सकते हैं।" });
+      h.rows.creatives = null;
+      const missing = await save();
+      expect(missing.error).not.toMatch(/[A-Za-z]{4}/);
+    } finally { h.lang = undefined; }
   });
 
   it("saves the copy, keeps the receipt and leaves an approved ad approved", async () => {

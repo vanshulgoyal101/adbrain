@@ -72,6 +72,18 @@ describe("sign-in outcomes reach the server without the email (#451 L4)", () => 
     expect(beacons()).toEqual([{ method: "email_link", outcome: "failed", code: "over_email_send_rate_limit" }, { method: "google", outcome: "failed", code: "other" }]);
   });
 
+  it("says in words what a wrong password or address means, in the owner's language", async () => {
+    mocks.signInWithPassword.mockResolvedValueOnce({ error: Object.assign(new Error("Invalid login credentials"), { code: "invalid_credentials" }) });
+    render(<NoticesProvider words={{ locale: "hi", messages: hi.notices }}><LoginForm /></NoticesProvider>);
+    const password = document.querySelector<HTMLInputElement>("input[type=password]")!;
+    fireEvent.change(document.querySelector<HTMLInputElement>("input[type=email]")!, { target: { value: "owner@example.test" } });
+    fireEvent.change(password, { target: { value: "test-password" } });
+    fireEvent.submit(password.closest("form")!);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(hi.notices.login.badCredentials);
+    expect(alert).not.toHaveTextContent("Invalid login credentials");
+  });
+
   it("shows the Google sign-in failure in the owner's language (#3078)", async () => {
     mocks.signInWithOAuth.mockRejectedValueOnce("offline");
     render(<NoticesProvider words={{ locale: "hi", messages: hi.notices }}><LoginForm newVisitor /></NoticesProvider>);
@@ -137,7 +149,7 @@ describe("login completion and recovery", () => {
     mocks[method].mockRejectedValue(new Error("Network unavailable"));
     fillLogin();
     fireEvent.click(screen.getByRole("button", { name: label }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Network unavailable");
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Could not (send a sign-in link|sign in with Google|sign in)/);
     expect(screen.getByRole("button", { name: label })).toBeEnabled();
     expect(mocks.open).not.toHaveBeenCalled();
     mocks[method].mockResolvedValue({ error: null });
@@ -223,7 +235,7 @@ describe("new and returning visitors", () => {
     render(<LoginForm newVisitor />);
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "new@example.test" } });
     fireEvent.click(screen.getByRole("button", { name: "Email me a sign-in link" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Rate limited");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not send a sign-in link");
     expect(localStorage.getItem("adbrain:returning-visitor")).toBeNull();
   });
 

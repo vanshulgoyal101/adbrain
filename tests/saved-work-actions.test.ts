@@ -23,27 +23,29 @@ beforeEach(() => {
   mocks.getUser.mockResolvedValue({ data: { user: { id: "owner" } } });
 });
 
+const SAVE_FAILED = "We couldn't save that. Try again.";
+
 describe("saved-work mutation receipts", () => {
   const actions = [
-    { name: "approve", run: () => setCreativeStatus("creative", "approved") },
-    { name: "delete creative", run: () => deleteCreative("creative") },
-    { name: "save brand", run: () => {
+    { name: "approve", error: SAVE_FAILED, run: () => setCreativeStatus("creative", "approved") },
+    { name: "delete creative", error: SAVE_FAILED, run: () => deleteCreative("creative") },
+    { name: "save brand", error: "Write failed", run: () => {
       const form = new FormData();
       form.set("id", "business");
       form.set("name", "Solaride");
       return saveBusiness({ ok: false }, form);
     } },
-    { name: "save instruction", run: () => saveInstruction({ id: "instruction", businessId: "business", title: "Rules", content: "Be factual", isActive: true }) },
-    { name: "delete instruction", run: () => deleteInstruction("instruction", "business") },
+    { name: "save instruction", error: "Write failed", run: () => saveInstruction({ id: "instruction", businessId: "business", title: "Rules", content: "Be factual", isActive: true }) },
+    { name: "delete instruction", error: "Write failed", run: () => deleteInstruction("instruction", "business") },
   ];
   it.each(actions)("does not claim success for a missing or inaccessible row: $name", async ({ run }) => {
     expect(await run()).toMatchObject({ ok: false });
     expect(mocks.log).not.toHaveBeenCalled();
     expect(mocks.refresh).not.toHaveBeenCalled();
   });
-  it.each(actions)("reports database failure without refreshing: $name", async ({ run }) => {
+  it.each(actions)("reports database failure without refreshing: $name", async ({ run, error }) => {
     mocks.result.mockResolvedValue({ data: null, error: { message: "Write failed" } });
-    expect(await run()).toEqual({ ok: false, error: "Write failed" });
+    expect(await run()).toEqual({ ok: false, error });
     expect(mocks.refresh).not.toHaveBeenCalled();
   });
   it.each(actions)("records success only after a returned mutation: $name", async ({ run }) => {

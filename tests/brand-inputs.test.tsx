@@ -146,3 +146,21 @@ describe("<TokenField>", () => {
     expect(hidden?.value).toBe("English\nHindi");
   });
 });
+
+describe("normalizeWebsite host rule (#3399)", () => {
+  it("gives a bare and a schemed Devanagari site the same answer", () => {
+    expect(normalizeWebsite("shop.बिज़नेस") !== null).toBe(normalizeWebsite("https://shop.बिज़नेस") !== null);
+    expect(normalizeWebsite("shop.बिज़नेस")).toBe("https://shop.बिज़नेस");
+    expect(normalizeWebsite("https://मेरी-दुकान.भारत")).not.toBeNull();
+  });
+  it.each([
+    "http://localhost:3000", "localhost", "https://127.0.0.1", "http://192.168.1.4/x",
+    "https://shop.internal", "https://printer.local", "https://intranet", "https://[::1]/",
+  ])("refuses %s", (input) => {
+    expect(normalizeWebsite(input)).toBeNull();
+  });
+  it("keeps ordinary sites", () => {
+    expect(normalizeWebsite("solaride.in/solar")).toBe("https://solaride.in/solar");
+    expect(normalizeWebsite("https://shop.example.co.uk")).toBe("https://shop.example.co.uk");
+  });
+});

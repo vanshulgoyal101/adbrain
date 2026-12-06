@@ -1,4 +1,5 @@
 import { startTransition, useEffect, useRef } from "react";
+import { failureText } from "@/lib/failure-text";
 import { keptLeadForm, readLeadFormMemory } from "@/lib/campaign/campaigns-memory";
 import { createMetaConnectClient } from "@/lib/meta-connect-ui/client";
 
@@ -53,7 +54,7 @@ export function useComposerLookups<F extends { id: string }>(p: {
     void createMetaConnectClient().drafts(business.id, controller.signal).then((drafts) => {
       if (!controller.signal.aborted) setSavedDrafts(drafts);
     }).catch((reason) => {
-      if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : draftsLoadFailed);
+      if (!controller.signal.aborted) setError(failureText(reason, draftsLoadFailed));
     });
     return () => controller.abort();
   }, [business.id, draftsLoadFailed, setError, setSavedDrafts]);

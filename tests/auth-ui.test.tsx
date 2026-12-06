@@ -96,7 +96,7 @@ describe("<LoginForm> magic link", () => {
     expect(screen.getByText("owner@example.com")).toBeInTheDocument();
   });
 
-  it("shows the provider's error and lets the user retry", async () => {
+  it("says the link couldn't be sent, in our words, and lets the user retry", async () => {
     signInWithOtp.mockResolvedValue({ error: { message: "Rate limit exceeded" } });
     render(<LoginForm />);
     fireEvent.change(screen.getByLabelText("Email"), {
@@ -104,7 +104,7 @@ describe("<LoginForm> magic link", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /send magic link/i }));
 
-    expect(await screen.findByText("Rate limit exceeded")).toBeInTheDocument();
+    expect(await screen.findByText("Could not send a sign-in link. Please try again.")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /send magic link/i }),
     ).toBeEnabled();
@@ -165,14 +165,14 @@ describe("<LoginForm> password", () => {
 
   it("reports bad credentials without navigating", async () => {
     signInWithPassword.mockResolvedValue({
-      error: { message: "Invalid login credentials" },
+      error: { message: "Invalid login credentials", code: "invalid_credentials" },
     });
     render(<LoginForm />);
     fillCredentials();
     fireEvent.click(screen.getByRole("button", { name: /sign in with password/i }));
 
     expect(
-      await screen.findByText("Invalid login credentials"),
+      await screen.findByText(/email and password don.t match/),
     ).toBeInTheDocument();
   });
 });
@@ -186,7 +186,7 @@ describe("<LoginForm> Google", () => {
     expect(signInWithOAuth.mock.calls[0][0]).toMatchObject({ provider: "google" });
   });
 
-  it("surfaces a provider misconfiguration", async () => {
+  it("shows our Google failure words when the provider is misconfigured", async () => {
     signInWithOAuth.mockResolvedValue({
       error: { message: "Unsupported provider: provider is not enabled" },
     });
@@ -194,7 +194,7 @@ describe("<LoginForm> Google", () => {
     fireEvent.click(screen.getByRole("button", { name: /google/i }));
 
     expect(
-      await screen.findByText(/provider is not enabled/i),
+      await screen.findByText("Could not sign in with Google. Please try again."),
     ).toBeInTheDocument();
   });
 });

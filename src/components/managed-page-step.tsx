@@ -1,5 +1,6 @@
 "use client";
 
+import { failureText } from "@/lib/failure-text";
 import { useEffect, useState } from "react";
 import { CheckCircle2, ExternalLink, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -29,7 +30,7 @@ export function ManagedPageStep({ attemptId, onLinked }: { attemptId: string; on
     let live = true;
     fetchPages(attemptId, tn("managedPage.loadFailed"))
       .then((loaded) => { if (live) setData(loaded); })
-      .catch((reason: Error) => { if (live) setError(reason.message); })
+      .catch((reason: unknown) => { if (live) setError(failureText(reason, tn("managedPage.loadFailed"))); })
       .finally(() => { if (live) setBusy(null); });
     return () => { live = false; };
   }, [attemptId]);
@@ -45,7 +46,7 @@ export function ManagedPageStep({ attemptId, onLinked }: { attemptId: string; on
       if (!retry.ok) throw new Error(tn("managedPage.notAnsweredRetry"));
       setData(await fetchPages(attemptId, tn("managedPage.loadFailed")));
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : tn("managedPage.notAnswered"));
+      setError(failureText(reason, tn("managedPage.notAnswered")));
     } finally {
       setBusy(null);
     }
@@ -63,7 +64,7 @@ export function ManagedPageStep({ attemptId, onLinked }: { attemptId: string; on
       setData((current) => current && { ...current, linked: { pageId: page.id, state: body.data.state } });
       onLinked?.(page.id);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : tn("managedPage.saveFailed"));
+      setError(failureText(reason, tn("managedPage.saveFailed")));
     } finally {
       setBusy(null);
     }

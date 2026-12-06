@@ -12,7 +12,7 @@ import {
 } from "@/services/meta-connection";
 import { BUSINESS_ACCESS_ERRORS } from "@/i18n/locale";
 import { createClient } from "@/lib/supabase/server";
-import { ownerWords, requestLocale } from "@/i18n/request-locale";
+import { ownerWords, requestLocale, ownerAccessError } from "@/i18n/request-locale";
 import { smokeFenceResponse, SmokeFenceError } from "@/lib/security/smoke-fence";
 import { smokeFence } from "@/lib/security/smoke-fence-server";
 
@@ -87,7 +87,7 @@ async function handlePOST(request: Request) {
     if (error instanceof SmokeFenceError) return smokeFenceResponse(requestId, error);
     if (error instanceof ConnectionAccessError) {
       const status = error.code === "CONFLICT" ? 409 : error.code === "UNAUTHENTICATED" ? 401 : 503;
-      return errorResponse(requestId, status, error.code === "CONFLICT" ? "CONFLICT" : error.code, error.message, status >= 500);
+      return errorResponse(requestId, status, error.code === "CONFLICT" ? "CONFLICT" : error.code, await ownerAccessError(error), status >= 500);
     }
     return errorResponse(requestId, 503, "UNAVAILABLE", say("reviewCheckFailed"), true);
   }

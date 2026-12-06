@@ -127,6 +127,26 @@ export const editableCopySchema = z.object({
 
 export type EditableCopy = z.infer<typeof editableCopySchema>;
 
+/** The price, discount or offer terms the owner typed that no Brand fact cites, as typed (#2166). */
+export function uncitedCommercialTerms(
+  copy: Pick<EditableCopy, "headline" | "primary_text" | "description">,
+  sources: readonly string[],
+): string[] {
+  const typed = [copy.headline, copy.primary_text, copy.description].join(" ").normalize("NFC");
+  const terms: string[] = [];
+  const seen = new Set<string>();
+  for (const match of plainDigits(typed).matchAll(COMMERCIAL_TERMS)) {
+    const term = match[0];
+    const key = term.toLowerCase().replace(/\s+/g, "");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (!sources.some((fact) => citesTerm(fact, term) && !NEGATION.test(fact))) {
+      terms.push(typed.slice(match.index, match.index + term.length).trim());
+    }
+  }
+  return terms;
+}
+
 /**
  * Fact check for copy the owner typed himself (#280). Same claim rules as
  * validateConcept, but it only warns: the owner's wording is his call.
@@ -141,18 +161,7 @@ export function copyClaimWarnings(
   const sources = facts.filter((fact): fact is string => typeof fact === "string" && fact.trim() !== "").map((fact) => fact.normalize("NFC"));
   const typed = [copy.headline, copy.primary_text, copy.description].join(" ").normalize("NFC");
   const text = plainDigits(typed);
-  const warnings: string[] = [];
-  const seen = new Set<string>();
-  for (const match of text.matchAll(COMMERCIAL_TERMS)) {
-    const term = match[0];
-    const key = term.toLowerCase().replace(/\s+/g, "");
-    if (seen.has(key)) continue;
-    seen.add(key);
-    if (!sources.some((fact) => citesTerm(fact, term) && !NEGATION.test(fact))) {
-      // #2166: in the digits the owner typed.
-      warnings.push(`"${typed.slice(match.index, match.index + term.length).trim()}" isn't in your Brand. Check it's true, or add it to your Brand's offers.`);
-    }
-  }
+  const warnings = uncitedCommercialTerms(copy, sources).map((term) => `"${term}" isn't in your Brand. Check it's true, or add it to your Brand's offers.`);
   for (const finding of scanAdCopy(text, { bannedClaims: bannedClaimsForVertical(vertical) })) {
     if (finding.rule === "banned-claim") {
       // #1609: education terms ("guaranteed") are promises, not health claims.

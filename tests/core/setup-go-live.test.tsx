@@ -179,6 +179,23 @@ describe("core: <SetupGoLive> (#1271)", () => {
     expect(bar().getByRole("button", { name: "Go live · ₹500 a day" })).toBeEnabled();
   });
 
+  it("#3373: several WhatsApp numbers: the list shows inline with the last one chosen, and the next tap goes on with the owner's pick", async () => {
+    const numbers = [
+      { masked: "+91 ••••• 1111", source: "business", choiceId: "a".repeat(64) },
+      { masked: "+91 ••••• 2222", source: "page", choiceId: "b".repeat(64) },
+    ];
+    const run = tapGoLive();
+    await run.finish({ kind: "choose_number", numbers, preferred: numbers[0] } as GoLiveResult);
+    expect(screen.getByRole("alert")).toHaveTextContent("Choose your WhatsApp number. Nothing was spent.");
+    const select = screen.getByLabelText("WhatsApp button number") as HTMLSelectElement;
+    expect(select.value).toBe("a".repeat(64));
+    fireEvent.change(select, { target: { value: "b".repeat(64) } });
+    mocks.goLive.mockResolvedValueOnce({ kind: "live", campaignId: "c1" });
+    fireEvent.click(bar().getByRole("button", { name: "Go live · ₹500 a day" }));
+    await waitFor(() => expect(mocks.goLive).toHaveBeenLastCalledWith(expect.anything(),
+      expect.objectContaining({ whatsappChoiceId: "b".repeat(64) }), expect.anything()));
+  });
+
   it("refused at activation: the server's words, saved paused, nothing spent", async () => {
     const run = tapGoLive();
     await run.finish({ kind: "refused", campaignId: "c1", message: "Over your weekly cap." });

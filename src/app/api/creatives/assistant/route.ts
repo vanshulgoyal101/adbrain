@@ -97,10 +97,10 @@ async function handlePOST(req: Request) {
     });
     return NextResponse.json({ ...result, promptVersion: INTERVIEW_PROMPT_VERSION }, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
-    if (err instanceof InterviewValidationError) return apiError(err.message, 502);
+    if (err instanceof InterviewValidationError) return apiError(await ownerError("assistantTrouble"), 502);
     if (err instanceof NoLLMKeysError) {
       return NextResponse.json(
-        { error: err.message, code: "NO_LLM_KEYS" },
+        { error: await ownerError("somethingDidntAnswer"), code: "NO_LLM_KEYS" },
         { status: 400 },
       );
     }

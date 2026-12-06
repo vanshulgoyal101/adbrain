@@ -24,7 +24,7 @@ import {
   getPerformanceContext,
   getPrimaryBusiness,
 } from "@/lib/supabase/queries";
-import { ownerError } from "@/i18n/request-locale";
+import { ownerError, ownerAccessError } from "@/i18n/request-locale";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -117,7 +117,7 @@ async function handlePOST(req: Request) {
     actor = await requireOwnedBusiness(business.id);
   } catch (err) {
     if (err instanceof ConnectionAccessError) {
-      return NextResponse.json({ error: err.message }, { status: err.code === "UNAUTHENTICATED" ? 401 : 400 });
+      return NextResponse.json({ error: await ownerAccessError(err) }, { status: err.code === "UNAUTHENTICATED" ? 401 : 400 });
     }
     return NextResponse.json({ error: friendlyMetaError(err, "Could not load lead forms.") }, { status: 502 });
   }

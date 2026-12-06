@@ -41,7 +41,8 @@ export function useCampaignCardActions({
       const res = await fetch(`/api/campaigns/${id}/refresh`, {
         method: "POST",
       });
-      const data = (await res.json()) as {
+      // A gateway timeout or error page isn't JSON; it is a refresh failure, not "offline".
+      const data = (await res.json().catch(() => ({}))) as {
         result?: CampaignResult;
         summary?: string;
         review?: AdReviews | null;
@@ -115,7 +116,7 @@ export function useCampaignCardActions({
       if (res.ok) {
         setCampaigns((prev) => prev.filter((x) => x.id !== c.id));
       } else {
-        const data = (await res.json()) as { error?: string };
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
         setCardError({ id: c.id, message: data.error ?? tc("notices.deleteFailed") });
       }
     } catch {

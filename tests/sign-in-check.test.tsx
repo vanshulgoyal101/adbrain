@@ -90,7 +90,7 @@ describe("sign-in check on: every email and password request carries a fresh tok
 
     fireEvent.click(screen.getByRole("button", { name: "pass check" }));
     fireEvent.click(screen.getByRole("button", { name: "Sign in with password" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Invalid login credentials");
+    expect(await screen.findByRole("alert")).toHaveTextContent("email and password don't match");
     expect(mocks.signInWithPassword).toHaveBeenLastCalledWith({ email: "owner@example.test", password: "test-password", options: { captchaToken: "token-1" } });
     expect(mocks.resets).toBe(1);
 

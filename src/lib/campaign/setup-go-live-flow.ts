@@ -6,7 +6,7 @@ import { campaignNameDate, defaultCampaignName } from "@/lib/campaign/draft-name
 import { defaultTargeting, targetingFromEditor } from "@/lib/campaign/editor-targeting";
 import { buildManualDraftInput } from "@/lib/campaign/manual-draft-input";
 import { parseWhatsAppStatus } from "@/lib/meta-shared/whatsapp-status-shared";
-import type { WhatsAppNumberSource } from "@/lib/meta-shared/whatsapp-status-shared";
+import type { WhatsAppNumberChoice, WhatsAppNumberSource } from "@/lib/meta-shared/whatsapp-status-shared";
 import type { MetaConnectClient } from "@/lib/meta-connect-ui/client";
 import { buildActivationPatch, buildCreateCampaignRequest, isTerminalOperation } from "@/lib/meta-connect-ui/campaign-flow";
 import type { Campaign } from "@/lib/types";
@@ -37,7 +37,9 @@ export type GoLiveResult =
   // #1990: `billing` is Meta's BILLING_REQUIRED, said in the owner's language by step 3 rather than in `messages`.
   | { kind: "blocked"; messages: string[]; billing?: true }
   | { kind: "refused"; message: string; campaignId?: string }
-  | { kind: "failed"; message: string };
+  | { kind: "failed"; message: string }
+  // #3373: more than one number, none chosen yet. Nothing was saved; `preferred` is the last campaign's number if still listed.
+  | { kind: "choose_number"; numbers: WhatsAppNumberChoice[]; preferred?: WhatsAppNumberChoice };
 
 export type GoLiveDeps = {
   client: Pick<MetaConnectClient, "status" | "saveDraft" | "preflight" | "createCampaign" | "operation" | "operationForRequest">;
@@ -55,7 +57,16 @@ export type GoLiveInput = {
   ads: { id: string; headline?: string | null }[];
   dailyBudgetRupees: number;
   capDays: number;
+  /** #3373: the number the owner picked from the inline list (a `choiceId` from /api/meta/whatsapp). */
+  whatsappChoiceId?: string;
+  /** #3373: masked number of the business's last launched WhatsApp campaign, the default when still listed. */
+  lastWhatsAppMask?: string | null;
 };
+
+/** #3373: the number to preselect: the last launched campaign's, only while Meta still lists it. */
+export function preferredWhatsAppNumber(numbers: WhatsAppNumberChoice[], lastMask: string | null | undefined): WhatsAppNumberChoice | undefined {
+  return lastMask ? numbers.find((choice) => choice.masked === lastMask) : undefined;
+}
 
 const POLLS = 60;
 const POLL_MS = 1000;
@@ -80,7 +91,8 @@ const errorText = (reason: unknown, fallback: string) => reason instanceof Error
 export const GO_LIVE_STALE = "This campaign changed after it was checked. Nothing was spent. Tap Go live again.";
 export const GO_LIVE_META_BUSY = "Meta is busy. Nothing was spent. Try again in a minute.";
 export const GO_LIVE_WHATSAPP_UNREADABLE = "Couldn't check your WhatsApp number with Meta. Nothing was spent. Try again.";
-export const GO_LIVE_WHATSAPP_CHOOSE = "Choose your WhatsApp number in Campaigns. Nothing was spent.";
+/** #3373: said above the inline picker; scripts/smoke-core.mjs mirrors it and messages/en.json setup.goLive.chooseNumber must equal it. */
+export const GO_LIVE_WHATSAPP_CHOOSE = "Choose your WhatsApp number. Nothing was spent.";
 const isConflict = (reason: unknown) => typeof reason === "object" && reason !== null && (reason as { code?: unknown }).code === "CONFLICT";
 
 async function sha256Hex(payload: string): Promise<string> {
@@ -131,10 +143,14 @@ export async function goLive(deps: GoLiveDeps, input: GoLiveInput, onStep: (step
       if (whatsapp.state === "busy") return { kind: "failed", message: GO_LIVE_META_BUSY };
       if (whatsapp.state === "unavailable") return { kind: "failed", message: GO_LIVE_WHATSAPP_UNREADABLE };
       if (whatsapp.state === "ready" && whatsapp.businessUnavailable) return { kind: "failed", message: GO_LIVE_WHATSAPP_UNREADABLE };
+      let choice: WhatsAppNumberChoice | undefined;
       if (whatsapp.state === "ready" && whatsapp.numbers.length > 1) {
-        return { kind: "failed", message: GO_LIVE_WHATSAPP_CHOOSE };
-      }
-      const choice = whatsapp.state === "ready" ? whatsapp.numbers[0] : undefined;
+        choice = whatsapp.numbers.find((number) => number.choiceId === input.whatsappChoiceId);
+        if (!choice) {
+          const preferred = preferredWhatsAppNumber(whatsapp.numbers, input.lastWhatsAppMask);
+          return preferred ? { kind: "choose_number", numbers: whatsapp.numbers, preferred } : { kind: "choose_number", numbers: whatsapp.numbers };
+        }
+      } else choice = whatsapp.state === "ready" ? whatsapp.numbers[0] : undefined;
       const name = defaultCampaignName({
         headline: input.ads[0]?.headline, businessName: input.businessName, destination: "whatsapp",
         date: campaignNameDate(deps.now?.() ?? new Date()),

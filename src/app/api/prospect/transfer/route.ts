@@ -1,4 +1,5 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
+import { ownerError } from "@/i18n/request-locale";
 import { z } from "zod";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/api";
@@ -29,10 +30,10 @@ type Found = { refused: Response } | { refused: null; user: User; business: { id
 async function prospectBusiness(businessId: string): Promise<Found> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { refused: apiError("Unauthorized", 401) };
-  if (!isProspectAccount(user)) return { refused: apiError("Only a sales prospect account can hand its business over.", 403) };
+  if (!user) return { refused: apiError(await ownerError("signInRequired"), 401) };
+  if (!isProspectAccount(user)) return { refused: apiError(await ownerError("prospectAccountOnly"), 403) };
   const { data: business } = await supabase.from("businesses").select("id, name, owner_id").eq("id", businessId).maybeSingle();
-  if (!business || business.owner_id !== user.id) return { refused: apiError("Business not found.", 404) };
+  if (!business || business.owner_id !== user.id) return { refused: apiError(await ownerError("businessNotFound"), 404) };
   return { refused: null, user, business };
 }
 
@@ -41,7 +42,7 @@ const transfers = () => createAdminClient() as unknown as SupabaseClient;
 
 async function handlePOST(req: Request) {
   const parsed = startSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return apiError("Type the owner's email address.", 400);
+  if (!parsed.success) return apiError(await ownerError("prospectEmailNeeded"), 400);
   const found = await prospectBusiness(parsed.data.businessId);
   if (found.refused) return found.refused;
   const limited = await rateLimitResponse(`prospect-transfer:${found.user.id}`, { limit: 10, windowMs: 10 * 60_000 });
@@ -52,21 +53,21 @@ async function handlePOST(req: Request) {
   });
   if (error || typeof transferId !== "string") {
     if (error?.code === "23514") {
-      return apiError(`This business can't be handed over yet: ${transferBlockerWords(error.details).problem}`, 409);
+      return apiError(await ownerError("prospectHandoverBlocked", { problem: transferBlockerWords(error.details).problem }), 409);
     }
-    if (error?.code === "42501") return apiError("Only a sales prospect account can hand its business over.", 403);
-    if (error?.code === "22023") return apiError(error.message, 400);
-    return apiError("Couldn't start the hand-over. Try again.", 503);
+    if (error?.code === "42501") return apiError(await ownerError("prospectAccountOnly"), 403);
+    if (error?.code === "22023") return apiError(await ownerError("prospectEmailNeeded"), 400);
+    return apiError(await ownerError("prospectHandoverNotStarted"), 503);
   }
   return NextResponse.json({ ok: true, ownerEmail: parsed.data.ownerEmail.trim().toLowerCase(), expiresInMinutes: 30 });
 }
 
 async function handleDELETE(req: Request) {
   const parsed = cancelSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return apiError("Invalid business.", 400);
+  if (!parsed.success) return apiError(await ownerError("businessInvalid"), 400);
   const found = await prospectBusiness(parsed.data.businessId);
   if (found.refused) return found.refused;
   const { error } = await transfers().rpc("business_transfer_cancel", { p_business_id: found.business.id, p_from_user_id: found.user.id });
-  if (error) return apiError("Couldn't cancel the hand-over. Try again.", 503);
+  if (error) return apiError(await ownerError("prospectHandoverNotCancelled"), 503);
   return NextResponse.json({ ok: true });
 }

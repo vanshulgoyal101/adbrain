@@ -30,7 +30,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { ownerRefusal } from "@/lib/campaign/campaign-owner";
 import { CampaignEditError } from "@/lib/campaign/edit-service";
 import { withSmokeFence } from "@/lib/security/smoke-fence";
-import { ownerWords } from "@/i18n/request-locale";
+import { ownerWords, ownerAccessError } from "@/i18n/request-locale";
 import { handleDELETE } from "@/lib/campaign/delete-campaign";
 
 export const runtime = "nodejs";
@@ -70,7 +70,7 @@ export const GET = observeRoute("/api/campaigns/[id]", "GET", async (
     return NextResponse.json({ delivery, ...(funding ? { funding, spendLimitRequired: mode === "operator" } : {}), learning, ...(keptPaused.length ? { keptPaused } : {}) }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof CampaignDeliveryError) return apiError(error.message, 409);
-    if (error instanceof ConnectionAccessError) return apiError(error.message, error.retryable ? 503 : error.code === "UNAUTHENTICATED" ? 401 : 409);
+    if (error instanceof ConnectionAccessError) return apiError(await ownerAccessError(error), error.retryable ? 503 : error.code === "UNAUTHENTICATED" ? 401 : 409);
     if (error instanceof MetaError) return apiError(friendlyMetaError(error), error.status && error.status >= 500 ? 502 : 400);
     return serverError("campaign.delivery", error, say("deliveryReviewUnavailable"));
   }
@@ -116,7 +116,7 @@ async function handlePATCH(req: Request, { params }: { params: Promise<{ id: str
     context = await requireOwnedBusiness(campaign.business_id);
   } catch (err) {
     if (err instanceof ConnectionAccessError) {
-      return apiError(err.message, err.code === "CONFLICT" ? 409 : err.code === "UNAUTHENTICATED" ? 401 : 400);
+      return apiError(await ownerAccessError(err), err.code === "CONFLICT" ? 409 : err.code === "UNAUTHENTICATED" ? 401 : 400);
     }
     return serverError("campaign.status", err, say("campaignUpdateFailed"));
   }
