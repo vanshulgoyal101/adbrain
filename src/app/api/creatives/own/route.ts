@@ -122,7 +122,7 @@ export const POST = observeRoute("/api/creatives/own", "POST", async (req: Reque
       details: { variantGroup: savedGroup, count: ads.length, failed: items.length - ads.length },
     });
   }
-  if (error instanceof OwnWordsCopyError) return NextResponse.json({ error: error.message, code: error.code, index: error.index, field: error.field }, { status: 422 });
+  if (error instanceof OwnWordsCopyError) return NextResponse.json({ error: await error.ownerMessage(), code: error.code, index: error.index, field: error.field }, { status: 422 });
   if (error instanceof OwnWordsOverlayUnavailableError) return NextResponse.json({ error: await ownerError("ownWordsOverlayUnavailable"), code: error.code }, { status: 503 });
   if (error instanceof OwnWordsVideoOverlayError) return NextResponse.json({ error: await ownerError("ownWordsVideoOverlay"), code: error.code }, { status: 422 });
   if (error) console.error("[creatives.own]", error);
