@@ -40,7 +40,7 @@ export function firstReplyText(input: { leadName?: string | null; businessName: 
 
 /** One number out of what an owner or a form saved: Devanagari digits read, a second number or an extension dropped. */
 function firstNumber(phone: string | null | undefined): string {
-  const ascii = (phone ?? "").replace(/[०-९]/g, (digit) => String("०१२३४५६७८९".indexOf(digit)));
+  const ascii = (phone ?? "").normalize("NFKC").replace(/[०-९]/g, (digit) => String("०१२३४५६७८९".indexOf(digit)));
   return (ascii.split(/[/;,]|\s(?:ext|x)\b/i)[0] ?? "").trim();
 }
 

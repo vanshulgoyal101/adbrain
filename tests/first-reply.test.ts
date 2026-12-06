@@ -27,6 +27,8 @@ describe("first reply to an enquiry (#1049)", () => {
   });
 
   it("turns the lead's phone into a WhatsApp number, or none", () => {
+    expect(whatsappDigits("(+91) 98000-00009")).toBe("919800000009");
+    expect(whatsappDigits("９８０００００００９")).toBe("919800000009");
     expect(whatsappDigits("+91 98000 00009")).toBe("919800000009");
     expect(whatsappDigits("9800000009")).toBe("919800000009");
     expect(whatsappDigits("09800000009")).toBe("919800000009");
