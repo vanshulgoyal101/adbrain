@@ -126,7 +126,7 @@ describe("updateCreativeCopy", () => {
   it("#3391: says a refusal in Hindi when the owner's language is Hindi", async () => {
     h.lang = "hi";
     try {
-      await expect(save({ headline: "x".repeat(41) })).resolves.toEqual({ ok: false, error: "हेडलाइन 40 अक्षरों या उससे कम का होना चाहिए।" });
+      await expect(save({ headline: "x".repeat(41) })).resolves.toEqual({ ok: false, error: "हेडलाइन में ज़्यादा से ज़्यादा 40 अक्षर हो सकते हैं।" });
       h.rows.creatives = null;
       const missing = await save();
       expect(missing.error).not.toMatch(/[A-Za-z]{4}/);

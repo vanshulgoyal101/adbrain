@@ -59,10 +59,10 @@ export async function updateCreativeCopy(
       return {
         ok: false,
         error: issue.code === "too_small"
-          ? await ownerError("studioFieldEmpty", { field })
+          ? await ownerError("pictureFieldEmpty", { field })
           : max !== null
-            ? await ownerError("studioFieldTooLong", { field, max })
-            : await ownerError("studioFieldInvalid", { field }),
+            ? await ownerError("pictureFieldTooLong", { field, max })
+            : await ownerError("pictureFieldInvalid", { field }),
       };
     }
     const supabase = await createClient();
@@ -77,13 +77,13 @@ export async function updateCreativeCopy(
       .eq("id", id)
       .maybeSingle();
     if (error) return notSaved("studio.action", error);
-    if (!creative) return { ok: false, error: await ownerError("studioAdNotFound") };
+    if (!creative) return { ok: false, error: await ownerError("adNotFound") };
     const { data: business } = await supabase
       .from("businesses")
       .select("name, vertical, description, target_audience, usps, offers, locations")
       .eq("id", creative.business_id)
       .maybeSingle();
-    if (!business) return { ok: false, error: await ownerError("studioAdNotFound") };
+    if (!business) return { ok: false, error: await ownerError("adNotFound") };
 
     const { headline, primary_text, description, cta } = parsed.data;
     const generation = isRecord(creative.generation) ? creative.generation : {};
@@ -124,7 +124,7 @@ export async function updateCreativeCopy(
       .select("headline, primary_text, cta, generation")
       .maybeSingle();
     if (saveError) return notSaved("studio.action", saveError);
-    if (!saved) return { ok: false, error: await ownerError("studioAdNotFound") };
+    if (!saved) return { ok: false, error: await ownerError("adNotFound") };
 
     const { data: live } = await supabase
       .from("campaigns")
@@ -171,7 +171,7 @@ export async function setCreativeStatus(
       .select("business_id")
       .maybeSingle();
     if (error) return notSaved("studio.action", error);
-    if (!creative) return { ok: false, error: await ownerError("studioAdNotFound") };
+    if (!creative) return { ok: false, error: await ownerError("adNotFound") };
     if (creative) {
       await logEvent({
         businessId: creative.business_id,
@@ -201,7 +201,7 @@ export async function deleteCreative(id: string): Promise<ActionResult> {
       .eq("id", id)
       .maybeSingle();
     if (error) return notSaved("studio.action", error);
-    if (!creative) return { ok: false, error: await ownerError("studioAdNotFound") };
+    if (!creative) return { ok: false, error: await ownerError("adNotFound") };
     if (creative) {
       await logEvent({
         businessId: creative.business_id,
