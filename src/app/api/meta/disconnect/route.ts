@@ -7,7 +7,7 @@ import { getPrimaryBusiness } from "@/lib/supabase/queries";
 import { logEvent } from "@/lib/audit";
 import { revokeBeforeDisconnect } from "@/services/meta-disconnect";
 import { z } from "zod";
-import { ownerError } from "@/i18n/request-locale";
+import { ownerError, ownerAccessError } from "@/i18n/request-locale";
 import { SMOKE_FENCE_HEADER } from "@/lib/security/smoke-fence";
 
 export const runtime = "nodejs";
@@ -73,6 +73,6 @@ async function handlePOST(request?: Request) {
     const status = error instanceof ConnectionAccessError
       ? { UNAUTHENTICATED: 401, NOT_FOUND: 404, FORBIDDEN: 403, CONFLICT: 409, UNAVAILABLE: 503 }[error.code]
       : 503;
-    return NextResponse.json({ error: error instanceof ConnectionAccessError ? error.message : await ownerError("facebookStillConnected") }, { status });
+    return NextResponse.json({ error: error instanceof ConnectionAccessError ? await ownerAccessError(error) : await ownerError("facebookStillConnected") }, { status });
   }
 }

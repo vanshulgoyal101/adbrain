@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { ownerError } from "@/i18n/request-locale";
+import { ownerError, ownerAccessError } from "@/i18n/request-locale";
 import { observeRoute } from "@/lib/observability/logger";
 import { ConnectionAccessError, requireOwnedBusiness } from "@/services/meta-connection";
 import { isWhatsAppThrottleError, readWhatsAppStatus } from "@/services/meta-whatsapp-status";
@@ -19,7 +19,7 @@ export const GET = observeRoute("/api/meta/whatsapp", "GET", async (request: Req
     return NextResponse.json(await readWhatsAppStatus(parsed.data), { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof ConnectionAccessError && (error.code === "UNAUTHENTICATED" || error.code === "NOT_FOUND" || error.code === "FORBIDDEN")) {
-      return NextResponse.json({ error: error.message }, { status: error.code === "UNAUTHENTICATED" ? 401 : 404 });
+      return NextResponse.json({ error: await ownerAccessError(error) }, { status: error.code === "UNAUTHENTICATED" ? 401 : 404 });
     }
     if (isWhatsAppThrottleError(error)) return NextResponse.json({ state: "busy" }, { status: 429, headers: { "Cache-Control": "no-store" } });
     return NextResponse.json({ state: "unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });

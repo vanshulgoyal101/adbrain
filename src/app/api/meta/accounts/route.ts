@@ -1,4 +1,4 @@
-import { ownerError } from "@/i18n/request-locale";
+import { ownerError, ownerAccessError } from "@/i18n/request-locale";
 import { observeRoute } from "@/lib/observability/logger";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -24,7 +24,7 @@ async function handleGET(request?: Request) {
     await requireOwnedBusiness(businessId);
   } catch (error) {
     if (!(error instanceof ConnectionAccessError)) throw error;
-    return NextResponse.json({ error: error.message }, { status: error.code === "FORBIDDEN" ? 403 : error.code === "NOT_FOUND" ? 404 : 503 });
+    return NextResponse.json({ error: await ownerAccessError(error) }, { status: error.code === "FORBIDDEN" ? 403 : error.code === "NOT_FOUND" ? 404 : 503 });
   }
   return NextResponse.json(
     { error: await ownerError("discoveryReplaced") },

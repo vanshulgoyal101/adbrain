@@ -17,7 +17,7 @@ import {
 } from "@/lib/campaign/operation-store";
 import { ConnectionAccessError, requireOwnedBusiness } from "@/services/meta-connection";
 import { BUSINESS_ACCESS_ERRORS } from "@/i18n/locale";
-import { ownerWords } from "@/i18n/request-locale";
+import { ownerWords, ownerAccessError } from "@/i18n/request-locale";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { refuseWhenFenced } from "@/lib/security/smoke-fence";
@@ -133,7 +133,7 @@ async function handlePOST(request: Request) {
     });
   } catch (error) {
     // #681: a Meta read failing mid-review (Page, WhatsApp number, areas) is a retry, as on the preflight route, not a 500.
-    if (error instanceof ConnectionAccessError && error.code === "CONFLICT") return errorResponse(requestId, 409, "CONFLICT", error.message, true);
+    if (error instanceof ConnectionAccessError && error.code === "CONFLICT") return errorResponse(requestId, 409, "CONFLICT", await ownerAccessError(error), true);
     return errorResponse(requestId, 503, "UNAVAILABLE", say("reviewCheckFailed"), true);
   }
   if (reviewResult.kind === "not_found") return errorResponse(requestId, 404, "NOT_FOUND", say("draftGone"));
