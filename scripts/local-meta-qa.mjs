@@ -9,7 +9,8 @@ import { createClient } from "@supabase/supabase-js";
 import { buildSchema } from "./build-schema.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const dockerEnv = { ...process.env, DOCKER_HOST: `unix://${process.env.HOME}/.colima/adbrain-qa/docker.sock` };
+// #3436: CI has a normal Docker daemon; on the Mac the dedicated Colima profile is used.
+const dockerEnv = { ...process.env, DOCKER_HOST: process.env.CI ? process.env.DOCKER_HOST : `unix://${process.env.HOME}/.colima/adbrain-qa/docker.sock` };
 const local = JSON.parse(execFileSync("supabase", ["status", "--workdir", root, "-o", "json"], { env: dockerEnv, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }));
 for (const key of ["API_URL", "DB_URL"]) assert.ok(["127.0.0.1", "localhost"].includes(new URL(local[key]).hostname), "Only loopback Supabase is permitted.");
 const derive = label => createHmac("sha256", local.SERVICE_ROLE_KEY).update(`adbrain-local-qa:${label}`).digest("base64");
