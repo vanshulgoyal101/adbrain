@@ -1099,6 +1099,7 @@
         "title": "Choose ads",
         "description": "Pick any mix. Each one runs as its own ad, and Meta spends more on the one that works.",
         "filter": "Show",
+        "showAll": "Show all {count} ads",
         "tabs": {
           "all": "All",
           "yours": "Yours",
