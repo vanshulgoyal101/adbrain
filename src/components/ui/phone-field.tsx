@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { ChevronDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
@@ -10,6 +11,8 @@ import {
   parsePhone,
 } from "@/lib/brand/countries";
 import { useNoticeGroup, useNoticesLocale } from "@/i18n/notices";
+
+const subscribeNever = () => () => {};
 
 /**
  * Phone entry with a country selector. The rest of the app stores a single
@@ -29,7 +32,11 @@ export function PhoneField({
 }) {
   const tx = useNoticeGroup("brandTexts");
   const locale = useNoticesLocale();
+  // Intl country names differ between the server's and the browser's ICU data; the first render uses the
+  // fixed list names so hydration matches, and the browser's own names take over once mounted.
+  const mounted = useSyncExternalStore(subscribeNever, () => true, () => false);
   const countryName = (code: string, fallback: string) => {
+    if (!mounted) return fallback;
     try {
       return new Intl.DisplayNames([locale], { type: "region" }).of(code) ?? fallback;
     } catch {
