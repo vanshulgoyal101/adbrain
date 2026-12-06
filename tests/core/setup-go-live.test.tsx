@@ -157,14 +157,19 @@ describe("core: <SetupGoLive> (#1271)", () => {
     expect(mocks.goLive).toHaveBeenCalledWith(expect.anything(),
       { businessId: "b1", businessName: "Spine Care", ads, dailyBudgetRupees: 500, capDays: 2 }, expect.any(Function));
     run.step("check");
-    expect(screen.getByText("Checking your campaign…")).toHaveAttribute("role", "status");
-    expect(bar().getByRole("button", { name: "Go live · ₹500 a day" })).toBeDisabled();
-    fireEvent.click(bar().getByRole("button", { name: "Go live · ₹500 a day" }));
+    expect(screen.getAllByRole("status").some((node) => node.textContent === "Checking your campaign…")).toBe(true);
+    // #3426: busy, the button says what is happening, keeps its solid look and the Back button can't be tapped.
+    const busy = bar().getByRole("button", { name: "Checking your campaign…" });
+    expect(busy).toBeDisabled();
+    expect(busy).toHaveAttribute("aria-busy", "true");
+    expect(busy.className).toContain("disabled:bg-primary");
+    expect(busy.querySelector("svg.animate-spin")).not.toBeNull();
+    fireEvent.click(busy);
     expect(mocks.goLive).toHaveBeenCalledTimes(1);
     run.step("create");
-    expect(screen.getByText("Creating it on Meta, paused…")).toHaveAttribute("role", "status");
+    expect(bar().getByRole("button", { name: "Creating it on Meta, paused…" })).toBeDisabled();
     run.step("activate");
-    expect(screen.getByText("Turning it on…")).toHaveAttribute("role", "status");
+    expect(bar().getByRole("button", { name: "Turning it on…" })).toBeDisabled();
     await run.finish({ kind: "live", campaignId: "c1" });
     expect(screen.getByText("You're live. Meta is checking your ads; they usually start within a day.")).toHaveAttribute("role", "status");
     fireEvent.click(bar().getByRole("button", { name: "Open your campaign" }));

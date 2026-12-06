@@ -208,11 +208,12 @@ export function SetupGoLive({ business, ads, pageConnected, funding, whatsappNum
       : {
           label: t("goLive.goLive", { amount: formatMoney(daily) }),
           disabled: Boolean(cap?.exceeds) || step !== null || videoNotReady,
+          busy: step ? t(`goLive.steps.${step}`) : null,
           onClick: () => void startGoLive(),
         };
 
   return (
-    <SetupSpine step={3} primary={primary} again={returning} words={words}>
+    <SetupSpine step={3} primary={primary} again={returning} narrow words={words}>
       {/* #1587: a readable column at 1440, not the full width. */}
       <div className="max-w-2xl">
       <h2 className="text-xl font-semibold text-slate-950">{t("step3")}</h2>
@@ -299,7 +300,7 @@ export function SetupGoLive({ business, ads, pageConnected, funding, whatsappNum
       {/* #1292: the Connect moment's trust line, next to the Connect Facebook Page primary. */}
       {!pageConnected && funding && <p className="mt-3 text-sm font-medium text-slate-800">{t(funding === "managed" ? "goLive.trustManaged" : "goLive.trustOwn")}</p>}
 
-      {step && <p role="status" className="mt-4 text-sm font-medium text-slate-950">{t(`goLive.steps.${step}`)}</p>}
+      {step && <p role="status" className="sr-only">{t(`goLive.steps.${step}`)}</p>}
       {result?.kind === "live" && (
         <p role="status" className="mt-4 text-sm font-medium text-slate-950">{t("goLive.live")}</p>
       )}

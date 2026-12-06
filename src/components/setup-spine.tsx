@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { HelpOnWhatsApp } from "@/components/support-link";
 import { cn } from "@/lib/utils";
 import { setupTranslator, type SetupWords } from "@/i18n/setup-words";
@@ -13,14 +14,15 @@ import { useNotices } from "@/i18n/notices";
 
 export { SETUP_STEPS, firstTimer, type SetupStep } from "@/lib/setup/steps";
 
-type Primary = { label: string; disabled?: boolean } & ({ href: string; onClick?: never } | { onClick: () => void; href?: never });
+/** `busy` is the label shown with a spinner while the step works; the button stays solid so it never reads as dead. */
+type Primary = { label: string; disabled?: boolean; busy?: string | null } & ({ href: string; onClick?: never } | { onClick: () => void; href?: never });
 
 /**
  * #1268: the frame each first-timer step sits in: progress strip with Saved, the step, and a sticky
  * bottom bar with one primary (+ Back from step 2). Back-safe: leaving waits for the step's own save
  * (`beforeLeave`) and stays put if it fails; Back goes to the step before, never browser history.
  */
-export function SetupSpine({ step, saved = null, beforeLeave, primary, again = false, words, children }: {
+export function SetupSpine({ step, saved = null, beforeLeave, primary, again = false, narrow = false, words, children }: {
   step: SetupStep;
   /** #1934: a returning owner's new campaign; Back keeps the mode. */
   again?: boolean;
@@ -29,6 +31,8 @@ export function SetupSpine({ step, saved = null, beforeLeave, primary, again = f
   saved?: "saving" | "saved" | "failed" | null;
   beforeLeave?: () => Promise<void>;
   primary: Primary;
+  /** Keeps the bottom bar in the same column as a narrow content block. */
+  narrow?: boolean;
   children: ReactNode;
 }) {
   const tn = useNotices();
@@ -61,7 +65,7 @@ export function SetupSpine({ step, saved = null, beforeLeave, primary, again = f
   }
 
   const back = previous && (
-    <Button type="button" variant="outline" onClick={() => void leave(previous.href)} disabled={leaving}>
+    <Button type="button" variant="outline" onClick={() => void leave(previous.href)} disabled={leaving || Boolean(primary.busy)}>
       {t("back")}
     </Button>
   );
@@ -97,11 +101,13 @@ export function SetupSpine({ step, saved = null, beforeLeave, primary, again = f
       <div className="flex-1 pt-6 pb-8">{children}</div>
 
       <nav aria-label={tn("labels.setupSteps")}
-        className="sticky bottom-0 -mx-4 flex gap-3 border-t border-slate-200 bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:mx-0 sm:px-0">
+        className={cn("sticky bottom-0 -mx-4 flex gap-3 border-t border-slate-200 bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:mx-0 sm:px-0", narrow && "sm:max-w-2xl")}>
         {back}
-        <Button type="button" className="flex-1 sm:flex-none sm:px-6" disabled={primary.disabled || leaving}
+        <Button type="button" aria-busy={primary.busy ? true : undefined}
+          className={cn("flex-1 sm:flex-none sm:px-6", primary.busy && "disabled:bg-primary disabled:text-primary-foreground")}
+          disabled={primary.disabled || leaving}
           onClick={() => primary.href ? void leave(primary.href) : primary.onClick?.()}>
-          {primary.label}
+          {primary.busy ? <><Spinner />{primary.busy}</> : primary.label}
         </Button>
       </nav>
     </div>
