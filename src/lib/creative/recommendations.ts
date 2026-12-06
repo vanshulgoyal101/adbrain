@@ -1,4 +1,7 @@
+import { createAdsTranslator } from "@/i18n/words";
 import type { BrandContext } from "@/lib/templates/ads";
+
+type Translator = ReturnType<typeof createAdsTranslator>;
 
 export interface CreativeRecommendation {
   id: string;
@@ -15,7 +18,7 @@ function words(value: string): Set<string> {
  * the model). The "only supplied facts, no new terms" guard lives server-side, in the concept prompt and
  * its claim check, so a tapped goal can't add a claim either way.
  */
-export function creativeRecommendations(brand: BrandContext, goal = "", recentGoals: string[] = []): CreativeRecommendation[] {
+export function creativeRecommendations(brand: BrandContext, goal = "", recentGoals: string[] = [], t: Translator = createAdsTranslator()): CreativeRecommendation[] {
   const current = goal.trim();
   const candidates: (CreativeRecommendation & { category: string; score: number })[] = [];
   const add = (category: string, label: string, direction: string, score: number) => {
@@ -26,18 +29,18 @@ export function creativeRecommendations(brand: BrandContext, goal = "", recentGo
     candidates.push({ id: `${category}-${candidates.length}`, category, label: label.slice(0, 100), prompt: prompt.slice(0, 500), score: score + relevance * 2 - repetition });
   };
   for (const offer of (brand.offers ?? []).slice(0, 3)) {
-    if (offer.trim() && !current.toLowerCase().includes(offer.toLowerCase())) add("offer", `Feature: ${offer}`, `Promote our ${offer.slice(0, 180).replace(/[.!\s]+$/, "")}.`, 6);
+    if (offer.trim() && !current.toLowerCase().includes(offer.toLowerCase())) add("offer", t("suggest.offerLabel", { offer }), t("suggest.offerGoal", { offer: offer.slice(0, 180).replace(/[.!\s]+$/, "") }), 6);
   }
   for (const benefit of (brand.usps ?? []).slice(0, 3)) {
-    if (benefit.trim() && !current.toLowerCase().includes(benefit.toLowerCase())) add("benefit", `Lead with: ${benefit}`, `Lead with: ${benefit.slice(0, 180).replace(/[.!\s]+$/, "")}.`, 5);
+    if (benefit.trim() && !current.toLowerCase().includes(benefit.toLowerCase())) add("benefit", t("suggest.benefitLabel", { benefit }), t("suggest.benefitGoal", { benefit: benefit.slice(0, 180).replace(/[.!\s]+$/, "") }), 5);
   }
-  if (brand.target_audience?.trim() && !current.includes(brand.target_audience)) add("audience", `Reach ${brand.target_audience}`, `Reach ${brand.target_audience.slice(0, 180).replace(/[.!\s]+$/, "")}.`, 4);
+  if (brand.target_audience?.trim() && !current.includes(brand.target_audience)) add("audience", t("suggest.audienceLabel", { audience: brand.target_audience }), t("suggest.audienceGoal", { audience: brand.target_audience.slice(0, 180).replace(/[.!\s]+$/, "") }), 4);
   for (const location of (brand.locations ?? []).slice(0, 2)) {
-    if (location.trim() && !current.toLowerCase().includes(location.toLowerCase())) add("location", `Focus on ${location}`, `Get more customers in ${location.slice(0, 120)}.`, 3);
+    if (location.trim() && !current.toLowerCase().includes(location.toLowerCase())) add("location", t("suggest.locationLabel", { location }), t("suggest.locationGoal", { location: location.slice(0, 120) }), 3);
   }
-  add("visual", current ? "Make the service the focus" : "Show our work", `Show our work and the people we help.`, 2);
-  add("enquiry", "Invite enquiries", `Get people to message us about our services.`, 1);
-  add("introduction", "Introduce my business", `Introduce ${brand.name} to new customers.`, 0);
+  add("visual", current ? t("suggest.visualFocusLabel") : t("suggest.visualLabel"), t("suggest.visualGoal"), 2);
+  add("enquiry", t("suggest.enquiryLabel"), t("suggest.enquiryGoal"), 1);
+  add("introduction", t("suggest.introductionLabel"), t("suggest.introductionGoal", { name: brand.name }), 0);
   const categories = new Set<string>();
   return candidates.sort((left, right) => right.score - left.score).filter((candidate) => {
     if (categories.has(candidate.category)) return false;
@@ -46,14 +49,11 @@ export function creativeRecommendations(brand: BrandContext, goal = "", recentGo
   }).slice(0, 3).map(({ id, label, prompt }) => ({ id, label, prompt }));
 }
 
-export function creativeFollowUps(): CreativeRecommendation[] {
-  return [
-    // #1153: these fill the goal box too, so they are the owner's words; the brief and claim check keep the facts.
-    { id: "scene", label: "Explore another scene", direction: "Same message, with a different picture." },
-    { id: "hook", label: "Try a different hook", direction: "Same goal and offer, with a different opening line." },
-    { id: "tone", label: "Change the tone", direction: "Same message in a different tone. Ask me which tone I'd like." },
-  ].map(({ id, label, direction }) => ({ id, label, prompt: direction }));
+export function creativeFollowUps(t: Translator = createAdsTranslator()): CreativeRecommendation[] {
+  // #1153: these fill the goal box too, so they are the owner's words; the brief and claim check keep the facts.
+  return (["scene", "hook", "tone"] as const).map((id) => ({ id, label: t(`followUp.${id}Label`), prompt: t(`followUp.${id}Goal`) }));
 }
+
 /**
  * #858: the Brand already answers what the interview would ask (an offer or proof point, an area, a
  * phone), so a suggestion chip's brief can go straight to Generate.
