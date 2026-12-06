@@ -102,7 +102,7 @@ export default async function CreatePage({ searchParams }: { searchParams?: Prom
         </nav>
       )}
       <div id="create-flow" className="scroll-mt-4">
-      <CreateFlow business={business} opening={openingLine(evidence)} occasions={occasionsFor(business)} words={words} media={media} photoPickWords={photoPickWords}
+      <CreateFlow business={business} opening={openingLine(evidence)} occasions={occasionsFor(business, new Date(), 2, t)} words={words} media={media} photoPickWords={photoPickWords}
         overlayAvailable={media.length ? getEnv().AD_DESIGN_OVERLAY : undefined}>
         <aside aria-label={t("details")} className="max-w-2xl border-t border-slate-200 pt-5 text-sm text-slate-500">
           <p>
