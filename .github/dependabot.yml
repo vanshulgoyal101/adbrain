@@ -16,7 +16,9 @@ updates:
     labels: [dependencies]
     commit-message:
       prefix: "#1772 actions"
-    open-pull-requests-limit: 2
+    # TODO(#679): version bumps paused until the first outside pilot is live (CEO, #3403); 0 stops
+    # version-update PRs only, Dependabot security updates still open.
+    open-pull-requests-limit: 0
   - package-ecosystem: npm
     directory: /
     target-branch: next
@@ -36,4 +38,5 @@ updates:
     labels: [dependencies]
     commit-message:
       prefix: "#2910 npm"
-    open-pull-requests-limit: 5
+    # TODO(#679): paused with the actions group above (#3403); security updates still open.
+    open-pull-requests-limit: 0
