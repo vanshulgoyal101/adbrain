@@ -62,6 +62,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HAS_UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 const FREE_PICTURES = ["pollinations", "cloudflare"];
 const BACKGROUND_INSTRUCTION = "plain light studio background";
+// Mirrors GO_LIVE_WHATSAPP_CHOOSE in src/lib/campaign/setup-go-live-flow.ts (#2841); a test keeps them equal.
+const GO_LIVE_WHATSAPP_CHOOSE = "Choose your WhatsApp number in Campaigns. Nothing was spent.";
 
 /** Supabase REST and Storage as the signed-in owner (#2145), so RLS scopes every read and delete. */
 async function supabaseFetch(auth, path, init = {}) {
@@ -449,23 +451,34 @@ try {
       goLiveSetup = true;
       const preflight = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/campaigns/preflight" && response.request().method() === "POST", { timeout: 90_000 });
       preflight.catch(() => undefined);
+      // #2838: with more than one WhatsApp number and none on the Page, one-tap Go live asks the owner to choose
+      // before it saves anything (#2841). That is the product's answer, not a failure; any other stop still fails.
+      const choose = page.getByRole("alert").filter({ hasText: GO_LIVE_WHATSAPP_CHOOSE }).first();
+      const chooseShown = choose.waitFor({ state: "visible", timeout: 90_000 }).then(() => "choose");
+      chooseShown.catch(() => undefined);
       await tap.click();
-      const response = await preflight.catch(async (error) => {
+      const response = await Promise.race([preflight, chooseShown]).catch(async (error) => {
         const alert = page.getByRole("alert").first();
         const message = await alert.isVisible() ? (await alert.innerText()).trim() : "";
         throw message ? new Error(`Go live stopped before its review: ${message}`) : error;
       });
       goLiveSetup = false;
-      const body = await response.json().catch(() => null);
-      const stopped = fenceStop(body);
-      assert.ok(!stopped, stopped);
-      assert.equal(response.status(), 200, `Preflight returned HTTP ${response.status()}`);
-      const review = body?.data;
-      const blockers = review?.blockers ?? [];
-      const unexpected = blockers.filter((blocker) => blocker.reason !== "REVIEW_NO_WEBSITE" && !blocker.message?.startsWith("Add your business website"));
-      assert.equal(unexpected.length, 0, `Preflight blocked: ${unexpected.map((blocker) => blocker.reason ?? blocker.code).join(", ")}`);
-      assert.ok(blockers.length || review?.canCreatePaused === true, "Preflight can't create the campaign paused, with no blocker named");
-      console.log(`PASS Go live preflight (WhatsApp, ₹300 a day, 2 days; ${blockers.length ? "held only by the missing business website" : "ready to create paused"}; nothing sent to Meta)`);
+      if (response === "choose") {
+        assert.equal(planCount + draftCount + preflightCount, 0, "Go live planned, saved or reviewed a draft before the WhatsApp number was chosen");
+        assert.equal(errors.length, 0, errors[0] ?? "Browser error during Go live");
+        console.log("PASS Go live preflight (WhatsApp; held for the owner to choose one of the business's WhatsApp numbers; nothing saved or sent to Meta)");
+      } else {
+        const body = await response.json().catch(() => null);
+        const stopped = fenceStop(body);
+        assert.ok(!stopped, stopped);
+        assert.equal(response.status(), 200, `Preflight returned HTTP ${response.status()}`);
+        const review = body?.data;
+        const blockers = review?.blockers ?? [];
+        const unexpected = blockers.filter((blocker) => blocker.reason !== "REVIEW_NO_WEBSITE" && !blocker.message?.startsWith("Add your business website"));
+        assert.equal(unexpected.length, 0, `Preflight blocked: ${unexpected.map((blocker) => blocker.reason ?? blocker.code).join(", ")}`);
+        assert.ok(blockers.length || review?.canCreatePaused === true, "Preflight can't create the campaign paused, with no blocker named");
+        console.log(`PASS Go live preflight (WhatsApp, ₹300 a day, 2 days; ${blockers.length ? "held only by the missing business website" : "ready to create paused"}; nothing sent to Meta)`);
+      }
     } catch (error) {
       console.log(`FAIL Go live preflight: ${error instanceof Error ? error.message.split("\n")[0].slice(0, 180) : "Unknown error"}; nothing sent to Meta`);
       process.exitCode = 1;
