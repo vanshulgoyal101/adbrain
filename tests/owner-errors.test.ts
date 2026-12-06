@@ -278,6 +278,11 @@ const ENGLISH: Record<OwnerErrorKey, string> = {
   balanceUnavailable: "Customer advertising funds are unavailable or require reconciliation.",
   sameOriginRequired: "Same-origin request required.",
   accountingEvidenceRequired: "Approved operator authority and consistent financial evidence are required.",
+  tooManyRequests: "Too many requests in a row. Wait a minute and try again.",
+  protectionUnavailable: "We couldn't check this request just now. Try again in a minute.",
+  preferencesPaused: "Preferences are paused. Turn them on to save a preference.",
+  preferencesContentRejected: "A preference is a short style note, like \"short headlines\". It can't include links, numbers, prices, offers, places or personal details.",
+  preferencesLimitReached: "You've saved the most preferences allowed (12). Forget one to add another.",
 };
 // The messages that take values, rendered with these.
 const VALUES: Partial<Record<OwnerErrorKey, Record<string, string | number>>> = {
