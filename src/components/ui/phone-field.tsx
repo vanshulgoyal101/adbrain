@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMounted } from "@/lib/use-mounted";
 import { ChevronDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
@@ -31,8 +31,7 @@ export function PhoneField({
   const tx = useNoticeGroup("brandTexts");
   const locale = useNoticesLocale();
   // Intl region names differ between the server's ICU and the browser's, so they appear only after mount (#418).
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useMounted();
   const countryName = (code: string, fallback: string) => {
     if (!mounted) return fallback;
     try {
