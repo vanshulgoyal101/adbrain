@@ -7,5 +7,7 @@ export function failureText(reason: unknown, fallback: string): string {
   if (!(reason instanceof Error) || !reason.message.trim()) return fallback;
   if (reason instanceof TypeError || reason instanceof SyntaxError || reason instanceof RangeError) return fallback;
   if (["AbortError", "TimeoutError", "NetworkError"].includes(reason.name)) return fallback;
+  // #3462: a client-built developer sentence ("AdBrain returned an invalid connection response.") is not for owners.
+  if ((reason as { ownerWords?: boolean }).ownerWords === false) return fallback;
   return reason.message;
 }
