@@ -241,7 +241,7 @@ export function SetupAdsStep({ business, initialAds, sample = false, earlier = f
         <div className="flex flex-col items-start gap-2 py-6">
           <h2 className="text-xl font-semibold text-slate-950">{t("ads.earlierTitle")}</h2>
           <p className="text-sm text-slate-600">{t("ads.earlierBody")}</p>
-          <AdLanguageChips value={language} onChange={(next) => { setLanguage(next); void saveAdLanguage(business.id, next).catch(() => undefined); }} />
+          <AdLanguageChips value={language} onChange={(next) => { setLanguage(next); setSaveError(null); void saveAdLanguage(business.id, next).then((result) => { if (!result.ok) setSaveError(t("saveFailed")); }, () => setSaveError(t("saveFailed"))); }} />
           <Link href="/campaigns?all=1" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4">{t("ads.useEarlier")}</Link>
         </div>
       ) : error && !ads.length ? (

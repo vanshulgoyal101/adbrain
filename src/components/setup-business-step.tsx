@@ -145,7 +145,14 @@ export function SetupBusinessStep({ business, chooseLanguage = false, returning 
     dirtyRef.current = true;
     await saveNow();
     // #1681: a picked ad language is saved before step 2 starts the batch; the default needs no save (step 2 works it out).
-    if (adLanguage && idRef.current) await saveAdLanguage(idRef.current, adLanguage).catch(() => undefined);
+    // #3381: a failed save says so and stays; step 2 would otherwise write the ads in the wrong language without a word.
+    if (adLanguage && idRef.current) {
+      const language = await saveAdLanguage(idRef.current, adLanguage).catch(() => ({ ok: false as const }));
+      if (!language.ok) {
+        setSaved("failed");
+        throw new Error("language");
+      }
+    }
     const id = idRef.current ?? business?.id;
     if (returning && id) markMakeTap(id);
   }
