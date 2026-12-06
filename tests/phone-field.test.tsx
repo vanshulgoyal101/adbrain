@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { PhoneField } from "@/components/ui/phone-field";
 import {
@@ -136,5 +137,12 @@ describe("<PhoneField>", () => {
       'input[type="hidden"][name="phone"]',
     );
     expect(hidden?.value).toBe("+91 98765 43210");
+  });
+});
+
+describe("PhoneField hydration", () => {
+  it("renders the list's own country names on the server so the browser's ICU names can't mismatch", () => {
+    const html = renderToString(<PhoneField name="phone" value="+91 98765 43210" onChange={() => {}} />).replaceAll("<!-- -->", "");
+    expect(html).toContain(`${getCountry("IN").name} (+91)`);
   });
 });
