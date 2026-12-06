@@ -12,11 +12,11 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({}) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("@/lib/media/consent", async (original) => ({ ...await original<Record<string, unknown>>(), hasCurrentMediaConsent: async () => { throw new Error("down"); } }));
-const media = vi.hoisted(() => ({ on: false, video: false, list: vi.fn(), resultsOn: false, results: vi.fn() }));
+const media = vi.hoisted(() => ({ locale: "en", on: false, video: false, list: vi.fn(), resultsOn: false, results: vi.fn() }));
 vi.mock("@/lib/media/store", () => ({ mediaUploadsEnabled: () => media.on, mediaVideoEnabled: () => media.on && media.video, listMedia: media.list }));
 vi.mock("@/lib/campaign/ad-results-store", () => ({ adResultsEnabled: () => media.resultsOn }));
 vi.mock("@/lib/campaign/asset-results-store", () => ({ readAssetResults: media.results }));
-vi.mock("@/i18n/request-locale", () => ({ requestWords: async () => undefined, requestLocale: async () => "en" }));
+vi.mock("@/i18n/request-locale", () => ({ requestWords: async () => undefined, requestLocale: async () => media.locale }));
 
 describe("Assets page (#778 slice 3a)", () => {
   it("is the old Assets page while uploads are off, and never reads media", async () => {
@@ -27,6 +27,15 @@ describe("Assets page (#778 slice 3a)", () => {
     expect(screen.getByText(/Every ad and upload for/)).toBeInTheDocument();
     expect(media.list).not.toHaveBeenCalled();
     expect(media.results).not.toHaveBeenCalled();
+  });
+
+  it("says the page description in Hindi (#3397)", async () => {
+    media.locale = "hi";
+    const { default: AssetsPage } = await import("@/app/(app)/assets/page");
+    render(await AssetsPage());
+    media.locale = "en";
+    expect(screen.getByText(/Sharma Interiors के सभी विज्ञापन और अपलोड/)).toBeInTheDocument();
+    expect(screen.queryByText(/Every ad and upload/)).toBeNull();
   });
 
   it("with uploads on, is Photos; a failed read shows the empty state, not an error page", async () => {

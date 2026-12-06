@@ -91,7 +91,7 @@ export default async function AssetsPage({ searchParams }: { searchParams?: Prom
       <PageHeader
         title={tp("photosTitle")}
         description={
-          <p>Every ad and upload for {business.name}, {sample ? "kept here until the account is handed over (sample ads can\u2019t be downloaded)." : "ready to download or share."}</p>
+          <p>{tp("assetsIntro", { name: business.name, state: sample ? tp("assetsSample") : tp("assetsReady") })}</p>
         }
       />
       {confirmRights && <MediaRightsConfirm words={confirmWords} businessId={business.id} vertical={business.vertical ?? null} />}
