@@ -3,6 +3,7 @@
 //   wait <sha>                wait up to 5 minutes for production to serve <sha>
 //   drift <sha> <epochSecs>   wait until 15 minutes after main HEAD <sha> landed; fail if it is not live
 //   rollback <badSha> [id]    roll back only while production still serves the failed deployment
+//   mark <sha> <success|failure>   record this commit's smoke verdict as a commit status (#3425)
 //   served <sha>              no token: wait up to 6 min for the domain's X-AdBrain-Release to be <sha> (#1457)
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
@@ -42,6 +43,24 @@ const mainHead = async () => {
   const response = await fetch(`https://api.github.com/repos/${repo}/commits/main`, { headers });
   return response.ok ? (await response.text()).trim() : null;
 };
+
+const guardContext = "production-guard";
+
+/** True when the guard itself recorded a failed smoke for this commit (#3425); unknown counts as not bad. */
+async function knownBad(commit) {
+  const repo = process.env.GITHUB_REPOSITORY;
+  if (!repo || !process.env.GH_TOKEN || !commit) return false;
+  try {
+    const response = await fetch(`https://api.github.com/repos/${repo}/commits/${commit}/statuses?per_page=100`, {
+      headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${process.env.GH_TOKEN}` },
+    });
+    if (!response.ok) return false;
+    const latest = (await response.json()).find((status) => status.context === guardContext);
+    return latest?.state === "failure";
+  } catch {
+    return false;
+  }
+}
 
 const [command, sha, landed] = process.argv.slice(2);
 if (command === "live") {
@@ -106,6 +125,16 @@ if (command === "live") {
     }
     await new Promise((resolve) => setTimeout(resolve, 15_000));
   }
+} else if (command === "mark") {
+  const state = landed;
+  if (!["success", "failure"].includes(state)) throw new Error("Usage: production-guard.mjs mark <sha> <success|failure>");
+  const response = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/statuses/${sha}`, {
+    method: "POST",
+    headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${process.env.GH_TOKEN}` },
+    body: JSON.stringify({ state, context: guardContext, description: `Production smoke ${state === "success" ? "passed" : "failed"}` }),
+  });
+  if (!response.ok) throw new Error(`Could not record the smoke verdict: HTTP ${response.status}`);
+  console.log(`Recorded ${state} for ${sha.slice(0, 7)}`);
 } else if (command === "rollback") {
   async function rollback() {
     const expectedId = process.argv[4];
@@ -120,8 +149,17 @@ if (command === "live") {
     const { deployments } = await vercel("/v6/deployments?app=adbrain&target=production&state=READY&limit=20");
     const bad = deployments.find((deployment) => deployment.uid === current.id && deployment.meta?.githubCommitSha === sha);
     if (!bad || !Number.isFinite(bad.created)) throw new Error(`Rollback refused: failed deployment ${current.id} is missing from READY production history`);
-    const target = deployments.find((deployment) => deployment.created < bad.created && deployment.meta?.githubCommitSha !== sha);
-    if (!target) throw new Error(`No earlier READY production deployment to roll back to from ${sha.slice(0, 7)}`);
+    // Never roll back to a deploy this guard already failed (#3425): newest earlier deploy not marked bad.
+    let target;
+    for (const deployment of deployments.filter((candidate) => candidate.created < bad.created && candidate.meta?.githubCommitSha !== sha).sort((a, b) => b.created - a.created)) {
+      if (await knownBad(deployment.meta?.githubCommitSha)) {
+        console.log(`Skipping ${deployment.meta.githubCommitSha.slice(0, 7)} as a rollback target: its own smoke failed`);
+        continue;
+      }
+      target = deployment;
+      break;
+    }
+    if (!target) throw new Error(`No earlier READY production deployment that passed its smoke to roll back to from ${sha.slice(0, 7)}`);
     // The smoke and history lookup can race a new deployment; check again at the CLI mutation boundary.
     const latest = await live();
     if (!known(latest)) throw new Error("Rollback refused: production deployment identity is unknown at promotion");
@@ -147,5 +185,5 @@ if (command === "live") {
   }
   await rollback();
 } else {
-  throw new Error("Usage: production-guard.mjs live | wait <sha> | drift <sha> <epochSecs> | served <sha> | rollback <badSha> [deploymentId]");
+  throw new Error("Usage: production-guard.mjs live | wait <sha> | mark <sha> <state> | drift <sha> <epochSecs> | served <sha> | rollback <badSha> [deploymentId]");
 }

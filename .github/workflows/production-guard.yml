@@ -16,6 +16,7 @@ on:
 permissions:
   contents: read
   issues: write
+  statuses: write
 
 jobs:
   smoke:
@@ -102,6 +103,14 @@ jobs:
           smoke | tee smoke.txt && exit 0
           sleep 60
           smoke | tee smoke.txt
+      - name: Record the smoke verdict on the commit (#3425)
+        timeout-minutes: 2
+        if: always() && github.event_name == 'deployment_status' && steps.smoke.outcome != 'skipped' && steps.smoke.outcome != 'cancelled'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERDICT: ${{ steps.smoke.outcome == 'success' && 'success' || 'failure' }}
+        run: node scripts/production-guard.mjs mark "$SHA" "$VERDICT"
       # #2899: the walk generates pictures in production functions; it never gates a rollback, so run it
       # on the daily/manual guard, not after every deploy.
       - name: WS1 first-timer walk (#1439)

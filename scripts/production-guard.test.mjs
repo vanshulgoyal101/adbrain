@@ -11,15 +11,20 @@ const prior = { uid: "dpl_old", url: "old.invalid", created: 100, meta: { github
 const served = (deployment) => ({ ...deployment, id: deployment.uid, createdAt: deployment.created });
 
 // Run the actual CLI module; only network, CLI execution and workflow-output writes are replaced.
-async function rollback({ current = [served(bad), served(bad)], deployments = [newer, bad, prior], sha = "bad-deploy", expectedId } = {}) {
+async function rollback({ current = [served(bad), served(bad)], deployments = [newer, bad, prior], sha = "bad-deploy", expectedId, failedShas } = {}) {
   const promotions = [];
   const logs = [];
-  const process = { argv: ["node", "production-guard.mjs", "rollback", sha, expectedId], env: { VERCEL_TOKEN: "synthetic-only" }, exitCode: 0 };
+  const process = { argv: ["node", "production-guard.mjs", "rollback", sha, expectedId], env: { VERCEL_TOKEN: "synthetic-only", ...(failedShas ? { GH_TOKEN: "synthetic-only", GITHUB_REPOSITORY: "o/r" } : {}) }, exitCode: 0 };
   let reads = 0;
   const context = createContext({
     process, URL,
     console: { log: (message) => logs.push(message) },
     fetch: async (url) => {
+      if (String(url).startsWith("https://api.github.com/")) {
+        const commit = String(url).split("/commits/")[1].split("/")[0];
+        const state = failedShas.includes(commit) ? "failure" : "success";
+        return { ok: true, json: async () => [{ context: "production-guard", state }] };
+      }
       if (url.pathname === "/v13/deployments/adbrain.vanshul.com") {
         const deployment = promotions.length ? served(prior) : current[Math.min(reads++, current.length - 1)];
         if (deployment instanceof Error) throw deployment;
@@ -57,6 +62,20 @@ test("rolls back the still-served failed deployment to its intended prior deploy
   assert.equal(result.exitCode, 0);
   assert.deepEqual(result.promotions, ["old.invalid"]);
   assert.equal(result.reads, 2);
+});
+
+test("skips a prior deploy whose own smoke failed and rolls back to the one before it (#3425)", async () => {
+  const older = { uid: "dpl_older", url: "older.invalid", created: 50, meta: { githubCommitSha: "older-good" } };
+  const result = await rollback({ deployments: [newer, bad, prior, older], failedShas: ["prior-good"] });
+  assert.deepEqual(result.promotions, ["older.invalid"]);
+  assert.match(result.logs, /Skipping prior-g/);
+});
+
+test("refuses to roll back when every earlier deploy failed its smoke (#3425)", async () => {
+  const result = await rollback({ failedShas: ["prior-good"] });
+  assert.deepEqual(result.promotions, []);
+  assert.equal(result.exitCode, 1);
+  assert.match(result.error?.message ?? "", /No earlier READY/);
 });
 
 test("does not promote over a newer release already serving before rollback", async () => {
