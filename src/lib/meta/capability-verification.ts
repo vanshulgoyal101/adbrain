@@ -11,6 +11,7 @@ const noAnswer = (error: unknown) => error instanceof MetaNoAnswer || (error ins
 
 const accountSchema = z.object({
   id: z.string(), account_status: z.number().optional(), currency: z.string().optional(),
+  spend_cap: z.string().optional(), amount_spent: z.string().optional(),
   timezone_name: z.string().optional(), user_tasks: z.array(z.string()).optional(),
   funding_source_details: z.object({ id: z.string().optional() }).nullish(),
 });
@@ -22,7 +23,11 @@ function unavailable(message: string, state: "blocked" | "unknown" = "blocked"):
   return { state, blockers: [{ code: "MISSING_PERMISSION", message, action: { kind: "retry_check" } }] };
 }
 
-export async function verifyMetaCapabilities(token: string, selected: SelectedAssets): Promise<Capabilities> {
+/** #3321: the selected ad account's own state as Meta last said it; amounts in paise, a missing amount is null. */
+export type AccountRead = { status: number | null; spendCap: number | null; amountSpent: number | null };
+const minorUnits = (value: string | undefined) => (value !== undefined && /^\d{1,15}$/.test(value) ? Number(value) : null);
+
+export async function verifyMetaCapabilities(token: string, selected: SelectedAssets, onAccount?: (account: AccountRead) => void): Promise<Capabilities> {
   async function readOnce(path: string, accessToken: string): Promise<unknown> {
     let response: Response;
     try {
@@ -53,7 +58,7 @@ export async function verifyMetaCapabilities(token: string, selected: SelectedAs
   const unknown = unavailable("Meta access could not be verified. Check again.", "unknown");
   const result: Capabilities = { canReadInsights: unknown, canReadLeads: unknown, canCreatePaused: unknown, canActivate: unknown };
   const [accountResult, pagesResult, permissionsResult, insightsResult, formsResult] = await Promise.allSettled([
-    read(`${encodeURIComponent(selected.adAccountId)}?fields=id,account_status,currency,timezone_name,user_tasks,funding_source_details`).then(value => accountSchema.parse(value)),
+    read(`${encodeURIComponent(selected.adAccountId)}?fields=id,account_status,currency,timezone_name,user_tasks,funding_source_details,spend_cap,amount_spent`).then(value => accountSchema.parse(value)),
     read("me/accounts?fields=id,tasks&limit=200").then(value => pagesSchema.parse(value)),
     read("me/permissions?limit=200").then(value => permissionsSchema.parse(value)),
     read(`${encodeURIComponent(selected.adAccountId)}/insights?fields=impressions&limit=1`),
@@ -72,6 +77,7 @@ export async function verifyMetaCapabilities(token: string, selected: SelectedAs
   if (formsResult.status === "fulfilled" && scopes.has("leads_retrieval") && scopes.has("pages_read_engagement")) result.canReadLeads = available;
   if (accountResult.status !== "fulfilled" || pagesResult.status !== "fulfilled") return result;
   const account = accountResult.value;
+  if (account.id === selected.adAccountId) onAccount?.({ status: account.account_status ?? null, spendCap: minorUnits(account.spend_cap), amountSpent: minorUnits(account.amount_spent) });
   const page = pagesResult.value.data.find(candidate => candidate.id === selected.pageId);
   const canAdvertise = account.user_tasks?.some(task => ["ADVERTISE", "MANAGE"].includes(task))
     && page?.tasks?.some(task => ["ADVERTISE", "MANAGE"].includes(task));

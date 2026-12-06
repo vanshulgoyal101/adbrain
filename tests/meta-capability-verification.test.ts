@@ -29,6 +29,30 @@ describe("read-only Meta capability verification", () => {
     expect(Object.values(result).every(capability => capability.state === "available")).toBe(true);
     expect(fetcher).toHaveBeenCalledTimes(6);
   });
+  // #3321: Meta's recorded shape (tests/core/fixtures/meta/account-funding.json) sends the amounts as strings in paise.
+  it("#3321: hands back the account's status and amounts from the read it already makes, asking for them in the same call", async () => {
+    const fetcher = provider({ funded: true });
+    const answer = fetcher.getMockImplementation()!;
+    fetcher.mockImplementation(async (url, init) => url.includes("act_123?")
+      ? Response.json({ id: "act_123", account_status: 3, currency: "INR", timezone_name: "Asia/Kolkata", spend_cap: "88983", amount_spent: "4237", user_tasks: ["ADVERTISE"] })
+      : answer(url, init));
+    const reads: unknown[] = [];
+    await verifyMetaCapabilities("fixture-token", selected, (account) => reads.push(account));
+    expect(reads).toEqual([{ status: 3, spendCap: 88983, amountSpent: 4237 }]);
+    expect(decodeURIComponent(fetcher.mock.calls.find(([url]) => url.includes("act_123?"))![0])).toContain("spend_cap,amount_spent");
+    expect(fetcher).toHaveBeenCalledTimes(6);
+  });
+  it("#3321: stores a missing or odd amount as null and an account that isn't the selected one not at all", async () => {
+    const fetcher = provider({ funded: true });
+    const answer = fetcher.getMockImplementation()!;
+    const reply = (body: object) => fetcher.mockImplementation(async (url, init) => url.includes("act_123?") ? Response.json(body) : answer(url, init));
+    const reads: unknown[] = [];
+    reply({ id: "act_123", account_status: 1, currency: "INR", timezone_name: "Asia/Kolkata", spend_cap: "0.5", user_tasks: ["ADVERTISE"] });
+    await verifyMetaCapabilities("fixture-token", selected, (account) => reads.push(account));
+    reply({ id: "act_999", account_status: 2, user_tasks: ["ADVERTISE"] });
+    await verifyMetaCapabilities("fixture-token", selected, (account) => reads.push(account));
+    expect(reads).toEqual([{ status: 1, spendCap: null, amountSpent: null }]);
+  });
   it("keeps lead access unknown without a Page token and does not fall back to the account token", async () => {
     const fetcher = provider({ funded: true, missingPageToken: true });
     const result = await verifyMetaCapabilities("fixture-token", selected);
