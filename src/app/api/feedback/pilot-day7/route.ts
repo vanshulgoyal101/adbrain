@@ -4,7 +4,7 @@ import { daysSinceLaunch, type PilotDay7Reason, PILOT_DAY7_ANSWERS, PILOT_DAY7_D
 import { pilotDay7Facts } from "@/lib/feedback/pilot-day7-store";
 import { ConnectionAccessError, requireOwnedBusiness } from "@/services/meta-connection";
 import { observeRoute, recordProductEvent } from "@/lib/observability/logger";
-import { ownerError } from "@/i18n/request-locale";
+import { ownerError, ownerAccessError } from "@/i18n/request-locale";
 
 export const runtime = "nodejs";
 
@@ -37,7 +37,7 @@ async function handlePOST(request: Request) {
   } catch (error) {
     if (error instanceof ConnectionAccessError) {
       const status = { UNAUTHENTICATED: 401, NOT_FOUND: 404, FORBIDDEN: 403, CONFLICT: 409, UNAVAILABLE: 503 }[error.code] ?? 503;
-      return NextResponse.json({ error: error.message }, { status });
+      return NextResponse.json({ error: await ownerAccessError(error) }, { status });
     }
     return NextResponse.json({ error: await ownerError("answerNotSaved") }, { status: 503 });
   }

@@ -12,7 +12,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { getPrimaryBusiness } from "@/lib/supabase/queries";
 import type { Lead } from "@/lib/types";
-import { ownerError } from "@/i18n/request-locale";
+import { ownerError, ownerAccessError } from "@/i18n/request-locale";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -54,7 +54,7 @@ async function handlePOST(request?: Request) {
   } catch (err) {
     if (err instanceof LeadSyncError) return NextResponse.json({ error: err.message }, { status: err.status });
     if (err instanceof ConnectionAccessError) {
-      return NextResponse.json({ error: err.message }, { status: err.code === "UNAUTHENTICATED" ? 401 : 400 });
+      return NextResponse.json({ error: await ownerAccessError(err) }, { status: err.code === "UNAUTHENTICATED" ? 401 : 400 });
     }
     return NextResponse.json(
       { error: friendlyMetaError(err, "Could not sync leads.") },

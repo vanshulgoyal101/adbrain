@@ -28,6 +28,19 @@ vi.mock("@/lib/supabase/queries", () => ({ getPrimaryBusiness: async () => ({ id
 
 // #2305/#2314: owner-facing errors (#2225); routes match on status and `code`, not this text.
 const ENGLISH: Record<OwnerErrorKey, string> = {
+  prospectEmailNeeded: "Type the owner's email address.",
+  prospectAccountOnly: "Only a sales prospect account can hand its business over.",
+  prospectHandoverBlocked: "This business can't be handed over yet: {problem}",
+  prospectHandoverNotStarted: "Couldn't start the hand-over. Try again.",
+  prospectHandoverNotCancelled: "Couldn't cancel the hand-over. Try again.",
+  prospectOwnEmailNeeded: "Sign in with the owner's own email, not a team account.",
+  prospectAnswerFailed: "Couldn't answer. Try again.",
+  prospectClaimRefused: "This hand-over can't be completed. Ask the person from AdBrain for a new one.",
+  prospectClaimNotNow: "This business can't be handed over right now. Ask the person from AdBrain.",
+  prospectClaimFailed: "Couldn't make it yours. Try again.",
+  prospectClaimHasBusiness: "This email already has an AdBrain business. Use another email or ask AdBrain.",
+  cardNotMade: "The card couldn't be made. Try again.",
+  cardNotSaved: "That couldn't be saved. Try again.",
   draftSaveUnavailable: "We couldn't save your campaign just now. Try again in a minute.",
   tooManyDrafts: "You have too many unfinished campaigns. Finish or remove one, then try again.",
   somethingDidntAnswer: "Something on our side didn't answer. Nothing was started; try again in a minute.",
@@ -329,6 +342,7 @@ const ENGLISH: Record<OwnerErrorKey, string> = {
 };
 // The messages that take values, rendered with these.
 const VALUES: Partial<Record<OwnerErrorKey, Record<string, string | number>>> = {
+  prospectHandoverBlocked: { problem: "it has no ads" },
   pictureFieldEmpty: { field: "Headline" },
   pictureFieldTooLong: { field: "Offer line", max: 40 },
   pictureFieldInvalid: { field: "Button" },
@@ -349,6 +363,7 @@ const VALUES: Partial<Record<OwnerErrorKey, Record<string, string | number>>> = 
   committedUncappedOnly: { uncapped: "B" },
 };
 const RENDERED: Partial<Record<OwnerErrorKey, string>> = {
+  prospectHandoverBlocked: "This business can't be handed over yet: it has no ads",
   pictureFieldEmpty: "Headline can't be empty.",
   pictureFieldTooLong: "Offer line must be 40 characters or fewer.",
   pictureFieldInvalid: "Button isn't valid.",

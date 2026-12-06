@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { ConnectionAccessError, requireOwnedBusiness } from "@/services/meta-connection";
 import { z } from "zod";
-import { ownerError } from "@/i18n/request-locale";
+import { ownerError, ownerAccessError } from "@/i18n/request-locale";
 
 export const runtime = "nodejs";
 
@@ -34,7 +34,7 @@ async function handlePOST(request: NextRequest) {
     await requireOwnedBusiness(businessId);
   } catch (error) {
     if (!(error instanceof ConnectionAccessError)) throw error;
-    return NextResponse.json({ error: error.message }, { status: error.code === "FORBIDDEN" ? 403 : error.code === "NOT_FOUND" ? 404 : 503 });
+    return NextResponse.json({ error: await ownerAccessError(error) }, { status: error.code === "FORBIDDEN" ? 403 : error.code === "NOT_FOUND" ? 404 : 503 });
   }
   void adAccountId;
   void pageId;

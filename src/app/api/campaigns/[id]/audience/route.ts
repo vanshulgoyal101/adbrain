@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { apiError, readJson } from "@/lib/api";
-import { ownerError } from "@/i18n/request-locale";
+import { ownerError, ownerAccessError } from "@/i18n/request-locale";
 import { audienceChangeSchema, CampaignEditError, editCampaignAudience } from "@/lib/campaign/edit-service";
 import { ConnectionAccessError, requireOwnedBusiness } from "@/services/meta-connection";
 import { observeRoute } from "@/lib/observability/logger";
@@ -49,7 +49,7 @@ export const POST = observeRoute("/api/campaigns/[id]/audience", "POST", async (
     return NextResponse.json({ ok: true, result });
   } catch (error) {
     if (error instanceof CampaignEditError) return NextResponse.json({ error: error.message, retryable: error.retryable }, { status: error.status });
-    if (error instanceof ConnectionAccessError) return apiError(error.message, error.code === "CONFLICT" ? 409 : error.code === "UNAUTHENTICATED" ? 401 : 400);
+    if (error instanceof ConnectionAccessError) return apiError(await ownerAccessError(error), error.code === "CONFLICT" ? 409 : error.code === "UNAUTHENTICATED" ? 401 : 400);
     console.error("[campaign.edit]", error);
     return apiError("Could not change the audience.", 500);
   }

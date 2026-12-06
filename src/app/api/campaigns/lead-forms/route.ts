@@ -9,7 +9,7 @@ import {
 import { getPrimaryBusiness } from "@/lib/supabase/queries";
 import { createClient } from "@/lib/supabase/server";
 import { cachedLeadForms } from "@/services/meta-campaign-data";
-import { ownerError } from "@/i18n/request-locale";
+import { ownerError, ownerAccessError } from "@/i18n/request-locale";
 
 export const runtime = "nodejs";
 
@@ -38,7 +38,7 @@ async function handleGET(request: Request) {
     return NextResponse.json({ forms });
   } catch (err) {
     if (err instanceof ConnectionAccessError) {
-      return NextResponse.json({ forms: [], error: err.message });
+      return NextResponse.json({ forms: [], error: await ownerAccessError(err) });
     }
     return NextResponse.json({ forms: [], error: friendlyMetaError(err, await ownerError("leadFormsUnavailable")) });
   }

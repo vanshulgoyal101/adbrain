@@ -1,4 +1,4 @@
-import { ownerError } from "@/i18n/request-locale";
+import { ownerError, ownerAccessError } from "@/i18n/request-locale";
 import { observeRoute } from "@/lib/observability/logger";
 import { NextResponse, type NextRequest } from "next/server";
 import { getEnv } from "@/lib/env";
@@ -85,7 +85,7 @@ async function handlePOST(request: NextRequest) {
   } catch (error) {
     if (error instanceof ConnectionAccessError) {
       const status = error.code === "UNAUTHENTICATED" ? 401 : error.code === "NOT_FOUND" ? 404 : 403;
-      return errorResponse(requestId, status, error.code, error.message);
+      return errorResponse(requestId, status, error.code, await ownerAccessError(error));
     }
     return errorResponse(requestId, 503, "UNAVAILABLE", await ownerError("businessAccessUnchecked"), true);
   }
