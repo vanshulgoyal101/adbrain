@@ -223,3 +223,32 @@ describe("<InfoHint>", () => {
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 });
+
+describe("<Button> busy and disabled reason (#3430)", () => {
+  it("busy shows a spinner, keeps the label for width, and ignores clicks", async () => {
+    const onClick = vi.fn();
+    render(<Button busy onClick={onClick}>Save</Button>);
+    const btn = screen.getByRole("button", { name: "Save" });
+    expect(btn).toHaveAttribute("aria-busy", "true");
+    expect(btn).toHaveAttribute("aria-disabled", "true");
+    expect(btn.querySelector("svg.animate-spin")).not.toBeNull();
+    await userEvent.click(btn);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("a disabled button with a reason exposes it and stays focusable", async () => {
+    const onClick = vi.fn();
+    render(<Button disabled disabledReason="Add a budget first" onClick={onClick}>Launch</Button>);
+    const btn = screen.getByRole("button", { name: /Launch/ });
+    expect(btn).toHaveAccessibleDescription("Add a budget first");
+    expect(btn).toHaveAttribute("title", "Add a budget first");
+    await userEvent.click(btn);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("the reason is hidden once the button is enabled", () => {
+    render(<Button disabledReason="Add a budget first">Launch</Button>);
+    expect(screen.getByRole("button")).not.toHaveAttribute("aria-disabled");
+    expect(screen.queryByText("Add a budget first")).toBeNull();
+  });
+});
