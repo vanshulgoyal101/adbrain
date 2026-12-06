@@ -88,7 +88,7 @@ export class MetaClient {
     return { accessToken: this.creds.accessToken, executionSignal: this.executionSignal, writes: this.writes };
   }
 
-  private graph<T>(path: string, opts: { method?: string; token?: string; form?: Record<string, string>; signal?: AbortSignal } = {}): Promise<T> {
+  private graph<T>(path: string, opts: { method?: string; token?: string; form?: Record<string, string>; signal?: AbortSignal; retryTimeout?: boolean } = {}): Promise<T> {
     return transport.graph<T>(this.transport, path, opts);
   }
 
@@ -143,7 +143,7 @@ export class MetaClient {
   private get setupContext(): SetupReadContext {
     return {
       creds: this.creds,
-      graph: <T>(path: string, opts?: { token?: string }) => this.graph<T>(path, opts),
+      graph: <T>(path: string, opts?: { token?: string; retryTimeout?: boolean }) => this.graph<T>(path, opts),
       getPageAccessToken: () => this.getPageAccessToken(),
     };
   }

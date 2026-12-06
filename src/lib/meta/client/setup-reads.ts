@@ -7,7 +7,7 @@ import type { LeadForm, MetaLead } from "../client";
 /** What the setup, WhatsApp-number and lead reads need from a MetaClient; the client builds one per call. */
 export interface SetupReadContext {
   readonly creds: { adAccountId: string; pageId: string };
-  graph<T>(path: string, opts?: { token?: string }): Promise<T>;
+  graph<T>(path: string, opts?: { token?: string; retryTimeout?: boolean }): Promise<T>;
   getPageAccessToken(): Promise<string>;
 }
 
@@ -82,7 +82,20 @@ export async function pageWhatsAppNumber(ctx: SetupReadContext): Promise<string 
   return page.has_whatsapp_business_number ? number : null;
 }
 
-export async function businessWhatsAppNumbers(ctx: SetupReadContext): Promise<string[] | MetaError> {
+/**
+ * #3374: the transport doesn't repeat a timed-out GET outside a job (a 60 s route could be killed mid-write), but these
+ * are reads only. A read that starts within the first 20 s of the lookup may repeat once after a timeout, so the route
+ * stays under about 50 s. A second timeout still fails: a failed read is never turned into an empty list (#2841).
+ */
+const TIMEOUT_RETRY_ONLY_BEFORE_MS = 20_000;
+function retryTimedOutReads(graph: SetupReadContext["graph"]): SetupReadContext["graph"] {
+  const started = Date.now();
+  return <T>(path: string, opts?: { token?: string; retryTimeout?: boolean }) =>
+    graph<T>(path, { ...opts, retryTimeout: Date.now() - started < TIMEOUT_RETRY_ONLY_BEFORE_MS });
+}
+
+export async function businessWhatsAppNumbers(context: SetupReadContext): Promise<string[] | MetaError> {
+  const ctx = { ...context, graph: retryTimedOutReads(context.graph.bind(context)) };
   const account = await ctx.graph<{ id?: string; business?: { id?: string } | null }>(`${ctx.creds.adAccountId}?fields=id,business{id}`);
   if (!account || (account.id !== ctx.creds.adAccountId && `act_${account.id}` !== ctx.creds.adAccountId)) {
     throw new MetaError("WhatsApp ad account could not be read.");
