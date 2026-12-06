@@ -7,9 +7,9 @@ const indicBlock = css.match(/:lang\(hi\)[^{]*\{([^}]*)\}/)?.[1] ?? "";
 const leading = (block: string, size: string) => Number(block.match(new RegExp(`--text-${size}--line-height:\\s*([\\d.]+)`))?.[1]);
 
 describe("Indian scripts in the type system (#1503)", () => {
-  it("one font stack: DM Sans for Latin, then the phone's own Devanagari and Gurmukhi faces", () => {
+  it("one font stack: DM Sans for Latin, Noto Sans for the rupee sign, then the phone's own Devanagari and Gurmukhi faces", () => {
     const stack = css.match(/--font-sans:\s*([^;]+);/)?.[1] ?? "";
-    expect(stack).toMatch(/^"DM Sans Variable", "Noto Sans Devanagari", "Kohinoor Devanagari", "Noto Sans Gurmukhi", "Mukta Mahee", sans-serif$/);
+    expect(stack).toMatch(/^"DM Sans Variable", "Noto Sans Variable", "Noto Sans Devanagari", "Kohinoor Devanagari", "Noto Sans Gurmukhi", "Mukta Mahee", sans-serif$/);
     expect(css).toMatch(/body\s*\{[^}]*font-family:\s*var\(--font-sans\);/);
   });
 
