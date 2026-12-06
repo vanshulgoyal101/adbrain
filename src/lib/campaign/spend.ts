@@ -1,4 +1,3 @@
-import { isSupportedAdAccountCurrency } from "@/lib/meta-shared/ad-account-money";
 /**
  * Spend guardrails — pure evaluation logic (no I/O).
  *
@@ -212,7 +211,7 @@ export async function weeklySpendDecision(
     if (!campaign.meta_campaign_id) return { toPause: active, verified: false };
     try {
       const { insights, currency, timezoneName } = await read(campaign);
-      if (!isSupportedAdAccountCurrency(currency) || !timezoneName || !Number.isFinite(insights.spend) || insights.spend < 0) {
+      if (currency !== "INR" || !timezoneName || !Number.isFinite(insights.spend) || insights.spend < 0) {
         return { toPause: active, verified: false };
       }
       const week = currentWeekRange(timezoneName, now);

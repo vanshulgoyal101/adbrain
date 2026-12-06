@@ -35,7 +35,7 @@ describe("formatMoney by account currency (#3448)", () => {
 });
 
 describe("weekly spend check on a CAD account (#3448)", () => {
-  it("reads a CAD account as verified, and an unsupported currency as unverified", async () => {
+  it("never compares the rupee weekly cap to a CAD or other non-INR observation", async () => {
     const { weeklySpendDecision } = await import("@/lib/campaign/spend");
     const limits = { weeklyCapRupees: 600, alertPct: 80, autoPause: true };
     const active = { id: "c1", status: "active", daily_budget: 200, meta_campaign_id: "m1" } as never;
@@ -43,7 +43,7 @@ describe("weekly spend check on a CAD account (#3448)", () => {
     const observe = (currency: string) => async () => ({
       insights: { spend: 650, periodStart: "2026-10-19", periodEnd: "2026-10-22" } as never, currency, timezoneName: "America/Toronto",
     });
-    expect(await weeklySpendDecision([active], limits, observe("CAD"), now)).toEqual({ toPause: ["c1"], verified: true });
+    expect(await weeklySpendDecision([active], limits, observe("CAD"), now)).toEqual({ toPause: ["c1"], verified: false });
     expect(await weeklySpendDecision([active], limits, observe("USD"), now)).toEqual({ toPause: ["c1"], verified: false });
   });
 });
