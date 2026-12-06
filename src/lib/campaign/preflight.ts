@@ -17,7 +17,7 @@ import type { PreflightVideo } from "@/lib/campaign/creative-video";
 import { creativesBlockerMessage, named, trackingBlockerWords, websiteBlockerWords } from "@/lib/campaign/review-blocker-words";
 import { conversionGoal, goalWordsMismatch, trackingBlocker, type ReviewTracking } from "@/lib/campaign/website-tracking";
 import { reviewedWhatsAppNumber } from "@/lib/campaign/whatsapp-review-number";
-import { adAccountMoney, formatAccountAmount, SUPPORTED_AD_ACCOUNT_CURRENCIES } from "@/lib/meta-shared/ad-account-money";
+import { adAccountMoney, formatAccountAmount } from "@/lib/meta-shared/ad-account-money";
 import { canonicalJson, reviewedMessage } from "./review-canonicalization";
 export { isReviewedWhatsAppMessage } from "./review-canonicalization";
 
