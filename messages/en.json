@@ -1928,7 +1928,9 @@
     "login": {
       "linkFailed": "Could not send a sign-in link. Please try again.",
       "googleFailed": "Could not sign in with Google. Please try again.",
-      "signInFailed": "Could not sign in. Please try again."
+      "signInFailed": "Could not sign in. Please try again.",
+      "badCredentials": "That email and password don't match. Check them, or get a sign-in link by email or use Google.",
+      "emailInvalid": "That email address doesn't look right. Check it and try again."
     },
     "sample": {
       "alt": "Sample ad"
