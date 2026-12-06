@@ -51,7 +51,7 @@ policies. Route instrumentation therefore is not a complete mutation ledger.
 | --- | --- |
 | [app](../../src/app/) | Public pages, authenticated `(app)` pages, auth completion, API handlers |
 | [components](../../src/components/) | Interactive workspace and shared UI primitives |
-| [proxy](../../src/proxy.ts) | Session refresh/request guard entry point; sends signed-in owners from the static homepage to `/dashboard` (#1376) |
+| [proxy](../../src/proxy.ts) | Session refresh/request guard entry point for the homepage, app routes and APIs; skips cron and public pages that do not need a session lookup; sends signed-in owners from the static homepage to `/dashboard` (#1376) |
 | [Supabase](../../src/lib/supabase/) | Session/admin clients, query ownership and aggregation |
 | [creative](../../src/lib/creative/README.md) | Interview, guarded generation, design, raster persistence, receipts |
 | [LLM](../../src/lib/llm/README.md) | Application facade owns routing/key cooldown/cache/accounting; AI SDK adapters own text transport and schema output |
