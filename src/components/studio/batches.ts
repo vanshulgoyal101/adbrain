@@ -1,4 +1,3 @@
-import { formatDate } from "@/lib/format";
 import type { Creative } from "@/lib/types";
 
 export type CreateBatch = { key: string; made: number | null; items: Creative[] };
@@ -21,9 +20,4 @@ export function createBatches(list: Creative[]): CreateBatch[] {
     batches.set(key, batch);
   }
   return [...batches.values()].sort((first, second) => (second.made ?? -Infinity) - (first.made ?? -Infinity));
-}
-
-export function formatBatchDate(made: number): string {
-  // #724: several batches a day are common, so the time tells them apart.
-  return formatDate(new Date(made));
 }
