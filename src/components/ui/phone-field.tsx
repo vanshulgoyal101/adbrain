@@ -9,7 +9,7 @@ import {
   getCountry,
   parsePhone,
 } from "@/lib/brand/countries";
-import { useNoticeGroup } from "@/i18n/notices";
+import { useNoticeGroup, useNoticesLocale } from "@/i18n/notices";
 
 /**
  * Phone entry with a country selector. The rest of the app stores a single
@@ -28,6 +28,14 @@ export function PhoneField({
   invalid?: boolean;
 }) {
   const tx = useNoticeGroup("brandTexts");
+  const locale = useNoticesLocale();
+  const countryName = (code: string, fallback: string) => {
+    try {
+      return new Intl.DisplayNames([locale], { type: "region" }).of(code) ?? fallback;
+    } catch {
+      return fallback;
+    }
+  };
   const { countryCode, national } = parsePhone(value);
   const country = getCountry(countryCode);
 
@@ -47,7 +55,7 @@ export function PhoneField({
           {COUNTRIES.map((c) => (
             // Name first so the browser's type-ahead still finds a country.
             <option key={c.code} value={c.code} className="text-slate-900">
-              {c.name} (+{c.dial})
+              {countryName(c.code, c.name)} (+{c.dial})
             </option>
           ))}
         </select>

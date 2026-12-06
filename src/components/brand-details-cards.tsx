@@ -1,7 +1,6 @@
 "use client";
 import { useNotices, useNoticeGroup } from "@/i18n/notices";
 
-import { OWNER_WORDS } from "@/lib/copy/owner-words";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/input";
 import { PhoneField } from "@/components/ui/phone-field";
@@ -27,10 +26,9 @@ export function BrandContactAndDetailsCards({ fields, set, errors }: {
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <p className="text-sm text-slate-500 sm:col-span-2">
-            Shown on your ads so people can reach you. The phone number appears
-            on the generated poster.
+            {tx("contactIntro")}
           </p>
-          <Field label="Phone" error={errors.phone}>
+          <Field label={tx("phoneLabel")} error={errors.phone}>
             <PhoneField
               name="phone"
               value={fields.phone}
@@ -38,7 +36,7 @@ export function BrandContactAndDetailsCards({ fields, set, errors }: {
               invalid={Boolean(errors.phone)}
             />
           </Field>
-          <Field label="Email" error={errors.email}>
+          <Field label={tx("emailLabel")} error={errors.email}>
             <Input
               name="email"
               type="email"
@@ -49,7 +47,7 @@ export function BrandContactAndDetailsCards({ fields, set, errors }: {
             />
           </Field>
           <div className="sm:col-span-2">
-            <Field label="Address">
+            <Field label={tx("addressLabel")}>
               <Textarea
                 name="address"
                 rows={2}
@@ -71,7 +69,7 @@ export function BrandContactAndDetailsCards({ fields, set, errors }: {
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           {/* #681: what ads need first (area, offer); styling after, so a phone reaches them sooner. */}
-          <Field label="Locations served">
+          <Field label={tx("locationsLabel")}>
             <TokenField
               name="locations"
               value={fields.locations}
@@ -79,18 +77,18 @@ export function BrandContactAndDetailsCards({ fields, set, errors }: {
               placeholder={tn("labels.cityHint")}
             />
           </Field>
-          <Field label="Target audience">
+          <Field label={tx("audienceLabel")}>
             <Textarea
               name="target_audience"
               rows={2}
               className={ONE_LINE_CLASS}
               value={fields.target_audience}
               onChange={(e) => set("target_audience", oneLine(e.target.value))}
-              placeholder="the customers you most want to reach"
+              placeholder={tx("audiencePlaceholder")}
             />
           </Field>
           <div className="sm:col-span-2">
-            <Field label="Offers" hint="one per line">
+            <Field label={tx("offersLabel")} hint={tx("onePerLine")}>
               <Textarea
                 name="offers"
                 rows={2}
@@ -101,7 +99,7 @@ export function BrandContactAndDetailsCards({ fields, set, errors }: {
             </Field>
           </div>
           <div className="sm:col-span-2">
-            <Field label={OWNER_WORDS.usps} hint="one per line">
+            <Field label={tx("uspsLabel")} hint={tx("onePerLine")}>
               <Textarea
                 name="usps"
                 rows={3}
@@ -111,7 +109,7 @@ export function BrandContactAndDetailsCards({ fields, set, errors }: {
               />
             </Field>
           </div>
-          <Field label="Languages">
+          <Field label={tx("languagesLabel")}>
             <TokenField
               name="languages"
               value={fields.languages}
