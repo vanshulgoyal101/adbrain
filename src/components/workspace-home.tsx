@@ -9,7 +9,7 @@ import { SpendStatusBanner } from "@/components/spend-status";
 import { buildWorkQueue } from "@/lib/work-queue";
 import { setAsideIds } from "@/lib/creative/set-aside";
 import { describeAuditEvent, isBackgroundAuditAction } from "@/lib/audit-labels";
-import { creativeThumbnailUrl } from "@/lib/creative/thumbnail";
+import { creativeThumbnailUrl, hasCreativeImageFile } from "@/lib/creative/thumbnail";
 import { formatClock, formatDate, formatMoney, formatPerDay } from "@/lib/format";
 import { firstEnquiryLine } from "@/lib/trust-lines";
 import { homeCustomers, homeResults, unloggedChats } from "@/lib/campaign/home-results";
@@ -320,7 +320,7 @@ export function WorkspaceHome({
                 <li key={creative.id} className="min-w-0">
                   <Link href={`/studio?creative=${encodeURIComponent(creative.id)}`} aria-label={`${creative.headline || t("untitledAd")}: ${reviewLabel(creative).toLowerCase()}`} className="group block">
                     <div className="flex aspect-[4/5] items-center justify-center overflow-hidden rounded-md bg-slate-100">
-                      {creative.image_url ? (
+                      {hasCreativeImageFile(creative.image_url) ? (
                         <img
                           src={creativeThumbnailUrl(creative.image_url)}
                           alt={creative.headline || "Ad"}
