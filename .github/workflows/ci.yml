@@ -358,6 +358,12 @@ jobs:
             echo "SUPABASE_SERVICE_ROLE_KEY=$(value SERVICE_ROLE_KEY)"
             echo "SMOKE_EMAIL=meta-qa@example.test"
             echo "META_TOKEN_ENCRYPTION_KEY=$(head -c 32 /dev/zero | base64)"
+            echo "META_CONNECT_ROLLOUT=enabled"
+            echo "META_APP_ID=ci-not-a-meta-app"
+            echo "META_APP_SECRET=ci-not-a-meta-secret"
+            echo "IMAGE_PROVIDER=none"
+            echo "IMAGE_PROVIDER_FALLBACK=none"
+            echo "NEXT_PUBLIC_SITE_URL=http://localhost:3002"
           } >> "$GITHUB_ENV"
           node scripts/local-meta-qa.mjs setup
       - name: Build this PR and its base
@@ -386,6 +392,8 @@ jobs:
             node scripts/ui-gate.mjs --synthetic --visual --viewports 360,1280 --locale "$locale" --origin http://localhost:3002 --compare "ui-visual/base-$locale" --out "ui-visual/head-$locale" $([ "$CI_VISUAL_OK" = true ] && echo --allow-visual-changes) || status=1
           done
           exit $status
+      - if: failure() && steps.changed.outputs.ui == 'true'
+        run: tail -n 40 ../head.log ../base.log
       - if: always() && steps.changed.outputs.ui == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
