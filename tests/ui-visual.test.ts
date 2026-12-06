@@ -58,7 +58,7 @@ describe("phone screenshot comparison (#2748)", () => {
     const directory = await mkdtemp(join(tmpdir(), "ui-gate-test-"));
     const before = join(directory, "before");
     const after = join(directory, "after");
-    const names = ["home", "login", "ideas", "idea", "privacy", "terms", "guides", "dashboard", "brand", "create", "review", "campaigns", "enquiries", "assets", "settings", "connect", "menu"];
+    const names = ["home", "login", "ideas", "idea", "privacy", "terms", "guides", "dashboard", "brand", "create", "review", "campaigns", "enquiries", "assets", "settings", "connect", "create-full", "menu"];
     const metric = { axe: 0, lcpMs: 100, cls: 0, under44: 0, overflowPx: 0, pageErrors: 0, hydrationErrors: 0 };
     const pages = Object.fromEntries(names.map((name) => [`${name}@360`, { ...metric }]));
     const run = (...extra: string[]) => spawnSync(process.execPath, [
@@ -93,7 +93,7 @@ describe("phone screenshot comparison (#2748)", () => {
     const directory = await mkdtemp(join(tmpdir(), "ui-gate-hi-"));
     const before = join(directory, "before");
     const after = join(directory, "after");
-    const names = ["home", "login", "ideas", "idea", "privacy", "terms", "guides", "dashboard", "brand", "create", "review", "campaigns", "enquiries", "assets", "settings", "connect"];
+    const names = ["home", "login", "ideas", "idea", "privacy", "terms", "guides", "dashboard", "brand", "create", "review", "campaigns", "enquiries", "assets", "settings", "connect", "create-full"];
     const metric = { axe: 0, lcpMs: 100, cls: 0, under44: 0, overflowPx: 0, pageErrors: 0, hydrationErrors: 0 };
     const pages = Object.fromEntries(names.map((name) => [`${name}.hi@1280`, { ...metric }]));
     const run = (...extra: string[]) => spawnSync(process.execPath, [
