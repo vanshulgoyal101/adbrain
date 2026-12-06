@@ -38,16 +38,19 @@ export class MetaConnectClientError extends Error {
   readonly code: string;
   readonly retryable: boolean;
   readonly requestId: string | null;
+  /** True only when `message` came from the server in the owner's language; the client's own sentences are for logs. */
+  readonly ownerWords: boolean;
 
   constructor(
     message: string,
-    options: { code?: string; retryable?: boolean; requestId?: string | null } = {},
+    options: { code?: string; retryable?: boolean; requestId?: string | null; ownerWords?: boolean } = {},
   ) {
     super(message);
     this.name = "MetaConnectClientError";
     this.code = options.code ?? "UNAVAILABLE";
     this.retryable = options.retryable ?? false;
     this.requestId = options.requestId ?? null;
+    this.ownerWords = options.ownerWords ?? false;
   }
 }
 
@@ -104,6 +107,7 @@ export function createMetaConnectClient({
         code: envelope.data.error.code,
         retryable: envelope.data.error.retryable,
         requestId: envelope.data.requestId,
+        ownerWords: true,
       });
     }
     if (!response.ok) {
