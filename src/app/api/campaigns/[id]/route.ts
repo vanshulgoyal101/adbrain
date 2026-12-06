@@ -1,3 +1,4 @@
+import { isSupportedAdAccountCurrency } from "@/lib/meta-shared/ad-account-money";
 import { observeRoute } from "@/lib/observability/logger";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
@@ -200,7 +201,7 @@ async function handlePATCH(req: Request, { params }: { params: Promise<{ id: str
           throw new ConnectionAccessError("UNAVAILABLE", blockers[0]?.message ?? say("activationAccessUnconfirmed"), { retryable: state === "unknown" });
         }
         if (parsed.data.status === "active") {
-          if (!Number.isFinite(campaign.daily_budget) || (campaign.daily_budget ?? 0) <= 0 || connection.selected?.currency !== "INR") {
+          if (!Number.isFinite(campaign.daily_budget) || (campaign.daily_budget ?? 0) <= 0 || !isSupportedAdAccountCurrency(connection.selected?.currency)) {
             throw new ConnectionAccessError("UNAVAILABLE", say("budgetCurrencyUnverified"));
           }
           const capDays = parsed.data.capDays;

@@ -3,17 +3,29 @@
  * Fixed locale and timezone, so the server and the browser render the same string.
  */
 
+import type { AdAccountCurrency } from "@/lib/meta-shared/ad-account-money";
+
 const LOCALE = "en-IN";
 const TIME_ZONE = "Asia/Kolkata";
 
 const wholeRupees = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 const withPaise = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** "₹10,000"; amounts under ₹100 keep their paise ("₹7.78", "₹68.73") because they matter there. */
-export function formatMoney(rupees: number): string {
+type Formatters = { whole: Intl.NumberFormat; fraction: Intl.NumberFormat };
+const formatters: Record<AdAccountCurrency, Formatters> = {
+  INR: { whole: wholeRupees, fraction: withPaise },
+  CAD: {
+    whole: new Intl.NumberFormat(LOCALE, { style: "currency", currency: "CAD", maximumFractionDigits: 0 }),
+    fraction: new Intl.NumberFormat(LOCALE, { style: "currency", currency: "CAD", minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  },
+};
+
+/** "₹10,000"; amounts under ₹100 keep their paise ("₹7.78", "₹68.73") because they matter there. #3448: a CAD account passes "CAD" ("CA$10,000", "CA$7.78"). */
+export function formatMoney(rupees: number, currency: AdAccountCurrency = "INR"): string {
   if (!Number.isFinite(rupees)) return "—";
   const rounded = Math.round(rupees * 100) / 100;
-  return Math.abs(rounded) < 100 && !Number.isInteger(rounded) ? withPaise.format(rounded) : wholeRupees.format(Math.round(rounded));
+  const { whole, fraction } = formatters[currency];
+  return Math.abs(rounded) < 100 && !Number.isInteger(rounded) ? fraction.format(rounded) : whole.format(Math.round(rounded));
 }
 
 /** #1290: exact like a receipt, but no ".00" on whole rupees ("₹10,000", "₹12,345.67"). */
