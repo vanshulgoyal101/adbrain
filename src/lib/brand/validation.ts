@@ -36,11 +36,18 @@ export const isValidPhone = (raw: string): boolean => phoneProblem(raw) === null
 export function normalizeWebsite(raw: string | null | undefined): string | null {
   const value = (raw ?? "").trim();
   if (!value || /\s/.test(value)) return null;
-  if (/^https?:\/\//i.test(value)) return isValidHttpUrl(value) && isPublicSiteHost(new URL(value).hostname) ? value : null;
+  if (/^https?:\/\//i.test(value)) return isOpenableSite(value) ? value : null;
   // "javascript:", "mailto:" or "ftp://" are not websites; "vanshul.com:8080" is a port.
   if (/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(value)) return null;
   const url = `https://${value}`;
-  return isValidHttpUrl(url) && isPublicSiteHost(new URL(url).hostname) ? url : null;
+  return isOpenableSite(url) ? url : null;
+}
+
+/** A public web link with no embedded credentials (#3465: they would be saved and sent to Meta). */
+function isOpenableSite(url: string): boolean {
+  if (!isValidHttpUrl(url)) return false;
+  const parsed = new URL(url);
+  return !parsed.username && !parsed.password && isPublicSiteHost(parsed.hostname);
 }
 
 /**
@@ -50,6 +57,7 @@ export function normalizeWebsite(raw: string | null | undefined): string | null 
 function isPublicSiteHost(hostname: string): boolean {
   const host = hostname.toLowerCase().replace(/\.+$/, "");
   if (host.includes(":") || /^[\d.]+$/.test(host)) return false;
+  if (host.split(".").some((label) => label.startsWith("-") || label.endsWith("-"))) return false;
   if (host === "localhost" || /\.(local|localhost|internal)$/.test(host)) return false;
   return /\.[^\s.\d][^\s.]*$/u.test(host);
 }
