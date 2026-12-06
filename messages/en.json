@@ -811,7 +811,6 @@
       "fixInReview": "Fix in campaign review",
       "billingRequired": "Meta needs a way to pay first: a card, or money added by UPI or net banking. Add it in Meta, then tap Go live again. Nothing was spent.",
       "savedPaused": "Your campaign is saved, paused. Nothing was spent.",
-      "chooseNumber": "Choose your WhatsApp number. Nothing was spent.",
       "openCampaigns": "Open Campaigns",
       "adMoney": "Ad money",
       "payUpi": "Pay by UPI or card",
@@ -1100,7 +1099,6 @@
         "title": "Choose ads",
         "description": "Pick any mix. Each one runs as its own ad, and Meta spends more on the one that works.",
         "filter": "Show",
-        "showAll": "Show all {count} ads",
         "tabs": {
           "all": "All",
           "yours": "Yours",
