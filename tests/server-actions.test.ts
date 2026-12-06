@@ -256,7 +256,7 @@ describe("studio actions", () => {
     const { setCreativeStatus } = await import("@/app/(app)/studio/actions");
     await expect(setCreativeStatus("c1", "approved")).resolves.toEqual({
       ok: false,
-      error: "permission denied",
+      error: "We couldn't save that. Try again.",
     });
     expect(logEvent).not.toHaveBeenCalled();
     expect(revalidatePath).not.toHaveBeenCalled();
@@ -279,7 +279,7 @@ describe("studio actions", () => {
     const { deleteCreative } = await import("@/app/(app)/studio/actions");
     await expect(deleteCreative("c1")).resolves.toEqual({
       ok: false,
-      error: "row locked",
+      error: "We couldn't save that. Try again.",
     });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
