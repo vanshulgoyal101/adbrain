@@ -153,7 +153,7 @@ describe("core: WhatsApp button number against recorded Graph reads (#157)", () 
     replay(tape);
     const { result, statuses, client } = await goLiveThroughWhatsAppRoute(true);
     expect(statuses).toEqual([200]);
-    expect(result).toEqual({ kind: "failed", message: "Choose your WhatsApp number in Campaigns. Nothing was spent." });
+    expect(result).toMatchObject({ kind: "choose", message: "Choose the WhatsApp number your ad should message. Nothing was spent." });
     expect(client.saveDraft).not.toHaveBeenCalled();
     expect(client.preflight).not.toHaveBeenCalled();
   });
@@ -539,7 +539,7 @@ describe("core: WhatsApp button number against recorded Graph reads (#157)", () 
     replay(recorded.tape);
     const { result, statuses, client } = await goLiveThroughWhatsAppRoute();
     expect(statuses).toEqual([200]);
-    expect(result).toEqual({ kind: "failed", message: "Choose your WhatsApp number in Campaigns. Nothing was spent." });
+    expect(result).toMatchObject({ kind: "choose", message: "Choose the WhatsApp number your ad should message. Nothing was spent." });
     expect(client.saveDraft).not.toHaveBeenCalled();
     expect(client.createCampaign).not.toHaveBeenCalled();
   });
