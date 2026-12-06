@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getPrimaryBusiness } from "@/lib/supabase/queries";
 import { logEvent } from "@/lib/audit";
 import { z } from "zod";
+import { getConnectionStatus, requireOwnedBusiness } from "@/services/meta-connection";
+import { isSupportedAdAccountCurrency } from "@/lib/meta-shared/ad-account-money";
 
 export const runtime = "nodejs";
 
@@ -38,10 +40,20 @@ async function handlePOST(request: Request) {
   const cap = body.weeklyCapRupees;
   const alertPct = body.alertPct;
 
+  // #3476: the cap is in the ad account's currency; an account whose currency cannot be read cannot hold a cap.
+  const currency = await requireOwnedBusiness(business.id)
+    .then(context => getConnectionStatus(context))
+    .then(connection => connection.selected?.currency ?? "INR")
+    .catch(() => null);
+  if (cap !== null && !isSupportedAdAccountCurrency(currency)) {
+    return NextResponse.json({ error: await ownerError("spendLimitsNotSaved") }, { status: 503 });
+  }
+
   const { error } = await supabase.from("spend_limits").upsert(
     {
       business_id: business.id,
       weekly_cap_rupees: cap,
+      ...(currency ? { weekly_cap_currency: currency } : {}),
       alert_pct: alertPct,
       auto_pause: body.autoPause === true,
       updated_at: new Date().toISOString(),
@@ -57,7 +69,7 @@ async function handlePOST(request: Request) {
     action: "spend.limits_updated",
     entityType: "business",
     entityId: business.id,
-    details: { weeklyCapRupees: cap, alertPct, autoPause: body.autoPause === true },
+    details: { weeklyCapRupees: cap, weeklyCapCurrency: currency, alertPct, autoPause: body.autoPause === true },
   });
 
   return NextResponse.json({ ok: true });

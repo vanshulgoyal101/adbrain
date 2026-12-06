@@ -19,6 +19,7 @@ import { managedAccountsEnabled } from "@/services/meta-managed";
 import { sweepManagedSpendCaps } from "@/lib/managed/spend-cap-wiring";
 import {
   DEFAULT_SPEND_LIMITS,
+  formatCap,
   weeklySpendDecision,
   type SpendLimits,
 } from "@/lib/campaign/spend";
@@ -63,7 +64,7 @@ async function handleGET(request: Request) {
   try {
     limitRows = await readAllByCursor(after => {
       const query = admin.from("spend_limits")
-        .select("business_id, weekly_cap_rupees, alert_pct, auto_pause")
+        .select("business_id, weekly_cap_rupees, weekly_cap_currency, alert_pct, auto_pause")
         .order("business_id").limit(100);
       return after ? query.gt("business_id", after) : query;
     }, "Spend limits could not be loaded.", row => row.business_id);
@@ -97,6 +98,7 @@ async function handleGET(request: Request) {
     const row = limitsByBusiness.get(businessId);
     const limits: SpendLimits = row ? {
       weeklyCapRupees: row.weekly_cap_rupees,
+      weeklyCapCurrency: row.weekly_cap_currency,
       alertPct: row.alert_pct,
       autoPause: row.auto_pause,
     } : { ...DEFAULT_SPEND_LIMITS };
@@ -224,7 +226,7 @@ async function handleGET(request: Request) {
           p_entity_type: "campaign",
           p_entity_id: id,
           p_meta_object_id: campaign.meta_campaign_id,
-          p_reason: financialHold ? "Customer advertising funds or attributed costs require reconciliation (cron sweep)" : decision.toPause.includes(id) ? decision.verified ? `Weekly spend cap of ₹${limits.weeklyCapRupees} reached (cron sweep)` : "Weekly spend observation could not be verified (cron sweep)" : "Capped run reached its end time (cron sweep)",
+          p_reason: financialHold ? "Customer advertising funds or attributed costs require reconciliation (cron sweep)" : decision.toPause.includes(id) ? decision.verified ? `Weekly spend cap of ${formatCap(limits.weeklyCapRupees!, limits.weeklyCapCurrency)} reached (cron sweep)` : "Weekly spend observation could not be verified (cron sweep)" : "Capped run reached its end time (cron sweep)",
           p_details: {} as unknown as Json,
         });
         if (auditError) incomplete = true;

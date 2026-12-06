@@ -245,7 +245,7 @@ describe("core: first-activation safety against recorded Graph responses (#157)"
 
   it("spend: a just-activated campaign with no delivery yet (no insight rows) counts as ₹0, not as an unverifiable reading", async () => {
     const [lifetime, , newCampaign] = insights as Exchange[];
-    const limits = { weeklyCapRupees: 600, alertPct: 80, autoPause: true };
+    const limits = { weeklyCapRupees: 600, weeklyCapCurrency: "INR", alertPct: 80, autoPause: true };
     const active = { id: "c1", status: "active", daily_budget: 200, meta_campaign_id: campaignId } as unknown as Campaign;
     const now = new Date("2026-10-22T06:00:00Z");
     const observe = (body: unknown) => async () => ({

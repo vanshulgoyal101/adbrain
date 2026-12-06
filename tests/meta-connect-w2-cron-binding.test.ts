@@ -61,7 +61,7 @@ vi.mock("@/lib/meta/connection-access", () => ({
 }));
 
 function configureAdmin(campaigns: Record<string, unknown>[], limits: Record<string, unknown>[] = [
-  { business_id: "business-1", weekly_cap_rupees: 7000, alert_pct: 80, auto_pause: true },
+  { business_id: "business-1", weekly_cap_rupees: 7000, weekly_cap_currency: "INR", alert_pct: 80, auto_pause: true },
 ]) {
   const page = (table: string, rows: Record<string, unknown>[]) => {
     let after: string | null = null;
@@ -249,7 +249,7 @@ describe("scheduled spend binding boundary", () => {
     const { MetaError } = await import("@/lib/meta/client");
     const { createHash } = await import("node:crypto");
     const dead = { ...boundCampaign, id: "campaign-dead", business_id: "business-dead", meta_campaign_id: "meta-campaign-dead" };
-    configureAdmin([boundCampaign, dead], ["business-1", "business-dead"].map(business_id => ({ business_id, weekly_cap_rupees: 7000, alert_pct: 80, auto_pause: true })));
+    configureAdmin([boundCampaign, dead], ["business-1", "business-dead"].map(business_id => ({ business_id, weekly_cap_rupees: 7000, weekly_cap_currency: "INR", alert_pct: 80, auto_pause: true })));
     mocks.requireScheduledBusiness.mockImplementation(async (businessId: string) => ({ businessId, userId: "system" }));
     // Meta's answer for a session invalidated by a password change (Graph 190/460), on every call for that owner.
     const refused = () => new MetaError("Error validating access token: The session has been invalidated.", 400, 190, 460);
@@ -275,7 +275,7 @@ describe("scheduled spend binding boundary", () => {
   });
 
   it("refreshes an open run's Meta spend first, so aged evidence alone does not pause it (#216)", async () => {
-    configureAdmin([boundCampaign], [{ business_id: "business-1", weekly_cap_rupees: null, alert_pct: 80, auto_pause: false }]);
+    configureAdmin([boundCampaign], [{ business_id: "business-1", weekly_cap_rupees: null, weekly_cap_currency: "INR", alert_pct: 80, auto_pause: false }]);
     const reservations = [{ campaignId: "campaign-1", reservationId: "reservation-1", state: "active" }];
     mocks.getCustomerBalance.mockResolvedValueOnce({ held: true, reservations }).mockResolvedValueOnce({ held: false, reservations });
     const { GET } = await import("@/app/api/cron/enforce-spend/route");
@@ -330,7 +330,7 @@ describe("scheduled spend binding boundary", () => {
         order: () => query,
         limit: () => query,
         then: (resolve: (value: unknown) => unknown) => resolve({
-          data: optInOnly || after !== null ? [] : [{ business_id: "business-1", weekly_cap_rupees: null, alert_pct: 80, auto_pause: false }],
+          data: optInOnly || after !== null ? [] : [{ business_id: "business-1", weekly_cap_rupees: null, weekly_cap_currency: "INR", alert_pct: 80, auto_pause: false }],
           error: null,
         }),
       };
@@ -348,7 +348,7 @@ describe("scheduled spend binding boundary", () => {
   });
 
   it("does not pause an operator-funded run for the customer allowance (#245)", async () => {
-    configureAdmin([boundCampaign], [{ business_id: "business-1", weekly_cap_rupees: null, alert_pct: 80, auto_pause: false }]);
+    configureAdmin([boundCampaign], [{ business_id: "business-1", weekly_cap_rupees: null, weekly_cap_currency: "INR", alert_pct: 80, auto_pause: false }]);
     mocks.isOperatorFunded.mockResolvedValue(true);
     mocks.getCustomerBalance.mockResolvedValue({ held: true, reservations: [] });
     const { GET } = await import("@/app/api/cron/enforce-spend/route");
@@ -361,7 +361,7 @@ describe("scheduled spend binding boundary", () => {
   });
 
   it("does not pause an own-account run for an AdBrain allowance it never had (#759)", async () => {
-    configureAdmin([boundCampaign], [{ business_id: "business-1", weekly_cap_rupees: null, alert_pct: 80, auto_pause: false }]);
+    configureAdmin([boundCampaign], [{ business_id: "business-1", weekly_cap_rupees: null, weekly_cap_currency: "INR", alert_pct: 80, auto_pause: false }]);
     mocks.ownAccount = true;
     mocks.getCustomerBalance.mockResolvedValue(null);
     const { GET } = await import("@/app/api/cron/enforce-spend/route");
@@ -374,7 +374,7 @@ describe("scheduled spend binding boundary", () => {
   // #2281: the Solaride arm (own account, no reservation) stayed 'active' after its end time.
   const endedCap = { cap: { adSetId: "capped-1", endTime: new Date(Date.now() - 30 * 60_000).toISOString(), days: 2 } };
   it.each([["own-account", true], ["managed", false]])("stops an ended capped run with no reservation (%s, #2281)", async (_mode, own) => {
-    configureAdmin([{ ...boundCampaign, raw: endedCap }], [{ business_id: "business-1", weekly_cap_rupees: null, alert_pct: 80, auto_pause: false }]);
+    configureAdmin([{ ...boundCampaign, raw: endedCap }], [{ business_id: "business-1", weekly_cap_rupees: null, weekly_cap_currency: "INR", alert_pct: 80, auto_pause: false }]);
     mocks.ownAccount = own;
     const { GET } = await import("@/app/api/cron/enforce-spend/route");
     const response = await GET(new Request("http://localhost/api/cron/enforce-spend", { headers: { authorization: "Bearer cron-secret" } }));
@@ -387,7 +387,7 @@ describe("scheduled spend binding boundary", () => {
   // #2290: the owner moved the end date in Ads Manager after the last refresh; Meta's time decides, not the stored one.
   const metaState = (endTime: string) => ({ status: "ACTIVE", adSets: [{ id: "capped-1", status: "ACTIVE", lifetimeBudget: "90000", endTime }] });
   it("keeps running an ended capped run whose end date Meta now holds later, and stores Meta's time (#2290)", async () => {
-    configureAdmin([{ ...boundCampaign, raw: endedCap }], [{ business_id: "business-1", weekly_cap_rupees: null, alert_pct: 80, auto_pause: false }]);
+    configureAdmin([{ ...boundCampaign, raw: endedCap }], [{ business_id: "business-1", weekly_cap_rupees: null, weekly_cap_currency: "INR", alert_pct: 80, auto_pause: false }]);
     mocks.ownAccount = true;
     const state = metaState(new Date(Date.now() + 86_400_000).toISOString().replace(/\.\d{3}Z$/, "+0000"));
     mocks.getCampaignState.mockResolvedValue(state);
@@ -402,7 +402,7 @@ describe("scheduled spend binding boundary", () => {
   });
 
   it("checks an extended run's end time without requesting insights", async () => {
-    configureAdmin([{ ...boundCampaign, raw: endedCap }], [{ business_id: "business-1", weekly_cap_rupees: null, alert_pct: 80, auto_pause: false }]);
+    configureAdmin([{ ...boundCampaign, raw: endedCap }], [{ business_id: "business-1", weekly_cap_rupees: null, weekly_cap_currency: "INR", alert_pct: 80, auto_pause: false }]);
     mocks.ownAccount = true;
     mocks.saveOutsideChanges.mockResolvedValue({ changed: true, raised: false });
     const future = new Date(Date.now() + 86_400_000).toISOString();
@@ -480,7 +480,7 @@ describe("scheduled spend binding boundary", () => {
     ["Meta's answer has no end time", () => ({ status: "ACTIVE", adSets: [] })],
     ["Meta can't be read", () => Promise.reject(new Error("Meta unavailable"))],
   ])("still stops an ended capped run when %s (#2290)", async (_case, state) => {
-    configureAdmin([{ ...boundCampaign, raw: endedCap }], [{ business_id: "business-1", weekly_cap_rupees: null, alert_pct: 80, auto_pause: false }]);
+    configureAdmin([{ ...boundCampaign, raw: endedCap }], [{ business_id: "business-1", weekly_cap_rupees: null, weekly_cap_currency: "INR", alert_pct: 80, auto_pause: false }]);
     mocks.ownAccount = true;
     mocks.getCampaignState.mockImplementation(async () => state());
     const { GET } = await import("@/app/api/cron/enforce-spend/route");
@@ -493,7 +493,7 @@ describe("scheduled spend binding boundary", () => {
   // #2301: an ended run stops whole (campaign, ad sets, ads), so its card can turn it on capped again.
   it("pauses an ended capped run's whole tree (#2301)", async () => {
     const raw = { ...endedCap, source: "campaign_operation", metaResult: { campaignId: "meta-campaign-1", adSetIds: ["adset-1", "capped-1"], adIds: ["ad-1", "ad-2"] } };
-    configureAdmin([{ ...boundCampaign, meta_adset_id: "adset-1", meta_ad_ids: ["ad-1", "ad-2"], raw }], [{ business_id: "business-1", weekly_cap_rupees: null, alert_pct: 80, auto_pause: false }]);
+    configureAdmin([{ ...boundCampaign, meta_adset_id: "adset-1", meta_ad_ids: ["ad-1", "ad-2"], raw }], [{ business_id: "business-1", weekly_cap_rupees: null, weekly_cap_currency: "INR", alert_pct: 80, auto_pause: false }]);
     mocks.ownAccount = true;
     mocks.pauseCampaignTree.mockResolvedValue({ confirmed: true, objects: [{ id: "meta-campaign-1", level: "campaign", status: "PAUSED", effectiveStatus: "PAUSED" }] });
     const { GET } = await import("@/app/api/cron/enforce-spend/route");
@@ -506,7 +506,7 @@ describe("scheduled spend binding boundary", () => {
 
   it("leaves a capped run running before its end time (#2281)", async () => {
     const future = { cap: { adSetId: "capped-1", endTime: new Date(Date.now() + 3_600_000).toISOString(), days: 2 } };
-    configureAdmin([{ ...boundCampaign, raw: future }], [{ business_id: "business-1", weekly_cap_rupees: null, alert_pct: 80, auto_pause: false }]);
+    configureAdmin([{ ...boundCampaign, raw: future }], [{ business_id: "business-1", weekly_cap_rupees: null, weekly_cap_currency: "INR", alert_pct: 80, auto_pause: false }]);
     mocks.ownAccount = true;
     const { GET } = await import("@/app/api/cron/enforce-spend/route");
     const response = await GET(new Request("http://localhost/api/cron/enforce-spend", { headers: { authorization: "Bearer cron-secret" } }));
@@ -663,7 +663,7 @@ describe("scheduled spend binding boundary", () => {
     it("pauses an active capped run whose end time has passed, and leaves a running one alone", async () => {
       const capped = (id: string, endTime: string) => ({ ...boundCampaign, id, meta_campaign_id: `meta-${id}`, raw: { cap: { adSetId: `set-${id}`, endTime } } });
       configureAdmin([capped("ended", "2026-01-01T00:00:00.000Z"), capped("running", "2999-01-01T00:00:00.000Z")],
-        [{ business_id: "business-1", weekly_cap_rupees: null, alert_pct: 80, auto_pause: false }]);
+        [{ business_id: "business-1", weekly_cap_rupees: null, weekly_cap_currency: "INR", alert_pct: 80, auto_pause: false }]);
       mocks.listSettlingBusinesses.mockResolvedValue([]);
       mocks.getCustomerBalance.mockResolvedValue({ held: false, reservations: [
         { campaignId: "ended", reservationId: "reservation-ended", state: "active" },
