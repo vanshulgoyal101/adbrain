@@ -6,7 +6,7 @@ import { campaignNameDate, defaultCampaignName } from "@/lib/campaign/draft-name
 import { defaultTargeting, targetingFromEditor } from "@/lib/campaign/editor-targeting";
 import { buildManualDraftInput } from "@/lib/campaign/manual-draft-input";
 import { parseWhatsAppStatus } from "@/lib/meta-shared/whatsapp-status-shared";
-import type { WhatsAppNumberSource } from "@/lib/meta-shared/whatsapp-status-shared";
+import type { WhatsAppNumberChoice, WhatsAppNumberSource } from "@/lib/meta-shared/whatsapp-status-shared";
 import type { MetaConnectClient } from "@/lib/meta-connect-ui/client";
 import { buildActivationPatch, buildCreateCampaignRequest, isTerminalOperation } from "@/lib/meta-connect-ui/campaign-flow";
 import type { Campaign } from "@/lib/types";
@@ -37,6 +37,8 @@ export type GoLiveResult =
   // #1990: `billing` is Meta's BILLING_REQUIRED, said in the owner's language by step 3 rather than in `messages`.
   | { kind: "blocked"; messages: string[]; billing?: true }
   | { kind: "refused"; message: string; campaignId?: string }
+  // Several WhatsApp numbers and none chosen: nothing is saved; the owner picks one here and taps Go live again.
+  | { kind: "choose"; message: string; numbers: WhatsAppNumberChoice[] }
   | { kind: "failed"; message: string };
 
 export type GoLiveDeps = {
@@ -55,6 +57,8 @@ export type GoLiveInput = {
   ads: { id: string; headline?: string | null }[];
   dailyBudgetRupees: number;
   capDays: number;
+  /** The number the owner picked when more than one is offered (`choiceId` of a number Meta just listed). */
+  whatsappChoiceId?: string;
 };
 
 const POLLS = 60;
@@ -80,7 +84,7 @@ const errorText = (reason: unknown, fallback: string) => reason instanceof Error
 export const GO_LIVE_STALE = "This campaign changed after it was checked. Nothing was spent. Tap Go live again.";
 export const GO_LIVE_META_BUSY = "Meta is busy. Nothing was spent. Try again in a minute.";
 export const GO_LIVE_WHATSAPP_UNREADABLE = "Couldn't check your WhatsApp number with Meta. Nothing was spent. Try again.";
-export const GO_LIVE_WHATSAPP_CHOOSE = "Choose your WhatsApp number in Campaigns. Nothing was spent.";
+export const GO_LIVE_WHATSAPP_CHOOSE = "Choose the WhatsApp number your ad should message. Nothing was spent.";
 const isConflict = (reason: unknown) => typeof reason === "object" && reason !== null && (reason as { code?: unknown }).code === "CONFLICT";
 
 async function sha256Hex(payload: string): Promise<string> {
@@ -131,10 +135,11 @@ export async function goLive(deps: GoLiveDeps, input: GoLiveInput, onStep: (step
       if (whatsapp.state === "busy") return { kind: "failed", message: GO_LIVE_META_BUSY };
       if (whatsapp.state === "unavailable") return { kind: "failed", message: GO_LIVE_WHATSAPP_UNREADABLE };
       if (whatsapp.state === "ready" && whatsapp.businessUnavailable) return { kind: "failed", message: GO_LIVE_WHATSAPP_UNREADABLE };
-      if (whatsapp.state === "ready" && whatsapp.numbers.length > 1) {
-        return { kind: "failed", message: GO_LIVE_WHATSAPP_CHOOSE };
+      const chosen = whatsapp.state === "ready" ? whatsapp.numbers.find(({ choiceId }) => choiceId === input.whatsappChoiceId) : undefined;
+      if (whatsapp.state === "ready" && whatsapp.numbers.length > 1 && !chosen) {
+        return { kind: "choose", message: GO_LIVE_WHATSAPP_CHOOSE, numbers: whatsapp.numbers };
       }
-      const choice = whatsapp.state === "ready" ? whatsapp.numbers[0] : undefined;
+      const choice = chosen ?? (whatsapp.state === "ready" ? whatsapp.numbers[0] : undefined);
       const name = defaultCampaignName({
         headline: input.ads[0]?.headline, businessName: input.businessName, destination: "whatsapp",
         date: campaignNameDate(deps.now?.() ?? new Date()),

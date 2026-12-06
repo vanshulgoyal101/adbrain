@@ -13,6 +13,7 @@ import { SetupSpine } from "@/components/setup-spine";
 import { WeeklyCapLine } from "@/components/weekly-cap-line";
 import { BUDGET_PRESETS } from "@/lib/campaign/budget";
 import { capWithGstPaise } from "@/lib/payments-shared/allocation";
+import { WhatsAppNumberPicker } from "@/components/whatsapp-number-picker";
 import { goLive, type GoLiveResult, type GoLiveStep } from "@/lib/campaign/setup-go-live-flow";
 import { weeklyCapNotice, type CampaignSpend } from "@/lib/campaign/spend";
 import { creativeThumbnailUrl } from "@/lib/creative/thumbnail";
@@ -153,6 +154,7 @@ export function SetupGoLive({ business, ads, pageConnected, funding, whatsappNum
   }
   const [step, setStep] = useState<GoLiveStep | null>(null);
   const [result, setResult] = useState<GoLiveResult | null>(null);
+  const [whatsappChoiceId, setWhatsappChoiceId] = useState<string | undefined>();
   const selectedVideoItems = pageConnected && prepareWords && result?.kind !== "live"
     ? ads.flatMap((ad) => ad.media_asset_id && videoAssetIds.includes(ad.media_asset_id)
       ? [{ id: ad.media_asset_id, label: ad.headline?.trim() || t("goLive.yourAd") }] : [])
@@ -181,7 +183,7 @@ export function SetupGoLive({ business, ads, pageConnected, funding, whatsappNum
     try {
       const outcome = await goLive(
         { client: createMetaConnectClient(), fetch: (...args) => fetch(...args), storage: sessionStore() },
-        { businessId: business.id, businessName: business.name, ads, dailyBudgetRupees: daily, capDays: days },
+        { businessId: business.id, businessName: business.name, ads, dailyBudgetRupees: daily, capDays: days, whatsappChoiceId },
         setStep,
       );
       if (outcome.kind === "connect") setConnectOpen(true);
@@ -309,6 +311,13 @@ export function SetupGoLive({ business, ads, pageConnected, funding, whatsappNum
           <p>{result.message}</p>
           <p className="mt-1">{t("goLive.savedPaused")}</p>
           <Link href="/campaigns?all=1" className={linkClass}>{t("goLive.openCampaigns")}</Link>
+        </div>
+      )}
+      {result?.kind === "choose" && (
+        <div className="mt-4 flex flex-col gap-2">
+          <p role="alert" className="text-sm text-slate-950">{result.message}</p>
+          <WhatsAppNumberPicker options={result.numbers} selected={result.numbers.find((option) => option.choiceId === whatsappChoiceId)}
+            wanted="" businessUnavailable={false} onChoose={(choice) => setWhatsappChoiceId(choice.choiceId)} />
         </div>
       )}
       {result?.kind === "failed" && <p role="alert" className="mt-4 text-sm text-slate-950">{result.message}</p>}

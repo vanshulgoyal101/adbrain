@@ -87,7 +87,7 @@ export function WhatsAppNumberPicker({ options, selected, wanted, businessUnavai
 
   const page = options.find(({ source }) => source === "page");
   return <div className="flex min-w-0 flex-col gap-1.5">
-    <Label htmlFor="whatsapp-number">WhatsApp button number</Label>
+    <Label htmlFor="whatsapp-number">{tn("whatsappSetup.pickerLabel")}</Label>
     <select
       id="whatsapp-number"
       value={selected ? choiceValue(selected) : `unavailable:${wanted}`}
@@ -98,11 +98,11 @@ export function WhatsAppNumberPicker({ options, selected, wanted, businessUnavai
       className="h-11 w-full min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-3 text-sm outline-none focus:border-blue-500"
     >
       {!selected && <option value={`unavailable:${wanted}`} disabled>
-        {wanted ? `${wanted} (previously selected; check this number)` : "Choose your WhatsApp number"}
+        {wanted ? tn("whatsappSetup.pickerPrevious", { number: wanted }) : tn("whatsappSetup.pickerChoose")}
       </option>}
       {options.map((choice) => (
         <option key={choiceValue(choice)} value={choiceValue(choice)}>
-          {choice.masked} ({choice.source === "page" ? "linked to your Page" : "your WhatsApp Business account"})
+          {tn(choice.source === "page" ? "whatsappSetup.pickerPage" : "whatsappSetup.pickerBusiness", { number: choice.masked })}
         </option>
       ))}
     </select>
@@ -111,6 +111,6 @@ export function WhatsAppNumberPicker({ options, selected, wanted, businessUnavai
       type="button"
       className="min-h-11 max-w-full self-start text-left text-sm font-medium text-blue-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
       onClick={() => onChoose(page)}
-    >Use Page number {page.masked}</button>}
+    >{tn("whatsappSetup.pickerUsePage", { number: page.masked })}</button>}
   </div>;
 }

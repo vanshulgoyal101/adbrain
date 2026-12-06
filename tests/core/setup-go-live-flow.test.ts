@@ -350,9 +350,20 @@ describe("core: setup Go live one tap (#1271 4b) on recorded Meta answers", () =
       { masked: "+91 ••••• 0000", source: "page", choiceId: "b".repeat(64) },
     ];
     const { deps, calls, storage } = await api({ whatsapp: { status: 200, body: { state: "ready", numbers: choices } } });
-    await expect(goLive(deps, input)).resolves.toEqual({ kind: "failed", message: GO_LIVE_WHATSAPP_CHOOSE });
+    await expect(goLive(deps, input)).resolves.toEqual({ kind: "choose", message: GO_LIVE_WHATSAPP_CHOOSE, numbers: choices });
     expect(calls).toEqual(["GET /api/meta/connections/status", "GET /api/meta/whatsapp"]);
     expect(storage.items.size).toBe(0);
+  });
+
+  it("goes on with the number the owner chose from several, so the choice is never a dead end", async () => {
+    const choices = [
+      { masked: MASKED, source: "business", choiceId: CHOICE_ID },
+      { masked: "+91 ••••• 0000", source: "page", choiceId: "b".repeat(64) },
+    ];
+    const { deps, calls, draft } = await api({ whatsapp: { status: 200, body: { state: "ready", numbers: choices } } });
+    await goLive(deps, { ...input, whatsappChoiceId: "b".repeat(64) });
+    expect(calls).toContain("POST /api/campaign-drafts");
+    expect(draft()).toMatchObject({ whatsappNumber: "+91 ••••• 0000", whatsappNumberSource: "page", whatsappNumberChoiceId: "b".repeat(64) });
   });
 
   it("a 429 'busy' answer from the route (Meta 80008) stops with the busy message and saves nothing (#2841)", async () => {
