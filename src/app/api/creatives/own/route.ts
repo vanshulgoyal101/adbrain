@@ -47,7 +47,7 @@ export const POST = observeRoute("/api/creatives/own", "POST", async (req: Reque
       return [row.id, { bytes: await readVerifiedMedia(admin, row), contentType: row.mime, kind: row.kind }] as const;
     })));
   } catch (error) {
-    if (error instanceof MediaError) return mediaErrorResponse(error);
+    if (error instanceof MediaError) return await mediaErrorResponse(error);
     return serverError("creatives.own.media", error, await ownerError("ownWordsMediaUnavailable"), 503);
   }
   if (photos.size !== items.length) return apiError(await ownerError("ownWordsMediaUnavailable"), 503);

@@ -34,6 +34,6 @@ export const GET = observeRoute("/api/media", "GET", async (req: Request) => {
       },
     });
   } catch (error) {
-    return mediaErrorResponse(error);
+    return await mediaErrorResponse(error);
   }
 });

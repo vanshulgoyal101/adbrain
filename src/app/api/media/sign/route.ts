@@ -30,7 +30,7 @@ export const POST = observeRoute("/api/media/sign", "POST", async (req: Request)
   const limited = await rateLimitResponse(`media-sign:${session.user.id}`, { limit: 60, windowMs: 10 * 60_000 });
   if (limited) return limited;
   const parsed = body.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return apiError("Choose a photo to add.", 400);
+  if (!parsed.success) return apiError(await ownerError("mediaBadRequest"), 400);
   const business = await ownedBusiness(session.client, parsed.data.businessId);
   if (!business) return apiError("Business not found", 404);
   try {
@@ -43,6 +43,6 @@ export const POST = observeRoute("/api/media/sign", "POST", async (req: Request)
     });
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
-    return mediaErrorResponse(error);
+    return await mediaErrorResponse(error);
   }
 });
