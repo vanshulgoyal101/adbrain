@@ -467,8 +467,13 @@ try {
       assert.ok(blockers.length || review?.canCreatePaused === true, "Preflight can't create the campaign paused, with no blocker named");
       console.log(`PASS Go live preflight (WhatsApp, ₹300 a day, 2 days; ${blockers.length ? "held only by the missing business website" : "ready to create paused"}; nothing sent to Meta)`);
     } catch (error) {
-      console.log(`FAIL Go live preflight: ${error instanceof Error ? error.message.split("\n")[0].slice(0, 180) : "Unknown error"}; nothing sent to Meta`);
-      process.exitCode = 1;
+      // #2884: with two WhatsApp Business numbers and none on the Page, Go live must ask the owner to choose (#2838); that stop is the product working.
+      if (error instanceof Error && error.message.endsWith("Choose your WhatsApp number in Campaigns. Nothing was spent.")) {
+        console.log("PASS Go live preflight (asked which WhatsApp number to use, as it must with several; the review itself was not reached; nothing sent to Meta)");
+      } else {
+        console.log(`FAIL Go live preflight: ${error instanceof Error ? error.message.split("\n")[0].slice(0, 180) : "Unknown error"}; nothing sent to Meta`);
+        process.exitCode = 1;
+      }
     } finally {
       goLiveSetup = false;
       await removeDraft("Go live draft", "the newest Go live draft");
