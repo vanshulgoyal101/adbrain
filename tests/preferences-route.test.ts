@@ -55,6 +55,18 @@ describe("declared preference API", () => {
     expect(mocks.state).toHaveBeenCalledTimes(1);
   });
 
+  it("explains a refused preference in words, never the database's English", async () => {
+    const body = { businessId, operation: "save", expectedEpoch: 3, category: "tone", value: "Mention the weekly offer" };
+    for (const [message, pattern] of [["Invalid preference content", /short style note/], ["Preferences are paused", /paused/i], ["Preference limit reached", /\(12\)/]] as const) {
+      mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: "22023", message } });
+      const response = await POST(request(body));
+      expect(response.status).toBe(400);
+      const { error } = await response.json();
+      expect(error).toMatch(pattern);
+      expect(error).not.toBe(message);
+    }
+  });
+
   it("rejects an unbounded or missing preference without invoking the RPC", async () => {
     expect((await POST(request({ businessId, operation: "save", expectedEpoch: 0, category: "tone", value: "x".repeat(161) }))).status).toBe(400);
     expect((await POST(request({ businessId, operation: "forget", expectedEpoch: 0 }))).status).toBe(400);
