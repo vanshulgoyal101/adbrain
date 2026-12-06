@@ -63,7 +63,7 @@ describe("brand validation", () => {
   });
 
   it("rejects garbage and non-web schemes instead of guessing a link (#470)", () => {
-    for (const value of ["not a site", "javascript:alert(1)", "mailto:owner@vanshul.com", "ftp://files.vanshul.com", "localhost:3000", "https://"]) {
+    for (const value of ["not a site", "javascript:alert(1)", "mailto:owner@vanshul.com", "ftp://files.vanshul.com", "localhost:3000", "https://", "https://user:pass@example.com", "https://user@example.com", "user:secret@example.com", "http://-bad.com", "bad-.example.com"]) {
       expect(normalizeWebsite(value), value).toBeNull();
       expect(isValidWebsite(value), value).toBe(false);
     }
