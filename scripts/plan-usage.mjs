@@ -23,11 +23,43 @@ export function usageLines(usage, quotas = FREE_QUOTAS, threshold = 0.8) {
   });
 }
 
+/** Hobby has no Active CPU endpoint (#2899): function GB-hours ÷ 2 GB (the memory size) bounds CPU hours from above. */
+export const VERCEL_CPU_LIMIT_HOURS = 4;
+export const VERCEL_ALERT_HOURS = 2;
+export function vercelCpuCeiling(days) {
+  const gbHours = days.reduce((sum, day) => sum + (day.function_execution_successful_gb_hours ?? 0) + (day.function_execution_error_gb_hours ?? 0) + (day.function_execution_timeout_gb_hours ?? 0), 0);
+  return { gbHours, cpuHours: gbHours / 2 };
+}
+
 const TITLE = "Supabase free-plan quota above 80%";
 const REPO = "vanshulgoyal101/adbrain";
+const VERCEL_TITLE = "Vercel Active CPU ceiling above 2 h this month";
+
+async function vercelCheck(dryRun) {
+  let token = process.env.VERCEL_TOKEN;
+  if (!token) {
+    const file = await readFile(join(homedir(), "Development/copilot/adbrain/.env.local"), "utf8").catch(() => "");
+    token = parseEnv(file).VERCEL_TOKEN;
+  }
+  if (!token) throw new Error("Vercel token is unavailable");
+  const now = new Date();
+  const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+  const response = await fetch(`https://api.vercel.com/v2/usage?type=requests&from=${from}&to=${now.toISOString()}&slug=vanshul-goyals-projects`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!response.ok) throw new Error(`vercel usage ${response.status}`);
+  const { gbHours, cpuHours } = vercelCpuCeiling((await response.json()).data ?? []);
+  const line = `Vercel function time this month: ${gbHours.toFixed(2)} GB-h, so Active CPU is at most ${cpuHours.toFixed(2)} h of ${VERCEL_CPU_LIMIT_HOURS} h`;
+  console.log(`${cpuHours >= VERCEL_ALERT_HOURS ? "OVER " : ""}${line}`);
+  if (cpuHours < VERCEL_ALERT_HOURS || dryRun) return;
+  const body = `DevOps (automatic, #2899), ${now.toISOString().slice(0, 16)}Z:\n- **${line}**\n\n→ DevOps: cut smoke bursts and crons; → CEO: plan decision.`;
+  const open = JSON.parse(execFileSync("gh", ["issue", "list", "-R", REPO, "--state", "open", "--search", `in:title "${VERCEL_TITLE}"`, "--json", "number"], { encoding: "utf8" }));
+  if (open.length) execFileSync("gh", ["issue", "comment", String(open[0].number), "-R", REPO, "--body", body], { stdio: "ignore" });
+  else execFileSync("gh", ["issue", "create", "-R", REPO, "-l", "core", "-l", "owner:devops", "-t", VERCEL_TITLE, "-b", body], { stdio: "ignore" });
+}
 
 async function main() {
   const { values } = parseArgs({ options: { "dry-run": { type: "boolean", default: false } } });
+  // Independent checks: a Vercel failure must not hide the Supabase alert, and the reverse.
+  const vercel = vercelCheck(values["dry-run"]).catch((error) => { console.error(`plan-usage vercel: ${String(error?.message ?? error).slice(0, 200)}`); process.exitCode = 1; });
   const env = parseEnv(await readFile(join(homedir(), "Development/copilot/arcade/.env"), "utf8"));
   if (!env.SUPABASE_TOKEN) throw new Error("Supabase Management token is unavailable");
   const response = await fetch("https://api.supabase.com/v1/projects/kmzuxrvfrwwpwmoovwcp/database/query", {
@@ -40,6 +72,7 @@ async function main() {
   const lines = usageLines({ database: Number(row.database), storage: Number(row.storage), mau: Number(row.mau) });
   for (const line of lines) console.log(`${line.over ? "OVER " : ""}${line.text}`);
   const over = lines.filter((line) => line.over);
+  await vercel;
   if (!over.length || values["dry-run"]) return;
   const body = `DevOps (automatic, #1856), ${new Date().toISOString().slice(0, 16)}Z:\n${lines.map((l) => `- ${l.over ? "**" : ""}${l.text}${l.over ? "**" : ""}`).join("\n")}\n- Egress: not in the API; check the dashboard › Usage.\n\n→ DevOps: free space (e.g. #1891's prune) or → CEO: plan decision (#884).`;
   const open = JSON.parse(execFileSync("gh", ["issue", "list", "-R", REPO, "--state", "open", "--search", `in:title "${TITLE}"`, "--json", "number"], { encoding: "utf8" }));
