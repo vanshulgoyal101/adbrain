@@ -151,7 +151,9 @@ export function Studio({
       {empty && <StudioEmpty />}
       {!empty && <Stepper
         current={AD_FLOW[workflowStep - 1]}
-        details={{ Review: `${reviewCount} awaiting approval`, Launch: `${approvedCount} ready for a campaign` }}
+        labels={{ steps: tx("stepsLabel"), Brief: tx("stepBrief"), Create: tx("stepCreate"), Review: tx("stepReview"), Launch: tx("stepLaunch") }}
+        lang={locale === "en" ? undefined : locale}
+        details={{ Review: tn("studioTexts.awaitingApproval", { count: reviewCount }), Launch: tn("studioTexts.readyForCampaign", { count: approvedCount }) }}
       />}
       <MakeMoreForm
         open={(items.length === 0 && !empty) || Boolean(pendingGeneration)}
@@ -178,7 +180,7 @@ export function Studio({
 
       {items.length === 0 ? null : selectedCreative ? (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,1.2fr)]">
-          <section aria-label="Ads" className="scrollbar-stable min-w-0 space-y-3 lg:max-h-[75vh] lg:overflow-y-auto">
+          <section aria-label={tn("studioTexts.adsTitle")} className="scrollbar-stable min-w-0 space-y-3 lg:max-h-[75vh] lg:overflow-y-auto">
             <StudioBatchList batches={batches} selectedId={selectedCreative.id} renderAds={adList} />
             {setAsideItems.length > 0 && (
               <details open={setAsideItems.some((item) => item.id === selectedCreative.id) || undefined} className="border-t border-slate-200 pt-2">

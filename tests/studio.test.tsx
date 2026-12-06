@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { NoticesProvider } from "@/i18n/notices";
+import hiMessages from "../messages/hi.json";
 import {
   act,
   fireEvent,
@@ -995,6 +997,17 @@ describe("<Studio> review board", () => {
       "href",
       `/campaigns?new=1&creatives=${ads.slice(0, 13).map((ad) => ad.id).join(",")}`,
     );
+  });
+
+  it("#3397: the stepper, header and batch line read in Hindi", () => {
+    const ads = [0, 1, 2].map((index) => creative({ id: `c${index}`, status: index < 2 ? "approved" : "draft", variant_group: index < 2 ? "g-new" : "g-old", created_at: index < 2 ? "2026-10-26T09:30:00Z" : "2026-10-14T05:00:00Z" }));
+    render(<NoticesProvider words={{ locale: "hi", messages: hiMessages.notices } as never}><Studio business={business} initialCreatives={ads} locale="hi" /></NoticesProvider>);
+    expect(screen.getByRole("list", { name: "विज्ञापन के चरण" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "कैंपेन बनाएँ (2)" })).toBeInTheDocument();
+    expect(screen.getByText("मंज़ूर किए हुए डाउनलोड करें (2)")).toBeInTheDocument();
+    expect(screen.getByText(/बनाए गए 26 .* · 2 विज्ञापन/)).toBeInTheDocument();
+    expect(screen.queryByText(/ads$/)).toBeNull();
+    expect(screen.queryByText(/Create campaign|Export approved/)).toBeNull();
   });
 
   // #1162: on a phone the details sit below every batch; a tile tap must bring them into view.
