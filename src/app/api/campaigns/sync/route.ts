@@ -1,3 +1,4 @@
+import { isSupportedAdAccountCurrency } from "@/lib/meta-shared/ad-account-money";
 import { observeRoute } from "@/lib/observability/logger";
 import { ownerError, ownerAccessError } from "@/i18n/request-locale";
 import { NextResponse } from "next/server";
@@ -38,7 +39,7 @@ async function handlePOST(request: Request) {
   try {
     const context = await requireOwnedBusiness(business.id);
     const result = await withMetaConnection(context, { purpose: "read_insights" }, async (meta, connection) => {
-      if (!connection.selected || connection.selected.currency !== "INR") throw new Error("Unsupported connection currency.");
+      if (!connection.selected || !isSupportedAdAccountCurrency(connection.selected.currency)) throw new Error("Unsupported connection currency.");
       const page = await meta.listCampaignsPage(cursor.data ?? undefined);
       const rows = [];
       const skippedCampaigns: SkippedCampaign[] = [];

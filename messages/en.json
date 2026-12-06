@@ -2705,7 +2705,7 @@
   },
   "review": {
     "noMetaConnection": "Connect Facebook and choose your Page and ad account.",
-    "currency": "Choose an ad account that pays in Indian rupees (INR).",
+    "currency": "Choose an ad account that pays in Indian rupees (INR) or Canadian dollars (CAD).",
     "metaAccess": "Meta hasn't confirmed AdBrain can create campaigns in this ad account. Connect Facebook again and allow every permission it asks for.",
     "noAds": "Choose at least one ad to send to Meta.",
     "adGone": "One of the ads you chose isn't available any more. Choose your ads again.",
@@ -2737,7 +2737,7 @@
     "noWebsite": "Add your business website on the Your business page. Meta lead ads must link to the advertiser's own website, not Facebook.",
     "adPolicy": "\"{term}\" in the ad \"{named, select, yes {{headline}} other {without a headline}}\" is {kind, select, health {a health promise} other {a promise}} Meta rejects. Edit the ad to describe the service instead.",
     "budgetZero": "Set a daily budget above ₹0.",
-    "budgetLow": "Meta needs at least ₹{min} a day. Set a daily budget of ₹{min} or more.",
+    "budgetLow": "Meta needs at least {min} a day. Set a daily budget of {min} or more.",
     "noAgeRange": "Choose an age range, or let AdBrain recommend one, before reviewing.",
     "radius": "Set the city radius between 17 and 80 km; Meta allows nothing outside that range.",
     "cityRadius": "\"City only\" came back from Meta with a radius. Choose the locations again.",

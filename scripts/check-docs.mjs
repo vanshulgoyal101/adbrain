@@ -249,7 +249,7 @@ const MONEY_SOURCES = {
   planPaise: ["src/lib/plan/status.ts", /PLAN_PRICE_PAISE = ([\d_]+)/],
   evidenceSpend: ["src/lib/campaign/verdict.ts", /EVIDENCE_MIN_SPEND = ([\d_]+)/],
   bestMargin: ["src/lib/meta/insights.ts", /BEST_AD_MARGIN = ([\d.]+)/],
-  metaMinDaily: ["src/lib/campaign/preflight.ts", /META_MIN_DAILY_BUDGET_RUPEES = ([\d_]+)/],
+  metaMinDaily: ["src/lib/meta-shared/ad-account-money.ts", /INR: \{ currency: "INR", exponent: 2, minDailyBudget: ([\d_]+)/],
   storySafe: ["src/lib/creative/design.ts", /STORY_SAFE = \{ top: ([\d.]+), bottom: ([\d.]+), side: ([\d.]+) \}/],
 };
 // Illustrative figures, not prices: a cost per chat, an offer, a result read, an empty-insights read.

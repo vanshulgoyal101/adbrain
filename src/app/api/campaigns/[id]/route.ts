@@ -1,3 +1,4 @@
+import { isSupportedAdAccountCurrency } from "@/lib/meta-shared/ad-account-money";
 import { observeRoute } from "@/lib/observability/logger";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
@@ -123,6 +124,7 @@ async function handlePATCH(req: Request, { params }: { params: Promise<{ id: str
 
   // Spend guardrail: block turning a campaign on if it would push the weekly
   // commitment past the business's cap.
+  let weeklyCapSet = false;
   if (action === "active") {
     const verifiedSpend = await Promise.all([
       getSpendLimits(campaign.business_id),
@@ -130,6 +132,7 @@ async function handlePATCH(req: Request, { params }: { params: Promise<{ id: str
     ]).catch(() => null);
     if (!verifiedSpend) return apiError(say("spendLimitsUnverified"), 503);
     const [limits, spend] = verifiedSpend;
+    weeklyCapSet = limits.weeklyCapRupees !== null;
     const otherActive = spend.filter((c) => c.status === "active" && c.id !== id);
     const projection = wouldExceedCap(
       otherActive,
@@ -200,7 +203,9 @@ async function handlePATCH(req: Request, { params }: { params: Promise<{ id: str
           throw new ConnectionAccessError("UNAVAILABLE", blockers[0]?.message ?? say("activationAccessUnconfirmed"), { retryable: state === "unknown" });
         }
         if (parsed.data.status === "active") {
-          if (!Number.isFinite(campaign.daily_budget) || (campaign.daily_budget ?? 0) <= 0 || connection.selected?.currency !== "INR") {
+          if (!Number.isFinite(campaign.daily_budget) || (campaign.daily_budget ?? 0) <= 0 || !isSupportedAdAccountCurrency(connection.selected?.currency)
+            // The weekly cap is stored in rupees; it cannot be applied to another currency.
+            || (weeklyCapSet && connection.selected?.currency !== "INR")) {
             throw new ConnectionAccessError("UNAVAILABLE", say("budgetCurrencyUnverified"));
           }
           const capDays = parsed.data.capDays;
