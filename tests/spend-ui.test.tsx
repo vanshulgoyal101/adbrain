@@ -84,6 +84,13 @@ describe("<SpendGuardrails>", () => {
     expect(screen.getByRole("checkbox")).toBeChecked();
   });
 
+  it("labels the cap and shows the meter in the account's currency (#3479)", () => {
+    const cad = limits({ weeklyCapRupees: 700, weeklyCapCurrency: "CAD" });
+    render(<SpendGuardrails limits={cad} evaluation={evaluateSpend([{ id: "c1", status: "active", dailyBudget: 50, spend: 0 }], cad)} accountCurrency="CAD" />);
+    expect(screen.getByLabelText("Weekly cap (CA$)")).toHaveValue(700);
+    expect(screen.getByText(/CA\$350 \/ CA\$700/)).toBeTruthy();
+  });
+
   it("shows a blank cap field when there is no cap", () => {
     renderForm({ weeklyCapRupees: null });
     expect(screen.getByLabelText("Weekly cap (₹)")).toHaveValue(null);
@@ -123,7 +130,7 @@ describe("<SpendGuardrails>", () => {
     renderForm();
     fireEvent.change(screen.getByLabelText("Weekly cap (₹)"), { target: { value } });
     fireEvent.click(screen.getByRole("button", { name: /save guardrails/i }));
-    expect(screen.getByRole("alert")).toHaveTextContent("positive whole-rupee cap");
+    expect(screen.getByRole("alert")).toHaveTextContent("positive whole-number cap");
     expect(fetch).not.toHaveBeenCalled();
   });
 
