@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/noto-sans";
 
 :root {
   /* #403 design system: one set of tokens for the homepage and the app. */
@@ -32,8 +33,8 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-accent: var(--accent);
   --color-surface-subtle: var(--surface-subtle);
-  /* #1503: one stack. Hindi and Punjabi use the phone's own faces (Android: Noto, iOS: Kohinoor/Mukta Mahee): no download. */
-  --font-sans: "DM Sans Variable", "Noto Sans Devanagari", "Kohinoor Devanagari", "Noto Sans Gurmukhi", "Mukta Mahee", sans-serif;
+  /* DM Sans remains the Latin face; bundled Noto Sans supplies ₹ and scripts DM Sans does not cover. */
+  --font-sans: "DM Sans Variable", "Noto Sans Variable", "Noto Sans Devanagari", "Kohinoor Devanagari", "Noto Sans Gurmukhi", "Mukta Mahee", sans-serif;
   --font-display: var(--font-sans);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --color-primary-hover: var(--primary-hover);
