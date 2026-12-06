@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { brandUsable } from "@/lib/brand/usable";
-import { setupFieldErrors, setupFieldsFrom, setupLocations, setupPhone } from "@/lib/brand/setup-fields";
+import { setupFieldErrors, setupFieldsFrom, setupLocations } from "@/lib/brand/setup-fields";
 import type { Business } from "@/lib/types";
 
 // #1269 (#1251 WS1 slice 2): step 1 'Your business' is the five brandUsable fields (#1136), saved as typed.
@@ -49,16 +49,8 @@ describe("core: setup fields (#1269)", () => {
       vertical: "Say what you sell, in a few words.",
       locations: "Add at least one city or area.",
       offer: "Add one offer, like a free visit or a first-time price.",
-      phone: "Enter a 10-digit mobile number.",
+      phone: "That number's length isn't right. Use 10 digits for India, or + and the country code (like +1…) for another country.",
     });
-  });
-
-  it("a 10-digit mobile, with or without +91 or 0", () => {
-    expect(setupPhone("98765 43210")).toBe("9876543210");
-    expect(setupPhone("+91 98765-43210")).toBe("9876543210");
-    expect(setupPhone("098765 43210")).toBe("9876543210");
-    expect(setupPhone("12345 67890")).toBeNull();
-    expect(setupPhone("98765")).toBeNull();
   });
 
   it("places are one per line; a comma stays inside the place", () => {
@@ -76,7 +68,7 @@ describe("core: setup fields (#1269)", () => {
     expect(setupFieldErrors(site)).toEqual({});
     expect(setupFieldErrors({ ...site, website: "" })).toEqual({ website: "Add the website or page people should go to." });
     expect(setupFieldErrors({ ...site, website: "not a link" })).toHaveProperty("website");
-    expect(setupFieldErrors({ ...site, phone: "12345" })).toEqual({ phone: "Enter a 10-digit mobile number." });
+    expect(setupFieldErrors({ ...site, phone: "12345" })).toEqual({ phone: "That number's length isn't right. Use 10 digits for India, or + and the country code (like +1…) for another country." });
     expect(setupFieldErrors({ ...complete, phone: "", destination: "whatsapp", website: "sunpeak.in" })).toHaveProperty("phone");
   });
 });
@@ -140,12 +132,18 @@ describe("core: saveSetupBusiness writes only the five fields (#1269)", () => {
     expect(mocks.logEvent).toHaveBeenCalledWith(expect.objectContaining({ action: "business.update", eventAttributes: { brandUsable: true } }));
   });
 
-  it("never blanks a saved name or writes an unfinished phone", async () => {
+  it("never blanks a saved name; a typed phone that isn't usable fails the save visibly (#3379)", async () => {
     mocks.current.mockResolvedValue({ data: { offers: [] }, error: null });
     mocks.written.mockResolvedValue({ data: { id: "b1", name: "Saved", vertical: "local business", phone: null, locations: [], offers: [] }, error: null });
     const { saveSetupBusiness } = await import("@/app/(app)/brand/actions");
-    await expect(saveSetupBusiness("b1", { name: "", vertical: "", locations: "", offer: "", phone: "98765" })).resolves.toMatchObject({ ok: true, usable: false });
-    expect(mocks.update).toHaveBeenCalledWith({ locations: [] });
+    await expect(saveSetupBusiness("b1", { name: "", vertical: "", locations: "", offer: "", phone: "98765" }))
+      .resolves.toMatchObject({ ok: false, error: expect.stringContaining("length") });
+    expect(mocks.update).not.toHaveBeenCalled();
+    await expect(saveSetupBusiness("b1", { name: "", vertical: "", locations: "", offer: "", phone: "" })).resolves.toMatchObject({ ok: true, usable: false });
+    expect(mocks.update).toHaveBeenCalledWith({ phone: null, locations: [] });
+    mocks.update.mockClear();
+    await saveSetupBusiness("b1", { name: "", vertical: "", locations: "", offer: "", phone: "+1 125 5501 366" });
+    expect(mocks.update).toHaveBeenCalledWith({ phone: "+1 125 5501 366", locations: [] });
   });
 
   it("a blank offer box leaves every saved offer untouched (#1401)", async () => {
@@ -481,11 +479,30 @@ describe("core: <SetupBusinessStep> (#1269)", () => {
     expect(brandUsable({ ...saved, locations: setupLocations(saved.locations), offers: [saved.offer] })).toBe(true);
   });
 
+  it("#3379: Meta's pre-filled test number goes through Make my ads; a 10-digit number that is not a mobile says why, in English and Hindi", async () => {
+    await step();
+    type("What you sell", complete.vertical);
+    type("Where you serve", complete.locations);
+    type("Your offer", complete.offer);
+    type("WhatsApp number", "5501668888");
+    await act(async () => fireEvent.click(makeMyAds()));
+    expect(screen.getByText("Indian mobiles start with 6-9. For another country, start with + and the country code (like +1…).")).toBeInTheDocument();
+    expect(mocks.push).not.toHaveBeenCalled();
+    type("WhatsApp number", "+1 125 5501 366");
+    await act(async () => fireEvent.click(makeMyAds()));
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/create"));
+    expect(mocks.saveSetupBusiness.mock.calls.at(-1)![1]).toMatchObject({ phone: "+1 125 5501 366" });
+    const hi = await import("../../messages/hi.json");
+    expect(hi.setup.business.errors.phoneIndia).toContain("6-9");
+    expect(Object.keys(hi.setup.business.errors).filter((key) => key.startsWith("phone")).sort())
+      .toEqual(["phoneEmpty", "phoneFormat", "phoneIndia", "phoneLength"]);
+  });
+
   it("an incomplete step says what's missing and stays", async () => {
     await step();
     await act(async () => fireEvent.click(makeMyAds()));
     expect(screen.getByText("Say what you sell, in a few words.")).toBeInTheDocument();
-    expect(screen.getByText("Enter a 10-digit mobile number.")).toBeInTheDocument();
+    expect(screen.getByText("Enter your WhatsApp number.")).toBeInTheDocument();
     expect(screen.getByLabelText("What you sell")).toHaveFocus();
     expect(mocks.push).not.toHaveBeenCalled();
   });

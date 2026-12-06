@@ -1,4 +1,5 @@
 import { brandDestination, type BrandDestination } from "@/lib/brand/usable";
+import { PHONE_MESSAGES, phoneProblem } from "@/lib/brand/phone";
 import { normalizeWebsite } from "@/lib/brand/validation";
 
 /**
@@ -38,16 +39,6 @@ export function setupLocations(value: string): string[] {
   return value.split("\n").map((line) => line.trim()).filter(Boolean);
 }
 
-/** A 10-digit Indian mobile, with or without +91 / 0 and spaces; null otherwise. */
-export function setupPhone(value: string): string | null {
-  if (!/^\+?[\d\s()-]+$/.test(value.trim())) return null;
-  const digits = value.replace(/\D/g, "");
-  const local = digits.length === 12 && digits.startsWith("91") ? digits.slice(2)
-    : digits.length === 11 && digits.startsWith("0") ? digits.slice(1)
-    : digits;
-  return /^[6-9]\d{9}$/.test(local) ? local : null;
-}
-
 export function setupFieldErrors(fields: SetupBusinessFields): Partial<Record<SetupField, string>> {
   const errors: Partial<Record<SetupField, string>> = {};
   if (!fields.name.trim()) errors.name = "Add your business name.";
@@ -55,8 +46,9 @@ export function setupFieldErrors(fields: SetupBusinessFields): Partial<Record<Se
   if (!setupLocations(fields.locations).length) errors.locations = "Add at least one city or area.";
   if (!fields.offer.trim()) errors.offer = "Add one offer, like a free visit or a first-time price.";
   const website = fields.destination === "website";
-  // #2646: a website business may leave the phone blank, but a typed one must still be a real mobile.
-  if ((!website || fields.phone.trim()) && !setupPhone(fields.phone)) errors.phone = "Enter a 10-digit mobile number.";
+  // #2646: a website business may leave the phone blank, but a typed one must still be a real number (#3379: any country).
+  const problem = phoneProblem(fields.phone);
+  if (problem && (!website || fields.phone.trim())) errors.phone = PHONE_MESSAGES[problem];
   if (website && !normalizeWebsite(fields.website)) errors.website = "Add the website or page people should go to.";
   if (/[{}]/.test(fields.usp ?? "")) errors.usp = "Fill in each blank, using only what is true for your business.";
   return errors;

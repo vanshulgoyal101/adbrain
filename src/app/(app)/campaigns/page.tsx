@@ -16,7 +16,7 @@ import { findVideoAssetIds } from "@/lib/campaign/creative-video";
 import { mediaPilotEnabled } from "@/lib/media/pilot";
 import { mediaUploadsEnabled } from "@/lib/media/store";
 import { BUDGET_PRESETS } from "@/lib/campaign/budget";
-import { setupPhone } from "@/lib/brand/setup-fields";
+import { ownerPhone } from "@/lib/brand/phone";
 import { brandDestination } from "@/lib/brand/usable";
 import { maskWhatsAppNumber } from "@/lib/meta-shared/whatsapp-status-shared";
 import { fundingMode } from "@/lib/payments/operator-funding";
@@ -162,7 +162,7 @@ export default async function CampaignsPage({
       fundingMode(business.id).catch(() => null),
       createClient().then((supabase) => lastLaunchedWhatsAppMask(supabase, business.id)),
     ]);
-    const masked = business.phone ? setupPhone(business.phone) : null;
+    const phone = ownerPhone(business.phone);
     // #1529: the welcome Go live sends, from the same ad rows Review reads.
     const welcome = (() => {
       try { return setupWelcome(business, ads.flatMap((ad) => approvedRows.filter((row) => row.id === ad.id))); } catch { return null; }
@@ -174,7 +174,7 @@ export default async function CampaignsPage({
       : BUDGET_PRESETS.reduce((best, amount) => Math.abs(amount - lastDaily) < Math.abs(best - lastDaily) ? amount : best);
     const prepare = campaignsTranslator(await requestWords("campaigns"));
     return <SetupGoLive business={business} ads={ads} pageConnected={metaReady} funding={funding} returning={again} initialDaily={initialDaily} lastWhatsAppMask={lastWhatsAppMask}
-      whatsappNumber={masked ? maskWhatsAppNumber(`+91${masked}`) : null} weeklyCap={weeklyCap} welcome={welcome} words={await setupWordsRead}
+      whatsappNumber={phone.ok ? maskWhatsAppNumber(phone.e164) : null} weeklyCap={weeklyCap} welcome={welcome} words={await setupWordsRead}
       whatsappWords={await whatsappWordsRead}
       videoAssetIds={await videoAssetIds()} prepareWords={{ working: prepare("picker.preparing"), delayed: prepare("picker.prepareLong"),
         waiting: prepare("picker.prepareWaiting"), ready: prepare("picker.prepared"), error: prepare("picker.prepareFailed"), retry: prepare("targeting.retry") }}

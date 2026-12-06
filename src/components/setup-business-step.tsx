@@ -4,6 +4,7 @@ import { CompactAppLanguage } from "@/components/app-language";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Wand2 } from "lucide-react";
+import { phoneProblem } from "@/lib/brand/phone";
 import { saveAdLanguage, saveSetupBusiness } from "@/app/(app)/brand/actions";
 import { AdLanguageChips } from "@/components/ad-language-chips";
 import { defaultAdLanguage, type CreateLanguageId } from "@/lib/languages";
@@ -27,6 +28,12 @@ import { setupTranslator, type SetupWords } from "@/i18n/setup-words";
 const AUTOSAVE_MS = 800;
 
 /** Fields with a helper line under them (the CPO's #1251 words; text in messages `setup.business.fields`). */
+/** #3379: the phone error names the rule that failed (Indian mobile, digits, length). */
+const PHONE_ERROR_KEYS = { empty: "business.errors.phoneEmpty", format: "business.errors.phoneFormat", india: "business.errors.phoneIndia", length: "business.errors.phoneLength" } as const;
+function errorKey(key: SetupField, phone: string) {
+  return key === "phone" ? PHONE_ERROR_KEYS[phoneProblem(phone) ?? "length"] : `business.errors.${key}` as "business.errors.name";
+}
+
 const HAS_HELPER: Record<SetupTextField, boolean> = { name: false, vertical: false, locations: true, offer: true, phone: true };
 
 /**
@@ -92,6 +99,13 @@ export function SetupBusinessStep({ business, chooseLanguage = false, returning 
       const uspError = setupFieldErrors(snapshot).usp;
       if (uspError) {
         setErrors((current) => ({ ...current, usp: uspError }));
+        setSaved(null);
+        throw new Error("incomplete");
+      }
+      // #3379: a typed phone that isn't usable is shown, never dropped by the save.
+      const phoneError = snapshot.phone.trim() ? setupFieldErrors(snapshot).phone : undefined;
+      if (phoneError) {
+        setErrors((current) => ({ ...current, phone: phoneError }));
         setSaved(null);
         throw new Error("incomplete");
       }
@@ -265,10 +279,10 @@ export function SetupBusinessStep({ business, chooseLanguage = false, returning 
                     onChange={(event) => set(key, event.target.value)} />
                 : <Input {...common} ref={(node) => { inputRefs.current[key] = node; }} className="h-11"
                     type={key === "phone" ? "tel" : "text"} inputMode={key === "phone" ? "tel" : undefined}
-                    autoComplete={key === "phone" ? "tel-national" : key === "name" ? "organization" : "off"}
+                    autoComplete={key === "phone" ? "tel" : key === "name" ? "organization" : "off"}
                     onChange={(event) => set(key, event.target.value)} />}
               {text.helper && <p id={`${id}-helper`} className="text-xs text-slate-500">{text.helper}</p>}
-              {errors[key] && <p id={`${id}-error`} className="text-sm font-medium text-red-800">{t(`business.errors.${key}`)}</p>}
+              {errors[key] && <p id={`${id}-error`} className="text-sm font-medium text-red-800">{t(errorKey(key, fields.phone))}</p>}
             </div>
           );
         })}
