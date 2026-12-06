@@ -521,6 +521,31 @@ describe("campaign activation generation fence", () => {
     expect(mocks.verifyCampaignActivation).not.toHaveBeenCalled();
   });
 
+  it("never turns on a CAD account while a rupee weekly cap is set (#3448)", async () => {
+    mocks.getSpendLimits.mockResolvedValue({ weeklyCapRupees: 7000, alertPct: 80, autoPause: false });
+    const refused = new MockConnectionAccessError("Budget currency unverified.");
+    refused.code = "UNAVAILABLE";
+    mocks.withMetaConnection.mockImplementationOnce(async (_context, _options, execute) =>
+      execute({ updateCampaignStatus: mocks.updateCampaignStatus }, {
+        generation: 4,
+        selected: { currency: "CAD" },
+        capabilities: { canActivate: { state: "available", blockers: [] } },
+      }).catch((error: unknown) => {
+        expect(error).toBeInstanceOf(MockConnectionAccessError);
+        throw refused;
+      }),
+    );
+    const { PATCH } = await import("@/app/api/campaigns/[id]/route");
+
+    const response = await PATCH(
+      patch({ status: "active", confirmationDigest: "a".repeat(64), connectionGeneration: 4 }),
+      { params: Promise.resolve({ id: "campaign-1" }) },
+    );
+
+    expect(response.status).toBe(400);
+    expect(mocks.updateCampaignStatus).not.toHaveBeenCalled();
+  });
+
   it("blocks unknown activation capability before the ACTIVE provider call", async () => {
     const unavailable = new MockConnectionAccessError("Meta has not confirmed campaign activation access.");
     unavailable.code = "UNAVAILABLE";
