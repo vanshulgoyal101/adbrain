@@ -3,7 +3,7 @@ name: multi-worker-delivery
 description: "Use when independent coding agents share repositories, split implementation and review, hand off idle workers, or prepare a release from several feature branches."
 ---
 
-<!-- Generated from vanshulgoyal101/skills@d4c1bf4 skills/multi-worker-delivery.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
+<!-- Generated from vanshulgoyal101/skills@215f84b skills/multi-worker-delivery.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
 
 # Multi-Worker Delivery
 
@@ -349,6 +349,51 @@ repair or integrate the same file while the user sees a growing local backlog.
    2.5 minutes, the unlocked scorecard ran twice. Don't contain duplicates by disabling
    the only recovery automation either; that left an idle team with no recovery at all
    when the host restarted the same day (#364, Nov 4).
+
+95. Snapshot every worktree on a timer, not only before a rotation. A zero-cost job
+   builds a commit of HEAD + staged + unstaged + untracked work through a private
+   `GIT_INDEX_FILE` (the worker's index, files and HEAD are never touched) and pushes
+   it to `wip/auto/<worktree>`; a chat that dies between rotations then loses at most
+   one interval. On a public repo, push a code-only tree (no media, data or
+   token-shaped files) and keep the full tree as a local ref. The first run found two
+   worktrees holding 4 unpushed commits each (AdBrain, Dec 5).
+96. Meter a capped hosting plan from your own usage API and brake automatically. The
+   team's own smokes, guards, crons and deploy train used ~20K function invocations a
+   day against ~60 before the team existed, and burned a 4 h monthly CPU cap; customers
+   were not the cause. Estimate CPU from invocations (calibrated from the cycle that hit
+   the cap), warn when over pace, disable the team's production-traffic workflows at 60%
+   of the cap, and cap deploy cadence and production smokes per release (#2899).
+97. A "standing" or "waiting-owner" hold must still carry an owner. An audit that skips
+   held items left an owner question with no `owner:` label, so no waiter ever showed it;
+   label every waiting-owner item with the role that asks the owner.
+98. Reserve owner escalation for authority the team genuinely lacks. Reversible choices
+   inside existing budgets and gates—priority, scope, labels, low-risk merges, copy/UI
+   defaults, free tooling, tests, refactors and queue size—belong to the coordinator,
+   with the decision recorded and an executor woken. Keep one edited owner batch for
+   spend, credentials/account consoles, legal or customer facts, pricing/refunds,
+   destructive production data and live provider writes; never repeat an unchanged ask.
+   A broad `waiting-owner` label otherwise turns routine judgment into owner latency.
+99. A rename/mkdir "lock directory" is not mutual exclusion once more than one creator
+   can run around a sleep/wake or crash-recovery edge: `mkdir`/`rename` onto an
+   *empty* existing directory can succeed, so a design that assumes it always fails
+   when the target exists lets two creators both believe they hold the lock. A Mac
+   sleeping through a scheduled run, then waking into both the catch-up run and the
+   next scheduled run, produced two live replacement chats for the same role for up
+   to 30 minutes (#3392). Fix: one generation-file arbitration mutex per protected
+   resource — a new generation is created only by atomic hardlink, and only once the
+   previous generation is positively proven finished (a done-marker, or the holder's
+   pid confirmed dead by comparing its recorded start time, since pids get reused and
+   liveness alone is not identity). Route every mutation of that resource
+   (acquire/renew/release/register and any create/delete) through that single mutex
+   function so verify-then-act is atomic, instead of letting each command invent its
+   own check-then-write. Pair each acquisition with a one-time token that every
+   later call for that lease must pass, so a caller whose lease already expired can't
+   still act on stale authority. Independent adversarial review of the rewrite (a
+   second agent with no stake in the result, attacking it fresh) found defects
+   self-review missed across 3 rounds before finding none; budget more than one round
+   for concurrency-critical fixes, and test with real concurrent OS processes behind
+   a synchronized start barrier, run dozens of times — a single clean sequential pass
+   does not catch an intermittent TOCTOU window.
 
 ## Discriminating checks
 
