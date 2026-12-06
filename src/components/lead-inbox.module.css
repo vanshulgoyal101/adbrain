@@ -87,7 +87,7 @@ button.name:hover { text-decoration: underline; }
 @media (max-width: 900px) {
   .toolbar select { flex: 1; min-width: 0; }
   .table, .table tbody { display: block; }
-  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table thead { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 18px; padding: 18px 0; border-bottom: 1px solid var(--color-slate-200); }
   .table td { display: block; padding: 0; border: 0; }
   .table .person, .table .contact { grid-column: 1 / -1; }
@@ -133,7 +133,7 @@ button.name:hover { text-decoration: underline; }
   .panes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 420px); gap: 24px; align-items: start; }
   .panes tr[data-selected] { background: var(--color-slate-50); }
   .panes .table, .panes .table tbody { display: block; }
-  .panes .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .panes .table thead { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .panes .table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 18px; padding: 18px 0; border-bottom: 1px solid var(--color-slate-200); }
   .panes .table td { display: block; padding: 0; border: 0; }
   .panes .table .person, .panes .table .contact { grid-column: 1 / -1; }
