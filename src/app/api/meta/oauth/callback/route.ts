@@ -1,3 +1,4 @@
+import { SUPPORTED_AD_ACCOUNT_CURRENCIES } from "@/lib/meta-shared/ad-account-money";
 import { observeRoute } from "@/lib/observability/logger";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -116,7 +117,7 @@ async function handleGET(request: NextRequest) {
       adAccounts: discovery.adAccounts,
       pages: discovery.pages,
       relationshipPairs: discovery.relationshipPairs,
-      supportedCurrencies: ["INR"],
+      supportedCurrencies: SUPPORTED_AD_ACCOUNT_CURRENCIES,
     });
     const candidates = buildCandidateDTOs(pairs);
     const decision = decideSelection({ complete: discovery.complete, pairs });

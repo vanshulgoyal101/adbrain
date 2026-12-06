@@ -78,7 +78,7 @@ describe("Meta asset selection", () => {
     expect(candidate.eligible).toBe(false);
     expect(candidate.blockers).toEqual([{
       code: "UNSUPPORTED_CURRENCY",
-      message: "This ad account uses USD. AdBrain runs ads in rupees, and Meta can't change an account's currency. Create a new ad account in rupees (INR) in your business portfolio, then tap Reconnect Meta.",
+      message: "This ad account uses USD. AdBrain runs ads in rupees (INR) or Canadian dollars (CAD), and Meta can't change an account's currency. Create a new ad account in one of those currencies in your business portfolio, then tap Reconnect Meta.",
       action: null,
     }]);
   });

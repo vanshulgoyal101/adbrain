@@ -1,0 +1,25 @@
+// #3448: the supported ad-account currencies and their minor-unit rules.
+import { describe, expect, it } from "vitest";
+import { adAccountMoney, formatAccountAmount, fromMinorUnits, isSupportedAdAccountCurrency, toMinorUnits } from "@/lib/meta-shared/ad-account-money";
+
+describe("ad account money (#3448)", () => {
+  it.each([["INR", true], ["CAD", true], ["USD", false], ["inr", false], ["", false], [null, false], [undefined, false]])("%j supported: %s", (currency, supported) => {
+    expect(isSupportedAdAccountCurrency(currency)).toBe(supported);
+    expect(adAccountMoney(currency) !== null).toBe(supported);
+  });
+
+  it("INR keeps its recorded floor of ₹96 and paise exponent", () => {
+    expect(adAccountMoney("INR")).toEqual({ currency: "INR", exponent: 2, minDailyBudget: 96 });
+  });
+
+  it.each([["INR", 96, 9600], ["CAD", 2, 200], ["CAD", 12.34, 1234]] as const)("%s %s is %s minor units and back", (currency, whole, minor) => {
+    const money = adAccountMoney(currency)!;
+    expect(toMinorUnits(whole, money)).toBe(minor);
+    expect(fromMinorUnits(minor, money)).toBe(whole);
+  });
+
+  it("formats in the account's currency", () => {
+    expect(formatAccountAmount(96, "INR")).toBe("₹96");
+    expect(formatAccountAmount(2, "CAD")).toBe("CA$2");
+  });
+});

@@ -1,3 +1,4 @@
+import { isSupportedAdAccountCurrency } from "@/lib/meta-shared/ad-account-money";
 import { z } from "zod";
 import { adAccountBlocker } from "@/lib/meta/account-status";
 import { appSecretProof } from "@/lib/meta/appsecret-proof";
@@ -85,7 +86,7 @@ export async function verifyMetaCapabilities(token: string, selected: SelectedAs
   if (restricted) {
     // #1943: a disabled, unpaid, in-review or closed account says so in plain words and blocks Go live.
     result.canCreatePaused = result.canActivate = { state: "blocked", blockers: [restricted] };
-  } else if (account.id !== selected.adAccountId || account.account_status !== 1 || account.currency !== "INR"
+  } else if (account.id !== selected.adAccountId || account.account_status !== 1 || !isSupportedAdAccountCurrency(account.currency)
     || account.currency !== selected.currency || !account.timezone_name || account.timezone_name !== selected.timezoneName) {
     result.canCreatePaused = result.canActivate = unavailable("Verify the selected account status, currency, and timezone in Meta.");
   } else if (!canAdvertise || !scopes.has("ads_management") || !scopes.has("pages_manage_ads")) {

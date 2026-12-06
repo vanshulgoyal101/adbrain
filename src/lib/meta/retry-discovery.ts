@@ -1,3 +1,4 @@
+import { SUPPORTED_AD_ACCOUNT_CURRENCIES } from "@/lib/meta-shared/ad-account-money";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getConnectionAttempt, markAttemptDiscoveryResult, markAttemptFailed } from "./connection-repository";
 import { decryptMetaToken, fromPostgresBytea } from "./token-store";
@@ -30,7 +31,7 @@ export async function runAttemptDiscovery(attemptId: string, userId: string) {
     }, { tokenId: token.id, businessId: token.business_id });
     credentialReady = true;
     const discovery = await discoverMetaAssets(accessToken);
-    const pairs = buildDiscoveryPairs({ ...discovery, supportedCurrencies: ["INR"] });
+    const pairs = buildDiscoveryPairs({ ...discovery, supportedCurrencies: SUPPORTED_AD_ACCOUNT_CURRENCIES });
     const candidates = buildCandidateDTOs(pairs);
     const decision = decideSelection({ complete: discovery.complete, pairs });
     const status = ["choose", "auto_link"].includes(decision.kind) ? "selection_required" : "action_required";

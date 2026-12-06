@@ -119,7 +119,7 @@ function toWebsite(v: PreflightInput, reach?: unknown): void {
 const ENGLISH: Record<string, string> = {
   "media rights": "Your ads use your own photos. Confirm you own them, or have permission to use them, before they go to Meta.",
   "no connection": "Connect Facebook and choose your Page and ad account.",
-  "currency": "Choose an ad account that pays in Indian rupees (INR).",
+  "currency": "Choose an ad account that pays in Indian rupees (INR) or Canadian dollars (CAD).",
   "meta access": "Meta hasn't confirmed AdBrain can create campaigns in this ad account. Connect Facebook again and allow every permission it asks for.",
   "no ads": "Choose at least one ad to send to Meta.",
   "ad gone": "One of the ads you chose isn't available any more. Choose your ads again.",

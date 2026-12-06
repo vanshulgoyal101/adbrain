@@ -1,3 +1,4 @@
+import { SUPPORTED_AD_ACCOUNT_CURRENCIES } from "@/lib/meta-shared/ad-account-money";
 import { z } from "zod";
 import {
   blockerSchema,
@@ -145,7 +146,7 @@ export const reviewDtoSchema = z.object({
   whatsappNumberSource: whatsappNumberSourceSchema.optional(),
   /** #2599: a website ad's link exactly as Review opened and hashed it; launch sends this, never a fresh Brand read. */
   websiteUrl: z.string().url().max(2_000).nullable().optional(),
-  currency: z.literal("INR"),
+  currency: z.enum(SUPPORTED_AD_ACCOUNT_CURRENCIES),
   perAdSetDailyBudgetRupees: moneyRupees,
   adSetCount: z.number().int().positive().max(50),
   totalDailyBudgetRupees: moneyRupees,
