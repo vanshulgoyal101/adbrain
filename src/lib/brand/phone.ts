@@ -13,7 +13,8 @@ const DEVANAGARI = "०१२३४५६७८९";
 const DIALS = [...new Set(COUNTRIES.map((country) => country.dial))].sort((a, b) => b.length - a.length);
 
 export function ownerPhone(raw: string | null | undefined): OwnerPhone {
-  const text = (raw ?? "").trim().replace(/[०-९]/g, (digit) => String(DEVANAGARI.indexOf(digit)));
+  // NFKC folds full-width digits; "(+91) 98765" keeps its plus once the brackets around it are dropped.
+  const text = (raw ?? "").normalize("NFKC").trim().replace(/[०-९]/g, (digit) => String(DEVANAGARI.indexOf(digit))).replace(/^\(\s*(\+)/, "$1").replace(/^(\+\d+)\)/, "$1");
   if (!text) return { ok: false, problem: "empty" };
   if (!/^\+?[\d\s().-]*$/.test(text)) return { ok: false, problem: "format" };
   let digits = text.replace(/\D/g, "");
