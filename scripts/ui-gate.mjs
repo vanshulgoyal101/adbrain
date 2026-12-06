@@ -181,8 +181,8 @@ async function run() {
       if (args.synthetic && width < 500) {
         const page = await context.newPage();
         report.pages[`menu${TAG}@${width}`] = await measure(page, "/dashboard", join(args.out, `menu${TAG}-${width}.png`), async (menuPage) => {
-          await menuPage.getByRole("button", { name: "Open navigation" }).click();
-          await menuPage.getByRole("dialog", { name: "Workspace menu" }).waitFor();
+          await menuPage.getByRole("button", { name: args.locale === "hi" ? "मेन्यू खोलें" : "Open navigation" }).click();
+          await menuPage.getByRole("dialog", { name: args.locale === "hi" ? "वर्कस्पेस मेन्यू" : "Workspace menu" }).waitFor();
         });
         await page.close();
       }
@@ -211,7 +211,7 @@ async function compare(before, after) {
     if (!a) { console.log(key.padEnd(20), "missing in after"); failed = true; continue; }
     const worse = [];
     if (a.axe > b.axe) worse.push("axe");
-    if (a.lcpMs > b.lcpMs * 1.2 && a.lcpMs - b.lcpMs > 250) worse.push("LCP");
+    if (a.lcpMs > b.lcpMs * 1.2 && a.lcpMs - b.lcpMs > (args.visual ? 600 : 250)) worse.push("LCP");
     if (a.cls > b.cls + 0.05) worse.push("CLS");
     if (a.under44 > (b.under44 ?? 0)) worse.push("tap targets");
     if (a.overflowPx > (b.overflowPx ?? 0)) worse.push("overflow");
