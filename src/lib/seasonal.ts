@@ -9,6 +9,10 @@
  */
 
 import { parsePhone } from "@/lib/brand/countries";
+import { createAdsTranslator } from "@/i18n/words";
+
+type Translator = ReturnType<typeof createAdsTranslator>;
+type Key = Parameters<Translator>[0];
 
 export interface Suggestion {
   id: string;
@@ -71,7 +75,7 @@ function inWindow(todayMd: number, startMd: number, endMd: number): boolean {
 }
 
 /** Up to `max` occasions in season today (IST), as one-tap goals for `brandName`. */
-export function occasionIdeas(brandName: string, now: Date = new Date(), max = 2): Suggestion[] {
+export function occasionIdeas(brandName: string, now: Date = new Date(), max = 2, t: Translator = createAdsTranslator()): Suggestion[] {
   const { month, day } = istMonthDay(now);
   const today = md(month, day);
   const brand = brandName.trim().slice(0, 120) || "my business";
@@ -80,8 +84,8 @@ export function occasionIdeas(brandName: string, now: Date = new Date(), max = 2
     .slice(0, max)
     .map((o) => ({
       id: `occasion-${o.id}`,
-      label: o.label,
-      prompt: `An ad for ${o.name} from ${brand}.`,
+      label: t(`occasion.${o.id}` as Key),
+      prompt: t("occasion.prompt", { name: t(`occasion.${o.id}Name` as Key), brand }),
     }));
 }
 
@@ -89,8 +93,8 @@ export function occasionIdeas(brandName: string, now: Date = new Date(), max = 2
  * #679 (QA 2's stranger walk): these are Indian occasions, so a business whose phone is from another country
  * (an Austin clinic) gets none. A business without a phone is treated as India-based, as elsewhere (#235).
  */
-export function occasionsFor(business: { name: string; phone?: string | null }, now: Date = new Date(), max = 2): Suggestion[] {
+export function occasionsFor(business: { name: string; phone?: string | null }, now: Date = new Date(), max = 2, t?: Translator): Suggestion[] {
   const phone = business.phone?.trim();
   if (phone && parsePhone(phone).countryCode !== "IN") return [];
-  return occasionIdeas(business.name, now, max);
+  return occasionIdeas(business.name, now, max, t);
 }
