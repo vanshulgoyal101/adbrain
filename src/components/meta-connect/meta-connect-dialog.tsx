@@ -343,7 +343,7 @@ export function MetaConnectDialog({
   const needsReconnect = !attempt || ["expired", "cancelled"].includes(attempt.state)
     || attempt.blockers.some(blocker => blocker.code === "REAUTH_REQUIRED" || blocker.action?.kind === "reconnect");
   const requiresReplacementConfirmation = replacesSelection(attempt, selectedPairId);
-  const title = view === "connected" ? "Connected to Meta" : "Connect your business to Meta";
+  const title = view === "connected" ? tx("dialogConnectedTitle") : tx("dialogConnectTitle");
   return (
     <dialog
       ref={dialogRef}
