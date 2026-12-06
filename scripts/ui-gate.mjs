@@ -43,7 +43,7 @@ assert.ok(origin === "https://adbrain.vanshul.com" || new URL(origin).hostname =
 
 const PUBLIC_PAGES = [["home", "/"], ["login", "/login"], ["ideas", "/ideas"], ["idea", "/ideas/rooftop-solar"], ["privacy", "/privacy"], ["terms", "/terms"], ["guides", "/guides"]];
 const OWNER_PAGES = [["dashboard", "/dashboard"], ["brand", "/brand"], ["create", "/create"], ["review", "/studio"], ["campaigns", "/campaigns"], ["enquiries", "/leads"]];
-const SYNTHETIC_PAGES = [["assets", "/assets"], ["settings", "/settings"], ["connect", "/connect/meta"]];
+const SYNTHETIC_PAGES = [["assets", "/assets"], ["settings", "/settings"], ["connect", "/connect/meta"], ["create-full", "/create?all=1"]];
 // #1226 (7): --low-end walks a 360 px budget Android on slow 4G with a 4x slower CPU (Lighthouse's mobile profile).
 // #3436: --viewports 360,1280 picks the widths; --locale hi walks the Hindi screens (keys and files carry ".hi").
 const VIEWPORTS = args.viewports ? args.viewports.split(",").map((w) => [Number(w), Number(w) < 500 ? 800 : 900]) : args["low-end"] ? [[360, 740]] : args["phone-only"] ? [[360, 800], [390, 844]] : [[390, 844], [1440, 900]];
@@ -105,7 +105,7 @@ async function measure(page, path, file, prepare) {
   const response = await page.goto(`${origin}${path}`, { waitUntil: "load" });
   if (args.synthetic) {
     assert.ok(response && response.status() < 400, `${path}: navigation failed`);
-    assert.equal(new URL(page.url()).pathname, path, `${path}: unexpected redirect`);
+    assert.equal(new URL(page.url()).pathname, path.split("?")[0], `${path}: unexpected redirect`);
   }
   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
   await page.waitForTimeout(1_500);
