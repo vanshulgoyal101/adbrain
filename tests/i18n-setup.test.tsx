@@ -32,7 +32,7 @@ describe("WS1 step 1 in Hindi", () => {
     render(<SetupBusinessStep business={null} words={hindi} />);
     fireEvent.click(screen.getByRole("button", { name: "मेरे विज्ञापन बनाइए" }));
     expect(await screen.findByText("बिज़नेस का नाम लिखें।")).toBeInTheDocument();
-    expect(screen.getByText("10 अंकों का मोबाइल नंबर लिखें।")).toBeInTheDocument();
+    expect(screen.getByText("अपना WhatsApp नंबर लिखें।")).toBeInTheDocument();
   });
 
   it("the website note reads in Hindi", () => {

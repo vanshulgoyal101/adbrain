@@ -9,7 +9,7 @@ import { fieldList, fieldStr } from "@/lib/brand/fields";
 import { BRAND_FACTS, type BrandFact } from "@/lib/brand/meter";
 import { brandUsable } from "@/lib/brand/usable";
 import { clipGraphemes, nfc } from "@/lib/text/graphemes";
-import { SETUP_FIELDS, SETUP_FIELD_LIMITS, setupFieldErrors, setupFieldsFrom, setupLocations, setupPhone, type SetupBusinessFields } from "@/lib/brand/setup-fields";
+import { SETUP_FIELDS, SETUP_FIELD_LIMITS, setupFieldErrors, setupFieldsFrom, setupLocations, type SetupBusinessFields } from "@/lib/brand/setup-fields";
 import { normalizeWebsite, validateBrandFields } from "@/lib/brand/validation";
 import { BRAND_LANGUAGE_NAME, CREATE_LANGUAGES } from "@/lib/languages";
 import { SMOKE_FENCE_HEADER } from "@/lib/security/smoke-fence";
@@ -138,7 +138,10 @@ export async function saveSetupBusiness(id: string | null, input: SetupBusinessF
     const uspError = setupFieldErrors({ ...fields, usp }).usp;
     if (uspError) return { ok: false, error: uspError };
     const name = fields.name.trim();
-    const phone = setupPhone(fields.phone) ? fields.phone.trim() : undefined;
+    // #3379: a typed phone that isn't usable fails the save visibly; it is never dropped.
+    const phoneError = fields.phone.trim() ? setupFieldErrors({ ...fields, usp }).phone : undefined;
+    if (phoneError) return { ok: false, error: phoneError };
+    const phone = fields.phone.trim() || undefined;
     const destination = input?.destination === "website" || input?.destination === "whatsapp" ? input.destination : undefined;
     const typedWebsite = typeof input?.website === "string" ? clipGraphemes(nfc(input.website), SETUP_FIELD_LIMITS.website).trim() : undefined;
     // Blank clears it, a valid link is stored in full (#470), a half-typed one waits.

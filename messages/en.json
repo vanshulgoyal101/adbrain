@@ -732,7 +732,10 @@
         "vertical": "Say what you sell, in a few words.",
         "locations": "Add at least one city or area.",
         "offer": "Add one offer, like a free visit or a first-time price.",
-        "phone": "Enter a 10-digit mobile number.",
+        "phoneEmpty": "Enter your WhatsApp number.",
+        "phoneFormat": "Use digits only. For another country, start with + and the country code (like +1…).",
+        "phoneIndia": "Indian mobiles start with 6-9. For another country, start with + and the country code (like +1…).",
+        "phoneLength": "That number's length isn't right. Use 10 digits for India, or + and the country code (like +1…) for another country.",
         "website": "Add the website or page people should go to, like yourbusiness.com/offer."
       }
     },

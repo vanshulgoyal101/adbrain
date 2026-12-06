@@ -97,7 +97,7 @@ ready" (या "Your N ads are ready") के साथ "Connect and go live" �
   customers pick you? (optional)" भरें: एक लाइन से आपके ऐड आपकी अपनी आवाज़ जैसे लगते हैं।
 - **कितना समय:** करीब एक मिनट। आप जो लिखते हैं वह साथ-साथ सेव होता जाता है ("Saved")।
 - **अगर काम न करे:** जो खाना छूट गया उसका नाम लाल रंग में आएगा, जैसे "Add at least one
-  city or area." या "Enter a 10-digit mobile number." अगर आपकी वेबसाइट पढ़ी नहीं जा सकी,
+  city or area." या "Enter your WhatsApp number." अगर आपकी वेबसाइट पढ़ी नहीं जा सकी,
   तो दिखेगा "We couldn't read that website. Fill it in yourself; it takes about a
   minute."
 

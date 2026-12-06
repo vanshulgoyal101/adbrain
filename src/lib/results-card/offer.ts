@@ -1,5 +1,5 @@
 import type { CreateLanguageId } from "@/lib/languages";
-import { setupPhone } from "@/lib/brand/setup-fields";
+import { phoneDisplay } from "@/lib/brand/phone";
 
 /**
  * #2036 (CPO spec #2018): the weekly results card an owner can put on WhatsApp Status. Offered on Home when the
@@ -34,11 +34,8 @@ export function cardArea(business: { locations: string[] }): string | null {
   return area ? area.slice(0, 60) : null;
 }
 
-/** The owner's own WhatsApp number as "+91 98765 43210", or null when it isn't an Indian mobile. */
-export function cardPhone(phone: string | null | undefined): string | null {
-  const local = phone ? setupPhone(phone) : null;
-  return local ? `+91 ${local.slice(0, 5)} ${local.slice(5)}` : null;
-}
+/** The owner's own WhatsApp number as "+91 98765 43210", or null when it isn't a usable number. */
+export const cardPhone = (phone: string | null | undefined): string | null => phoneDisplay(phone);
 
 // The CPO's lines on #2018, in the owner's ad language. Punjabi gets a native read before its first pilot.
 const LINES: Record<CreateLanguageId, { main: (n: number, area: string) => string; contact: (phone: string) => string }> = {

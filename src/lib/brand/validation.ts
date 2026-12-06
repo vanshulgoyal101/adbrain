@@ -4,6 +4,8 @@
  * native validation is a convenience, not a guarantee.
  */
 
+import { phoneProblem } from "@/lib/brand/phone";
+
 /** Deliberately permissive: one @, no spaces, a dot-separated domain. */
 const EMAIL_RE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 
@@ -24,13 +26,8 @@ export function isValidHttpUrl(raw: string): boolean {
   }
 }
 
-/** Digits, with optional +, spaces, dashes, brackets. Length-checked on digits. */
-export function isValidPhone(raw: string): boolean {
-  const value = raw.trim();
-  if (!/^\+?[\d\s()-]+$/.test(value)) return false;
-  const digits = value.replace(/\D/g, "");
-  return digits.length >= 7 && digits.length <= 15;
-}
+/** #3379: the shared owner-phone rule (src/lib/brand/phone.ts). */
+export const isValidPhone = (raw: string): boolean => phoneProblem(raw) === null;
 
 /**
  * The website as a full link: owners type it bare ("solaride.in", "www.solaride.in/solar"), Meta
