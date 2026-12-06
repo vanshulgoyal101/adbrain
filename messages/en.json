@@ -1707,6 +1707,8 @@
     "preferencesUnavailable": "We couldn't load your preferences just now. Try again in a minute.",
     "preferencesChanged": "Your preferences changed somewhere else. Reload the page before saving.",
     "preferencesNotSaved": "We couldn't save your preferences. Try again.",
+    "tooManyRequests": "Too many requests in a row. Wait a minute and try again.",
+    "protectionUnavailable": "We couldn't check this request just now. Try again in a minute.",
     "preferencesPaused": "Preferences are paused. Turn them on to save a preference.",
     "preferencesContentRejected": "A preference is a short style note, like \"short headlines\". It can't include links, numbers, prices, offers, places or personal details.",
     "preferencesLimitReached": "You've saved the most preferences allowed (12). Forget one to add another.",
