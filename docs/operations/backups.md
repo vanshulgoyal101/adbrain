@@ -48,7 +48,9 @@ so Supabase can't restore anything (paid backups are a CEO call, #884). Our own 
   `GRAPH_VERSION` (src/lib/meta/graph-version.ts) is retired, or if the table can't be read.
 - **Free-plan quotas (#1856):** once a UTC day the supervisor runs `scripts/plan-usage.mjs` (database size of 500 MB,
   Storage of 1 GB, MAU of 50,000, via the Management API) and opens or updates one `Supabase free-plan quota above 80%`
-  issue. Egress isn't in the API: check the dashboard's Usage page. `--dry-run` prints the numbers.
+  issue. Egress isn't in the API: check the dashboard's Usage page. It also reads Vercel's month-to-date function GB-hours
+  (`/v2/usage?type=requests`; Hobby has no Active CPU endpoint, so GB-h ÷ 2 GB is the CPU ceiling) and opens one
+  `Vercel Active CPU ceiling above 2 h this month` issue (#2899). `--dry-run` prints the numbers.
 - **Lost even with an export:** Auth passwords and sessions, Storage file bytes (ad images
   and brand uploads; regenerate or re-upload), and everything since the export ran.
 - Known drift, harmless: production still has the empty legacy tables `meta_credentials`,
