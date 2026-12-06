@@ -238,7 +238,7 @@ test("a ₹ amount or % in docs/product must come from a source constant or be a
     "src/lib/campaign/verdict.ts": "export const EVIDENCE_MIN_SPEND = 500;\n",
     "src/lib/meta/insights.ts": "export const BEST_AD_MARGIN = 0.3;\n",
     "src/lib/creative/design.ts": "export const STORY_SAFE = { top: 0.14, bottom: 0.35, side: 0.06 } as const;\n",
-    "src/lib/campaign/preflight.ts": "export const META_MIN_DAILY_BUDGET_RUPEES = 96;\n",
+    "src/lib/meta-shared/ad-account-money.ts": "INR: { currency: \"INR\", exponent: 2, minDailyBudget: 96 },\n",
   };
   const root = fixture(context, sources);
   const prose = [{ line: 3, text: "₹300 a day for 2 days, ₹708 at most incl. 18% GST; 7 days is ₹2,478. Then ₹999 a month. Each chat costs ₹45. Meta needs ₹96 a day." }];

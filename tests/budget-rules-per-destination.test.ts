@@ -4,6 +4,7 @@ import { checkPlan, reviewWarnings, REVIEW_WARNINGS, type ReviewDestination } fr
 import { META_MIN_DAILY_BUDGET_RUPEES } from "@/lib/campaign/preflight";
 import { prepareCampaignReview, type PreflightLoaders } from "@/lib/campaign/preflight-service";
 import type { DraftRecord } from "@/lib/campaign/draft-store";
+import { adAccountMoney } from "@/lib/meta-shared/ad-account-money";
 import { effectiveDailyBudget } from "@/lib/campaign/spend";
 
 const learning = (goal: string, rupees: number | string, cost?: number | null) => {
@@ -96,22 +97,22 @@ describe("daily minimum and total budget in the Review plan (#3266)", () => {
     },
     expiresAt: "2026-09-14T10:00:00.000Z", createdAt: "2026-09-07T10:00:00.000Z", updatedAt: "2026-09-07T10:00:00.000Z",
   });
-  const loaders = (record: DraftRecord): PreflightLoaders => ({
+  const loaders = (record: DraftRecord, currency = "INR"): PreflightLoaders => ({
     findDraft: async () => record,
     isMediaPilot: () => false,
     findCreatives: async () => [{ id: creativeId, businessId: actor.businessId, approved: true, imageUrl: "https://example.com/ad.png", headline: "Local help" }],
     findForm: async () => ({ id: "form-1", businessId: actor.businessId, active: true }),
     getConnection: async () => ({
       generation: 4,
-      selected: { metaBusinessId: null, adAccountId: "act_1", accountName: "Account", pageId: "page_1", pageName: "Page", currency: "INR", timezoneName: "Asia/Kolkata" },
+      selected: { metaBusinessId: null, adAccountId: "act_1", accountName: "Account", pageId: "page_1", pageName: "Page", currency, timezoneName: "Asia/Kolkata" },
       canCreatePaused: true,
     }),
     resolveGeo: async () => ({ resolvedAreaLabel: "Jaipur", unresolvedNames: [], explicitlyNationwide: false, audienceInterests: [{ id: "12345", name: "Solar energy" }] }),
     hash: () => "a".repeat(64),
   });
-  const review = async (budget: number, abTest = false) => {
+  const review = async (budget: number, abTest = false, currency = "INR") => {
     const record = draft(budget, abTest);
-    const result = await prepareCampaignReview(loaders(record), { actor, draftId: record.id, requestedDraftVersion: record.version, now: "2026-09-08T10:00:00.000Z" });
+    const result = await prepareCampaignReview(loaders(record, currency), { actor, draftId: record.id, requestedDraftVersion: record.version, now: "2026-09-08T10:00:00.000Z" });
     if (result.kind !== "review") throw new Error("expected a review");
     return result.review;
   };
@@ -135,6 +136,23 @@ describe("daily minimum and total budget in the Review plan (#3266)", () => {
 
   it.each([[96], [96.5], [300], [1_000_000]])("₹%s a day passes the minimum and is not blocked", async (budget) => {
     expect(budgetBlockers(await review(budget))).toEqual([]);
+  });
+
+  // #3448: the floor and the money words follow the account's own currency.
+  it("a CAD account's floor is its own, shown in CAD, and the plan carries CAD", async () => {
+    const floor = adAccountMoney("CAD")!.minDailyBudget;
+    const low = budgetBlockers(await review(floor - 1, false, "CAD"));
+    expect(low).toHaveLength(1);
+    expect(low[0].message).toBe(`Meta needs at least CA$${floor} a day. Set a daily budget of CA$${floor} or more.`);
+    const ok = await review(floor, false, "CAD");
+    expect(budgetBlockers(ok)).toEqual([]);
+    expect(ok.currency).toBe("CAD");
+  });
+
+  it("an unsupported currency still blocks Review with the currency blocker", async () => {
+    const result = await review(500, false, "USD");
+    expect(result.blockers.map((b) => b.reason)).toContain("REVIEW_CURRENCY");
+    expect(result.canCreatePaused).toBe(false);
   });
 
   it("a plan under the minimum never gets a plan hash to launch with", async () => {

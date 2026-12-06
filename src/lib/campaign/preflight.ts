@@ -17,11 +17,12 @@ import type { PreflightVideo } from "@/lib/campaign/creative-video";
 import { creativesBlockerMessage, named, trackingBlockerWords, websiteBlockerWords } from "@/lib/campaign/review-blocker-words";
 import { conversionGoal, goalWordsMismatch, trackingBlocker, type ReviewTracking } from "@/lib/campaign/website-tracking";
 import { reviewedWhatsAppNumber } from "@/lib/campaign/whatsapp-review-number";
+import { adAccountMoney, formatAccountAmount } from "@/lib/meta-shared/ad-account-money";
 import { canonicalJson, reviewedMessage } from "./review-canonicalization";
 export { isReviewedWhatsAppMessage } from "./review-canonicalization";
 
 /** #1799: Meta's minimum daily budget per impression-billed ad set in INR (₹95.46, Oct 29), rounded up. */
-export const META_MIN_DAILY_BUDGET_RUPEES = 96;
+export const META_MIN_DAILY_BUDGET_RUPEES = adAccountMoney("INR")!.minDailyBudget;
 
 export interface PreflightCreative extends OwnerWrittenCreativeCopy {
   id: string;
@@ -234,10 +235,12 @@ export function runPreflight(input: PreflightInput): ReviewDTO {
   const { draft } = input;
   const say = translator(input.locale ?? "en", "review");
   const destination = reviewDestination(draft);
+  // An unsupported currency is its own blocker below; the INR rules only keep the rest of Review computable.
+  const accountMoney = adAccountMoney(input.connection?.selected?.currency) ?? adAccountMoney("INR")!;
 
   if (!input.connection?.selected) {
     blockers.push(blocker("SETUP_REQUIRED", "REVIEW_NO_META_CONNECTION", say("noMetaConnection")));
-  } else if (input.connection.selected.currency !== "INR") {
+  } else if (!adAccountMoney(input.connection.selected.currency)) {
     blockers.push(blocker("UNSUPPORTED_CURRENCY", "REVIEW_CURRENCY", say("currency")));
   }
   // No connection is one fix (connect), not two (#688).
@@ -291,10 +294,10 @@ export function runPreflight(input: PreflightInput): ReviewDTO {
   }
   if (draft.dailyBudgetRupees <= 0) {
     blockers.push(blocker("INVALID_INPUT", "REVIEW_BUDGET", say("budgetZero")));
-  } else if (draft.dailyBudgetRupees < META_MIN_DAILY_BUDGET_RUPEES) {
+  } else if (draft.dailyBudgetRupees < accountMoney.minDailyBudget) {
     // #1799: Meta refuses an ad set under its INR minimum (₹95.46 a day for impression-billed WhatsApp and form
     // ad sets, read from the account on Oct 29). Each ad set gets the full daily budget, so this is the floor.
-    blockers.push(blocker("INVALID_INPUT", "REVIEW_BUDGET", say("budgetLow", { min: String(META_MIN_DAILY_BUDGET_RUPEES) })));
+    blockers.push(blocker("INVALID_INPUT", "REVIEW_BUDGET", say("budgetLow", { min: formatAccountAmount(accountMoney.minDailyBudget, accountMoney.currency) })));
   }
   const age = draft.targeting.age;
   if (age?.mode === "ai" || age?.min === undefined || age.max === undefined || age.min > age.max) {
@@ -375,7 +378,7 @@ export function runPreflight(input: PreflightInput): ReviewDTO {
     ...(payload.websiteUrl !== undefined ? { websiteUrl: payload.websiteUrl } : {}),
     ...(payload.websiteGoal ? { websiteGoal: payload.websiteGoal } : {}),
     ...(payload.pixelId ? { pixelId: payload.pixelId } : {}),
-    currency: "INR",
+    currency: accountMoney.currency,
     perAdSetDailyBudgetRupees,
     adSetCount,
     totalDailyBudgetRupees,
