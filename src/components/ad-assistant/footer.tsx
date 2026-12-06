@@ -103,7 +103,7 @@ export function AssistantFooter({ t, lang, phase, loading, prepared, setPrepared
       {phase === "done" && (
         <section aria-labelledby="more-ad-ideas" className="flex flex-col divide-y divide-slate-100 border-t border-slate-200">
           <h3 id="more-ad-ideas" lang={lang} className="pb-1 pt-4 text-sm font-medium text-slate-500">{t("moreIdeas")}</h3>
-          {(prepared?.recommendations?.length ? prepared.recommendations : creativeFollowUps()).map((suggestion) => <button key={suggestion.label} type="button" onClick={() => reset(suggestion.prompt, prepared?.brief ?? goal)} disabled={stillMaking > 0} className="flex min-h-12 items-center justify-between gap-3 break-words py-3 text-left text-sm text-slate-700 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50">{suggestion.label}<ArrowRight size={15} className="shrink-0" aria-hidden="true" /></button>)}
+          {(prepared?.recommendations?.length ? prepared.recommendations : creativeFollowUps(t)).map((suggestion) => <button key={suggestion.label} type="button" onClick={() => reset(suggestion.prompt, prepared?.brief ?? goal)} disabled={stillMaking > 0} className="flex min-h-12 items-center justify-between gap-3 break-words py-3 text-left text-sm text-slate-700 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50">{suggestion.label}<ArrowRight size={15} className="shrink-0" aria-hidden="true" /></button>)}
         </section>
       )}
     </>

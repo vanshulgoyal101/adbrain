@@ -23,6 +23,12 @@ export function creativeFailureMessage(error: unknown): string {
   return GENERIC_CREATIVE_FAILURE;
 }
 
+/** #3461: every provider attempt for this ad was refused for capacity (429 or 5xx), which a later round can clear. */
+export function capacityRefusal(error: unknown): boolean {
+  return error instanceof CreativeValidationError && error.stage === "provider" && error.usage.length > 0
+    && error.usage.every((attempt) => /^HTTP_(429|5\d\d)$/.test(attempt.failure ?? ""));
+}
+
 const creativeFailureStages = ["text", "picture", "provider", "save", "timeout", "other"] as const;
 export type CreativeFailureStage = (typeof creativeFailureStages)[number];
 

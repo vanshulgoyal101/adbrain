@@ -2993,6 +2993,31 @@
       "todayLabel": "आज संदेश भेजने को कहें",
       "todayGoal": "लोगों से कहें कि वे आज ही {offer} के बारे में हमें संदेश भेजें।"
     },
+    "suggest": {
+      "offerLabel": "खास: {offer}",
+      "offerGoal": "हमारे {offer} का प्रचार करें।",
+      "benefitLabel": "इससे शुरू करें: {benefit}",
+      "benefitGoal": "इससे शुरू करें: {benefit}।",
+      "audienceLabel": "{audience} तक पहुँचें",
+      "audienceGoal": "{audience} तक पहुँचें।",
+      "locationLabel": "{location} पर ध्यान दें",
+      "locationGoal": "{location} में ज़्यादा ग्राहक पाएँ।",
+      "visualFocusLabel": "सेवा को केंद्र में रखें",
+      "visualLabel": "हमारा काम दिखाएँ",
+      "visualGoal": "हमारा काम और जिन लोगों की हम मदद करते हैं, उन्हें दिखाएँ।",
+      "enquiryLabel": "पूछताछ बुलाएँ",
+      "enquiryGoal": "लोगों से कहें कि वे हमारी सेवाओं के बारे में हमें संदेश भेजें।",
+      "introductionLabel": "मेरे बिज़नेस का परिचय दें",
+      "introductionGoal": "नए ग्राहकों को {name} से मिलवाएँ।"
+    },
+    "followUp": {
+      "sceneLabel": "कोई और दृश्य आज़माएँ",
+      "sceneGoal": "वही संदेश, पर अलग तस्वीर के साथ।",
+      "hookLabel": "अलग शुरुआत आज़माएँ",
+      "hookGoal": "वही लक्ष्य और ऑफ़र, पर अलग शुरुआती लाइन के साथ।",
+      "toneLabel": "लहजा बदलें",
+      "toneGoal": "वही संदेश अलग लहजे में। मुझसे पूछें कि मुझे कौन-सा लहजा चाहिए।"
+    },
     "goalPlaceholder": "आप किन लोगों तक पहुँचना चाहते हैं, और उनसे क्या करवाना चाहते हैं?",
     "goalLength": "कैंपेन के लक्ष्य की लंबाई",
     "adLanguage": "विज्ञापन की भाषा",

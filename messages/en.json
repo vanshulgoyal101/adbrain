@@ -2993,6 +2993,31 @@
       "todayLabel": "Ask for a message today",
       "todayGoal": "Ask people to message us today about {offer}."
     },
+    "suggest": {
+      "offerLabel": "Feature: {offer}",
+      "offerGoal": "Promote our {offer}.",
+      "benefitLabel": "Lead with: {benefit}",
+      "benefitGoal": "Lead with: {benefit}.",
+      "audienceLabel": "Reach {audience}",
+      "audienceGoal": "Reach {audience}.",
+      "locationLabel": "Focus on {location}",
+      "locationGoal": "Get more customers in {location}.",
+      "visualFocusLabel": "Make the service the focus",
+      "visualLabel": "Show our work",
+      "visualGoal": "Show our work and the people we help.",
+      "enquiryLabel": "Invite enquiries",
+      "enquiryGoal": "Get people to message us about our services.",
+      "introductionLabel": "Introduce my business",
+      "introductionGoal": "Introduce {name} to new customers."
+    },
+    "followUp": {
+      "sceneLabel": "Explore another scene",
+      "sceneGoal": "Same message, with a different picture.",
+      "hookLabel": "Try a different hook",
+      "hookGoal": "Same goal and offer, with a different opening line.",
+      "toneLabel": "Change the tone",
+      "toneGoal": "Same message in a different tone. Ask me which tone I'd like."
+    },
     "goalPlaceholder": "Who do you want to reach, and what would you like them to do?",
     "goalLength": "Campaign goal length",
     "adLanguage": "Ad language",
