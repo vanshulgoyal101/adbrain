@@ -23,3 +23,27 @@ describe("ad account money (#3448)", () => {
     expect(formatAccountAmount(2, "CAD")).toBe("CA$2");
   });
 });
+
+describe("formatMoney by account currency (#3448)", () => {
+  it("defaults to rupees and formats a CAD account's amounts in CAD", async () => {
+    const { formatMoney } = await import("@/lib/format");
+    expect(formatMoney(10_000)).toBe("₹10,000");
+    expect(formatMoney(7.78)).toBe("₹7.78");
+    expect(formatMoney(10_000, "CAD")).toBe("CA$10,000");
+    expect(formatMoney(7.78, "CAD")).toBe("CA$7.78");
+  });
+});
+
+describe("weekly spend check on a CAD account (#3448)", () => {
+  it("reads a CAD account as verified, and an unsupported currency as unverified", async () => {
+    const { weeklySpendDecision } = await import("@/lib/campaign/spend");
+    const limits = { weeklyCapRupees: 600, alertPct: 80, autoPause: true };
+    const active = { id: "c1", status: "active", daily_budget: 200, meta_campaign_id: "m1" } as never;
+    const now = new Date("2026-10-22T06:00:00Z");
+    const observe = (currency: string) => async () => ({
+      insights: { spend: 650, periodStart: "2026-10-19", periodEnd: "2026-10-22" } as never, currency, timezoneName: "America/Toronto",
+    });
+    expect(await weeklySpendDecision([active], limits, observe("CAD"), now)).toEqual({ toPause: ["c1"], verified: true });
+    expect(await weeklySpendDecision([active], limits, observe("USD"), now)).toEqual({ toPause: ["c1"], verified: false });
+  });
+});
