@@ -41,7 +41,7 @@ export function MarketingHome({ words }: { words?: SiteWords }) {
             <p className={styles.hinglish} lang={t("home.hinglishLang")}>{t("home.hinglish")}</p>
             <p className={styles.heroDescription}>{t("home.heroDescription")}</p>
             <div className={styles.actions}>
-              <Link href="/login" className={styles.primary}>{t("home.firstAdFree")} <ArrowRight aria-hidden="true" size={18} /></Link>
+              <Link href="/login?intro=1" className={styles.primary}>{t("home.firstAdFree")} <ArrowRight aria-hidden="true" size={18} /></Link>
               <a href="#cycle" className={styles.heroSecondary}>{t("home.seeHow")} <ArrowDown aria-hidden="true" size={17} /></a>
             </div>
             <p className={styles.heroNote}>{t("home.heroNote")}</p>
@@ -96,7 +96,7 @@ export function MarketingHome({ words }: { words?: SiteWords }) {
         </section>
 
         <section className={styles.faq} aria-labelledby="faq-title">
-          <div><h2 id="faq-title">{t("home.faq")}</h2><Link href="/login" className={styles.primary}>{t("home.getStarted")} <ArrowRight size={18} aria-hidden="true" /></Link></div>
+          <div><h2 id="faq-title">{t("home.faq")}</h2><Link href="/login?intro=1" className={styles.primary}>{t("home.getStarted")} <ArrowRight size={18} aria-hidden="true" /></Link></div>
           <div>{MARKETING_FAQS.map((faq) => <details key={faq.question}><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}</div>
         </section>
       </main>
