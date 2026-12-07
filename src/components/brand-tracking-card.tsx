@@ -17,7 +17,6 @@ export type BrandTrackingCopy = {
   choose: string;
   quiet: string;
   missing: string;
-  selectionUnavailable: string;
   pixelUnavailable: string;
   unnamed: (number: number) => string;
   leadCount: (count: number) => string;
@@ -98,24 +97,39 @@ export function BrandTrackingCard({ tracking, copy, onCheckAgain, onSelect, chec
           {status && status.pixels.length > 0 && (
             <fieldset className="min-w-0">
               <legend className="mb-2 text-sm font-medium text-slate-900">{copy.legend}</legend>
+              {/* Until a source can be chosen, the source is just named: a disabled radio reads as unfinished. */}
+              {!onSelect ? (
+                <ul className="flex flex-col gap-2">
+                  {status.pixels.map((pixel, index) => {
+                    const name = names[index];
+                    const label = (nameCounts.get(name) ?? 0) > 1 ? `${name} (${copy.unnamed(index + 1)})` : name;
+                    return (
+                      <li key={pixel.id} className="flex min-h-11 min-w-0 items-center gap-3 rounded-lg border border-slate-200 px-3 py-2 text-sm">
+                        <span className="min-w-0 break-words font-medium text-slate-900">{label}</span>
+                        {pixel.unavailable && <span className="text-xs text-slate-600">{copy.pixelUnavailable}</span>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
               <div className="flex flex-col gap-2">
                 {status.pixels.map((pixel, index) => {
                   const name = names[index];
                   const label = (nameCounts.get(name) ?? 0) > 1 ? `${name} (${copy.unnamed(index + 1)})` : name;
-                  const unavailable = pixel.unavailable || !onSelect || checking;
-                  const reasonId = pixel.unavailable ? `${id}-pixel-${index}-unavailable` : !onSelect ? `${id}-selection-unavailable` : undefined;
+                  const unavailable = pixel.unavailable || checking;
+                  const reasonId = pixel.unavailable ? `${id}-pixel-${index}-unavailable` : undefined;
                   return (
                     <label key={pixel.id} className="flex min-h-11 min-w-0 items-center gap-3 rounded-lg border border-slate-200 px-3 py-2 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue-600">
                       <input type="radio" name={`brand-tracking-${id}`} checked={currentTracking.pixelId === pixel.id}
                         aria-label={label} aria-disabled={unavailable || undefined} aria-describedby={reasonId}
-                        onChange={() => { if (!unavailable) onSelect?.(pixel.id); }} className="h-4 w-4 flex-none accent-blue-600" />
+                        onChange={() => { if (!unavailable) onSelect(pixel.id); }} className="h-4 w-4 flex-none accent-blue-600" />
                       <span className="min-w-0 break-words font-medium text-slate-900">{label}</span>
                       {pixel.unavailable && <span id={reasonId} className="text-xs text-slate-600">{copy.pixelUnavailable}</span>}
                     </label>
                   );
                 })}
               </div>
-              {!onSelect && <p id={`${id}-selection-unavailable`} className="mt-2 text-sm text-slate-600">{copy.selectionUnavailable}</p>}
+              )}
             </fieldset>
           )}
           {checked && counts && window && (

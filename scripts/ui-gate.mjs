@@ -154,7 +154,7 @@ async function run() {
   try {
     const login = args["public-only"] ? null : await smokeSession();
     for (const [width, height] of VIEWPORTS) {
-      const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, serviceWorkers: "block", ...(width < 500 ? { isMobile: true, hasTouch: true } : {}) });
+      const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, serviceWorkers: "block", reducedMotion: "reduce", ...(width < 500 ? { isMobile: true, hasTouch: true } : {}) });
       context.setDefaultTimeout(30_000);
       await readOnly(context);
       if (args.locale === "hi") await context.addCookies([{ name: "adbrain_lang", value: "hi", url: origin }]);

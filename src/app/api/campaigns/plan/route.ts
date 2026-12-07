@@ -7,7 +7,7 @@ import { formatAnswers, runPlanner, plannerAnswerSchema, PLANNER_GROQ_MAX_TOKENS
 import { configuredMonthlyTokenLimit, monthlyTokenUsage, persistLLMUsage } from "@/lib/llm/persist";
 import { AllLLMProvidersFailedError, LLMError, NoLLMKeysError } from "@/lib/llm/types";
 import { fallbackAudienceTargeting, plannerPlanToDraftInput, rationaleForMatchedInterests } from "@/lib/campaign/planner-draft";
-import { ConnectionAccessError, requireOwnedBusiness, withMetaConnection } from "@/services/meta-connection";
+import { ConnectionAccessError, getConnectionStatus, requireOwnedBusiness, withMetaConnection } from "@/services/meta-connection";
 import { friendlyMetaError, type LeadForm } from "@/services/meta-client";
 import { rateLimitResponse } from "@/lib/security/rate-limit";
 import { smokeFenceResponse, SmokeFenceError } from "@/lib/security/smoke-fence";
@@ -24,6 +24,7 @@ import {
   getPerformanceContext,
   getPrimaryBusiness,
 } from "@/lib/supabase/queries";
+import { adAccountMoney } from "@/lib/meta-shared/ad-account-money";
 import { ownerError, ownerAccessError } from "@/i18n/request-locale";
 
 export const runtime = "nodejs";
@@ -127,6 +128,9 @@ async function handlePOST(req: Request) {
     leadForms = [];
   }
 
+  // #3510: the plan's money follows the connected ad account; unconnected or unreadable plans as INR, and Review still enforces the floor.
+  const currency = await (async () => adAccountMoney((await getConnectionStatus(actor)).selected?.currency)?.currency)().catch(() => undefined);
+
   let result;
   let failureStage: "QUOTA" | "INSTRUCTIONS" | "PREFERENCES" | "PERFORMANCE" | "MODEL" | "USAGE" = "QUOTA";
   // Each read names its stage when it fails, so the failure log stays as specific as before.
@@ -149,6 +153,7 @@ async function handlePOST(req: Request) {
     result = await runPlanner({
       destination,
       brand: business,
+      currency,
       instructions,
       preferences,
       performance,

@@ -48,7 +48,7 @@ const bundle = await build({
         noSourceHelp: "Meta का ऐक्सेस जाँचें या Events Manager खोलें।",
         unreadable: "हम इस विज्ञापन खाते की ट्रैकिंग जाँच नहीं सके।", unreadableHelp: "Meta का ऐक्सेस जाँचें, फिर से कोशिश करें।",
         choose: "इस्तेमाल करने के लिए ट्रैकिंग स्रोत चुनें।", quiet: "Meta को हाल में कोई इवेंट नहीं मिला।",
-        missing: "Meta को एक या ज़्यादा इवेंट नहीं मिले।", selectionUnavailable: "ट्रैकिंग स्रोत चुनना अभी उपलब्ध नहीं है।",
+        missing: "Meta को एक या ज़्यादा इवेंट नहीं मिले।",
         pixelUnavailable: "उपलब्ध नहीं", unnamed: n => "ट्रैकिंग स्रोत " + n,
         leadCount: n => "वेबसाइट लीड (Lead): " + n, purchaseCount: n => "बिक्री (Purchase): " + n,
         window: (a, b) => "जाँच की अवधि " + a + " से " + b, countsNote: "ये Meta के इवेंट हैं, सत्यापित ऑर्डर नहीं।",
@@ -59,7 +59,7 @@ const bundle = await build({
         noSourceHelp: "Check Meta access or open Events Manager.", unreadable: "We couldn't check tracking for this ad account.",
         unreadableHelp: "Check Meta access, then try again.", choose: "Choose which tracking source to use.",
         quiet: "Meta hasn't seen any recent events.", missing: "Meta hasn't seen one or more events.",
-        selectionUnavailable: "Choosing a tracking source is not available yet.", pixelUnavailable: "Unavailable",
+        pixelUnavailable: "Unavailable",
         unnamed: n => "Tracking source " + n, leadCount: n => "Website leads (Lead): " + n,
         purchaseCount: n => "Sales (Purchase): " + n, window: (a, b) => "Checked from " + a + " to " + b,
         countsNote: "These are Meta events, not verified orders.", checkAgain: "Check again", checking: "Checking…",
@@ -88,7 +88,7 @@ const bundle = await build({
         const [goal, setGoal] = useState("visits");
         return <main className="mx-auto flex max-w-3xl flex-col gap-6 p-4">
           <form onSubmit={event => { event.preventDefault(); window.fixture.submits++; }}>
-            <BrandTrackingCard tracking={tracking} copy={card} onCheckAgain={id => window.fixture.checks.push(id)} />
+            <BrandTrackingCard tracking={tracking} copy={card} onCheckAgain={id => window.fixture.checks.push(id)} onSelect={() => {}} />
           </form>
           <WebsiteDestinationFields website="example.com" goalChoice={{
             value: goal, tracking, copy: goals, onChange: value => { window.fixture.goals.push(value); setGoal(value); },
@@ -176,7 +176,6 @@ for (const [engineName, engine] of [["chromium", chromium], ["webkit", webkit]])
 
         const chosen = page.getByRole("radio", { name: "Main website" });
         const other = page.getByRole("radio", { name: "Other website" });
-        assert.equal(await other.getAttribute("aria-disabled"), "true");
         await other.focus();
         const focus = await other.locator("..").evaluate((node) => {
           const style = getComputedStyle(node);

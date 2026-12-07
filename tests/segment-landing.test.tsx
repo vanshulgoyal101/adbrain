@@ -27,7 +27,7 @@ describe("/for/[segment] (#1565)", () => {
     expect(within(costs).getByRole("link", { name: "Questions about pricing" })).toHaveAttribute("href", "/#pricing");
     // #1632: 'How it starts' is a real numbered sequence.
     expect(within(screen.getByRole("region", { name: "How it starts" })).getAllByRole("listitem")).toHaveLength(3);
-    for (const link of screen.getAllByRole("link", { name: "Start my free campaign" })) expect(link).toHaveAttribute("href", "/login");
+    for (const link of screen.getAllByRole("link", { name: "Start my free campaign" })) expect(link).toHaveAttribute("href", "/login?intro=1");
     // #1793: Sign in skips the phone sign-up tour.
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login?mode=signin");
     const text = container.textContent ?? "";
@@ -74,7 +74,7 @@ describe("/for/[segment] (#1565)", () => {
       render(await SegmentPage({ params: Promise.resolve({ segment: "ielts" }) }));
       expect(screen.getAllByRole("link", { name: "Message us on WhatsApp" })).toHaveLength(2);
       expect(screen.getByRole("region", { name: "Want us to set up your first campaign?" })).toBeInTheDocument();
-      for (const link of screen.getAllByRole("link", { name: "Or start on your own" })) expect(link).toHaveAttribute("href", "/login");
+      for (const link of screen.getAllByRole("link", { name: "Or start on your own" })) expect(link).toHaveAttribute("href", "/login?intro=1");
       expect(screen.queryByRole("link", { name: "Start my free campaign" })).toBeNull();
     } finally {
       if (before === undefined) delete process.env.SUPPORT_WHATSAPP; else process.env.SUPPORT_WHATSAPP = before;

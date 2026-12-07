@@ -76,8 +76,29 @@ if (mode === "setup") {
     for (const [index, headline] of ["Review your rooftop", "Plan your solar installation"].entries()) {
       await database.query("insert into public.creatives (id,business_id,brief,angle,image_url,headline,primary_text,cta,status) values ($1,$2,'Rooftop assessment','Value','/solar-example.jpg',$3,'Book a local rooftop assessment.','Book Now','draft') on conflict (id) do nothing", [`55555555-5555-4555-8555-55555555555${index}`, businessId, headline]);
     }
+    // The synthetic business is operator-funded, so its active campaigns need no customer reservation (the activation guard).
+    await database.query("insert into private.operator_funded_businesses (business_id, approved_by, reason) values ($1,$2,'Local synthetic fixture') on conflict do nothing", [businessId, user.id]);
+    // #3496: launched campaigns in each stored state the screens branch on. Fake Meta ids; nothing here reaches Meta.
+    const launched = [
+      ["active-results", "active", "100000000000001", { impressions: 18400, clicks: 412, leads: 23, spend: 3150, cpl: 136.96 }, 4],
+      ["paused-results", "paused", "100000000000002", { impressions: 9200, clicks: 198, leads: 9, spend: 1480, cpl: 164.44 }, 2],
+      ["learning-no-results", "active", "100000000000003", null, 0],
+      ["meta-error", "active", null, null, 0],
+    ];
+    for (const [index, [, status, metaId, results, enquiries]] of launched.entries()) {
+      const campaignId = `66666666-6666-4666-8666-66666666666${index}`;
+      await database.query("insert into public.campaigns (id,business_id,objective,daily_budget,status,meta_campaign_id,creative_ids,launched_at) values ($1,$2,'leads',500,$3,$4,$5,now() - interval '6 days') on conflict (id) do nothing", [campaignId, businessId, status, metaId, ["55555555-5555-4555-8555-555555555550"]]);
+      if (metaId) await database.query("insert into public.campaign_ads (business_id,campaign_id,meta_ad_id,creative_id,variant_index,position) values ($1,$2,$3,'55555555-5555-4555-8555-555555555550',0,0) on conflict (campaign_id, meta_ad_id) do nothing", [businessId, campaignId, `20000000000000${index}`]);
+      if (results) {
+        await database.query("insert into public.campaign_results (campaign_id,impressions,clicks,leads,spend,cpl) select $1,$2,$3,$4,$5,$6 where not exists (select 1 from public.campaign_results where campaign_id = $1)", [campaignId, results.impressions, results.clicks, results.leads, results.spend, results.cpl]);
+        await database.query("insert into public.ad_results (business_id,campaign_id,meta_ad_id,ad_name,effective_status,delivered,impressions,link_clicks,leads,spend_paise) values ($1,$2,$3,'Review your rooftop','ACTIVE',true,$4,$5,$6,$7) on conflict do nothing", [businessId, campaignId, `20000000000000${index}`, results.impressions, results.clicks, results.leads, results.spend * 100]);
+      }
+      for (let lead = 0; lead < enquiries; lead += 1) {
+        await database.query("insert into public.leads (business_id,campaign_id,meta_lead_id,full_name,phone,city,created_time) values ($1,$2,$3,$4,$5,'Bengaluru',now() - ($6 || ' hours')::interval) on conflict do nothing", [businessId, campaignId, `3000000000${index}${lead}`, `QA Enquirer ${index}${lead}`, `+9198765432${index}${lead}`, String(lead * 7 + 1)]);
+      }
+    }
     await database.query("notify pgrst, 'reload schema'");
-    console.log("Local schema and synthetic Auth/business/creative fixtures ready. No remote services modified.");
+    console.log("Local schema and synthetic Auth/business/creative/campaign fixtures ready. No remote services modified.");
   } finally { await database.end(); }
 } else {
   const commands = {

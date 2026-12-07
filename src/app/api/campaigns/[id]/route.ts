@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { apiError, readJson, serverError } from "@/lib/api";
 import { logEvent } from "@/lib/audit";
-import { wouldExceedCap } from "@/lib/campaign/spend";
+import { formatCap, wouldExceedCap } from "@/lib/campaign/spend";
 import { CampaignDeliveryError, MetaError, friendlyMetaError, isMetaReauthError, type CampaignDeliverySnapshot, type CappedActivation, type PausedCampaignTree } from "@/services/meta-client";
 import {
   ConnectionAccessError,
@@ -23,7 +23,7 @@ import { saveCampaign } from "@/lib/campaign/trusted-write";
 import { confirmCustomerCampaign, CustomerBalanceError, getCustomerBalance, observeCustomerCosts, reserveCustomerCampaign } from "@/lib/payments/customer-balance";
 import { fundingMode, type FundingMode } from "@/lib/payments/operator-funding";
 import { committedWords, fundingShortfall, readFunding } from "@/lib/campaign/funding-check";
-import { formatMoney, formatMoneyExact } from "@/lib/format";
+import { formatMoneyExact } from "@/lib/format";
 import { getActivationLearning } from "@/lib/campaign/activation-learning";
 import { recordLaunchCap } from "@/lib/campaign/learnings";
 import { lacksAreaExclusions } from "@/services/meta-campaign-data";
@@ -124,7 +124,7 @@ async function handlePATCH(req: Request, { params }: { params: Promise<{ id: str
 
   // Spend guardrail: block turning a campaign on if it would push the weekly
   // commitment past the business's cap.
-  let weeklyCapSet = false;
+  let weeklyCapCurrency: string | null = null;
   if (action === "active") {
     const verifiedSpend = await Promise.all([
       getSpendLimits(campaign.business_id),
@@ -132,7 +132,7 @@ async function handlePATCH(req: Request, { params }: { params: Promise<{ id: str
     ]).catch(() => null);
     if (!verifiedSpend) return apiError(say("spendLimitsUnverified"), 503);
     const [limits, spend] = verifiedSpend;
-    weeklyCapSet = limits.weeklyCapRupees !== null;
+    weeklyCapCurrency = limits.weeklyCapRupees !== null ? limits.weeklyCapCurrency : null;
     const otherActive = spend.filter((c) => c.status === "active" && c.id !== id);
     const projection = wouldExceedCap(
       otherActive,
@@ -142,7 +142,7 @@ async function handlePATCH(req: Request, { params }: { params: Promise<{ id: str
     if (!projection.verified) return apiError(say("budgetsUnverified"), 503);
     const { exceeds, projectedAfter } = projection;
     if (exceeds) {
-      return apiError(say("overWeeklyCap", { projected: formatMoney(Math.round(projectedAfter)), cap: formatMoney(Math.round(limits.weeklyCapRupees!)) }), 422);
+      return apiError(say("overWeeklyCap", { projected: formatCap(Math.round(projectedAfter), limits.weeklyCapCurrency), cap: formatCap(Math.round(limits.weeklyCapRupees!), limits.weeklyCapCurrency) }), 422);
     }
   }
 
@@ -204,8 +204,8 @@ async function handlePATCH(req: Request, { params }: { params: Promise<{ id: str
         }
         if (parsed.data.status === "active") {
           if (!Number.isFinite(campaign.daily_budget) || (campaign.daily_budget ?? 0) <= 0 || !isSupportedAdAccountCurrency(connection.selected?.currency)
-            // The weekly cap is stored in rupees; it cannot be applied to another currency.
-            || (weeklyCapSet && connection.selected?.currency !== "INR")) {
+            // A weekly cap only applies to an account in its own currency; any other fails closed (#3476).
+            || (weeklyCapCurrency !== null && connection.selected?.currency !== weeklyCapCurrency)) {
             throw new ConnectionAccessError("UNAVAILABLE", say("budgetCurrencyUnverified"));
           }
           const capDays = parsed.data.capDays;

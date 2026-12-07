@@ -1,5 +1,5 @@
 import { logEvent } from "@/lib/audit";
-import { weeklySpendDecision } from "@/lib/campaign/spend";
+import { formatCap, weeklySpendDecision } from "@/lib/campaign/spend";
 import {
   requireOwnedBusiness,
   withMetaConnection,
@@ -106,7 +106,7 @@ export async function enforceAutoPauseWithStatus(businessId: string): Promise<{ 
           entityType: "campaign",
           entityId: id,
           metaObjectId: campaign.meta_campaign_id,
-          reason: financialHold ? "Customer advertising funds or attributed costs require reconciliation" : decision.verified ? `Weekly spend cap of ₹${limits.weeklyCapRupees} reached` : "Weekly spend observation could not be verified",
+          reason: financialHold ? "Customer advertising funds or attributed costs require reconciliation" : decision.verified ? `Weekly spend cap of ${formatCap(limits.weeklyCapRupees!, limits.weeklyCapCurrency)} reached` : "Weekly spend observation could not be verified",
         });
       } catch {
         confirmed = false;

@@ -86,7 +86,7 @@ export function buildCandidateDTOs(
     }
     if (!pair.currencySupported) {
       // Meta can't change an existing ad account's currency, so the only fix is a new rupee account.
-      blockers.push({ code: "UNSUPPORTED_CURRENCY", message: `This ad account uses ${currency}. AdBrain runs ads in rupees (INR) or Canadian dollars (CAD), and Meta can't change an account's currency. Create a new ad account in one of those currencies in your business portfolio, then tap Reconnect Meta.`, action: null });
+      blockers.push({ code: "UNSUPPORTED_CURRENCY", message: `This ad account uses ${currency}. AdBrain runs ads in rupees (INR), Canadian dollars (CAD) or US dollars (USD), and Meta can't change an account's currency. Create a new ad account in one of those currencies in your business portfolio, then tap Reconnect Meta.`, action: null });
     }
     return [{
       pairId: pair.pairId,

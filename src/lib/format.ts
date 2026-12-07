@@ -7,6 +7,8 @@ import type { AdAccountCurrency } from "@/lib/meta-shared/ad-account-money";
 
 const LOCALE = "en-IN";
 const TIME_ZONE = "Asia/Kolkata";
+// #3508: USD and CAD accounts group in thousands, not lakh.
+const WESTERN_LOCALE = "en-US";
 
 const wholeRupees = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 const withPaise = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -14,9 +16,13 @@ const withPaise = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "
 type Formatters = { whole: Intl.NumberFormat; fraction: Intl.NumberFormat };
 const formatters: Record<AdAccountCurrency, Formatters> = {
   INR: { whole: wholeRupees, fraction: withPaise },
+  USD: {
+    whole: new Intl.NumberFormat(WESTERN_LOCALE, { style: "currency", currency: "USD", maximumFractionDigits: 0 }),
+    fraction: new Intl.NumberFormat(WESTERN_LOCALE, { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  },
   CAD: {
-    whole: new Intl.NumberFormat(LOCALE, { style: "currency", currency: "CAD", maximumFractionDigits: 0 }),
-    fraction: new Intl.NumberFormat(LOCALE, { style: "currency", currency: "CAD", minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    whole: new Intl.NumberFormat(WESTERN_LOCALE, { style: "currency", currency: "CAD", maximumFractionDigits: 0 }),
+    fraction: new Intl.NumberFormat(WESTERN_LOCALE, { style: "currency", currency: "CAD", minimumFractionDigits: 2, maximumFractionDigits: 2 }),
   },
 };
 
@@ -56,42 +62,42 @@ export function formatNumber(n: number): string {
   return new Intl.NumberFormat(LOCALE).format(n);
 }
 
-const parts = (d: Date, options: Intl.DateTimeFormatOptions, locale = LOCALE) =>
-  Object.fromEntries(new Intl.DateTimeFormat(locale, { timeZone: TIME_ZONE, ...options }).formatToParts(d).map((p) => [p.type, p.value]));
+const parts = (d: Date, options: Intl.DateTimeFormatOptions, locale = LOCALE, timeZone = TIME_ZONE) =>
+  Object.fromEntries(new Intl.DateTimeFormat(locale, { timeZone, ...options }).formatToParts(d).map((p) => [p.type, p.value]));
 
-const istDay = (d: Date) => { const p = parts(d, { day: "numeric", month: "numeric", year: "numeric" }); return `${p.year}-${p.month}-${p.day}`; };
+const calendarDay = (d: Date, timeZone: string) => { const p = parts(d, { day: "numeric", month: "numeric", year: "numeric" }, LOCALE, timeZone); return `${p.year}-${p.month}-${p.day}`; };
 
 /**
- * "today, 9:40 am" and "yesterday, 9:40 am" by the India calendar day (#1290); "24 Oct, 4:30 pm" otherwise
+ * "today, 9:40 am" and "yesterday, 9:40 am" by the calendar day in `timeZone` (India unless given; #1290, #3508); "24 Oct, 4:30 pm" otherwise
  * this year; "24 Oct 2025" for earlier years. "" for an invalid date.
  */
-export function formatDate(date: Date | string, now: Date = new Date(), language: "en" | "hi" = "en"): string {
+export function formatDate(date: Date | string, now: Date = new Date(), language: "en" | "hi" = "en", timeZone: string = TIME_ZONE): string {
   const d = typeof date === "string" ? new Date(date) : date;
   if (Number.isNaN(d.getTime())) return "";
   // #1877: Hindi month names and day words, with Latin digits like the rest of Home.
-  const p = parts(d, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true, numberingSystem: "latn" }, language === "hi" ? "hi-IN" : LOCALE);
-  if (p.year !== parts(now, { year: "numeric" }).year) return `${p.day} ${p.month} ${p.year}`;
+  const p = parts(d, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true, numberingSystem: "latn" }, language === "hi" ? "hi-IN" : LOCALE, timeZone);
+  if (p.year !== parts(now, { year: "numeric" }, LOCALE, timeZone).year) return `${p.day} ${p.month} ${p.year}`;
   const time = `${p.hour}:${p.minute} ${String(p.dayPeriod).toLowerCase()}`;
-  if (istDay(d) === istDay(now)) return `${language === "hi" ? "आज" : "today"}, ${time}`;
-  if (istDay(d) === istDay(new Date(now.getTime() - 86_400_000))) return `${language === "hi" ? "कल" : "yesterday"}, ${time}`;
+  if (calendarDay(d, timeZone) === calendarDay(now, timeZone)) return `${language === "hi" ? "आज" : "today"}, ${time}`;
+  if (calendarDay(d, timeZone) === calendarDay(new Date(now.getTime() - 86_400_000), timeZone)) return `${language === "hi" ? "कल" : "yesterday"}, ${time}`;
   return `${p.day} ${p.month}, ${time}`;
 }
 
 /** #1292: "9:40 am" today, "9:40 pm yesterday", otherwise "24 Oct, 9:40 am", for "tapped your ad at …". */
-export function formatClock(date: Date | string, now: Date = new Date(), language: "en" | "hi" = "en"): string {
+export function formatClock(date: Date | string, now: Date = new Date(), language: "en" | "hi" = "en", timeZone: string = TIME_ZONE): string {
   const d = typeof date === "string" ? new Date(date) : date;
   if (Number.isNaN(d.getTime())) return "";
-  const p = parts(d, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, numberingSystem: "latn" }, language === "hi" ? "hi-IN" : LOCALE);
+  const p = parts(d, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, numberingSystem: "latn" }, language === "hi" ? "hi-IN" : LOCALE, timeZone);
   const time = `${p.hour}:${p.minute} ${String(p.dayPeriod).toLowerCase()}`;
-  if (istDay(d) === istDay(now)) return time;
-  if (istDay(d) === istDay(new Date(now.getTime() - 86_400_000))) return language === "hi" ? `कल ${time}` : `${time} yesterday`;
+  if (calendarDay(d, timeZone) === calendarDay(now, timeZone)) return time;
+  if (calendarDay(d, timeZone) === calendarDay(new Date(now.getTime() - 86_400_000), timeZone)) return language === "hi" ? `कल ${time}` : `${time} yesterday`;
   return `${p.day} ${p.month}, ${time}`;
 }
 
-/** #1290: a day without the time ("24 Oct"), by the India calendar. "" for an invalid date. */
-export function formatDay(date: Date | string, language: "en" | "hi" = "en"): string {
+/** #1290: a day without the time ("24 Oct"), by the calendar in `timeZone` (India unless given; #3508). "" for an invalid date. */
+export function formatDay(date: Date | string, language: "en" | "hi" = "en", timeZone: string = TIME_ZONE): string {
   const d = typeof date === "string" ? new Date(date) : date;
   if (Number.isNaN(d.getTime())) return "";
-  const p = parts(d, { day: "numeric", month: "short", numberingSystem: "latn" }, language === "hi" ? "hi-IN" : LOCALE);
+  const p = parts(d, { day: "numeric", month: "short", numberingSystem: "latn" }, language === "hi" ? "hi-IN" : LOCALE, timeZone);
   return `${p.day} ${p.month}`;
 }

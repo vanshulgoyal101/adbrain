@@ -181,6 +181,7 @@ describe("enforceAutoPause", () => {
   }) => {
     getSpendLimits.mockResolvedValue({
       weeklyCapRupees: opts.cap,
+      weeklyCapCurrency: "INR",
       alertPct: 80,
       autoPause: opts.autoPause,
     });

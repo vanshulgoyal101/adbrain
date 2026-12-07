@@ -12,6 +12,7 @@ import {
 
 const limits = (over: Partial<SpendLimits> = {}): SpendLimits => ({
   weeklyCapRupees: 7000,
+  weeklyCapCurrency: "INR",
   alertPct: 80,
   autoPause: false,
   ...over,

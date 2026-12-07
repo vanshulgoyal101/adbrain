@@ -1,4 +1,5 @@
 import { createAdsTranslator } from "@/i18n/words";
+import { offerReadsAsRequest } from "@/lib/brand/offer-text";
 import type { BrandContext } from "@/lib/templates/ads";
 
 type Translator = ReturnType<typeof createAdsTranslator>;
@@ -8,6 +9,7 @@ export interface CreativeRecommendation {
   label: string;
   prompt: string;
 }
+
 
 function words(value: string): Set<string> {
   return new Set(value.toLocaleLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []);
@@ -29,7 +31,7 @@ export function creativeRecommendations(brand: BrandContext, goal = "", recentGo
     candidates.push({ id: `${category}-${candidates.length}`, category, label: label.slice(0, 100), prompt: prompt.slice(0, 500), score: score + relevance * 2 - repetition });
   };
   for (const offer of (brand.offers ?? []).slice(0, 3)) {
-    if (offer.trim() && !current.toLowerCase().includes(offer.toLowerCase())) add("offer", t("suggest.offerLabel", { offer }), t("suggest.offerGoal", { offer: offer.slice(0, 180).replace(/[.!\s]+$/, "") }), 6);
+    if (offer.trim() && !offerReadsAsRequest(offer) && !current.toLowerCase().includes(offer.toLowerCase())) add("offer", t("suggest.offerLabel", { offer }), t("suggest.offerGoal", { offer: offer.slice(0, 180).replace(/[.!\s]+$/, "") }), 6);
   }
   for (const benefit of (brand.usps ?? []).slice(0, 3)) {
     if (benefit.trim() && !current.toLowerCase().includes(benefit.toLowerCase())) add("benefit", t("suggest.benefitLabel", { benefit }), t("suggest.benefitGoal", { benefit: benefit.slice(0, 180).replace(/[.!\s]+$/, "") }), 5);
