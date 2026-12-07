@@ -27,10 +27,10 @@ const strip = (subhead: string | null, format: AdFormat = "portrait") => {
 describe("the offer on the picture (#967)", () => {
   it.each([
     "Free site visit", "₹10,000 per kW after subsidy", "Rs. 499 only", "20% off this month", "Flat 15 per cent", "Flat 500 off",
-    "मुफ़्त साइट विज़िट", "ਮੁਫ਼ਤ ਸਾਈਟ ਵਿਜ਼ਿਟ",
+    "मुफ़्त साइट विज़िट", "ਮੁਫ਼ਤ ਸਾਈਟ ਵਿਜ਼ਿਟ", "$49 new-patient exam", "CA$49 exam", "US$49 exam",
   ])("knows %s is an offer", text => expect(isOfferLine(text)).toBe(true));
 
-  it.each(["Hassle-free installation", "Rooftop solar for Jaipur homes", "25 years of panel life", "", null])(
+  it.each(["Hassle-free installation", "Rooftop solar for Jaipur homes", "25 years of panel life", "Our CAD 3D layout", "", null])(
     "doesn't mistake %s for one", text => expect(isOfferLine(text)).toBe(false));
 
   it("draws an offer as a bold strip in the brand colour with readable text", () => {

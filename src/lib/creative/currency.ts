@@ -30,17 +30,19 @@ export function spelledAmountIndex(text: string): number {
   return SPELLED_AMOUNT.exec(text)?.index ?? -1;
 }
 
-const RUPEE_AMOUNT = new RegExp(
-  `(?<![\\p{L}\\p{M}])(?:${CURRENCY_WORDS["\u20b9"]})\\s*(\\d[\\d,]*(?:\\.\\d+)?)|(?<![\\d.])(\\d[\\d,]*(?:\\.\\d+)?)\\s*(?:${CURRENCY_WORDS["\u20b9"]})(?![\\p{L}\\p{M}])`,
+const priceAmount = (symbol: string) => new RegExp(
+  `(?<![\\p{L}\\p{M}])(?:${CURRENCY_WORDS[symbol]})\\s*(\\d[\\d,]*(?:\\.\\d+)?)|(?<![\\d.])(\\d[\\d,]*(?:\\.\\d+)?)\\s*(?:${CURRENCY_WORDS[symbol]})(?![\\p{L}\\p{M}])`,
   "giu",
 );
+const PRICE_WORD_AMOUNTS = ["\u20b9", "$"].map((symbol) => ({ symbol, pattern: priceAmount(symbol) }));
 
 /**
  * #2166: "499 रुपये", "Rs 499" or "499 rupees" is the price "₹499", so it needs a Brand fact like "₹499" does.
- * Rupee words only: "lose 10 pounds" is not a price.
+ * #3510: "49 dollars" and "USD 49" are "$49" likewise ("CAD" is left out: it is also a design tool). Rupee and dollar words only: "lose 10 pounds" is not a price.
  */
-export function spelledRupeeAmounts(text: string): { index: number; shown: string; term: string }[] {
-  return [...text.matchAll(RUPEE_AMOUNT)].map((match) => ({ index: match.index, shown: match[0], term: `\u20b9${match[1] ?? match[2]}` }));
+export function spelledPriceAmounts(text: string): { index: number; shown: string; term: string }[] {
+  return PRICE_WORD_AMOUNTS.flatMap(({ symbol, pattern }) =>
+    [...text.matchAll(pattern)].map((match) => ({ index: match.index, shown: match[0], term: `${symbol}${match[1] ?? match[2]}` })));
 }
 
 // #418 rule 3 (Analyst, #941): a price the Brand states as a rate ("10,000 rupees per kilowatt") keeps its unit.

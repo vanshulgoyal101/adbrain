@@ -1,5 +1,5 @@
 import { affirmedInFact, negatedTerm } from "./claim-support";
-import { plainDigits, spelledAmountIndex, spelledCurrency, spelledRupeeAmounts } from "./currency";
+import { plainDigits, spelledAmountIndex, spelledCurrency, spelledPriceAmounts } from "./currency";
 
 // Hindi and Punjabi "free" and "guarantee" are the same claims as the English words (#290).
 const FREE_WORD = /(?<![\p{L}\p{M}])(?:फ\u093C?्री|मुफ\u093C?्त|ਮੁਫ\u0A3C?ਤ|ਫ੍ਰੀ)(?![\p{L}\p{M}])|\bmuft\b/iu;
@@ -19,7 +19,7 @@ export const COMMERCIAL_TERMS = new RegExp(`${OFFER_TERMS_SOURCE}|${SUBSIDY_WORD
 
 /** The commercial terms text states, skipping negated ones. */
 export function claimedTerms(text: string): string[] {
-  const spelled = spelledRupeeAmounts(text).filter(({ index, shown }) => !negatedTerm(text, index, shown)).map(({ term }) => term);
+  const spelled = spelledPriceAmounts(text).filter(({ index, shown }) => !negatedTerm(text, index, shown)).map(({ term }) => term);
   return [...[...text.matchAll(COMMERCIAL_TERMS)].filter((match) => !negatedTerm(text, match.index, match[0])).map((match) => match[0]), ...spelled];
 }
 
