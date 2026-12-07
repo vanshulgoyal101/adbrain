@@ -39,3 +39,12 @@ describe("occasion chips in Hindi", () => {
     expect(occasionIdeas("Sharma Dental", new Date("2026-10-26T06:00:00Z"))[0]).toMatchObject({ label: "Diwali festive season", prompt: "An ad for the Diwali festive season from Sharma Dental." });
   });
 });
+
+// #3501: an instruction-like offer is never echoed as "Feature: …" / "Promote …".
+describe("suggestion chips with an instruction-like offer", () => {
+  it("skips it and keeps real offers", () => {
+    const chips = creativeRecommendations({ name: "Solaride", offers: ["create christmas ad", "Free site survey"] });
+    expect(chips.map((chip) => chip.label).join("|")).not.toMatch(/christmas/i);
+    expect(chips.some((chip) => chip.label.includes("Free site survey"))).toBe(true);
+  });
+});
