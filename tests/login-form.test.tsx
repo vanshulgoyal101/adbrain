@@ -263,8 +263,19 @@ describe("new and returning visitors", () => {
     expect(localStorage.getItem("adbrain:returning-visitor")).toBe("1");
   });
 
+  const referrer = (value: string) => Object.defineProperty(document, "referrer", { value, configurable: true });
+
+  it("#3503: a phone that opens /login directly lands on the form, not the intro", async () => {
+    phoneViewport = true;
+    referrer("");
+    render(await LoginPage({}));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByLabelText("Email")).toBeEnabled();
+  });
+
   it("makes the page behind the phone intro inert until it closes", async () => {
     phoneViewport = true;
+    referrer(`${window.location.origin}/`);
     const { container } = render(await LoginPage({}));
     expect(container.inert).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: /Skip/ }));
@@ -273,6 +284,7 @@ describe("new and returning visitors", () => {
 
   it("shows the phone intro once, and Skip returns to the form", async () => {
     phoneViewport = true;
+    referrer(`${window.location.origin}/`);
     const first = render(await LoginPage({}));
     expect(screen.getByRole("dialog", { name: "From your business to WhatsApp chats" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Skip/ })).toHaveFocus();

@@ -39,6 +39,12 @@ function PhoneIntro({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** #3503: the tour belongs to a visitor sent here from our own pages; a typed, bookmarked or external /login goes straight to the form. */
+const noSubscription = () => () => {};
+function useCameFromSite() {
+  return useSyncExternalStore(noSubscription, () => document.referrer.startsWith(window.location.origin + "/"), () => false);
+}
+
 const PHONE_QUERY = "(max-width: 760px)";
 function subscribePhone(listener: () => void) {
   const query = window.matchMedia(PHONE_QUERY);
@@ -60,6 +66,7 @@ export function LoginExperience({ deepLink = false, signIn = false, failedSignIn
   const panelShown = (failedSignIn || hashError !== null) && !panelGone;
   const returning = useReturningVisitor();
   const introSeen = useLoginIntroSeen();
+  const cameFromSite = useCameFromSite();
   const [choice, setChoice] = useState<"new" | "returning" | null>(null);
   const [introClosed, setIntroClosed] = useState(false);
   const phone = useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE_QUERY).matches, () => false);
@@ -76,7 +83,7 @@ export function LoginExperience({ deepLink = false, signIn = false, failedSignIn
 
   return (
     <>
-      {phone && isNew && !introSeen && !introClosed && !failedSignIn && !hashError && <PhoneIntro onClose={closeIntro} />}
+      {phone && isNew && cameFromSite && !introSeen && !introClosed && !failedSignIn && !hashError && <PhoneIntro onClose={closeIntro} />}
       {panelShown ? <h1 id="sign-in-title" className="sr-only">Sign in</h1> : (
         <div className={styles.heading}>
           <h1 id="sign-in-title">{isNew ? "Create your free account" : "Welcome back"}</h1>
