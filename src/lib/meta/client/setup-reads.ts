@@ -7,7 +7,7 @@ import type { LeadForm, MetaLead } from "../client";
 /** What the setup, WhatsApp-number and lead reads need from a MetaClient; the client builds one per call. */
 export interface SetupReadContext {
   readonly creds: { adAccountId: string; pageId: string };
-  graph<T>(path: string, opts?: { token?: string; retryTimeout?: boolean }): Promise<T>;
+  graph<T>(path: string, opts?: { token?: string; retryTimeout?: boolean; method?: string; form?: Record<string, string> }): Promise<T>;
   getPageAccessToken(): Promise<string>;
 }
 
