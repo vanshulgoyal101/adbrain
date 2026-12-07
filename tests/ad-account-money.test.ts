@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { adAccountMoney, formatAccountAmount, fromMinorUnits, isSupportedAdAccountCurrency, toMinorUnits } from "@/lib/meta-shared/ad-account-money";
 
 describe("ad account money (#3448)", () => {
-  it.each([["INR", true], ["CAD", true], ["USD", false], ["inr", false], ["", false], [null, false], [undefined, false]])("%j supported: %s", (currency, supported) => {
+  it.each([["INR", true], ["CAD", true], ["USD", true], ["EUR", false], ["inr", false], ["", false], [null, false], [undefined, false]])("%j supported: %s", (currency, supported) => {
     expect(isSupportedAdAccountCurrency(currency)).toBe(supported);
     expect(adAccountMoney(currency) !== null).toBe(supported);
   });
@@ -12,7 +12,7 @@ describe("ad account money (#3448)", () => {
     expect(adAccountMoney("INR")).toEqual({ currency: "INR", exponent: 2, minDailyBudget: 96 });
   });
 
-  it.each([["INR", 96, 9600], ["CAD", 2, 200], ["CAD", 12.34, 1234]] as const)("%s %s is %s minor units and back", (currency, whole, minor) => {
+  it.each([["INR", 96, 9600], ["CAD", 2, 200], ["CAD", 12.34, 1234], ["USD", 12.34, 1234]] as const)("%s %s is %s minor units and back", (currency, whole, minor) => {
     const money = adAccountMoney(currency)!;
     expect(toMinorUnits(whole, money)).toBe(minor);
     expect(fromMinorUnits(minor, money)).toBe(whole);
@@ -31,6 +31,8 @@ describe("formatMoney by account currency (#3448)", () => {
     expect(formatMoney(7.78)).toBe("₹7.78");
     expect(formatMoney(10_000, "CAD")).toBe("CA$10,000");
     expect(formatMoney(7.78, "CAD")).toBe("CA$7.78");
+    expect(formatMoney(10_000, "USD")).toMatch(/10,000/);
+    expect(formatMoney(7.78, "USD")).toMatch(/7\.78/);
   });
 });
 
@@ -44,6 +46,6 @@ describe("weekly spend check on a CAD account (#3448)", () => {
       insights: { spend: 650, periodStart: "2026-10-19", periodEnd: "2026-10-22" } as never, currency, timezoneName: "America/Toronto",
     });
     expect(await weeklySpendDecision([active], limits, observe("CAD"), now)).toEqual({ toPause: ["c1"], verified: false });
-    expect(await weeklySpendDecision([active], limits, observe("USD"), now)).toEqual({ toPause: ["c1"], verified: false });
+    expect(await weeklySpendDecision([active], limits, observe("EUR"), now)).toEqual({ toPause: ["c1"], verified: false });
   });
 });

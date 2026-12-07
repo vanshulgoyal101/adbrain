@@ -2705,7 +2705,7 @@
   },
   "review": {
     "noMetaConnection": "Connect Facebook and choose your Page and ad account.",
-    "currency": "Choose an ad account that pays in Indian rupees (INR) or Canadian dollars (CAD).",
+    "currency": "Choose an ad account that pays in Indian rupees (INR), Canadian dollars (CAD) or US dollars (USD).",
     "metaAccess": "Meta hasn't confirmed AdBrain can create campaigns in this ad account. Connect Facebook again and allow every permission it asks for.",
     "noAds": "Choose at least one ad to send to Meta.",
     "adGone": "One of the ads you chose isn't available any more. Choose your ads again.",
