@@ -52,6 +52,7 @@
     "markCustomers": "Mark customers",
     "seeCampaigns": "See campaigns",
     "updated": "Updated {ago}",
+    "lastResults": "Nothing is running. Last results {date}",
     "metaWaiting": "Meta is limiting how often we can check right now, so these numbers may be up to {age} old. Your ads keep running, and pausing still works.",
     "nextStep": "Next step",
     "upToDate": "You're up to date",
@@ -659,6 +660,7 @@
       "helper": "Five things. Your ads are made from these, and you can change them any time.",
       "website": "Your website (optional)",
       "websiteRequired": "Your website or page",
+      "country": { "label": "Where is your business?", "IN": "India", "CA": "Canada", "US": "United States" },
       "destination": {
         "legend": "Where should customers go?",
         "whatsapp": "WhatsApp chat",

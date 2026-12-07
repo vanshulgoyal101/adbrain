@@ -53,8 +53,8 @@ export function formatMoneyShort(rupees: number, language: "en" | "hi" = "en"): 
 }
 
 /** "₹280 a day"; "₹280 प्रति दिन" in Hindi. */
-export function formatPerDay(rupees: number, language: "en" | "hi" = "en"): string {
-  return `${formatMoney(rupees)} ${language === "hi" ? "प्रति दिन" : "a day"}`;
+export function formatPerDay(rupees: number, language: "en" | "hi" = "en", currency?: AdAccountCurrency): string {
+  return `${formatMoney(rupees, currency)} ${language === "hi" ? "प्रति दिन" : "a day"}`;
 }
 
 /** "1,23,456". */
