@@ -18,6 +18,8 @@ import {
 } from "@/lib/supabase/queries";
 import { getMetaConnection } from "@/services/meta-access";
 import { isInternalUser } from "@/lib/internal-accounts";
+import { headers } from "next/headers";
+import { defaultSetupCountry } from "@/lib/brand/setup-fields";
 import { createClient } from "@/lib/supabase/server";
 import { readWhatsAppStatus, type WhatsAppStatus } from "@/services/meta-setup";
 import type { ReviewTracking } from "@/lib/campaign/website-tracking";
@@ -51,7 +53,7 @@ export default async function BrandPage({ searchParams }: { searchParams: Promis
   const setup = params.all !== "1" && (!business || !(await hasLaunchedCampaign(business.id).catch(() => true)));
   if (setup || (params.again === "1" && business)) {
     const [words, offerWebsite] = await Promise.all([setupWords(), internalUserPromise]);
-    if (setup) return <SetupBusinessStep business={business} chooseLanguage={!(await localeChosen())} offerWebsite={offerWebsite} words={words} />;
+    if (setup) return <SetupBusinessStep business={business} defaultCountry={defaultSetupCountry((await headers()).get("x-vercel-ip-country"))} chooseLanguage={!(await localeChosen())} offerWebsite={offerWebsite} words={words} />;
     // #1934 (CPO #1924): "New campaign" after one went live re-enters the 3 steps; step 1 asks only for the new offer.
     return <SetupBusinessStep business={business} returning offerWebsite={offerWebsite} words={words} />;
   }

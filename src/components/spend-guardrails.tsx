@@ -8,24 +8,29 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
-import type { SpendEvaluation, SpendLimits } from "@/lib/campaign/spend";
-import { formatMoney } from "@/lib/format";
+import { currencySymbol, formatCap, type SpendEvaluation, type SpendLimits } from "@/lib/campaign/spend";
 import { settingsTranslator, type Words } from "@/i18n/words";
 
 export function SpendGuardrails({
   limits,
   evaluation,
+  accountCurrency,
   words,
 }: {
   limits: SpendLimits;
   evaluation: SpendEvaluation;
+  /** The connected ad account's currency: a cap saved now is in it. Null when it can't be read. */
+  accountCurrency?: string | null;
   /** #1438: the owner's language; without it, English. */
   words?: Words<"settings">;
 }) {
   const t = settingsTranslator(words);
   const router = useRouter();
+  const capCurrency = accountCurrency ?? limits.weeklyCapCurrency;
+  // A saved cap in another currency is not reinterpreted in this account's: the owner enters it again.
+  const capMismatch = limits.weeklyCapRupees != null && capCurrency !== limits.weeklyCapCurrency;
   const [cap, setCap] = useState(
-    limits.weeklyCapRupees != null ? String(limits.weeklyCapRupees) : "",
+    limits.weeklyCapRupees != null && !capMismatch ? String(limits.weeklyCapRupees) : "",
   );
   const [alertPct, setAlertPct] = useState(String(limits.alertPct));
   const [autoPause, setAutoPause] = useState(limits.autoPause);
@@ -86,12 +91,15 @@ export function SpendGuardrails({
           <SpendMeter evaluation={evaluation} t={t} />
         )}
 
+        {capMismatch && limits.weeklyCapRupees != null && (
+          <Alert variant="warning">{t("spend.capCurrencyChanged", { was: formatCap(limits.weeklyCapRupees, limits.weeklyCapCurrency), currency: capCurrency })}</Alert>
+        )}
         {error && <Alert variant="error">{error}</Alert>}
         {saved && <Alert variant="success">{t("spend.saved")}</Alert>}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <Label htmlFor="cap">{t("spend.capLabel")}</Label>
+            <Label htmlFor="cap">{t("spend.capLabel", { currency: currencySymbol(capCurrency) })}</Label>
             <Input
               id="cap"
               type="number"
@@ -155,19 +163,20 @@ function SpendMeter({ evaluation, t }: { evaluation: SpendEvaluation; t: ReturnT
         ? "bg-amber-500"
         : "bg-blue-500";
   const width = Math.min(evaluation.pct, 100);
+  const currency = evaluation.currency ?? "INR";
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
       <div className="flex items-center justify-between text-sm">
         <span className="text-slate-600">{t("spend.thisWeek")}</span>
         <span className="font-medium text-slate-900">
-          {formatMoney(evaluation.usedRupees)} / {formatMoney(evaluation.capRupees ?? 0)}
+          {formatCap(evaluation.usedRupees, currency)} / {formatCap(evaluation.capRupees ?? 0, currency)}
         </span>
       </div>
       <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
         <div className={`h-full ${tone}`} style={{ width: `${width}%` }} />
       </div>
       <p className="mt-1 text-xs text-slate-500">
-        {t("spend.used", { pct: evaluation.pct, left: formatMoney(evaluation.headroomRupees) })}
+        {t("spend.used", { pct: evaluation.pct, left: formatCap(evaluation.headroomRupees, currency) })}
       </p>
     </div>
   );

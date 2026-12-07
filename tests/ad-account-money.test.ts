@@ -84,3 +84,38 @@ describe("weekly cap in the account's currency (#3476)", () => {
     expect(formatCap(600, "XYZ")).toBe("XYZ 600");
   });
 });
+
+describe("weekly cap in the account's currency (#3476)", () => {
+  const active = { id: "c1", status: "active", daily_budget: 200, meta_campaign_id: "m1" } as never;
+  const now = new Date("2026-10-22T06:00:00Z");
+  const observe = (currency: string, spend: number) => async () => ({
+    insights: { spend, periodStart: "2026-10-19", periodEnd: "2026-10-22" } as never, currency, timezoneName: "America/Toronto",
+  });
+
+  it("pauses a CAD campaign at the CA$ cap and leaves it running below", async () => {
+    const { weeklySpendDecision } = await import("@/lib/campaign/spend");
+    const limits = { weeklyCapRupees: 600, weeklyCapCurrency: "CAD", alertPct: 80, autoPause: true };
+    expect(await weeklySpendDecision([active], limits, observe("CAD", 600), now)).toEqual({ toPause: ["c1"], verified: true });
+    expect(await weeklySpendDecision([active], limits, observe("CAD", 599), now)).toEqual({ toPause: [], verified: true });
+  });
+
+  it("keeps the INR cap unchanged", async () => {
+    const { weeklySpendDecision } = await import("@/lib/campaign/spend");
+    const limits = { weeklyCapRupees: 600, weeklyCapCurrency: "INR", alertPct: 80, autoPause: true };
+    expect(await weeklySpendDecision([active], limits, observe("INR", 650), now)).toEqual({ toPause: ["c1"], verified: true });
+    expect(await weeklySpendDecision([active], limits, observe("INR", 100), now)).toEqual({ toPause: [], verified: true });
+  });
+
+  it("fails closed when the account currency differs from the cap's", async () => {
+    const { weeklySpendDecision } = await import("@/lib/campaign/spend");
+    const limits = { weeklyCapRupees: 600, weeklyCapCurrency: "CAD", alertPct: 80, autoPause: true };
+    expect(await weeklySpendDecision([active], limits, observe("INR", 10), now)).toEqual({ toPause: ["c1"], verified: false });
+  });
+
+  it("formats a cap in its own currency", async () => {
+    const { formatCap } = await import("@/lib/campaign/spend");
+    expect(formatCap(600, "CAD")).toBe("CA$600");
+    expect(formatCap(600, "INR")).toBe("₹600");
+    expect(formatCap(600, "XYZ")).toBe("XYZ 600");
+  });
+});

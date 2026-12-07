@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { brandUsable } from "@/lib/brand/usable";
-import { setupFieldErrors, setupFieldsFrom, setupLocations } from "@/lib/brand/setup-fields";
+import { defaultSetupCountry, setupFieldErrors, setupFieldsFrom, setupLocations } from "@/lib/brand/setup-fields";
 import type { Business } from "@/lib/types";
 
 // #1269 (#1251 WS1 slice 2): step 1 'Your business' is the five brandUsable fields (#1136), saved as typed.
@@ -61,6 +61,14 @@ describe("core: setup fields (#1269)", () => {
     expect(setupFieldsFrom({ name: "A", vertical: "local business", locations: ["Jaipur", "Ajmer"], offers: ["Free visit", "10% off"], phone: "9876543210" }))
       .toEqual({ name: "A", vertical: "", locations: "Jaipur\nAjmer", offer: "Free visit", phone: "9876543210", usp: "", destination: "whatsapp", website: "" });
     expect(setupFieldsFrom({ name: "A", website: "https://a.in/offer", default_destination: "website" })).toMatchObject({ destination: "website", website: "https://a.in/offer" });
+  });
+
+  it("#3513: a new business starts in the visitor's market when we serve it, else India; a saved country reads back", () => {
+    expect(defaultSetupCountry("CA")).toBe("CA");
+    expect(defaultSetupCountry("us")).toBe("US");
+    for (const header of ["IN", "GB", "", null, undefined]) expect(defaultSetupCountry(header)).toBe("IN");
+    expect(setupFieldsFrom({ name: "A", country: "CA" }).country).toBe("CA");
+    expect(setupFieldsFrom({ name: "A", country: "FR" })).not.toHaveProperty("country");
   });
 
   it("#2646: a website business needs its link, not a phone; a typed phone is still checked", () => {
@@ -144,6 +152,25 @@ describe("core: saveSetupBusiness writes only the five fields (#1269)", () => {
     mocks.update.mockClear();
     await saveSetupBusiness("b1", { name: "", vertical: "", locations: "", offer: "", phone: "+1 125 5501 366" });
     expect(mocks.update).toHaveBeenCalledWith({ phone: "+1 125 5501 366", locations: [] });
+  });
+
+  it("#3513: the country sets the business market and its timezone on create and update; absent or unknown leaves them alone", async () => {
+    mocks.current.mockResolvedValue({ data: { offers: [] }, error: null });
+    mocks.written.mockResolvedValue({ data: { id: "b2", name: "Maple Clinic", vertical: "local business", phone: null, locations: [], offers: [] }, error: null });
+    const { saveSetupBusiness } = await import("@/app/(app)/brand/actions");
+    const blank = { name: "Maple Clinic", vertical: "", locations: "", offer: "", phone: "" };
+    await saveSetupBusiness(null, { ...blank, country: "CA" });
+    expect(mocks.insert.mock.calls.at(-1)![0]).toMatchObject({ country: "CA", timezone: "America/Toronto" });
+    await saveSetupBusiness("b2", { ...blank, country: "US" });
+    expect(mocks.update.mock.calls.at(-1)![0]).toMatchObject({ country: "US", timezone: "America/New_York" });
+    await saveSetupBusiness(null, { ...blank, country: "IN" });
+    expect(mocks.insert.mock.calls.at(-1)![0]).toMatchObject({ country: "IN", timezone: "Asia/Kolkata" });
+    await saveSetupBusiness(null, blank);
+    await saveSetupBusiness("b2", { ...blank, country: "FR" as never });
+    for (const payload of [mocks.insert.mock.calls.at(-1)![0], mocks.update.mock.calls.at(-1)![0]]) {
+      expect(payload).not.toHaveProperty("country");
+      expect(payload).not.toHaveProperty("timezone");
+    }
   });
 
   it("a blank offer box leaves every saved offer untouched (#1401)", async () => {
@@ -292,6 +319,17 @@ describe("core: <SetupBusinessStep> (#1269)", () => {
     const { SetupBusinessStep } = await import("@/components/setup-business-step");
     render(<SetupBusinessStep business={initial} chooseLanguage={chooseLanguage} offerWebsite={offerWebsite} />);
   }
+  it("#3513: a new Canadian visitor sees Canada preselected and saves it with the name", async () => {
+    const { SetupBusinessStep } = await import("@/components/setup-business-step");
+    render(<SetupBusinessStep business={null} defaultCountry="CA" />);
+    const country = screen.getByLabelText("Where is your business?") as HTMLSelectElement;
+    expect(country.value).toBe("CA");
+    fireEvent.change(screen.getByLabelText("Business name"), { target: { value: "Maple Clinic" } });
+    await waitFor(() => expect(mocks.saveSetupBusiness).toHaveBeenCalledWith(null, expect.objectContaining({ name: "Maple Clinic", country: "CA" })), { timeout: 3000 });
+    fireEvent.change(country, { target: { value: "US" } });
+    await waitFor(() => expect(mocks.saveSetupBusiness).toHaveBeenLastCalledWith("b-new", expect.objectContaining({ country: "US" })), { timeout: 3000 });
+  });
+
   const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
   const makeMyAds = () => within(screen.getByRole("navigation", { name: "Setup steps" })).getByRole("button", { name: "Make my ads" });
 
