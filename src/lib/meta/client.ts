@@ -20,6 +20,7 @@ export { adSetTargeting, placementCreativeSpec } from "./client/specs";
 import * as createCampaign from "./client/create-campaign";
 import type { CreateCampaignContext } from "./client/create-campaign";
 import * as setupReads from "./client/setup-reads";
+import { validateLeadForm, type LeadFormValidation } from "./client/lead-form-write";
 import * as geoReads from "./client/geo-reads";
 import type { SetupReadContext } from "./client/setup-reads";
 import type { GeoContext } from "./client/geo-reads";
@@ -143,7 +144,7 @@ export class MetaClient {
   private get setupContext(): SetupReadContext {
     return {
       creds: this.creds,
-      graph: <T>(path: string, opts?: { token?: string; retryTimeout?: boolean }) => this.graph<T>(path, opts),
+      graph: <T>(path: string, opts?: { token?: string; retryTimeout?: boolean; method?: string; form?: Record<string, string> }) => this.graph<T>(path, opts),
       getPageAccessToken: () => this.getPageAccessToken(),
     };
   }
@@ -171,6 +172,8 @@ export class MetaClient {
   private businessWhatsAppNumbers(): Promise<string[] | MetaError> { return setupReads.businessWhatsAppNumbers(this.setupContext); }
 
   /** One active lead form on the connected Page, or null if it is archived, elsewhere or unreadable. */
+  /** #3511: would Meta accept this lead form? validate_only, nothing is created. */
+  validateLeadForm(spec: Record<string, unknown>): Promise<LeadFormValidation> { return validateLeadForm(this.setupContext, spec); }
   readActiveLeadForm(formId: string): Promise<LeadForm | null> { return setupReads.readActiveLeadForm(this.setupContext, formId); }
   listLeadFormsPage(opts: { after?: string | null } = {}): Promise<MetaLeadPage<LeadForm>> { return setupReads.listLeadFormsPage(this.setupContext, opts); }
 
