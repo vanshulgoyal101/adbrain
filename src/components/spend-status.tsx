@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { AlertTriangle, ShieldAlert } from "lucide-react";
 import type { SpendEvaluation } from "@/lib/campaign/spend";
-import { formatMoney } from "@/lib/format";
+import { formatCap } from "@/lib/campaign/spend";
 import { useNotices } from "@/i18n/notices";
 
 /** A dashboard banner shown only when spend is approaching or over the cap. */
@@ -17,6 +17,7 @@ export function SpendStatusBanner({
     return null;
   }
   const over = evaluation.status === "over";
+  const currency = evaluation.currency ?? "INR";
   const Icon = over ? ShieldAlert : AlertTriangle;
   return (
     <div
@@ -31,14 +32,14 @@ export function SpendStatusBanner({
       <div className="min-w-0">
         <p className="font-semibold">
           {over
-            ? tn("labels.spendOverTitle", { cap: formatMoney(evaluation.capRupees ?? 0) })
+            ? tn("labels.spendOverTitle", { cap: formatCap(evaluation.capRupees ?? 0, currency) })
             : tn("labels.spendNearTitle", { pct: evaluation.pct })}
         </p>
         <p className="mt-0.5">
           {tn(over ? "labels.spendUsedOver" : "labels.spendUsedNear", {
-            used: formatMoney(evaluation.usedRupees),
-            cap: formatMoney(evaluation.capRupees ?? 0),
-            left: formatMoney(evaluation.headroomRupees),
+            used: formatCap(evaluation.usedRupees, currency),
+            cap: formatCap(evaluation.capRupees ?? 0, currency),
+            left: formatCap(evaluation.headroomRupees, currency),
           })}{" "}
           <Link href="/settings" className="font-medium underline">
             {tn("labels.manageGuardrails")}
