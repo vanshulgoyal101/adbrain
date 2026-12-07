@@ -827,7 +827,7 @@ describe("campaign sync feedback", () => {
     expect(screen.queryByText(/More campaigns are available/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Sync from Meta" }));
     await waitFor(() => expect(screen.getByText("Campaign sync completed.")).toBeInTheDocument());
-    expect(screen.queryByText(/left unchanged/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/managed here/)).not.toBeInTheDocument();
     expect(screen.queryByText("Details")).not.toBeInTheDocument();
   });
 
