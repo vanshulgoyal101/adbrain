@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brandDestination, brandUsable } from "@/lib/brand/usable";
+import { brandDestination, brandUsable, composerDestination } from "@/lib/brand/usable";
 
 describe("brandUsable (#1136)", () => {
   const full = { name: "Solaride", vertical: "Solar", phone: "+91 98765 43210", locations: ["Chandigarh"], offers: ["Free site survey"] };
@@ -29,5 +29,18 @@ describe("brandDestination (#2646)", () => {
     expect(brandDestination({ default_destination: null })).toBe("whatsapp");
     expect(brandDestination({ default_destination: "call" as never })).toBe("whatsapp");
     expect(brandDestination({ default_destination: "website" })).toBe("website");
+  });
+});
+
+describe("composerDestination (#3511)", () => {
+  it("keeps India on WhatsApp, or the website when chosen", () => {
+    expect(composerDestination({})).toBe("whatsapp");
+    expect(composerDestination({ country: "IN", default_destination: "whatsapp" })).toBe("whatsapp");
+    expect(composerDestination({ country: "IN", default_destination: "website" })).toBe("website");
+  });
+  it("starts Canada and the US on an Instant Form unless the Brand sends to its website", () => {
+    expect(composerDestination({ country: "US", default_destination: "whatsapp" })).toBe("instant_form");
+    expect(composerDestination({ country: "CA" })).toBe("instant_form");
+    expect(composerDestination({ country: "US", default_destination: "website" })).toBe("website");
   });
 });
