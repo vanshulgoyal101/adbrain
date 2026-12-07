@@ -20,7 +20,7 @@ export default function PrivacyPolicyPage() {
       <JsonLd
         data={contentPageGraph({ path: "/privacy", name: TITLE, description: DESCRIPTION })}
       />
-      <LegalPage title={TITLE} updated="24 October 2026">
+      <LegalPage title={TITLE} updated="7 December 2026">
         <p>
           AdBrain (&ldquo;AdBrain&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) helps businesses create ad
           creatives and run lead-generation campaigns on Meta (Facebook and
@@ -105,6 +105,18 @@ export default function PrivacyPolicyPage() {
           </li>
         </ul>
 
+        <h2>Where your data is processed</h2>
+        <p>
+          AdBrain&rsquo;s providers (Supabase, Vercel, Meta and the AI providers
+          above) may store and process your data outside your own country,
+          including in the United States, where it can be accessed by courts and
+          authorities under local law. If you are in Canada, this is a
+          cross-border transfer under PIPEDA: we remain responsible for personal
+          information we transfer to providers, and we use contracts and
+          security measures to protect it. You can ask us about our practices at
+          the email below.
+        </p>
+
         <h2>Data retention</h2>
         <p>
           We keep account and workspace data while it is needed to provide the
@@ -168,7 +180,10 @@ export default function PrivacyPolicyPage() {
         <h2>Contact</h2>
         <p>
           To submit or follow an export or deletion request, use the signed-in
-          <a href="/settings"> Settings privacy section</a>.
+          <a href="/settings"> Settings privacy section</a>. For other privacy
+          questions, email{" "}
+          <a href="mailto:hello@adbrain.vanshul.com">hello@adbrain.vanshul.com</a>{" "}
+          (Monday to Friday, 9:00 am to 5:00 pm Eastern Time).
         </p>
       </LegalPage>
     </>
