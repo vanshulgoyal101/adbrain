@@ -27,8 +27,10 @@ export function SpendGuardrails({
   const t = settingsTranslator(words);
   const router = useRouter();
   const capCurrency = accountCurrency ?? limits.weeklyCapCurrency;
+  // A saved cap in another currency is not reinterpreted in this account's: the owner enters it again.
+  const capMismatch = limits.weeklyCapRupees != null && capCurrency !== limits.weeklyCapCurrency;
   const [cap, setCap] = useState(
-    limits.weeklyCapRupees != null ? String(limits.weeklyCapRupees) : "",
+    limits.weeklyCapRupees != null && !capMismatch ? String(limits.weeklyCapRupees) : "",
   );
   const [alertPct, setAlertPct] = useState(String(limits.alertPct));
   const [autoPause, setAutoPause] = useState(limits.autoPause);
@@ -89,6 +91,9 @@ export function SpendGuardrails({
           <SpendMeter evaluation={evaluation} t={t} />
         )}
 
+        {capMismatch && limits.weeklyCapRupees != null && (
+          <Alert variant="warning">{t("spend.capCurrencyChanged", { was: formatCap(limits.weeklyCapRupees, limits.weeklyCapCurrency), currency: capCurrency })}</Alert>
+        )}
         {error && <Alert variant="error">{error}</Alert>}
         {saved && <Alert variant="success">{t("spend.saved")}</Alert>}
 
