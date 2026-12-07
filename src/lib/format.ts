@@ -7,6 +7,8 @@ import type { AdAccountCurrency } from "@/lib/meta-shared/ad-account-money";
 
 const LOCALE = "en-IN";
 const TIME_ZONE = "Asia/Kolkata";
+// #3508: USD and CAD accounts group in thousands, not lakh.
+const WESTERN_LOCALE = "en-US";
 
 const wholeRupees = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 const withPaise = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -15,12 +17,12 @@ type Formatters = { whole: Intl.NumberFormat; fraction: Intl.NumberFormat };
 const formatters: Record<AdAccountCurrency, Formatters> = {
   INR: { whole: wholeRupees, fraction: withPaise },
   USD: {
-    whole: new Intl.NumberFormat(LOCALE, { style: "currency", currency: "USD", maximumFractionDigits: 0 }),
-    fraction: new Intl.NumberFormat(LOCALE, { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    whole: new Intl.NumberFormat(WESTERN_LOCALE, { style: "currency", currency: "USD", maximumFractionDigits: 0 }),
+    fraction: new Intl.NumberFormat(WESTERN_LOCALE, { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }),
   },
   CAD: {
-    whole: new Intl.NumberFormat(LOCALE, { style: "currency", currency: "CAD", maximumFractionDigits: 0 }),
-    fraction: new Intl.NumberFormat(LOCALE, { style: "currency", currency: "CAD", minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    whole: new Intl.NumberFormat(WESTERN_LOCALE, { style: "currency", currency: "CAD", maximumFractionDigits: 0 }),
+    fraction: new Intl.NumberFormat(WESTERN_LOCALE, { style: "currency", currency: "CAD", minimumFractionDigits: 2, maximumFractionDigits: 2 }),
   },
 };
 

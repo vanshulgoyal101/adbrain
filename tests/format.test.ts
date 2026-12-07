@@ -90,3 +90,14 @@ describe("dates in the business's own timezone (#3508)", () => {
     expect(formatDate("2026-10-24T03:00:00Z", now)).toBe("today, 8:30 am");
   });
 });
+
+describe("USD and CAD grouping (#3508)", () => {
+  it("groups in thousands, not lakh", () => {
+    expect(formatMoney(1234567, "USD")).toBe("$1,234,567");
+    expect(formatMoney(1234567, "CAD")).toBe("CA$1,234,567");
+    expect(formatMoney(7.78, "USD")).toBe("$7.78");
+  });
+  it("keeps lakh grouping for INR", () => {
+    expect(formatMoney(1234567)).toBe("₹12,34,567");
+  });
+});
