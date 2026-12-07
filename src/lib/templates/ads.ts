@@ -3,6 +3,8 @@ import type { ChatMessage } from "@/lib/llm";
 /** Minimal brand context the prompt builders need. `Business` satisfies this. */
 export interface BrandContext {
   name: string;
+  /** #3510: the business's market; absent means India. */
+  country?: string | null;
   vertical?: string | null;
   description?: string | null;
   brand_voice?: string | null;
