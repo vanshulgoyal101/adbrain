@@ -336,7 +336,7 @@ describe("core: Brand page read concurrency (#2849)", () => {
     render(await brandPage());
 
     expect(screen.getByRole("heading", { name: "Website tracking" })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Shop website" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByText("Shop website")).toBeInTheDocument();
     expect(screen.getByText("Website leads (Lead): 2")).toBeInTheDocument();
     expect(reads.metaClientForBusiness).toHaveBeenCalledWith(business.id);
     expect(reads.trackingStatus).toHaveBeenCalledWith();

@@ -3,11 +3,9 @@ import {
   ASSUMED_CPL_HIGH,
   ASSUMED_CPL_LOW,
   BUDGET_PRESETS,
-  campaignNarrative,
-  campaignNextAction,
   describeBudget,
   estimateLeadsPerWeek,
-  spendHealth,
+  spendBand,
 } from "@/lib/campaign/budget";
 
 describe("estimateLeadsPerWeek", () => {
@@ -59,49 +57,22 @@ describe("describeBudget", () => {
   });
 });
 
-describe("spendHealth", () => {
+describe("spendBand (#3527)", () => {
   it("is idle before any spend", () => {
-    expect(spendHealth({ spend: 0, leads: 0 }).tone).toBe("idle");
+    expect(spendBand({ spend: 0, leads: 0 }).band).toBe("idle");
   });
 
   it("warns when money is spent but no leads came in", () => {
-    const h = spendHealth({ spend: 900, leads: 0 });
-    expect(h.tone).toBe("warn");
-    expect(h.label).toBe("No leads yet");
-    expect(h.detail).toContain("900");
+    expect(spendBand({ spend: 900, leads: 0 }).band).toBe("noLeads");
   });
 
-  it("flags cheap leads as good", () => {
-    const h = spendHealth({ spend: 300, leads: 10, cpl: ASSUMED_CPL_LOW - 10 });
-    expect(h.tone).toBe("good");
+  it("bands the cost per lead: cheap, on track, pricey", () => {
+    expect(spendBand({ spend: 300, leads: 10, cpl: ASSUMED_CPL_LOW - 10 }).band).toBe("cheap");
+    expect(spendBand({ spend: 500, leads: 3, cpl: (ASSUMED_CPL_LOW + ASSUMED_CPL_HIGH) / 2 }).band).toBe("ok");
+    expect(spendBand({ spend: 5000, leads: 2, cpl: ASSUMED_CPL_HIGH + 100 }).band).toBe("pricey");
   });
 
-  it("marks mid-band CPL as on track", () => {
-    const mid = (ASSUMED_CPL_LOW + ASSUMED_CPL_HIGH) / 2;
-    expect(spendHealth({ spend: 500, leads: 3, cpl: mid }).tone).toBe("ok");
-  });
-
-  it("warns on expensive leads above the band", () => {
-    const h = spendHealth({ spend: 5000, leads: 2, cpl: ASSUMED_CPL_HIGH + 100 });
-    expect(h.tone).toBe("warn");
-    expect(h.label).toBe("Pricey leads");
-  });
-
-  it("derives CPL from spend/leads when cpl is missing, and uses the money formatter", () => {
-    const h = spendHealth({ spend: 1000, leads: 5 }, (n) => `$${n}`);
-    expect(h.tone).toBe("ok"); // 200/lead is within the band
-    expect(h.detail).toContain("$200");
-  });
-
-  it("turns performance data into a simple owner-facing narrative", () => {
-    expect(campaignNarrative({ spend: 0, leads: 0 }, "₹")).toMatch(/no spend yet/i);
-    expect(campaignNarrative({ spend: 900, leads: 0 }, "₹")).toMatch(/no leads yet/i);
-    expect(campaignNarrative({ spend: 600, leads: 12, cpl: 50 }, "₹")).toMatch(/healthy/i);
-  });
-
-  it("recommends the next move for each performance state", () => {
-    expect(campaignNextAction({ spend: 0, leads: 0 })).toMatch(/waiting for its first delivery/i);
-    expect(campaignNextAction({ spend: 900, leads: 0 })).toMatch(/review your offer|creative|audience/i);
-    expect(campaignNextAction({ spend: 600, leads: 12, cpl: 50 })).toMatch(/keep it running|scale/i);
+  it("derives CPL from spend/leads when cpl is missing", () => {
+    expect(spendBand({ spend: 1000, leads: 5 })).toMatchObject({ band: "ok", cpl: 200 });
   });
 });

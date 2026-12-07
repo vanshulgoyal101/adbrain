@@ -136,6 +136,21 @@ describe("planner response validation", () => {
   });
 });
 
+describe("planner money follows the ad account (#3510)", () => {
+  const prompt = (currency?: "INR" | "CAD" | "USD") => buildPlannerMessages({ brand: { name: "Cedar Ridge" }, approved: [], leadForms: [], goal: "Leads", currency })[1].content;
+  it("keeps the INR line byte-identical with or without an account", () => {
+    expect(prompt()).toContain("\nCURRENCY: INR. Minimum sensible daily budget is ₹150.\n");
+    expect(prompt("INR")).toBe(prompt());
+  });
+  it.each(["CAD", "USD"] as const)("states %s, Meta's floor and a 10 sensible minimum, and no rupees", (currency) => {
+    const text = prompt(currency);
+    expect(text).toContain(`CURRENCY: ${currency}. Meta's minimum daily budget is`);
+    expect(text).toContain("Minimum sensible daily budget is");
+    expect(text).toMatch(/\$10\./);
+    expect(text).not.toMatch(/₹|INR/);
+  });
+});
+
 describe("campaign planner prompt", () => {
   it("keeps current geography and spend above advisory memory without repeating example taglines", () => {
     const messages = buildPlannerMessages({ brand: { name: "Solaride", locations: ["Hisar"] }, approved: [], leadForms: [],
