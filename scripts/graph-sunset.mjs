@@ -9,19 +9,22 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const CHANGELOG = "https://developers.facebook.com/docs/graph-api/changelog";
+const CHANGELOG = "https://developers.facebook.com/documentation/development/graph-api/changelog";
 const DAY = 86_400_000;
 
 export const configuredVersion = (source = readFileSync(join(root, "src/lib/meta/graph-version.ts"), "utf8")) =>
   source.match(/GRAPH_VERSION\s*=\s*"v(\d+\.\d)"/)?.[1] ?? null;
 
 /** Version → "available until" (ISO date or "TBD") for the Graph and Marketing API tables. */
-export function parseChangelog(html) {
-  const split = html.search(/Available Marketing API Versions/i);
+export function parseChangelog(source) {
+  // #2915: Meta's docs put long class lists on every tag and repeat the headings in embedded JSON before the tables.
+  const flat = source.replace(/<([a-z][a-z0-9]*)\s[^>]*>/gi, "<$1>");
+  const marketingAt = flat.lastIndexOf("Available Marketing API Versions");
+  const graphAt = Math.max(0, flat.lastIndexOf("Available Graph API Versions", marketingAt < 0 ? Infinity : marketingAt));
   const table = (part) => Object.fromEntries([...part.matchAll(
     /v(\d+\.\d)<\/a>[\s\S]{0,400}?<\/td>[\s\S]{0,200}?>(?:[A-Z][a-z]+ \d{1,2}, \d{4}|TBD)<[\s\S]{0,200}?>([A-Z][a-z]+ \d{1,2}, \d{4}|TBD)</g)]
     .map((m) => [m[1], m[2] === "TBD" ? "TBD" : new Date(`${m[2]} UTC`).toISOString().slice(0, 10)]));
-  return split < 0 ? { graph: table(html), marketing: {} } : { graph: table(html.slice(0, split)), marketing: table(html.slice(split)) };
+  return marketingAt < 0 ? { graph: table(flat.slice(graphAt)), marketing: {} } : { graph: table(flat.slice(graphAt, marketingAt)), marketing: table(flat.slice(marketingAt)) };
 }
 
 /** Problems worth an issue: unreadable table, our version missing, or retirement within `warnDays`. */
