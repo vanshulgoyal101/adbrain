@@ -76,6 +76,9 @@ export type BusinessTables = {
       default_destination?: "whatsapp" | "website";
       /** #2711: the Brand's chosen Meta pixel for website leads/sales; null until chosen. */
       meta_pixel_id?: string | null;
+      /** #3508: the business's market (src/domain/market.ts) and IANA timezone. Optional in code: read with `marketFor`, which treats absent as India. */
+      country?: "IN" | "CA" | "US";
+      timezone?: string;
       created_at: string;
       updated_at: string;
     };
@@ -102,6 +105,8 @@ export type BusinessTables = {
       address?: string | null;
       default_destination?: "whatsapp" | "website";
       meta_pixel_id?: string | null;
+      country?: "IN" | "CA" | "US";
+      timezone?: string;
       created_at?: string;
       updated_at?: string;
     };

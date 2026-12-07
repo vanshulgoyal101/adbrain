@@ -50,7 +50,7 @@ export function SetupAdsStep({ business, initialAds, sample = false, earlier = f
   const t = setupTranslator(words);
   const tn = useNotices();
   const locale = words?.locale ?? "en";
-  const [language, setLanguage] = useState<CreateLanguageId>(() => defaultAdLanguage(business.languages, business.vertical));
+  const [language, setLanguage] = useState<CreateLanguageId>(() => defaultAdLanguage(business.languages, business.vertical, business.country));
   const languageLabel = CREATE_LANGUAGES.find((item) => item.id === language)?.label ?? "English";
   const [ads, setAds] = useState<Creative[]>(initialAds);
   // #1407: a sales visit takes all of them; an owner starts with the best 2.
