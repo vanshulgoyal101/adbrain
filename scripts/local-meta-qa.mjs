@@ -76,6 +76,8 @@ if (mode === "setup") {
     for (const [index, headline] of ["Review your rooftop", "Plan your solar installation"].entries()) {
       await database.query("insert into public.creatives (id,business_id,brief,angle,image_url,headline,primary_text,cta,status) values ($1,$2,'Rooftop assessment','Value','/solar-example.jpg',$3,'Book a local rooftop assessment.','Book Now','draft') on conflict (id) do nothing", [`55555555-5555-4555-8555-55555555555${index}`, businessId, headline]);
     }
+    // The synthetic business is operator-funded, so its active campaigns need no customer reservation (the activation guard).
+    await database.query("insert into private.operator_funded_businesses (business_id, approved_by, reason) values ($1,$2,'Local synthetic fixture') on conflict do nothing", [businessId, user.id]);
     // #3496: launched campaigns in each stored state the screens branch on. Fake Meta ids; nothing here reaches Meta.
     const launched = [
       ["active-results", "active", "100000000000001", { impressions: 18400, clicks: 412, leads: 23, spend: 3150, cpl: 136.96 }, 4],
