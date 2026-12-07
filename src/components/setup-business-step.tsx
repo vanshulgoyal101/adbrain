@@ -19,6 +19,7 @@ import {
   PROOF_CHIPS, SETUP_FIELDS, SETUP_FIELD_LIMITS, setupFieldErrors, setupFieldsFrom, setupLocations,
   type SetupBusinessFields, type SetupField, type SetupTextField,
 } from "@/lib/brand/setup-fields";
+import { MARKET_COUNTRIES, type MarketCountry } from "@/domain/market";
 import type { BrandDestination } from "@/lib/brand/usable";
 import type { BrandExtraction } from "@/lib/templates/ads";
 import type { Business } from "@/lib/types";
@@ -40,7 +41,7 @@ const HAS_HELPER: Record<SetupTextField, boolean> = { name: false, vertical: fal
  * #1269 (#1251 WS1 step 1): five required fields and an optional selling point (#1966), saved as they type.
  * Everything else on the Brand stays on the full page ("More about your business").
  */
-export function SetupBusinessStep({ business, chooseLanguage = false, returning = false, offerWebsite = false, words }: {
+export function SetupBusinessStep({ business, chooseLanguage = false, returning = false, offerWebsite = false, defaultCountry, words }: {
   business: Business | null;
   /** #1934 (CPO #1924): a new campaign after one went live; only the new offer is asked, the rest is folded. */
   returning?: boolean;
@@ -50,10 +51,12 @@ export function SetupBusinessStep({ business, chooseLanguage = false, returning 
   chooseLanguage?: boolean;
   /** TODO(#2595): Website is internal-only until website launch is live, like the composer's switch; a business already on website still sees it. */
   offerWebsite?: boolean;
+  /** #3513: the country a new business starts with (the request's country header); a saved business keeps its own. */
+  defaultCountry?: MarketCountry;
 }) {
   const t = setupTranslator(words);
   // #1934: a returning owner types this campaign's offer fresh; the last one is the placeholder.
-  const [fields, setFields] = useState<SetupBusinessFields>(() => ({ ...setupFieldsFrom(business), ...(returning ? { offer: "" } : {}) }));
+  const [fields, setFields] = useState<SetupBusinessFields>(() => ({ ...setupFieldsFrom(business), ...(!business && defaultCountry ? { country: defaultCountry } : {}), ...(returning ? { offer: "" } : {}) }));
   const lastOffer = business?.offers?.[0] ?? "";
   const [expanded, setExpanded] = useState(!returning);
   const [errors, setErrors] = useState<Partial<Record<SetupField, string>>>({});
@@ -287,6 +290,14 @@ export function SetupBusinessStep({ business, chooseLanguage = false, returning 
           );
         })}
       </div>
+
+      {expanded && !returning && <div className="mt-5 flex flex-col gap-1.5">
+        <label htmlFor="setup-country" className="text-sm font-medium text-slate-900">{t("business.country.label")}</label>
+        <select id="setup-country" value={fields.country ?? "IN"} onChange={(event) => change({ ...fieldsRef.current, country: event.target.value as MarketCountry })}
+          className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+          {MARKET_COUNTRIES.map((country) => <option key={country} value={country}>{t(`business.country.${country}`)}</option>)}
+        </select>
+      </div>}
 
       {expanded && <div className="mt-5 flex flex-col gap-1.5">
         <label htmlFor="setup-usp" className="text-sm font-medium text-slate-900">{t("business.proof.label")}</label>

@@ -20,6 +20,7 @@ import { isInternalUser } from "@/lib/internal-accounts";
 import { readBrandTrackingStatus } from "@/services/brand-tracking";
 import type { ReviewTracking } from "@/lib/campaign/website-tracking";
 import type { BusinessInsert } from "@/lib/types";
+import { isMarketCountry, marketFor } from "@/domain/market";
 
 export type SaveState = { ok: boolean; error?: string };
 
@@ -147,7 +148,8 @@ export async function saveSetupBusiness(id: string | null, input: SetupBusinessF
     const typedWebsite = typeof input?.website === "string" ? clipGraphemes(nfc(input.website), SETUP_FIELD_LIMITS.website).trim() : undefined;
     // Blank clears it, a valid link is stored in full (#470), a half-typed one waits.
     const website = typedWebsite === undefined ? undefined : typedWebsite ? normalizeWebsite(typedWebsite) ?? undefined : null;
-    const reach = { ...(destination ? { default_destination: destination } : {}), ...(website !== undefined ? { website } : {}) };
+    const country = isMarketCountry(input?.country) ? input.country : undefined;
+    const reach = { ...(country ? { country, timezone: marketFor(country).timezone } : {}), ...(destination ? { default_destination: destination } : {}), ...(website !== undefined ? { website } : {}) };
     const columns = USABLE_COLUMNS;
     const offer = fields.offer.trim();
 
