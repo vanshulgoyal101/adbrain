@@ -16,6 +16,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CheckCircle2 } from "lucide-react";
 import { setupResume } from "@/lib/setup/resume";
 import { getMetaConnection } from "@/services/meta-access";
+import { getConnectionStatus, requireOwnedBusiness } from "@/services/meta-connection";
 import { metaWaitFor } from "@/services/meta-throttle";
 import { HomeRejectedAds } from "@/components/home-rejected-ads";
 import { HomeWeekCard } from "@/components/home-week-card";
@@ -78,13 +79,15 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
     (audit) => <RecentActivity audit={audit} locale={locale} />,
     () => <Alert variant="error">We couldn&apos;t load your recent activity. Reload the page.</Alert>,
   ) : null;
-  const [creatives, campaigns, metaConnection] = business
+  const [creatives, campaigns, metaConnection, accountCurrency] = business
     ? await Promise.all([
         getCreativePreviews(business.id),
         getCampaigns(business.id),
         getMetaConnection(business.id),
+        // #3542: money on Home follows the ad account, not the rupee.
+        requireOwnedBusiness(business.id).then(getConnectionStatus).then((connection) => connection.selected?.currency ?? null).catch(() => null),
       ])
-    : [[], [], null];
+    : [[], [], null, null];
   // #1272: normal Home and an incomplete Brand need no approved-ad read.
   let resume = setupResume<Creative>({ business, creatives: [], campaigns });
   if (resume.step === 2 && business) {
@@ -198,6 +201,7 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
         </Suspense>
       )}
       metaReady={metaConnection?.ready ?? false}
+      accountCurrency={accountCurrency}
     />
   );
 }
