@@ -1,3 +1,4 @@
+import { marketFor } from "@/domain/market";
 import { observeRoute } from "@/lib/observability/logger";
 import { ownerError } from "@/i18n/request-locale";
 import { NextResponse } from "next/server";
@@ -43,7 +44,7 @@ async function handlePOST(request: Request) {
   // #3476: the cap is in the ad account's currency; an account whose currency cannot be read cannot hold a cap.
   const currency = await requireOwnedBusiness(business.id)
     .then(context => getConnectionStatus(context))
-    .then(connection => connection.selected?.currency ?? "INR")
+    .then(connection => connection.selected?.currency ?? marketFor(business.country).currency)
     .catch(() => null);
   if (cap !== null && !isSupportedAdAccountCurrency(currency)) {
     return NextResponse.json({ error: await ownerError("spendLimitsNotSaved") }, { status: 503 });
