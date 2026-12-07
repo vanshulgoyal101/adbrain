@@ -38,7 +38,6 @@ export function MarketingHome({ words }: { words?: SiteWords }) {
           </div>
           <div className={styles.heroContent}>
             <h1 id="hero-title" className={styles.heroStatement}>{t("home.heroTitle")}</h1>
-            <p className={styles.hinglish} lang={t("home.hinglishLang")}>{t("home.hinglish")}</p>
             <p className={styles.heroDescription}>{t("home.heroDescription")}</p>
             <div className={styles.actions}>
               <Link href="/login?intro=1" className={styles.primary}>{t("home.firstAdFree")} <ArrowRight aria-hidden="true" size={18} /></Link>

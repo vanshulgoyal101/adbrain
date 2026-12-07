@@ -17,7 +17,6 @@
 .heroContent { position: relative; z-index: 2; max-width: 1440px; margin: auto; padding: 40px 48px 48px; }
 .heroStatement { max-width: 640px; font-family: var(--font-sans); font-weight: 600; letter-spacing: -0.01em; font-size: var(--t-3xl); line-height: 1.08; }
 .hero h1.heroStatement { font-size: var(--t-3xl); font-weight: 600; line-height: 1.1; margin: 8px 0 16px; }
-.hinglish { font-size: var(--t-lg); line-height: 1.5; color: var(--primary-hover); font-weight: 600; }
 .heroDescription { max-width: 445px; font-size: var(--t-md); line-height: 1.6; margin-top: 20px !important; color: var(--muted); }
 .heroNote { margin-top: 20px !important; font-size: var(--t-xs); line-height: 1.6; color: var(--muted); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin-top: 28px; }
