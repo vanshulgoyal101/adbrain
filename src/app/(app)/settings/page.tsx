@@ -33,7 +33,7 @@ import { isRazorpayTestEnabled } from "@/lib/payments/razorpay-test";
 import { isProductionPaymentConfigured } from "@/lib/payments/production-config";
 import { getCustomerBalance } from "@/lib/payments/customer-balance";
 import { toCustomerBalanceView } from "@/lib/payments-shared/customer-balance-contracts";
-import { requireOwnedBusiness } from "@/services/meta-connection";
+import { getConnectionStatus, requireOwnedBusiness } from "@/services/meta-connection";
 import { readPreferenceState } from "@/lib/preferences/store";
 import { listOwnPrivacyRequests, privacyOperatorAllowed } from "@/lib/privacy-requests";
 import { SettingsColumns, SettingsLoading } from "./settings-layout";
@@ -199,9 +199,13 @@ async function SetupChecklistSection({ businessId, locale }: { businessId: strin
 }
 
 async function SpendSettings({ businessId }: { businessId: string }) {
-  const [spend, locale] = await Promise.all([getSpendEvaluation(businessId).catch(() => null), requestLocale()]);
+  const [spend, locale, accountCurrency] = await Promise.all([
+    getSpendEvaluation(businessId).catch(() => null),
+    requestLocale(),
+    requireOwnedBusiness(businessId).then(getConnectionStatus).then(connection => connection.selected?.currency ?? null).catch(() => null),
+  ]);
   const t = translator(locale, "settings");
-  return spend ? <SpendGuardrails limits={spend.limits} evaluation={spend.evaluation} words={{ locale, messages: namespaceMessages(locale, "settings") }} /> : (
+  return spend ? <SpendGuardrails limits={spend.limits} evaluation={spend.evaluation} accountCurrency={accountCurrency} words={{ locale, messages: namespaceMessages(locale, "settings") }} /> : (
     <Alert variant="error">
       {t("spend.loadFailed")}
       <Link href="/settings" className="ml-1 font-medium underline">{t("page.tryAgain")}</Link>
