@@ -35,7 +35,7 @@ function contactText(spec: AdDesignSpec): string | null {
  * #967 (#941 rule 2): long-running local ads put the offer on the picture as a bold strip. A picture line that
  * states one (a ₹ price, "free …", "% off", a flat discount) is drawn that way instead of as a quiet subhead.
  */
-const OFFER = /(?:₹|\brs\.?|\binr)\s?\d|\d\s?%\s?off\b|(?<![-‐])\bfree\b|\bflat\s+\d|\bdiscount\b|मुफ़्त|मुफ्त|फ्री|ਮੁਫ਼ਤ|ਮੁਫਤ|ਫ੍ਰੀ/iu;
+const OFFER = /(?:₹|\brs\.?|\binr|\$|\busd)\s?\d|\d\s?%\s?off\b|(?<![-‐])\bfree\b|\bflat\s+\d|\bdiscount\b|मुफ़्त|मुफ्त|फ्री|ਮੁਫ਼ਤ|ਮੁਫਤ|ਫ੍ਰੀ/iu;
 export function isOfferLine(text: string | null | undefined): boolean {
   return Boolean(text && OFFER.test(text.normalize("NFC")));
 }
