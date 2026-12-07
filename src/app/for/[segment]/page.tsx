@@ -49,10 +49,10 @@ function Actions({ whatsapp }: { whatsapp: string | null }) {
       {whatsapp ? (
         <>
           <a href={whatsapp} className={styles.primary} target="_blank" rel="noopener noreferrer"><MessageCircle aria-hidden="true" size={20} /> Message us on WhatsApp</a>
-          <Link href="/login" className={styles.textLink}>Or start on your own</Link>
+          <Link href="/login?intro=1" className={styles.textLink}>Or start on your own</Link>
         </>
       ) : (
-        <Link href="/login" className={styles.primary}>Start my free campaign</Link>
+        <Link href="/login?intro=1" className={styles.primary}>Start my free campaign</Link>
       )}
     </div>
   );
