@@ -1,6 +1,7 @@
 import { brandDestination, type BrandDestination } from "@/lib/brand/usable";
 import { PHONE_MESSAGES, phoneProblem } from "@/lib/brand/phone";
 import { OFFER_AS_REQUEST_MESSAGE, offerReadsAsRequest } from "@/lib/brand/offer-text";
+import { DEFAULT_MARKET_COUNTRY, isMarketCountry, type MarketCountry } from "@/domain/market";
 import { normalizeWebsite } from "@/lib/brand/validation";
 
 /**
@@ -20,7 +21,15 @@ export type SetupBusinessFields = {
   destination?: BrandDestination;
   /** #2646: the link a website business sends people to; required only for that destination. */
   website?: string;
+  /** #3513: the business's market; the save sets its timezone from `marketFor`. Absent from an older open tab, so the save leaves it alone. */
+  country?: MarketCountry;
 };
+
+/** #3513: the country a new business starts with: the visitor's (Vercel's country header) when it is a market we serve, else India. */
+export function defaultSetupCountry(header: string | null | undefined): MarketCountry {
+  const country = header?.trim().toUpperCase();
+  return isMarketCountry(country) ? country : DEFAULT_MARKET_COUNTRY;
+}
 
 export type SetupField = keyof SetupBusinessFields;
 /** The five boxes step 1 always shows, in order. */
@@ -60,6 +69,7 @@ export function setupFieldsFrom(business: {
   name?: string | null; vertical?: string | null; locations?: readonly string[] | null;
   offers?: readonly string[] | null; phone?: string | null;
   usps?: readonly string[] | null; website?: string | null; default_destination?: string | null;
+  country?: string | null;
 } | null): SetupBusinessFields {
   return {
     name: business?.name ?? "",
@@ -71,5 +81,6 @@ export function setupFieldsFrom(business: {
     usp: business?.usps?.[0] ?? "",
     destination: brandDestination(business ?? {}),
     website: business?.website ?? "",
+    ...(isMarketCountry(business?.country) ? { country: business.country } : {}),
   };
 }
