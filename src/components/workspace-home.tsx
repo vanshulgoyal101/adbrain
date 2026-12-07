@@ -13,6 +13,8 @@ import { CreativeThumbnail } from "@/components/creative-thumbnail";
 import { hasCreativeImageFile } from "@/lib/creative/thumbnail";
 import { formatClock, formatDate, formatMoney, formatPerDay } from "@/lib/format";
 import { firstEnquiryLine } from "@/lib/trust-lines";
+import { isSupportedAdAccountCurrency } from "@/lib/meta-shared/ad-account-money";
+import { formatCap } from "@/lib/campaign/spend";
 import { homeCustomers, homeResults, unloggedChats } from "@/lib/campaign/home-results";
 import { homeVerdicts } from "@/lib/campaign/card-verdict";
 import { staleCampaignIds } from "@/lib/campaign/results-freshness";
@@ -65,6 +67,8 @@ export interface WorkspaceHomeProps {
   metaWaitUntil?: string | null;
   /** #1438: the owner's app language (Settings); English by default. */
   locale?: AppLocale;
+  /** #3542: the ad account's currency; amounts on Home are in it. Null until an account is connected. */
+  accountCurrency?: string | null;
 }
 
 const primaryClass =
@@ -96,8 +100,10 @@ export function WorkspaceHome({
   now,
   metaWaitUntil = null,
   locale = "en",
+  accountCurrency = null,
 }: WorkspaceHomeProps) {
   const t = translator(locale, "home");
+  const money = (amount: number) => accountCurrency ? formatCap(amount, accountCurrency) : formatMoney(amount);
   // #1600 (Designer #1633): a campaign deleted in Meta keeps its Home row for a week, with the CPO's line as its status.
   const liveCampaigns = campaigns.filter((campaign) => !goneInMeta(campaign) || recentlyDeletedInMeta(campaign, now));
   const summary = business ? homeResults(campaigns, results) : null;
@@ -183,8 +189,8 @@ export function WorkspaceHome({
           <dl className="flex flex-wrap gap-x-8 gap-y-5 sm:gap-x-16">
             {[
               { label: summary.chatsOnly ? t("chats") : t("enquiries"), value: String(summary.enquiries), lead: false },
-              { label: t("spent"), value: formatMoney(summary.spend), lead: false },
-              { label: summary.chatsOnly ? t("perChat") : t("perEnquiry"), value: summary.perEnquiry === null ? null : formatMoney(summary.perEnquiry), lead: true },
+              { label: t("spent"), value: money(summary.spend), lead: false },
+              { label: summary.chatsOnly ? t("perChat") : t("perEnquiry"), value: summary.perEnquiry === null ? null : money(summary.perEnquiry), lead: true },
             ].map((metric) => (
               // #3055: on a phone the cost per enquiry is the one big number, first; the other two sit beside it, smaller.
               <div key={metric.label} className={`flex flex-col-reverse ${metric.lead ? "max-sm:order-first max-sm:basis-full" : "shrink-0"}`}>
@@ -197,7 +203,7 @@ export function WorkspaceHome({
               </div>
             ))}
           </dl>
-          {customers?.kind === "line" && <p className="mt-3 text-sm text-slate-700">{t("customersLine", { n: customers.customers, cost: formatMoney(customers.perCustomer) })}</p>}
+          {customers?.kind === "line" && <p className="mt-3 text-sm text-slate-700">{t("customersLine", { n: customers.customers, cost: money(customers.perCustomer) })}</p>}
           {customers?.kind === "ask" && <p className="mt-3 text-sm text-slate-700">
             {t("customersAsk")}{" "}<Link href="/leads" className={linkClass}>{t("markCustomers")}</Link>
           </p>}
@@ -207,7 +213,9 @@ export function WorkspaceHome({
             <Link href="/leads" className={linkClass}>{t("seeEnquiries")}</Link>
           </p>}
           <p className="mt-3 text-xs text-slate-500">
-            {t("updated", { ago: timeAgoIn(locale, new Date(summary.oldestFetchedAt), now === undefined ? undefined : new Date(now)) })} ·{" "}
+            {campaigns.some((campaign) => campaign.status === "active" || campaign.status === "paused")
+              ? t("updated", { ago: timeAgoIn(locale, new Date(summary.oldestFetchedAt), now === undefined ? undefined : new Date(now)) })
+              : t("lastResults", { date: formatDate(summary.oldestFetchedAt, now === undefined ? undefined : new Date(now), locale) })} ·{" "}
             <Link href="/campaigns" className={linkClass}>{t("seeCampaigns")}</Link>
           </p>
           {throttleActive(metaWaitUntil, now === undefined ? undefined : new Date(now)) && (
@@ -288,12 +296,12 @@ export function WorkspaceHome({
                             {campaign.name || t("untitledCampaign")}
                           </Link>
                           {attention && <p className="mt-1 text-xs font-medium text-danger">Needs attention: {attention}</p>}
-                          {raised && <p className="mt-1 border-l-2 border-warning pl-2 text-xs text-slate-700">{t("budgetRaisedInMeta", { now: formatMoney(raised.nowRupees), was: formatMoney(raised.wasRupees) })}</p>}
+                          {raised && <p className="mt-1 border-l-2 border-warning pl-2 text-xs text-slate-700">{t("budgetRaisedInMeta", { now: money(raised.nowRupees), was: money(raised.wasRupees) })}</p>}
                         </div>
                         {deleted || paused ? <p className="mt-1 text-sm text-slate-700 sm:mt-0 sm:max-w-xs">{t(deleted ? "deletedInMeta" : "pausedInMeta")}</p> : <p className="mt-1 flex shrink-0 gap-x-4 text-xs text-slate-600 sm:mt-0">
                           <Status tone={status.tone}>{status.label}</Status>
                           {judged && <span>{judged}</span>}
-                          {campaign.daily_budget != null && <span className="sm:w-24 sm:text-right">{formatPerDay(campaign.daily_budget, locale)}</span>}
+                          {campaign.daily_budget != null && <span className="sm:w-24 sm:text-right">{formatPerDay(campaign.daily_budget, locale, accountCurrency && isSupportedAdAccountCurrency(accountCurrency) ? accountCurrency : undefined)}</span>}
                         </p>}
                       </li>
                     );
