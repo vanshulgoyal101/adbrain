@@ -32,6 +32,8 @@ describe("CSV builder (#3324)", () => {
     expect(csv.split("\r\n")).toHaveLength(3);
     expect(istStamp("2026-12-31T20:00:00.000Z")).toBe("2027-01-01 01:30");
     expect(istStamp(null)).toBe("");
+    expect(istStamp("2026-12-31T20:00:00.000Z", "America/Toronto")).toBe("2026-12-31 15:00");
+    expect(leadsCsv([row({}) as never], labels, () => "", () => "", "America/Toronto")).toContain('"2026-08-20 06:00"');
   });
 });
 

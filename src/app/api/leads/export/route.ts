@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCampaigns, getPrimaryBusiness } from "@/lib/supabase/queries";
 import { getLeadPage } from "@/lib/leads/queries";
 import { leadsCsv } from "@/lib/leads/csv";
+import { marketFor } from "@/domain/market";
 import { isMetaTestLead } from "@/lib/leads/test-lead";
 import { parseInboxFilters } from "@/lib/leads/inbox-url";
 import { observeRoute } from "@/lib/observability/logger";
@@ -36,7 +37,7 @@ export const GET = observeRoute("/api/leads/export", "GET", async (request: Requ
     const t = enquiriesTranslator(words);
     const body = leadsCsv(leads.slice(0, MAX_ROWS), {
       name: t("export.name"), phone: t("export.phone"), campaign: t("export.campaign"), status: t("export.status"), received: t("export.received"),
-    }, (id) => (id ? names.get(id) ?? "" : ""), (value) => t(`status.${value}` as "status.new"));
+    }, (id) => (id ? names.get(id) ?? "" : ""), (value) => t(`status.${value}` as "status.new"), business.timezone ?? marketFor(business.country).timezone);
     return new NextResponse(body, { headers: {
       "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="enquiries.csv"', "Cache-Control": "private, no-store",
     } });

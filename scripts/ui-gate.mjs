@@ -111,7 +111,15 @@ async function measure(page, path, file, prepare) {
   await page.waitForTimeout(1_500);
   if (prepare) await prepare(page);
   const vitals = await page.evaluate(() => window.__vitals);
-  await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); window.scrollTo(0, 0); });
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    window.scrollTo(0, 0);
+    // #3498: "Updated 3m ago" depends on how long the run took since seeding; base and head shots must not differ by it.
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      node.nodeValue = node.nodeValue.replace(/\b\d+(s|m|h|d|min|mins) ago\b/g, "0$1 ago");
+    }
+  });
   await page.screenshot({ path: file, fullPage: true, animations: "disabled", caret: "hide" });
   const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   const violations = axe.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, targets: v.nodes.slice(0, 10).map((n) => n.target.join(" ")) }));

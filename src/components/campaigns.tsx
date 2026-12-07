@@ -34,7 +34,7 @@ import { useCampaignCardActions } from "@/components/campaigns/use-campaign-card
 import { CampaignCard } from "@/components/campaigns/campaign-card";
 import { PrepareReviewPanel, type PrepareReviewState } from "@/components/campaigns/prepare-review-panel";
 import { budgetFormStart } from "@/lib/campaign/budget-edit-form";
-import { brandDestination } from "@/lib/brand/usable";
+import { composerDestination } from "@/lib/brand/usable";
 import { type ComposerDestination } from "@/components/campaign-destination";
 import { MetaConnectDialog } from "@/components/meta-connect/meta-connect-dialog";
 import type { DraftDTO, OperationDTO } from "@/lib/campaign/connect-contracts";
@@ -105,7 +105,7 @@ function BusinessCampaigns({
   ));
   // #761: ₹300 a day is the core run (#334); less rarely gets Meta out of learning.
   const [budget, setBudget] = useState(initialSetup?.budget ?? newCampaign?.budget ?? 300);
-  const [destination, setDestination] = useState<ComposerDestination>(initialSetup?.destination ?? brandDestination(business));
+  const [destination, setDestination] = useState<ComposerDestination>(initialSetup?.destination ?? composerDestination(business));
   const [websiteGoal, setWebsiteGoal] = useState<import("@/lib/types/campaign").WebsiteGoal>(initialSetup?.websiteGoal ?? "visits");
   const [whatsappLanguage, setWhatsAppLanguage] = useState<WhatsAppLanguage>(initialSetup?.whatsappLanguage ?? "ad");
   const [whatsappMessage, setWhatsAppMessage] = useState<WhatsAppTemplate | null>(initialSetup?.whatsappMessage ?? null);
