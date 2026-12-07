@@ -392,6 +392,10 @@ jobs:
             node scripts/ui-gate.mjs --synthetic --visual --viewports 360,1280 --locale "$locale" --origin http://localhost:3002 --compare "ui-visual/base-$locale" --out "ui-visual/head-$locale" $([ "$CI_VISUAL_OK" = true ] && echo --allow-visual-changes) || status=1
           done
           exit $status
+      # #3491: the Go live launch states (idle, busy, failed, number choice) at 360 and 1280 px in EN and HI; shots land in the artifact.
+      - name: Go live launch states
+        if: always() && steps.changed.outputs.ui == 'true'
+        run: npx playwright test e2e/go-live-launch.spec.ts --output ui-visual/go-live
       - if: failure() && steps.changed.outputs.ui == 'true'
         run: tail -n 40 ../head.log ../base.log
       - if: always() && steps.changed.outputs.ui == 'true'
