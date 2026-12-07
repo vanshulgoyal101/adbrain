@@ -181,9 +181,15 @@ export default function PrivacyPolicyPage() {
         <p>
           To submit or follow an export or deletion request, use the signed-in
           <a href="/settings"> Settings privacy section</a>. For other privacy
-          questions, email{" "}
-          <a href="mailto:hello@adbrain.vanshul.com">hello@adbrain.vanshul.com</a>{" "}
-          (Monday to Friday, 9:00 am to 5:00 pm Eastern Time).
+          questions, email (Monday to Friday, 9:00 am to 5:00 pm Eastern Time):
+        </p>
+        <p>
+          <a
+            className="inline-flex min-h-11 items-center"
+            href="mailto:hello@adbrain.vanshul.com"
+          >
+            hello@adbrain.vanshul.com
+          </a>
         </p>
       </LegalPage>
     </>
