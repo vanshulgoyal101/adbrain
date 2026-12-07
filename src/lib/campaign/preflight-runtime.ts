@@ -160,6 +160,10 @@ export function buildCampaignPreflightLoaders(
       const { data } = await supabase.from("businesses").select("vertical").eq("id", actor.businessId).maybeSingle();
       return data?.vertical ?? null;
     },
+    findBusinessPhone: async (actor) => {
+      const { data } = await supabase.from("businesses").select("phone, country").eq("id", actor.businessId).maybeSingle();
+      return data ? { phone: data.phone ?? null, country: data.country ?? null } : null;
+    },
     getConnection: async () => {
       const connection = await status();
       return {
