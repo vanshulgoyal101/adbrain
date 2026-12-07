@@ -1201,6 +1201,32 @@
       "pausedResume": "Paused — nothing has spent. Resume when you're ready.",
       "waitingDelivery": "Waiting for Meta to start delivery.",
       "nothingSpent": "Nothing has spent yet.",
+      "verdict": {
+        "noLeads": {
+          "label": "No leads yet",
+          "detail": "Spent {spend} with no leads yet — review the offer, creative, or targeting before spending more.",
+          "narrative": "No leads yet — {spend} has been spent and the campaign is still learning.",
+          "next": "Review your offer, creative, or audience — the campaign is spending money but not converting yet."
+        },
+        "cheap": {
+          "label": "Cheap leads",
+          "detail": "About {cpl} per lead — great value.",
+          "narrative": "Healthy signal: {leads, plural, one {# lead} other {# leads}} from {spend} with about {cpl} per lead.",
+          "next": "Keep it running and scale the budget if the lead quality keeps holding up."
+        },
+        "ok": {
+          "label": "On track",
+          "detail": "About {cpl} per lead.",
+          "narrative": "Steady performance: {leads, plural, one {# lead} other {# leads}} from {spend} and roughly {cpl} per lead.",
+          "next": "Keep it running and monitor the lead quality before changing the offer or audience."
+        },
+        "pricey": {
+          "label": "Pricey leads",
+          "detail": "About {cpl} per lead — consider adjusting the audience or offer.",
+          "narrative": "Needs attention: {leads, plural, one {# lead} other {# leads}} from {spend} with about {cpl} per lead.",
+          "next": "Tighten the audience or offer — the current CPL is higher than the target range."
+        }
+      },
       "editAdHint": "Tell people what happens after the tap, e.g. 'Tap, then press Send'.",
       "madeOutside": "Made outside AdBrain",
       "metaDeleted": "This campaign was deleted in Meta Ads Manager, so it can't run or be changed here. Nothing more will spend. Its results up to then stay below.",
