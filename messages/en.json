@@ -932,7 +932,6 @@
       "choose": "Choose which tracking source to use.",
       "quiet": "Meta hasn't seen any recent events.",
       "missing": "Meta hasn't seen one or more events for website goals.",
-      "selectionUnavailable": "Choosing a tracking source is not available yet.",
       "pixelUnavailable": "Unavailable",
       "unnamed": "Tracking source {n}",
       "leadCount": "Website leads (Lead): {n}",

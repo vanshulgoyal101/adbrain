@@ -24,7 +24,6 @@ const copy = {
   choose: "Choose which tracking source to use.",
   quiet: "Meta hasn't seen any recent events.",
   missing: "Meta hasn't seen one or more events for website goals.",
-  selectionUnavailable: "Choosing a tracking source is not available yet.",
   pixelUnavailable: "Unavailable",
   unnamed: (number: number) => `Tracking source ${number}`,
   leadCount: (count: number) => `Website leads (Lead): ${count ? `seen ${count} times` : "not seen"}`,
@@ -179,16 +178,13 @@ describe("Brand website tracking", () => {
     expect(card).not.toHaveTextContent("2026-10-20T14:00:00Z");
   });
 
-  it("leaves an unpersistable selection focusable but does not let it change", () => {
+  it("names the source as plain text, with no disabled radio, until a source can be chosen (#3530)", () => {
     render(<BrandFormWithTracking trackingCard={{ tracking: ready, copy, onCheckAgain: vi.fn() }} />);
     const card = screen.getByRole("region", { name: copy.title });
-    const other = within(card).getByRole("radio", { name: "Other website" });
-    expect(other).toHaveAttribute("aria-disabled", "true");
-    expect(within(card).getByText(copy.selectionUnavailable)).toBeInTheDocument();
-    other.focus();
-    expect(other).toHaveFocus();
-    fireEvent.click(other);
-    expect(within(card).getByRole("radio", { name: "Shop website" })).toBeChecked();
+    expect(within(card).queryByRole("radio")).not.toBeInTheDocument();
+    expect(within(card).getByText("Shop website")).toBeInTheDocument();
+    expect(within(card).getByText("Other website")).toBeInTheDocument();
+    expect(card).not.toHaveTextContent(/not available yet/i);
   });
 
   it("does not show counts for invalid event data or an invalid checked window", () => {
