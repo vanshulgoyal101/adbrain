@@ -396,6 +396,10 @@ jobs:
       - name: Go live launch states
         if: always() && steps.changed.outputs.ui == 'true'
         run: npx playwright test e2e/go-live-launch.spec.ts --output ui-visual/go-live
+      # #3497: the Campaigns list states (active, paused, learning, pausing, failed refresh) at 360 and 1280 px in EN and HI.
+      - name: Campaigns states
+        if: always() && steps.changed.outputs.ui == 'true'
+        run: npx playwright test e2e/campaigns-states.spec.ts --output ui-visual/campaigns
       - if: failure() && steps.changed.outputs.ui == 'true'
         run: tail -n 40 ../head.log ../base.log
       - if: always() && steps.changed.outputs.ui == 'true'
