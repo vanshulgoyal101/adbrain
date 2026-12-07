@@ -17,6 +17,7 @@ import { whatsappNumberForBusiness } from "@/lib/meta/whatsapp-bindings";
 import { SmokeFenceError, type SmokeFence } from "@/lib/security/smoke-fence";
 import type { PreflightLoaders } from "@/lib/campaign/preflight-service";
 import type { createClient } from "@/lib/supabase/server";
+import { marketFor } from "@/domain/market";
 import { resolveDraftTargeting } from "./draft-targeting";
 import { savedCreativeDescription } from "@/lib/creative/concept";
 import { campaignWhatsAppMessage } from "./campaign-whatsapp-message";
@@ -179,7 +180,7 @@ export function buildCampaignPreflightLoaders(
       }
       const { data: business } = await supabase
         .from("businesses")
-        .select("locations")
+        .select("locations, country")
         .eq("id", actor.businessId)
         .maybeSingle();
       const names = location?.includedNames?.length ? location.includedNames : business?.locations ?? [];
@@ -195,7 +196,7 @@ export function buildCampaignPreflightLoaders(
           const names = draft.input.targeting.audience?.interestNames ?? [];
           // #271: geo and interest searches are independent, so they run together.
           const [geo, audience] = await Promise.all([
-            resolveDraftTargeting(draft.input, business?.locations ?? [], meta.resolveGeoTargeting.bind(meta)),
+            resolveDraftTargeting(draft.input, business?.locations ?? [], meta.resolveGeoTargeting.bind(meta), marketFor(business?.country).country),
             names.length ? meta.resolveAudienceInterests(names).catch(() => null) : null,
           ]);
           // #741: Review shows the exclusions launch will add; a failed read only drops the line.
