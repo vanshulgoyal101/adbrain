@@ -73,3 +73,20 @@ describe("formats (#403 S2)", () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe("dates in the business's own timezone (#3508)", () => {
+  const now = new Date("2026-10-24T11:00:00Z");
+  it("renders the same instant on each zone's own calendar day and clock", () => {
+    expect(formatDate("2026-10-24T11:00:00Z", now)).toBe("today, 4:30 pm");
+    expect(formatDate("2026-10-24T11:00:00Z", now, "en", "America/Toronto")).toBe("today, 7:00 am");
+    expect(formatClock("2026-10-24T11:00:00Z", now, "en", "America/Vancouver")).toBe("4:00 am");
+    expect(formatDay("2026-10-24T02:00:00Z", "en", "America/Toronto")).toBe("23 Oct");
+    expect(formatDay("2026-10-24T02:00:00Z")).toBe("24 Oct");
+  });
+
+  it("'yesterday' follows the zone's midnight, not India's", () => {
+    // 03:00 UTC on the 24th is the 23rd in Toronto but already the 24th in India.
+    expect(formatDate("2026-10-24T03:00:00Z", now, "en", "America/Toronto")).toBe("yesterday, 11:00 pm");
+    expect(formatDate("2026-10-24T03:00:00Z", now)).toBe("today, 8:30 am");
+  });
+});
