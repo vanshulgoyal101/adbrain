@@ -151,6 +151,20 @@ describe("planner money follows the ad account (#3510)", () => {
   });
 });
 
+describe("planner speaks the business's market (#3510)", () => {
+  const prompt = (country?: string) => buildPlannerMessages({ brand: { name: "Cedar Ridge", country }, approved: [], leadForms: [], goal: "Leads" })[1].content;
+  it("leaves India's prompt byte-identical", () => {
+    expect(prompt("IN")).toBe(prompt());
+    expect(prompt()).not.toContain("MARKET:");
+  });
+  it("states Canadian and US English and the owner's distance unit", () => {
+    expect(prompt("CA")).toContain("MARKET: Canada. Write every customer-facing string (plan name, questions, options) in Canadian English (colour, centre, cheque).");
+    expect(prompt("CA")).toContain("kilometres to the owner");
+    expect(prompt("US")).toContain("US English (color, center, check)");
+    expect(prompt("US")).toContain("miles to the owner");
+  });
+});
+
 describe("campaign planner prompt", () => {
   it("keeps current geography and spend above advisory memory without repeating example taglines", () => {
     const messages = buildPlannerMessages({ brand: { name: "Solaride", locations: ["Hisar"] }, approved: [], leadForms: [],
