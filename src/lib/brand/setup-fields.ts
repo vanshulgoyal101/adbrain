@@ -1,5 +1,6 @@
 import { brandDestination, type BrandDestination } from "@/lib/brand/usable";
 import { PHONE_MESSAGES, phoneProblem } from "@/lib/brand/phone";
+import { OFFER_AS_REQUEST_MESSAGE, offerReadsAsRequest } from "@/lib/brand/offer-text";
 import { normalizeWebsite } from "@/lib/brand/validation";
 
 /**
@@ -45,6 +46,7 @@ export function setupFieldErrors(fields: SetupBusinessFields): Partial<Record<Se
   if (!fields.vertical.trim()) errors.vertical = "Say what you sell, in a few words.";
   if (!setupLocations(fields.locations).length) errors.locations = "Add at least one city or area.";
   if (!fields.offer.trim()) errors.offer = "Add one offer, like a free visit or a first-time price.";
+  else if (offerReadsAsRequest(fields.offer)) errors.offer = OFFER_AS_REQUEST_MESSAGE;
   const website = fields.destination === "website";
   // #2646: a website business may leave the phone blank, but a typed one must still be a real number (#3379: any country).
   const problem = phoneProblem(fields.phone);

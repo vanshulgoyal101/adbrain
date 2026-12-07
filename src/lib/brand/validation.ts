@@ -4,6 +4,7 @@
  * native validation is a convenience, not a guarantee.
  */
 
+import { OFFER_AS_REQUEST_MESSAGE, offerReadsAsRequest } from "@/lib/brand/offer-text";
 import { phoneProblem } from "@/lib/brand/phone";
 
 /** Deliberately permissive: one @, no spaces, a dot-separated domain. */
@@ -81,8 +82,11 @@ export function validateBrandFields(values: {
   website?: string | null;
   logo_url?: string | null;
   phone?: string | null;
+  offers?: string | readonly string[] | null;
 }): FieldIssue[] {
   const issues: FieldIssue[] = [];
+  const offers = typeof values.offers === "string" ? values.offers.split("\n") : values.offers ?? [];
+  if (offers.some(offerReadsAsRequest)) issues.push({ field: "offers", message: OFFER_AS_REQUEST_MESSAGE });
   const email = (values.email ?? "").trim();
   if (email && !isValidEmail(email)) {
     issues.push({ field: "email", message: "Enter a valid email address." });

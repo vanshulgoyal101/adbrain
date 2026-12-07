@@ -7,6 +7,7 @@ import { headers } from "next/headers";
 import { logEvent } from "@/lib/audit";
 import { fieldList, fieldStr } from "@/lib/brand/fields";
 import { BRAND_FACTS, type BrandFact } from "@/lib/brand/meter";
+import { OFFER_AS_REQUEST_MESSAGE, offerReadsAsRequest } from "@/lib/brand/offer-text";
 import { brandUsable } from "@/lib/brand/usable";
 import { clipGraphemes, nfc } from "@/lib/text/graphemes";
 import { SETUP_FIELDS, SETUP_FIELD_LIMITS, setupFieldErrors, setupFieldsFrom, setupLocations, type SetupBusinessFields } from "@/lib/brand/setup-fields";
@@ -237,6 +238,7 @@ export async function saveBrandFact(id: string, fact: BrandFact, input: string):
     if (!(BRAND_FACTS as readonly string[]).includes(fact)) return { ok: false, error: "That can't be saved here." };
     if (!value) return { ok: false, error: "Type something first." };
     if (/[{}]/.test(value)) return { ok: false, error: "Fill in each blank, using only what is true for your business." };
+    if (fact === "offer" && offerReadsAsRequest(value)) return { ok: false, error: OFFER_AS_REQUEST_MESSAGE };
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return { ok: false, error: "Not authenticated." };
