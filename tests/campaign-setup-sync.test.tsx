@@ -815,12 +815,12 @@ describe("campaign sync feedback", () => {
     vi.stubGlobal("fetch", vi.fn((url: string) => url.startsWith("/api/campaigns/sync") ? sync(url) : Promise.resolve(Response.json({ forms: [] }))));
     view(true);
     fireEvent.click(await screen.findByRole("button", { name: "Sync from Meta" }));
-    expect(await screen.findByText(/More campaigns are available/)).toHaveTextContent("More campaigns are available. Sync again to continue. 2 left unchanged.");
+    expect(await screen.findByText(/More campaigns are available/)).toHaveTextContent("More campaigns are available. Sync again to continue. 2 campaigns in your Meta ad account aren't managed here.");
     expect(screen.getByText("Details")).toBeInTheDocument();
     expect(screen.getByText("\"Capped trial\" was left unchanged: it runs on a spend cap AdBrain manages, so sync leaves it as is.")).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: "Sync from Meta" }));
     const done = await screen.findByText(/Campaign sync completed/);
-    expect(done).toHaveTextContent("Campaign sync completed. 3 left unchanged.");
+    expect(done).toHaveTextContent("Campaign sync completed. 3 campaigns in your Meta ad account aren't managed here.");
     expect(screen.getByText(/"Capped trial" was left unchanged/)).toBeInTheDocument();
     expect(screen.getByText("\"Diwali\" was left unchanged: it uses a lifetime budget set in Meta, which AdBrain doesn't manage.")).toBeInTheDocument();
     expect(sync).toHaveBeenNthCalledWith(2, "/api/campaigns/sync?after=next%2Fpage");
@@ -852,7 +852,7 @@ describe("campaign sync feedback", () => {
     view(true);
     const line = await waitFor(() => {
       const el = document.querySelector("[data-sync-status]");
-      expect(el).toHaveTextContent("1 left unchanged.");
+      expect(el).toHaveTextContent("1 campaign in your Meta ad account isn't managed here.");
       return el!;
     });
     expect(line.closest("div")).not.toBeNull();
