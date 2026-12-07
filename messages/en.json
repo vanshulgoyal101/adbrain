@@ -660,6 +660,7 @@
       "helper": "Five things. Your ads are made from these, and you can change them any time.",
       "website": "Your website (optional)",
       "websiteRequired": "Your website or page",
+      "country": { "label": "Where is your business?", "IN": "India", "CA": "Canada", "US": "United States" },
       "destination": {
         "legend": "Where should customers go?",
         "whatsapp": "WhatsApp chat",

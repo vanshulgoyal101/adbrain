@@ -25,6 +25,7 @@ const reads = vi.hoisted(() => ({
   readWhatsAppStatus: vi.fn(),
 }));
 
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/lib/supabase/queries", () => reads);
 vi.mock("@/lib/meta/credentials", () => ({
   getMetaConnection: reads.getMetaConnection,
