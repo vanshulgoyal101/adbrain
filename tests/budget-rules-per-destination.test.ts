@@ -150,7 +150,7 @@ describe("daily minimum and total budget in the Review plan (#3266)", () => {
   });
 
   it("an unsupported currency still blocks Review with the currency blocker", async () => {
-    const result = await review(500, false, "USD");
+    const result = await review(500, false, "EUR");
     expect(result.blockers.map((b) => b.reason)).toContain("REVIEW_CURRENCY");
     expect(result.canCreatePaused).toBe(false);
   });

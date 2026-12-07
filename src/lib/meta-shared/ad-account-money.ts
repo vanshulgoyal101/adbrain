@@ -3,12 +3,12 @@
  * and each entry carries its ISO 4217 minor-unit exponent. Wallet and Razorpay stay INR; a non-INR account is
  * own-billing only (managed accounts are always INR).
  */
-export const SUPPORTED_AD_ACCOUNT_CURRENCIES = ["INR", "CAD"] as const;
+export const SUPPORTED_AD_ACCOUNT_CURRENCIES = ["INR", "CAD", "USD"] as const;
 export type AdAccountCurrency = (typeof SUPPORTED_AD_ACCOUNT_CURRENCIES)[number];
 
 export type AdAccountMoney = {
   currency: AdAccountCurrency;
-  /** ISO 4217 minor-unit exponent: INR and CAD both have 2 (paise, cents). */
+  /** ISO 4217 minor-unit exponent: INR, CAD and USD all have 2 (paise, cents). */
   exponent: number;
   /** Meta's smallest daily budget for one impression-billed ad set, in whole units of `currency`. */
   minDailyBudget: number;
@@ -19,6 +19,8 @@ const ACCOUNT_MONEY: Record<AdAccountCurrency, AdAccountMoney> = {
   INR: { currency: "INR", exponent: 2, minDailyBudget: 96 },
   // TODO(#3448): replace with the floor read from a CAD test ad account's validate_only tape (floor-1 and floor).
   CAD: { currency: "CAD", exponent: 2, minDailyBudget: 2 },
+  // TODO(#3509): placeholder until a USD test ad account's validate_only tape (floor-1 and floor) is recorded.
+  USD: { currency: "USD", exponent: 2, minDailyBudget: 2 },
 };
 
 export function isSupportedAdAccountCurrency(currency: unknown): currency is AdAccountCurrency {

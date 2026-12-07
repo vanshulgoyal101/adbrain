@@ -14,6 +14,10 @@ const withPaise = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "
 type Formatters = { whole: Intl.NumberFormat; fraction: Intl.NumberFormat };
 const formatters: Record<AdAccountCurrency, Formatters> = {
   INR: { whole: wholeRupees, fraction: withPaise },
+  USD: {
+    whole: new Intl.NumberFormat(LOCALE, { style: "currency", currency: "USD", maximumFractionDigits: 0 }),
+    fraction: new Intl.NumberFormat(LOCALE, { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  },
   CAD: {
     whole: new Intl.NumberFormat(LOCALE, { style: "currency", currency: "CAD", maximumFractionDigits: 0 }),
     fraction: new Intl.NumberFormat(LOCALE, { style: "currency", currency: "CAD", minimumFractionDigits: 2, maximumFractionDigits: 2 }),
