@@ -73,12 +73,13 @@ export const BRAND_LANGUAGE_NAME: Record<CreateLanguageId, string> = { en: "Engl
  * The first Brand language (free text) that maps to a Create language; else the segment's default (#1681, CPO #1669:
  * solar ads read best in Hinglish), else English.
  */
-export function defaultAdLanguage(brandLanguages: string[] | null | undefined, vertical?: string | null): CreateLanguageId {
+export function defaultAdLanguage(brandLanguages: string[] | null | undefined, vertical?: string | null, country?: string | null): CreateLanguageId {
   for (const language of brandLanguages ?? []) {
     const id = BRAND_LANGUAGE_ALIASES.get(String(language).normalize("NFC").trim().toLowerCase());
     if (id) return id;
   }
-  return /solar/i.test(vertical ?? "") ? "hinglish" : "en";
+  // #3510: the Hinglish default is an India-market habit; Canada and the US start in English.
+  return (!country || country === "IN") && /solar/i.test(vertical ?? "") ? "hinglish" : "en";
 }
 
 /** Short UI label for a language id (for badges); "" for brand default. */

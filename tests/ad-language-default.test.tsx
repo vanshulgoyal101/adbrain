@@ -14,6 +14,13 @@ describe("defaultAdLanguage by segment (#1681)", () => {
     expect(defaultAdLanguage([], "Bakery")).toBe("en");
     expect(defaultAdLanguage([])).toBe("en");
   });
+
+  it("starts Canada and US businesses in English, not Hinglish (#3510), but keeps a language they chose", () => {
+    expect(defaultAdLanguage([], "Rooftop solar", "US")).toBe("en");
+    expect(defaultAdLanguage(null, "Solar installer", "CA")).toBe("en");
+    expect(defaultAdLanguage([], "Rooftop solar", "IN")).toBe("hinglish");
+    expect(defaultAdLanguage(["Hindi"], "Rooftop solar", "CA")).toBe("hi");
+  });
 });
 
 describe("<AdLanguageChips> (#1681)", () => {

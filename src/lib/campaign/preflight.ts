@@ -96,6 +96,8 @@ export interface PreflightInput {
   costPerResultRupees?: number | null;
   /** #2274: what Prepare changed on the pictures (the chat number), shown first among the notes. */
   pictureNotice?: string | null;
+  /** #3541: an approved picture prints a phone from another country than the business. */
+  pictureBlocker?: string | null;
   /** #2333: the owner's app language for the blocker sentences; English when absent. */
   locale?: AppLocale;
   /** #784: the owner confirmed the current rights terms; undefined when no ad uses their own photos. */
@@ -250,6 +252,7 @@ export function runPreflight(input: PreflightInput): ReviewDTO {
 
   const creativesProblem = creativesBlockerMessage(draft, input.creatives, say);
   if (creativesProblem) blockers.push(blocker("FORBIDDEN", "REVIEW_CREATIVES", creativesProblem));
+  if (input.pictureBlocker) blockers.push(blocker("PREFLIGHT_BLOCKED", "REVIEW_CREATIVES", input.pictureBlocker));
   if (draft.destination === "whatsapp") {
     // #681: without Meta access the number can't be read; the connection blocker above is the one fix.
     if (input.connection?.canCreatePaused && (!input.whatsappNumber || !/^\+[1-9]\d{6,14}$/.test(input.whatsappNumber))) {

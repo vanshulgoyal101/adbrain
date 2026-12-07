@@ -39,6 +39,11 @@ export function formatCap(amount: number, currency: string): string {
   return isSupportedAdAccountCurrency(currency) ? formatMoney(amount, currency) : `${currency} ${amount}`;
 }
 
+/** The symbol to label an input in: "₹", "CA$". */
+export function currencySymbol(currency: string): string {
+  return formatCap(0, currency).replace("0", "").trim();
+}
+
 /** The minimal campaign shape the guardrails need. */
 export interface CampaignSpend {
   id: string;
@@ -62,6 +67,8 @@ export interface SpendEvaluation {
   status: GuardStatus;
   /** Rupees of headroom left under the cap (0 when over or no cap). */
   headroomRupees: number;
+  /** The cap's currency (#3479); the figures above are in it. Absent means rupees. */
+  currency?: string;
 }
 
 const isActive = (c: CampaignSpend) => c.status === "active";
@@ -99,6 +106,7 @@ export function evaluateSpend(
       pct: 0,
       status: "off",
       headroomRupees: 0,
+      currency: limits.weeklyCapCurrency,
     };
   }
 
@@ -114,6 +122,7 @@ export function evaluateSpend(
     pct,
     status,
     headroomRupees: Math.max(cap - usedRupees, 0),
+    currency: limits.weeklyCapCurrency,
   };
 }
 

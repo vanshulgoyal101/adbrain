@@ -14,6 +14,7 @@ import { hasCreativeImageFile } from "@/lib/creative/thumbnail";
 import { formatClock, formatDate, formatMoney, formatPerDay } from "@/lib/format";
 import { firstEnquiryLine } from "@/lib/trust-lines";
 import { isSupportedAdAccountCurrency } from "@/lib/meta-shared/ad-account-money";
+import { marketFor } from "@/domain/market";
 import { formatCap } from "@/lib/campaign/spend";
 import { homeCustomers, homeResults, unloggedChats } from "@/lib/campaign/home-results";
 import { homeVerdicts } from "@/lib/campaign/card-verdict";
@@ -103,7 +104,9 @@ export function WorkspaceHome({
   accountCurrency = null,
 }: WorkspaceHomeProps) {
   const t = translator(locale, "home");
-  const money = (amount: number) => accountCurrency ? formatCap(amount, accountCurrency) : formatMoney(amount);
+  // The connected account's currency, else the business's market (#3508), else rupees.
+  const currency = accountCurrency ?? marketFor(business?.country).currency;
+  const money = (amount: number) => formatCap(amount, currency);
   // #1600 (Designer #1633): a campaign deleted in Meta keeps its Home row for a week, with the CPO's line as its status.
   const liveCampaigns = campaigns.filter((campaign) => !goneInMeta(campaign) || recentlyDeletedInMeta(campaign, now));
   const summary = business ? homeResults(campaigns, results) : null;
@@ -301,7 +304,7 @@ export function WorkspaceHome({
                         {deleted || paused ? <p className="mt-1 text-sm text-slate-700 sm:mt-0 sm:max-w-xs">{t(deleted ? "deletedInMeta" : "pausedInMeta")}</p> : <p className="mt-1 flex shrink-0 gap-x-4 text-xs text-slate-600 sm:mt-0">
                           <Status tone={status.tone}>{status.label}</Status>
                           {judged && <span>{judged}</span>}
-                          {campaign.daily_budget != null && <span className="sm:w-24 sm:text-right">{formatPerDay(campaign.daily_budget, locale, accountCurrency && isSupportedAdAccountCurrency(accountCurrency) ? accountCurrency : undefined)}</span>}
+                          {campaign.daily_budget != null && <span className="sm:w-24 sm:text-right">{formatPerDay(campaign.daily_budget, locale, isSupportedAdAccountCurrency(currency) ? currency : undefined)}</span>}
                         </p>}
                       </li>
                     );
