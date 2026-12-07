@@ -1143,7 +1143,7 @@
       "offline": "Couldn't reach Meta. Check your connection, then try Sync from Meta again.",
       "named": "\"{name}\" was left unchanged: {reason}.",
       "unnamed": "A campaign was left unchanged: {reason}.",
-      "unchangedCount": "{n} left unchanged.",
+      "unchangedCount": "{n, plural, one {# campaign in your Meta ad account isn't managed here.} other {# campaigns in your Meta ad account aren't managed here.}}",
       "details": "Details",
       "rest": "{n, plural, one {# more campaign was left unchanged.} other {# more campaigns were left unchanged.}}",
       "reasons": {
