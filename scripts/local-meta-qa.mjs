@@ -83,6 +83,8 @@ if (mode === "setup") {
       ["learning-no-results", "active", "100000000000003", null, 0],
       ["meta-error", "active", null, null, 0],
     ];
+    // Active rows need a paid reservation (customer_ad_campaign_guard); the local fixture skips triggers for this seed only.
+    await database.query("set session_replication_role = replica");
     for (const [index, [, status, metaId, results, enquiries]] of launched.entries()) {
       const campaignId = `66666666-6666-4666-8666-66666666666${index}`;
       await database.query("insert into public.campaigns (id,business_id,objective,daily_budget,status,meta_campaign_id,creative_ids,launched_at) values ($1,$2,'leads',500,$3,$4,$5,now() - interval '6 days') on conflict (id) do nothing", [campaignId, businessId, status, metaId, ["55555555-5555-4555-8555-555555555550"]]);
@@ -95,6 +97,7 @@ if (mode === "setup") {
         await database.query("insert into public.leads (business_id,campaign_id,meta_lead_id,full_name,phone,city,created_time) values ($1,$2,$3,$4,$5,'Bengaluru',now() - ($6 || ' hours')::interval) on conflict do nothing", [businessId, campaignId, `3000000000${index}${lead}`, `QA Enquirer ${index}${lead}`, `+9198765432${index}${lead}`, String(lead * 7 + 1)]);
       }
     }
+    await database.query("set session_replication_role = default");
     await database.query("notify pgrst, 'reload schema'");
     console.log("Local schema and synthetic Auth/business/creative/campaign fixtures ready. No remote services modified.");
   } finally { await database.end(); }
