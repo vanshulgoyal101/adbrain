@@ -1,3 +1,4 @@
+import { marketFor } from "@/domain/market";
 import { normalizeWebsite } from "@/lib/brand/validation";
 
 /** #2646: where the Brand sends customers by default. The composer can still change it per campaign. */
@@ -6,6 +7,15 @@ export type BrandDestination = "whatsapp" | "website";
 /** A missing value (rows saved before #2656) or anything unexpected means WhatsApp, the original default. */
 export function brandDestination(brand: { default_destination?: string | null }): BrandDestination {
   return brand.default_destination === "website" ? "website" : "whatsapp";
+}
+
+/**
+ * #3511: the composer's first destination. India keeps the Brand's choice (WhatsApp unless a website);
+ * Canada and the US start on an Instant Form, since the column's 'whatsapp' is only its default and WhatsApp reaches fewer of their customers.
+ */
+export function composerDestination(brand: { default_destination?: string | null; country?: string | null }): "whatsapp" | "website" | "instant_form" {
+  const own = brandDestination(brand);
+  return own === "whatsapp" ? marketFor(brand.country).leadDefaults.destination : own;
 }
 
 /**
