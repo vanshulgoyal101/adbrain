@@ -33,6 +33,7 @@ import { isRazorpayTestEnabled } from "@/lib/payments/razorpay-test";
 import { isProductionPaymentConfigured } from "@/lib/payments/production-config";
 import { getCustomerBalance } from "@/lib/payments/customer-balance";
 import { toCustomerBalanceView } from "@/lib/payments-shared/customer-balance-contracts";
+import { marketFor } from "@/domain/market";
 import { getConnectionStatus, requireOwnedBusiness } from "@/services/meta-connection";
 import { readPreferenceState } from "@/lib/preferences/store";
 import { listOwnPrivacyRequests, privacyOperatorAllowed } from "@/lib/privacy-requests";
@@ -109,7 +110,7 @@ export default async function SettingsPage({
         </Suspense>}
         secondary={<>
           <Suspense fallback={<SettingsLoading label={t("spend.title")} status={t("page.loading", { label: t("spend.title") })} tall />}>
-            <SpendSettings businessId={business.id} />
+            <SpendSettings businessId={business.id} country={business.country} />
           </Suspense>
           <Suspense fallback={<SettingsLoading label={t("page.preferences")} status={t("page.loading", { label: t("page.preferences") })} />}>
             <PreferenceAndPrivacySettings businessId={business.id} />
@@ -198,11 +199,11 @@ async function SetupChecklistSection({ businessId, locale }: { businessId: strin
   return <MetaSetupChecklist rows={rows} locale={locale} />;
 }
 
-async function SpendSettings({ businessId }: { businessId: string }) {
+async function SpendSettings({ businessId, country }: { businessId: string; country?: string }) {
   const [spend, locale, accountCurrency] = await Promise.all([
     getSpendEvaluation(businessId).catch(() => null),
     requestLocale(),
-    requireOwnedBusiness(businessId).then(getConnectionStatus).then(connection => connection.selected?.currency ?? null).catch(() => null),
+    requireOwnedBusiness(businessId).then(getConnectionStatus).then(connection => connection.selected?.currency ?? marketFor(country).currency).catch(() => null),
   ]);
   const t = translator(locale, "settings");
   return spend ? <SpendGuardrails limits={spend.limits} evaluation={spend.evaluation} accountCurrency={accountCurrency} words={{ locale, messages: namespaceMessages(locale, "settings") }} /> : (

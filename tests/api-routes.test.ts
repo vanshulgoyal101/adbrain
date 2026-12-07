@@ -182,6 +182,15 @@ describe("POST /api/spend-limits", () => {
     expect(upsert).toHaveBeenCalledTimes(1);
   });
 
+  it("with no connected ad account, stamps the cap in the business's market currency (#3476)", async () => {
+    signedIn();
+    getConnectionStatus.mockResolvedValue({ selected: null });
+    getPrimaryBusiness.mockResolvedValue({ id: "b1", country: "US" });
+    const { POST } = await import("@/app/api/spend-limits/route");
+    expect((await POST(post({ weeklyCapRupees: 700, alertPct: 75, autoPause: true }))).status).toBe(200);
+    expect(upsert.mock.calls[0][0]).toMatchObject({ weekly_cap_rupees: 700, weekly_cap_currency: "USD" });
+  });
+
   it.each([{}, { autoPause: false }, { weeklyCapRupees: 0, alertPct: 80, autoPause: true }, { weeklyCapRupees: 0.1, alertPct: 80, autoPause: true }])("does not silently remove a cap for %j", async (body) => {
     signedIn();
     const { POST } = await import("@/app/api/spend-limits/route");
