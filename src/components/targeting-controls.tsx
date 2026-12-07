@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import type { GeoPick, TargetingValue } from "@/lib/campaign/editor-targeting";
 import { LocationPicker } from "@/components/location-picker";
 import { campaignsTranslator, type Words } from "@/i18n/words";
+import { radiusDisplay } from "@/lib/distance";
 export { LocationPicker } from "@/components/location-picker";
 export { defaultTargeting, type GeoPick, type TargetingValue } from "@/lib/campaign/editor-targeting";
 
@@ -73,6 +74,7 @@ export function TargetingControls({
   onDecide,
   areaFields,
   words,
+  country,
 }: {
   value: TargetingValue;
   onChange: (v: TargetingValue) => void;
@@ -84,6 +86,8 @@ export function TargetingControls({
   areaFields?: React.ReactNode;
   /** #1438: the audience step's words in the owner's language; English without. */
   words?: Words<"campaigns">;
+  /** #3510: the business's country, so a US owner reads the radius in miles. */
+  country?: string | null;
 }) {
   const t = campaignsTranslator(words);
   const set = (patch: Partial<TargetingValue>) => onChange({ ...value, ...patch });
@@ -205,7 +209,7 @@ export function TargetingControls({
         {cityScope === "radius" && (hasCities || plannedAreas.length > 0 || plannedExclusions.length > 0 || value.locationMode === "ai") && (
           <div className="flex flex-col gap-1.5">
             <Label className="flex items-center gap-1.5 text-xs text-slate-600">
-              {t("targeting.radius", { km: value.radiusKm })}
+              {t("targeting.radius", radiusDisplay(value.radiusKm, country, (unit) => t(`distance.${unit}`)))}
               <InfoHint>{t("targeting.radiusHint")}</InfoHint>
             </Label>
             <input
