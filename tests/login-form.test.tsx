@@ -263,9 +263,18 @@ describe("new and returning visitors", () => {
     expect(localStorage.getItem("adbrain:returning-visitor")).toBe("1");
   });
 
+  const fromCta = { searchParams: Promise.resolve({ intro: "1" }) };
+
+  it("#3503: a phone that opens /login directly (no ?intro=1) lands on the form, not the intro", async () => {
+    phoneViewport = true;
+    render(await LoginPage({}));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByLabelText("Email")).toBeEnabled();
+  });
+
   it("makes the page behind the phone intro inert until it closes", async () => {
     phoneViewport = true;
-    const { container } = render(await LoginPage({}));
+    const { container } = render(await LoginPage(fromCta));
     expect(container.inert).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: /Skip/ }));
     expect(container.inert).toBe(false);
@@ -273,14 +282,14 @@ describe("new and returning visitors", () => {
 
   it("shows the phone intro once, and Skip returns to the form", async () => {
     phoneViewport = true;
-    const first = render(await LoginPage({}));
+    const first = render(await LoginPage(fromCta));
     expect(screen.getByRole("dialog", { name: "From your business to WhatsApp chats" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Skip/ })).toHaveFocus();
     fireEvent.click(screen.getByRole("button", { name: /Skip/ }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByLabelText("Email")).toHaveFocus();
     first.unmount();
-    render(await LoginPage({}));
+    render(await LoginPage(fromCta));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 

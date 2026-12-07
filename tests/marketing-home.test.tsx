@@ -41,7 +41,9 @@ describe("public product example", () => {
 
   it("positions the product around customers without a solar identity or promised results", () => {
     const { container } = render(<MarketingHome />);
-    expect(screen.getByText("Ad banao, customers paao, seedha WhatsApp par.")).toHaveAttribute("lang", "hi-Latn");
+    // The English page is plain English for every market: no romanised-Hindi tagline, no Hinglish in the demo chat.
+    expect(container.querySelector('[lang="hi-Latn"]')).toBeNull();
+    expect(container.textContent).not.toMatch(/banao|paao|seedha|Namaste|jaankari|zaroor|kaunsa/i);
     expect(screen.getByText("Free to try. ₹999 a month after your first month. Your ad money goes to Meta, not to us.")).toBeInTheDocument();
     // Solaride appears only as a labelled example further down, never in the hero.
     expect(container.querySelector("#hero-title")!.closest("section")!.textContent).not.toMatch(/solar/i);
@@ -53,7 +55,7 @@ describe("public product example", () => {
 
   it("keeps conversion, example, and legal navigation accessible", () => {
     const { container } = render(<MarketingHome />);
-    expect(screen.getByRole("link", { name: "Make my first ad free" })).toHaveAttribute("href", "/login");
+    expect(screen.getByRole("link", { name: "Make my first ad free" })).toHaveAttribute("href", "/login?intro=1");
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login?mode=signin");
     expect(screen.getByRole("link", { name: "See how it works" })).toHaveAttribute("href", "#cycle");
     expect(screen.getByRole("region", { name: "From your business to WhatsApp chats" })).toHaveAttribute("id", "cycle");

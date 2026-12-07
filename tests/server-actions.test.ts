@@ -294,6 +294,20 @@ describe("studio actions", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
+  it("#3460: a draft-only smoke may confirm an ad's current status, without writing", async () => {
+    requestHeaders = new Headers({ [SMOKE_FENCE_HEADER]: "draft-only" });
+    maybeSingle.mockResolvedValue({ data: { status: "approved" } });
+    const { setCreativeStatus } = await import("@/app/(app)/studio/actions");
+
+    await expect(setCreativeStatus("c1", "approved")).resolves.toEqual({ ok: true });
+    await expect(setCreativeStatus("c1", "draft")).resolves.toMatchObject({ ok: false });
+    maybeSingle.mockResolvedValue({ data: null });
+    await expect(setCreativeStatus("c1", "approved")).resolves.toMatchObject({ ok: false });
+    expect(update).not.toHaveBeenCalled();
+    expect(logEvent).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
   it("does not delete creatives during a draft-only smoke", async () => {
     requestHeaders = new Headers({ [SMOKE_FENCE_HEADER]: "draft-only" });
     const { deleteCreative } = await import("@/app/(app)/studio/actions");

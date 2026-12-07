@@ -33,7 +33,7 @@ function input(): PreflightInput {
 
 const cases: [string, (value: PreflightInput) => void][] = [
   ["REVIEW_NO_META_CONNECTION", (v) => { v.connection = null; }],
-  ["REVIEW_CURRENCY", (v) => { v.connection!.selected!.currency = "USD"; }],
+  ["REVIEW_CURRENCY", (v) => { v.connection!.selected!.currency = "EUR"; }],
   ["REVIEW_META_ACCESS", (v) => { v.connection!.canCreatePaused = false; }],
   ["REVIEW_CREATIVES", (v) => { v.creatives[0].approved = false; }],
   ["REVIEW_WHATSAPP_NOT_LINKED", (v) => { v.draft.destination = "whatsapp"; v.whatsappNumber = null; }],

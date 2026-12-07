@@ -24,7 +24,7 @@ const PROMISES = [
   { icon: MessageCircle, title: "Enquiries come to your WhatsApp", body: "Customers tap the ad and message you directly." },
 ];
 
-export default async function LoginPage({ searchParams }: { searchParams?: Promise<{ redirect?: string | string[]; error?: string | string[]; mode?: string | string[] }> }) {
+export default async function LoginPage({ searchParams }: { searchParams?: Promise<{ redirect?: string | string[]; error?: string | string[]; mode?: string | string[]; intro?: string | string[] }> }) {
   const params = await searchParams;
   const notices = await requestWords("notices");
   const redirect = params?.redirect;
@@ -40,7 +40,7 @@ export default async function LoginPage({ searchParams }: { searchParams?: Promi
             {/* #1418: 'Help on WhatsApp' on the failed-sign-in panel, only when the support number is set (#850). */}
             <SupportLinkProvider url={supportWhatsAppUrl(process.env.SUPPORT_WHATSAPP, null)}>
               <NoticesProvider words={notices}>
-                <LoginExperience deepLink={deepLink} signIn={params?.mode === "signin"} failedSignIn={Boolean(params?.error)} />
+                <LoginExperience deepLink={deepLink} signIn={params?.mode === "signin"} failedSignIn={Boolean(params?.error)} intro={params?.intro === "1"} />
               </NoticesProvider>
             </SupportLinkProvider>
           </div>

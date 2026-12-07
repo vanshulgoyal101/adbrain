@@ -51,7 +51,7 @@ function productionInput(): PreflightInput {
 }
 const breaks: Record<ReviewBlockerReason, (input: PreflightInput) => void> = {
   REVIEW_NO_META_CONNECTION: (input) => { input.connection = null; },
-  REVIEW_CURRENCY: (input) => { input.connection!.selected!.currency = "USD"; },
+  REVIEW_CURRENCY: (input) => { input.connection!.selected!.currency = "EUR"; },
   REVIEW_META_ACCESS: (input) => { input.connection!.canCreatePaused = false; },
   REVIEW_CREATIVES: (input) => { input.creatives[0].approved = false; },
   REVIEW_WHATSAPP_NOT_LINKED: (input) => { input.draft.destination = "whatsapp"; input.whatsappNumber = null; },

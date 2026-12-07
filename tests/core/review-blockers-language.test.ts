@@ -46,7 +46,7 @@ const unapproved = (v: PreflightInput, headlines: (string | null)[]) => {
 /** Every sentence a Review blocker can say: [name, change, reason]. */
 const variants: [string, (v: PreflightInput) => void, string][] = [
   ["no connection", (v) => { v.connection = null; }, "REVIEW_NO_META_CONNECTION"],
-  ["currency", (v) => { v.connection!.selected!.currency = "USD"; }, "REVIEW_CURRENCY"],
+  ["currency", (v) => { v.connection!.selected!.currency = "EUR"; }, "REVIEW_CURRENCY"],
   ["meta access", (v) => { v.connection!.canCreatePaused = false; }, "REVIEW_META_ACCESS"],
   ["no ads", (v) => { v.draft.creativeIds = []; v.creatives = []; }, "REVIEW_CREATIVES"],
   ["ad gone", (v) => { v.creatives = []; }, "REVIEW_CREATIVES"],
@@ -119,7 +119,7 @@ function toWebsite(v: PreflightInput, reach?: unknown): void {
 const ENGLISH: Record<string, string> = {
   "media rights": "Your ads use your own photos. Confirm you own them, or have permission to use them, before they go to Meta.",
   "no connection": "Connect Facebook and choose your Page and ad account.",
-  "currency": "Choose an ad account that pays in Indian rupees (INR) or Canadian dollars (CAD).",
+  "currency": "Choose an ad account that pays in Indian rupees (INR), Canadian dollars (CAD) or US dollars (USD).",
   "meta access": "Meta hasn't confirmed AdBrain can create campaigns in this ad account. Connect Facebook again and allow every permission it asks for.",
   "no ads": "Choose at least one ad to send to Meta.",
   "ad gone": "One of the ads you chose isn't available any more. Choose your ads again.",

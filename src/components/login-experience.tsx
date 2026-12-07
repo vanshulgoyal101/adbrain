@@ -47,12 +47,14 @@ function subscribePhone(listener: () => void) {
 }
 
 /** `deepLink`: sent here from an app page (e.g. ?redirect=/campaigns), so it is a returning user. */
-export function LoginExperience({ deepLink = false, signIn = false, failedSignIn = false }: {
+export function LoginExperience({ deepLink = false, signIn = false, failedSignIn = false, intro = false }: {
   deepLink?: boolean;
   /** #1793: arrived from a "Sign in" link (`?mode=signin`); the visitor said they have an account. */
   signIn?: boolean;
   /** #1428: back from a failed sign-in; the phone intro would cover what went wrong. */
   failedSignIn?: boolean;
+  /** #3503: our own sign-up buttons add `?intro=1`; a typed, bookmarked or external /login goes straight to the form. */
+  intro?: boolean;
 }) {
   const hashError = useHashCallbackError();
   // #1417: while the failed-sign-in panel shows, the sign-up heading and switch stay hidden.
@@ -76,7 +78,7 @@ export function LoginExperience({ deepLink = false, signIn = false, failedSignIn
 
   return (
     <>
-      {phone && isNew && !introSeen && !introClosed && !failedSignIn && !hashError && <PhoneIntro onClose={closeIntro} />}
+      {phone && isNew && intro && !introSeen && !introClosed && !failedSignIn && !hashError && <PhoneIntro onClose={closeIntro} />}
       {panelShown ? <h1 id="sign-in-title" className="sr-only">Sign in</h1> : (
         <div className={styles.heading}>
           <h1 id="sign-in-title">{isNew ? "Create your free account" : "Welcome back"}</h1>

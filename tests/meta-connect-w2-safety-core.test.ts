@@ -160,7 +160,7 @@ describe("campaign preflight", () => {
 
   it("blocks missing currency, form, capability, or creative ownership", () => {
     const review = runPreflight(input({
-      connection: { generation: 4, selected: { ...selected, currency: "USD" }, canCreatePaused: false },
+      connection: { generation: 4, selected: { ...selected, currency: "EUR" }, canCreatePaused: false },
       creatives: [],
       form: null,
     }));
