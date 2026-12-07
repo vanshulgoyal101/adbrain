@@ -49,7 +49,7 @@ describe("Settings in Hindi (#1438)", () => {
   });
 
   it("shows spend guardrails and the spend meter in Hindi", () => {
-    const limits = { weeklyCapRupees: 7000, alertPct: 80, autoPause: false };
+    const limits = { weeklyCapRupees: 7000, weeklyCapCurrency: "INR", alertPct: 80, autoPause: false };
     render(<SpendGuardrails limits={limits} evaluation={evaluateSpend([{ id: "c1", status: "active", dailyBudget: 500, spend: 0 }], limits)} words={words} />);
     expect(screen.getByRole("heading", { name: "खर्च की सीमा" })).toBeTruthy();
     expect(screen.getByLabelText("हफ़्ते की सीमा (₹)")).toBeTruthy();

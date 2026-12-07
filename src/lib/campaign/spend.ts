@@ -10,6 +10,8 @@
 
 import type { CampaignInsights } from "@/lib/meta/insights";
 import type { Campaign } from "@/lib/types";
+import { formatMoney } from "@/lib/format";
+import { isSupportedAdAccountCurrency } from "@/lib/meta-shared/ad-account-money";
 
 const WEEK_DAYS = 7;
 
@@ -17,6 +19,8 @@ const WEEK_DAYS = 7;
 export interface SpendLimits {
   /** Weekly ad-spend ceiling in rupees; null = no cap. */
   weeklyCapRupees: number | null;
+  /** The cap's currency (#3476); a cap only applies to an ad account in the same currency. */
+  weeklyCapCurrency: string;
   /** Warn once used spend reaches this percent of the cap (1–100). */
   alertPct: number;
   /** Auto-pause active campaigns once tracked spend reaches the cap. */
@@ -25,9 +29,15 @@ export interface SpendLimits {
 
 export const DEFAULT_SPEND_LIMITS: SpendLimits = {
   weeklyCapRupees: null,
+  weeklyCapCurrency: "INR",
   alertPct: 80,
   autoPause: false,
 };
+
+/** A cap amount in its own currency; a stored code we do not support is shown plainly rather than guessed. */
+export function formatCap(amount: number, currency: string): string {
+  return isSupportedAdAccountCurrency(currency) ? formatMoney(amount, currency) : `${currency} ${amount}`;
+}
 
 /** The minimal campaign shape the guardrails need. */
 export interface CampaignSpend {
@@ -211,7 +221,7 @@ export async function weeklySpendDecision(
     if (!campaign.meta_campaign_id) return { toPause: active, verified: false };
     try {
       const { insights, currency, timezoneName } = await read(campaign);
-      if (currency !== "INR" || !timezoneName || !Number.isFinite(insights.spend) || insights.spend < 0) {
+      if (currency !== limits.weeklyCapCurrency || !timezoneName || !Number.isFinite(insights.spend) || insights.spend < 0) {
         return { toPause: active, verified: false };
       }
       const week = currentWeekRange(timezoneName, now);

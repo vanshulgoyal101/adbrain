@@ -154,7 +154,7 @@ beforeEach(() => {
   mocks.deleteCampaign.mockResolvedValue({ error: null });
   mocks.getUser.mockResolvedValue({ data: { user: { id: "user-1" } } });
   mocks.requireOwnedBusiness.mockResolvedValue({ businessId: "business-1", userId: "user-1" });
-  mocks.getSpendLimits.mockResolvedValue({ weeklyCapRupees: null, alertPct: 80, autoPause: false });
+  mocks.getSpendLimits.mockResolvedValue({ weeklyCapRupees: null, weeklyCapCurrency: "INR", alertPct: 80, autoPause: false });
   mocks.getCampaignSpend.mockResolvedValue([]);
   mocks.withMetaConnection.mockImplementation(async (_context, _options, execute) =>
     execute({ updateCampaignStatus: mocks.updateCampaignStatus, pauseCampaignTree: mocks.pauseCampaignTree, verifyCampaignActivation: mocks.verifyCampaignActivation, readCampaignDelivery: mocks.readCampaignDelivery, adSources: mocks.adSources, enforceCampaignSpendCap: mocks.enforceCampaignSpendCap, createCappedAdSet: mocks.createCappedAdSet, activateCappedTree: mocks.activateCappedTree, readLifetimeSpendPaise: mocks.readLifetimeSpendPaise, readAccountFunding: mocks.readAccountFunding, readLiveCappedRuns: mocks.readLiveCappedRuns }, {
@@ -428,7 +428,7 @@ describe("campaign activation generation fence", () => {
   });
 
   it.each([null, 0, -1, NaN, Infinity])("blocks capped activation when another active budget is %s", async dailyBudget => {
-    mocks.getSpendLimits.mockResolvedValue({ weeklyCapRupees: 7000, alertPct: 80, autoPause: false });
+    mocks.getSpendLimits.mockResolvedValue({ weeklyCapRupees: 7000, weeklyCapCurrency: "INR", alertPct: 80, autoPause: false });
     mocks.getCampaignSpend.mockResolvedValue([{ id: "other", status: "active", dailyBudget, spend: 0 }]);
     const { PATCH } = await import("@/app/api/campaigns/[id]/route");
     const response = await PATCH(patch({ status: "active", confirmationDigest: confirmationDigest(), connectionGeneration: 4 }), { params: Promise.resolve({ id: "campaign-1" }) });
@@ -438,7 +438,7 @@ describe("campaign activation generation fence", () => {
   });
 
   it.each([0, -1, NaN, Infinity])("does not interpret invalid cap %s as unlimited", async weeklyCapRupees => {
-    mocks.getSpendLimits.mockResolvedValue({ weeklyCapRupees, alertPct: 80, autoPause: false });
+    mocks.getSpendLimits.mockResolvedValue({ weeklyCapRupees, weeklyCapCurrency: "INR", alertPct: 80, autoPause: false });
     const { PATCH } = await import("@/app/api/campaigns/[id]/route");
     const response = await PATCH(patch({ status: "active", confirmationDigest: confirmationDigest(), connectionGeneration: 4 }), { params: Promise.resolve({ id: "campaign-1" }) });
     expect(response.status).toBe(503);
@@ -521,8 +521,8 @@ describe("campaign activation generation fence", () => {
     expect(mocks.verifyCampaignActivation).not.toHaveBeenCalled();
   });
 
-  it("never turns on a CAD account while a rupee weekly cap is set (#3448)", async () => {
-    mocks.getSpendLimits.mockResolvedValue({ weeklyCapRupees: 7000, alertPct: 80, autoPause: false });
+  it("never turns on a CAD account while a rupee weekly cap is set (#3448, #3476)", async () => {
+    mocks.getSpendLimits.mockResolvedValue({ weeklyCapRupees: 7000, weeklyCapCurrency: "INR", alertPct: 80, autoPause: false });
     const refused = new MockConnectionAccessError("Budget currency unverified.");
     refused.code = "UNAVAILABLE";
     mocks.withMetaConnection.mockImplementationOnce(async (_context, _options, execute) =>
@@ -544,6 +544,21 @@ describe("campaign activation generation fence", () => {
 
     expect(response.status).toBe(400);
     expect(mocks.updateCampaignStatus).not.toHaveBeenCalled();
+  });
+
+  it("turns on a CAD account whose weekly cap is in CAD (#3476)", async () => {
+    mocks.getSpendLimits.mockResolvedValueOnce({ weeklyCapRupees: 7000, weeklyCapCurrency: "CAD", alertPct: 80, autoPause: false });
+    mocks.withMetaConnection.mockImplementationOnce(async (_context, _options, execute) => {
+      await execute({ updateCampaignStatus: mocks.updateCampaignStatus }, {
+        generation: 4,
+        selected: { currency: "CAD" },
+        capabilities: { canActivate: { state: "available", blockers: [] } },
+      }).catch(() => undefined);
+      return undefined;
+    });
+    const { PATCH } = await import("@/app/api/campaigns/[id]/route");
+    await PATCH(patch({ status: "active", confirmationDigest: "a".repeat(64), connectionGeneration: 4 }), { params: Promise.resolve({ id: "campaign-1" }) });
+    expect(mocks.withMetaConnection).toHaveBeenCalled();
   });
 
   it("blocks unknown activation capability before the ACTIVE provider call", async () => {

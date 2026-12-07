@@ -13,6 +13,7 @@ const rateLimitResponse = vi.fn();
 const getPrimaryBusiness = vi.fn();
 const metaClientForBusiness = vi.fn();
 const requireOwnedBusiness = vi.fn();
+const getConnectionStatus = vi.fn();
 const withMetaConnection = vi.fn();
 const upsert = vi.fn();
 const del = vi.fn();
@@ -60,6 +61,7 @@ vi.mock("@/lib/meta/credentials", () => ({ metaClientForBusiness }));
 vi.mock("@/lib/meta/connection-access", () => ({
   ConnectionAccessError: class ConnectionAccessError extends Error {},
   requireOwnedBusiness,
+  getConnectionStatus,
   withMetaConnection,
 }));
 vi.mock("@/lib/audit", () => ({ logEvent: async () => {} }));
@@ -91,6 +93,7 @@ beforeEach(() => {
   getPrimaryBusiness.mockResolvedValue(BUSINESS);
   metaClientForBusiness.mockResolvedValue(null);
   requireOwnedBusiness.mockResolvedValue({ businessId: BUSINESS.id, userId: "u1" });
+  getConnectionStatus.mockResolvedValue({ selected: { currency: "INR" } });
   withMetaConnection.mockImplementation(async (_context, _options, execute) => execute({ listLeadForms: vi.fn().mockResolvedValue([]) }));
   upsert.mockResolvedValue({ error: null });
   adminFrom.mockImplementation((table: string) => {
@@ -158,12 +161,25 @@ describe("POST /api/spend-limits", () => {
     expect((await POST(post({ weeklyCapRupees: 7000, alertPct: 75, autoPause: false }))).status).toBe(200);
     expect(upsert.mock.calls[0][0]).toMatchObject({
       weekly_cap_rupees: 7000,
+      weekly_cap_currency: "INR",
       alert_pct: 75,
       auto_pause: false,
     });
 
     await POST(post({ weeklyCapRupees: null, alertPct: 75, autoPause: false }));
     expect(upsert.mock.calls[1][0]).toMatchObject({ weekly_cap_rupees: null });
+  });
+
+  it("stamps the cap with the ad account's currency and refuses one it cannot read (#3476)", async () => {
+    signedIn();
+    const { POST } = await import("@/app/api/spend-limits/route");
+    getConnectionStatus.mockResolvedValue({ selected: { currency: "CAD" } });
+    expect((await POST(post({ weeklyCapRupees: 700, alertPct: 75, autoPause: true }))).status).toBe(200);
+    expect(upsert.mock.calls[0][0]).toMatchObject({ weekly_cap_rupees: 700, weekly_cap_currency: "CAD" });
+
+    getConnectionStatus.mockRejectedValue(new Error("down"));
+    expect((await POST(post({ weeklyCapRupees: 700, alertPct: 75, autoPause: true }))).status).toBe(503);
+    expect(upsert).toHaveBeenCalledTimes(1);
   });
 
   it.each([{}, { autoPause: false }, { weeklyCapRupees: 0, alertPct: 80, autoPause: true }, { weeklyCapRupees: 0.1, alertPct: 80, autoPause: true }])("does not silently remove a cap for %j", async (body) => {

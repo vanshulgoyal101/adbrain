@@ -70,7 +70,7 @@ describe.each([["en", en], ["hi", hi]] as const)("phone screens are accessible i
 
   it("Settings", async () => {
     const words = { locale, messages: messages.settings };
-    const limits = { weeklyCapRupees: 7000, alertPct: 80, autoPause: false };
+    const limits = { weeklyCapRupees: 7000, weeklyCapCurrency: "INR", alertPct: 80, autoPause: false };
     const connection = { source: "oauth" as const, pending: false, ready: false, adAccountId: null, pageId: null, tokenExpiresAt: null, expired: true, scopes: [] };
     const { container } = render(
       <div>

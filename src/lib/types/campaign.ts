@@ -240,6 +240,7 @@ export type CampaignTables = {
     Row: {
       business_id: string;
       weekly_cap_rupees: number | null;
+      weekly_cap_currency: string;
       alert_pct: number;
       auto_pause: boolean;
       updated_at: string;
@@ -247,6 +248,7 @@ export type CampaignTables = {
     Insert: {
       business_id: string;
       weekly_cap_rupees?: number | null;
+      weekly_cap_currency?: string;
       alert_pct?: number;
       auto_pause?: boolean;
       updated_at?: string;

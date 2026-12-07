@@ -68,7 +68,7 @@ activates anything.
    `private.operator_funding_audit` has the new row.
 3. **Weekly cap, by the owner in Settings → Spend guardrails:** Weekly cap (₹),
    Warn at 80%, tick **Auto-pause at the cap**, **Save guardrails** → "Saved.".
-   Read back: `select weekly_cap_rupees, alert_pct, auto_pause from spend_limits where business_id='<business id>';`.
+   Read back: `select weekly_cap_rupees, weekly_cap_currency, alert_pct, auto_pause from spend_limits where business_id='<business id>';`.
 4. **Meta spending limit (read-only):**
    `GET /act_<id>?fields=currency,spend_cap,amount_spent,is_prepay_account,account_status`.
    Room = `spend_cap − amount_spent` (paise). The first run's total must fit in the

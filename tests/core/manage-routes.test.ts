@@ -601,7 +601,7 @@ describe("core: manage routes against recorded Graph responses (#649)", () => {
   });
 
   it("activate: a run that would exceed the weekly spend cap is refused with 422 before any Meta call", async () => {
-    store.state.tables.spend_limits = [{ business_id: BUSINESS, weekly_cap_rupees: 2000, alert_pct: 80, auto_pause: false }];
+    store.state.tables.spend_limits = [{ business_id: BUSINESS, weekly_cap_rupees: 2000, weekly_cap_currency: "INR", alert_pct: 80, auto_pause: false }];
     reviewedCampaign();
     storeCampaign({ id: "00000000-0000-4000-8000-000000000005", status: "active", daily_budget: 100 });
     replay(tapes.delivery, tapes.funding);

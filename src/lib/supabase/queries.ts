@@ -214,13 +214,14 @@ export async function getSpendLimits(businessId: string): Promise<SpendLimits> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("spend_limits")
-    .select("weekly_cap_rupees, alert_pct, auto_pause")
+    .select("weekly_cap_rupees, weekly_cap_currency, alert_pct, auto_pause")
     .eq("business_id", businessId)
     .maybeSingle();
   if (error) throw new Error("Spend limits could not be loaded.");
   if (!data) return { ...DEFAULT_SPEND_LIMITS };
   return {
     weeklyCapRupees: data.weekly_cap_rupees,
+    weeklyCapCurrency: data.weekly_cap_currency,
     alertPct: data.alert_pct,
     autoPause: data.auto_pause,
   };
