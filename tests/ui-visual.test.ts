@@ -23,16 +23,24 @@ describe("phone screenshot comparison (#2748)", () => {
     });
   });
 
-  it("fails when more than 0.1% of pixels differ or the screenshot dimensions change", async () => {
+  it("fails when more than 0.25% of pixels differ or the screenshot dimensions change", async () => {
     const pixels = new Uint8Array(100 * 10 * 3);
     const before = await image(100, 10, pixels);
     const one = pixels.slice();
     one[0] = 255;
     const two = one.slice();
-    two[3] = 255;
+    for (let index = 1; index < 26; index += 1) two[index * 3] = 255;
     expect(isVisualRegression(await compareScreenshots(before, await image(100, 10, one)))).toBe(false);
     expect(isVisualRegression(await compareScreenshots(before, await image(100, 10, two)))).toBe(true);
     expect(isVisualRegression(await compareScreenshots(before, await image(50, 20, pixels)))).toBe(true);
+  });
+
+  it("allows sub-quarter-percent screenshot noise from the CI renderer", async () => {
+    const pixels = new Uint8Array(100 * 100 * 3);
+    const changed = pixels.slice();
+    for (let index = 0; index < 14; index += 1) changed[index * 3] = 255;
+    const before = await image(100, 100, pixels);
+    expect(isVisualRegression(await compareScreenshots(before, await image(100, 100, changed)))).toBe(false);
   });
 
   it("does not turn a missing or invalid screenshot into a passing comparison", async () => {

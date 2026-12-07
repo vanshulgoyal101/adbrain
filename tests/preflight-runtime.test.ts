@@ -57,6 +57,19 @@ describe("preflight loaders (#366)", () => {
   });
 });
 
+describe("geo search follows the business's country (#3510)", () => {
+  const draft = { input: { destination: "instant_form", targeting: { location: { mode: "ai", includedNames: ["Austin"] } } } } as never;
+  const forCountry = (country: string | null) => ({
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { locations: ["Austin"], country } }) }) }) }),
+  }) as never;
+  it.each([["US", "US"], ["CA", "CA"], [null, "IN"]])("searches Meta for %s with preferCountry %s", async (country, expected) => {
+    const resolveGeoTargeting = vi.fn(async () => ({ targeting: {}, matched: [], unresolved: [] }));
+    access.withMetaConnection.mockImplementationOnce(async (_actor: unknown, _options: unknown, run: (meta: unknown) => unknown) => run({ resolveGeoTargeting }));
+    await buildCampaignPreflightLoaders(forCountry(country), actor).resolveGeo(actor, draft);
+    expect(resolveGeoTargeting).toHaveBeenCalledWith(["Austin"], expect.objectContaining({ preferCountry: expected }));
+  });
+});
+
 describe("WhatsApp number loader (#681)", () => {
   it("a failed Meta read rejects (Review says try again) instead of reading as 'no number linked'", async () => {
     access.withMetaConnection.mockImplementationOnce(async () => { throw new Error("Meta request failed (500)."); });
