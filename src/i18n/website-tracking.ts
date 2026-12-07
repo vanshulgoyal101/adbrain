@@ -2,9 +2,10 @@ import { createTranslator } from "use-intl/core";
 import en from "../../messages/en.json";
 import type { BrandTrackingCopy } from "@/components/brand-tracking-card";
 import type { WebsiteGoalCopy, WebsiteReviewDetails } from "@/components/campaign-destination";
+import { formatDay } from "@/lib/format";
 import type { Words } from "@/i18n/words";
 
-export function websiteTrackingCopy(words?: Words<"websiteTracking">): {
+export function websiteTrackingCopy(words?: Words<"websiteTracking">, timeZone?: string): {
   card: BrandTrackingCopy;
   goals: WebsiteGoalCopy;
   review: WebsiteReviewDetails["copy"];
@@ -15,17 +16,20 @@ export function websiteTrackingCopy(words?: Words<"websiteTracking">): {
     messages: { websiteTracking: words?.messages ?? en.websiteTracking },
     namespace: "websiteTracking",
   });
+  const language = words?.locale === "hi" ? "hi" : "en";
   return {
     card: {
       title: t("card.title"), intro: t("card.intro"), legend: t("card.legend"),
       noSource: t("card.noSource"), noSourceHelp: t("card.noSourceHelp"),
       unreadable: t("card.unreadable"), unreadableHelp: t("card.unreadableHelp"),
       choose: t("card.choose"), quiet: t("card.quiet"), missing: t("card.missing"),
-      selectionUnavailable: t("card.selectionUnavailable"), pixelUnavailable: t("card.pixelUnavailable"),
+      pixelUnavailable: t("card.pixelUnavailable"),
       unnamed: (n) => t("card.unnamed", { n }),
       leadCount: (n) => t("card.leadCount", { n }),
       purchaseCount: (n) => t("card.purchaseCount", { n }),
-      window: (since, until) => t("card.window", { since, until }),
+      window: (since, until) => t("card.window", {
+        since: formatDay(since, language, timeZone) || since, until: formatDay(until, language, timeZone) || until,
+      }),
       countsNote: t("card.countsNote"), checkAgain: t("card.checkAgain"),
       checking: t("card.checking"), refreshFailed: t("card.refreshFailed"),
       checkAccess: t("card.checkAccess"), eventsManager: t("card.eventsManager"),

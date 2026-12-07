@@ -41,6 +41,10 @@ describe("website tracking words", () => {
     expect(copy.card.purchaseCount(12)).toContain("12");
     expect(copy.card.window("start", "end")).toContain("start");
     expect(copy.card.window("start", "end")).toContain("end");
+    const shown = copy.card.window("2026-11-30T05:00:00+0000", "2026-12-07T05:00:00+0000");
+    expect(shown).not.toMatch(/2026|T05|\+0000/);
+    expect(shown).toContain(locale === "hi" ? "नव" : "30 Nov");
+    expect(shown).toContain(locale === "hi" ? "दिस" : "7 Dec");
     expect(Object.values(copy.goals).every((value) => typeof value === "string" && value.trim())).toBe(true);
     expect(copy.review.attributionUnavailable).not.toMatch(/\d/);
   });
