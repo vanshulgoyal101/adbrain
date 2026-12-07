@@ -970,6 +970,7 @@
     }
   },
   "campaigns": {
+    "distance": { "km": "किमी", "mi": "मील" },
     "header": {
       "running": "{n} चालू",
       "paused": "{n} रुके हुए",
@@ -1052,7 +1053,7 @@
       "genderMen": "पुरुष",
       "genderWomen": "महिलाएँ",
       "cityOnly": "सिर्फ़ शहर (अतिरिक्त दायरा नहीं)",
-      "cityRadius": "शहर का दायरा {km} किमी",
+      "cityRadius": "शहर का दायरा {n} {unit}",
       "interestsList": "रुचियाँ: {names}"
     },
     "launchReview": {
@@ -1303,7 +1304,7 @@
         "perAdSet": "(हर ऐड सेट पर {money})",
         "needsReview": "जाँचना बाकी",
         "cityOnly": "सिर्फ़ शहर (कोई अतिरिक्त दायरा नहीं)",
-        "radius": "{km} किमी दायरा",
+        "radius": "{n} {unit} दायरा",
         "notShownInStates": "यहाँ नहीं दिखेगा: बाकी {count} राज्य और केंद्रशासित प्रदेश।",
         "notShownIn": "यहाँ नहीं दिखेगा: {cities} ({kept} में आपके इलाके से बाहर) या बाकी {count} राज्य और केंद्रशासित प्रदेश।",
         "ages": "उम्र {min}–{max}",
@@ -1392,7 +1393,7 @@
       "cityRadius": "शहर + दायरा",
       "cityOnlyTitle": "कोई अतिरिक्त दायरा नहीं; शहर का इलाका Meta तय करता है",
       "cityRadiusTitle": "शहर और उसके आसपास का दायरा",
-      "radius": "हर शहर के आसपास का दायरा: {km} किमी",
+      "radius": "हर शहर के आसपास का दायरा: {n} {unit}",
       "radiusHint": "शहर के बीच से कितनी दूर तक पहुँचना है। ज़्यादा दायरा = ज़्यादा लोग, पर कम लोकल। ज़्यादातर लोकल बिज़नेस के लिए 25 किमी ठीक है।",
       "radiusLabel": "शहर का दायरा (किलोमीटर में)",
       "ageRange": "उम्र",
@@ -3052,6 +3053,28 @@
       "winterName": "सर्दी के मौसम",
       "christmas": "क्रिसमस",
       "christmasName": "क्रिसमस",
+      "easter": "ईस्टर",
+      "easterName": "ईस्टर",
+      "mothers-day": "मदर्स डे",
+      "mothers-dayName": "मदर्स डे",
+      "halloween": "हैलोवीन",
+      "halloweenName": "हैलोवीन",
+      "black-friday": "ब्लैक फ्राइडे",
+      "black-fridayName": "ब्लैक फ्राइडे",
+      "victoria-day": "विक्टोरिया डे",
+      "victoria-dayName": "विक्टोरिया डे वीकेंड",
+      "canada-day": "कनाडा डे",
+      "canada-dayName": "कनाडा डे",
+      "thanksgiving-ca": "थैंक्सगिविंग",
+      "thanksgiving-caName": "थैंक्सगिविंग",
+      "boxing-day": "बॉक्सिंग डे",
+      "boxing-dayName": "बॉक्सिंग डे",
+      "memorial-day": "मेमोरियल डे",
+      "memorial-dayName": "मेमोरियल डे वीकेंड",
+      "july-4": "4 जुलाई",
+      "july-4Name": "4 जुलाई",
+      "thanksgiving-us": "थैंक्सगिविंग",
+      "thanksgiving-usName": "थैंक्सगिविंग",
       "prompt": "{brand} की ओर से {name} का विज्ञापन।"
     },
     "suggest": {

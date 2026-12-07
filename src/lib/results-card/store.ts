@@ -14,7 +14,7 @@ export async function resultsCardFacts(businessId: string, now = Date.now()) {
   const db = createAdminClient();
   const since = new Date(now - RESULTS_CARD_WINDOW_MS).toISOString();
   const [business, leads, events] = await Promise.all([
-    db.from("businesses").select("name, vertical, languages, locations, phone, logo_url, primary_color").eq("id", businessId).maybeSingle(),
+    db.from("businesses").select("name, vertical, languages, locations, phone, logo_url, primary_color, country").eq("id", businessId).maybeSingle(),
     // Only enquiries the owner logged (Add an enquiry, Got a customer): raw chats never count (#2018).
     db.from("leads").select("campaign_id").eq("business_id", businessId).eq("source", "whatsapp_manual").gte("created_time", since).limit(1000),
     db.from("product_events").select("name, created_at").eq("business_id", businessId)
@@ -36,7 +36,7 @@ export type ResultsCardFacts = Awaited<ReturnType<typeof resultsCardFacts>>;
 
 /** The card's lines in the owner's ad language (#2018), also the caption shared under it. */
 export function resultsCardLines({ business, enquiries, area }: ResultsCardFacts): CardLines {
-  return cardLines(defaultAdLanguage(business.languages, business.vertical), { n: enquiries, area: area ?? "", phone: cardPhone(business.phone) });
+  return cardLines(defaultAdLanguage(business.languages, business.vertical, business.country), { n: enquiries, area: area ?? "", phone: cardPhone(business.phone) });
 }
 
 /** The card for an offered business: its lines and the best ad's picture. */

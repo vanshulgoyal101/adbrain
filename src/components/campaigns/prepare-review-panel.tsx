@@ -17,6 +17,7 @@ import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Business, Campaign, CampaignResult, Creative } from "@/lib/types";
 import type { ReactNode, RefObject } from "react";
+import { radiusDisplay } from "@/lib/distance";
 import type { ComposerDestination } from "@/components/campaign-destination";
 
 export type PrepareReviewState =
@@ -132,7 +133,7 @@ export function PrepareReviewPanel({
             const facts = <>
               <dl className="grid gap-2.5">{input.destination === "website" && <WebsiteReviewFacts url={reviewWebsiteUrl(review.websiteUrl, business.website)} ads={adsFor(input.creativeIds)} words={campaignWords} />}
                 {fact(tc("review.facts.budget"), <>{tc("launchReview.perDay", { money: formatMoney(review.totalDailyBudgetRupees) })}{review.perAdSetDailyBudgetRupees !== review.totalDailyBudgetRupees && <span className="text-slate-600"> {tc("review.facts.perAdSet", { money: formatMoney(review.perAdSetDailyBudgetRupees) })}</span>}</>)}
-                {fact(tc("review.facts.where"), <>{review.resolvedAreaLabel ?? tc("review.facts.needsReview")}, {input.targeting.location?.cityScope === "city_only" ? tc("review.facts.cityOnly") : tc("review.facts.radius", { km: input.targeting.location?.radiusKm ?? 25 })}{review.serviceArea && <span className="block text-slate-600">{serviceAreaLine(review.serviceArea, tc)}</span>}</>)}
+                {fact(tc("review.facts.where"), <>{review.resolvedAreaLabel ?? tc("review.facts.needsReview")}, {input.targeting.location?.cityScope === "city_only" ? tc("review.facts.cityOnly") : tc("review.facts.radius", radiusDisplay(input.targeting.location?.radiusKm ?? 25, business.country, (unit) => tc(`distance.${unit}`)))}{review.serviceArea && <span className="block text-slate-600">{serviceAreaLine(review.serviceArea, tc)}</span>}</>)}
                 {fact(tc("review.facts.who"), [tc("review.facts.ages", { min: age?.min ?? tc("review.facts.unset"), max: age?.max === 65 ? "65+" : age?.max ?? tc("review.facts.unset") }), tc(({ all: "review.facts.allGenders", men: "review.facts.men", women: "review.facts.women" } as const)[input.targeting.gender ?? "all"]), interests ? tc("review.facts.interestedIn", { interests }) : tc(input.targeting.audience?.interestNames.length ? "review.facts.interestsUnresolved" : "review.facts.noInterests")].join(", "))}
                 {input.destination !== "website" && fact(tc("review.facts.destination"), <>{input.destination === "whatsapp" ? review.whatsappNumber ? tc("launchReview.whatsappChat", { number: review.whatsappNumber }) : tc("review.facts.whatsappUnverified") : tc("review.facts.instantForm")}{input.destination === "whatsapp" && !review.whatsappNumber && (
                   // #1301: an unverified number gets one plain next step, a link and a re-check (the same preflight read).

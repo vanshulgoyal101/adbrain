@@ -160,6 +160,14 @@ describe("Home workspace", () => {
     expect(screen.getByText(/Nothing is running\. Last results/)).toBeInTheDocument();
   });
 
+  it("#3542: with no ad account yet, amounts follow the business's market", () => {
+    const campaign = { id: "c1", name: "Run c1", status: "completed", daily_budget: 20, meta_campaign_id: "9", raw: {} } as unknown as Campaign;
+    const results = { c1: { id: "r1", campaign_id: "c1", destination: "whatsapp", impressions: 900, clicks: 40, leads: 0, conversations: 0, spend: 1234, cpl: null, fetched_at: new Date().toISOString() } } as unknown as Record<string, CampaignResult>;
+    render(<WorkspaceHome {...empty} business={{ ...business, country: "US" } as Business} campaigns={[campaign]} results={results} />);
+    expect(screen.getByText("$1,234")).toBeInTheDocument();
+    expect(screen.queryByText(/₹/)).toBeNull();
+  });
+
   it("#1903 (CPO #1601): paused in Meta takes the status line; a budget raised in Meta shows for a week, a lower one stays on Campaigns (EN and HI)", () => {
     const now = Date.parse("2026-10-29T18:00:00Z");
     const run = (id: string, daily: number, raw: object) => ({ id, name: `Run ${id}`, status: "active", daily_budget: daily, raw }) as unknown as Campaign;

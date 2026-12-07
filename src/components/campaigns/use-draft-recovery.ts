@@ -14,7 +14,7 @@ import { type WhatsAppLanguage } from "@/lib/campaign/whatsapp-greeting";
 import { defaultTargeting, type TargetingValue } from "@/components/targeting-controls";
 import { fetchDraftForms, useComposerLookups } from "@/components/campaigns/use-composer-lookups";
 import { type PrepareReviewState } from "@/components/campaigns/prepare-review-panel";
-import { brandDestination } from "@/lib/brand/usable";
+import { composerDestination } from "@/lib/brand/usable";
 import { type ComposerDestination } from "@/components/campaign-destination";
 import { createMetaConnectClient, MetaConnectClientError } from "@/lib/meta-connect-ui/client";
 import type { DraftDTO, OperationDTO } from "@/lib/campaign/connect-contracts";
@@ -270,7 +270,7 @@ export function useDraftRecovery(c: DraftRecoveryContext) {
     setExcludedNames("");
     setLeadFormId("");
     // #1171: WhatsApp is the channel (#680); an instant form only when the owner picks it. #2646: a website Brand starts on website.
-    setDestination(brandDestination(business));
+    setDestination(composerDestination(business));
     whatsappSelection.restore({});
     setWhatsAppLanguage("ad");
     destinationChosenRef.current = false;

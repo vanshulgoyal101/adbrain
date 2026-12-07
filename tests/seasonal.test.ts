@@ -72,3 +72,44 @@ describe("occasionsFor (#679)", () => {
     expect(occasionsFor({ name: "Cedar Ridge", phone: "+1 512 555 0142" }, diwali)).toEqual([]);
   });
 });
+
+describe("occasions in Canada and the US (#3510)", () => {
+  const ca = (iso: string) => occasionsFor({ name: "Maple Dental", country: "CA", timezone: "America/Toronto", phone: "+1 416 555 0100" }, new Date(iso)).map((i) => i.label);
+  const us = (iso: string) => occasionsFor({ name: "Alamo Dental", country: "US", timezone: "America/Chicago", phone: "+1 512 555 0100" }, new Date(iso)).map((i) => i.label);
+
+  it.each([
+    ["2026-06-28T16:00:00Z", ["Canada Day"], ["July 4th"]],
+    ["2026-10-08T16:00:00Z", ["Thanksgiving"], []],
+    ["2026-11-24T16:00:00Z", ["Black Friday"], ["Black Friday", "Thanksgiving"]],
+    ["2026-12-26T16:00:00Z", ["Boxing Day"], []],
+    ["2026-10-26T16:00:00Z", ["Halloween"], ["Halloween"]],
+  ])("on %s", (iso, canada, usa) => {
+    expect(ca(iso)).toEqual(canada);
+    expect(us(iso)).toEqual(usa);
+  });
+
+  it("never shows Indian festivals to a CA or US business, even with no phone", () => {
+    const festive = new Date("2026-10-26T16:00:00Z");
+    expect(occasionsFor({ name: "X", country: "US" }, festive).map((i) => i.label)).not.toContain("Diwali festive season");
+    expect(occasionsFor({ name: "X", country: "CA" }, festive).map((i) => i.label)).not.toContain("Diwali festive season");
+  });
+
+  it("uses the business's own calendar day: 02:00 UTC on 1 Jul is still 30 Jun in Toronto, still before Canada Day's end", () => {
+    expect(ca("2026-07-02T02:00:00Z")).toEqual(["Canada Day"]);
+    expect(ca("2026-07-02T05:00:00Z")).not.toContain("Canada Day");
+  });
+
+  it("keeps India as the default for a business with no country", () => {
+    expect(occasionsFor({ name: "Solaride" }, new Date("2026-10-26T06:00:00Z")).map((i) => i.label)).toEqual(["Diwali festive season", "Chhath Puja"]);
+  });
+
+  it("prompts stay plain and claim-free in every market", () => {
+    for (const country of ["CA", "US"] as const) {
+      for (let d = 0; d < 366; d++) {
+        for (const idea of occasionsFor({ name: "Maple Dental", country }, new Date(Date.UTC(2028, 0, 1, 12) + d * 86_400_000))) {
+          expect(idea.prompt).not.toMatch(/\b(sale|discount|deadline|off|limited|clearance|free)\b/i);
+        }
+      }
+    }
+  });
+});

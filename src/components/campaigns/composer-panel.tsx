@@ -29,6 +29,7 @@ import { HelpOnWhatsApp } from "@/components/support-link";
 import { cn } from "@/lib/utils";
 import { CampaignTestOptions } from "@/components/campaign-test-options";
 import { useNotices } from "@/i18n/notices";
+import { radiusDisplay } from "@/lib/distance";
 
 /** The New campaign setup: the manual form and the guided chat, rendered from the campaigns screen's state. */
 export function ComposerPanel({ s }: { s: ComposerScope }) {
@@ -288,7 +289,7 @@ export function ComposerPanel({ s }: { s: ComposerScope }) {
                 <div className="flex flex-col gap-2">
                   <div><Label htmlFor="campaign-goal">{tc("composer.goal")}</Label><Input id="campaign-goal" value={draftGoal} onChange={(event) => setDraftGoal(event.target.value)} placeholder={tn("labels.goalHint")} /></div>
                   <Label className="mt-4">{tc("composer.audienceLocation")}</Label>
-                  <TargetingControls words={campaignWords}
+                  <TargetingControls words={campaignWords} country={business.country}
                     value={targeting}
                     onDecide={(field) => void requestAudienceRecommendation(field)}
                     onChange={(value) => { setTargeting(value.radiusKm !== targeting.radiusKm ? { ...value, locationMode: "manual" } : value); if (!unresolvedRecovery()) setPrepareReview(null); }}
@@ -334,7 +335,7 @@ export function ComposerPanel({ s }: { s: ComposerScope }) {
                       audiencePreview,
                       targeting.ageMode === "manual" ? tc("composer.ageManual", { min: targeting.ageMin, max: targeting.ageMax === 65 ? tc("composer.ageMax65") : targeting.ageMax }) : tc("composer.ageAi"),
                       { all: tc("composer.genderAll"), men: tc("composer.genderMen"), women: tc("composer.genderWomen") }[targeting.gender ?? "all"],
-                      targeting.cityScope === "city_only" ? tc("composer.cityOnly") : tc("composer.cityRadius", { km: targeting.radiusKm }),
+                      targeting.cityScope === "city_only" ? tc("composer.cityOnly") : tc("composer.cityRadius", radiusDisplay(targeting.radiusKm, business.country, (unit) => tc(`distance.${unit}`))),
                       ...(targeting.audience?.interestNames.length ? [tc("composer.interestsList", { names: targeting.audience.interestNames.join(", ") })] : []),
                     ].join("; ")}
                   />

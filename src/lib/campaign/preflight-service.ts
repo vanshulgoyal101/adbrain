@@ -9,6 +9,7 @@ import {
 } from "@/lib/campaign/preflight";
 import type { DraftInput, ReviewDTO } from "@/lib/campaign/connect-contracts";
 import type { ResolvedWhatsAppMessage } from "@/lib/campaign/whatsapp-template";
+import { printedPhoneProblem } from "@/lib/creative/printed-phone";
 import { alignPrintedNumbers } from "@/lib/creative/chat-number";
 import type { LeadDestination } from "@/lib/types/campaign";
 import type { ReviewDestination } from "@/lib/campaign/plan-check";
@@ -35,6 +36,8 @@ export type PreflightLoaders = {
   findWhatsAppMessage?: (actor: PreflightActor, draft: DraftInput) => Promise<{ message: ResolvedWhatsAppMessage; problem: string | null } | null>;
   /** The business's industry, for the health claim rules on the ad wording (#739). */
   findVertical?: (actor: PreflightActor) => Promise<string | null>;
+  /** #3541: the Brand phone and market the printed pictures are checked against. */
+  findBusinessPhone?: (actor: PreflightActor) => Promise<{ phone: string | null; country: string | null } | null>;
   /** #418 rule 5: the Brand's facts (USPs, description), for the proof-line warning only. */
   findBrandFacts?: (actor: PreflightActor) => Promise<string[]>;
   /** #780: current Brand facts and vertical for owner-written ads; required only when one is selected. */
@@ -127,6 +130,9 @@ export async function prepareCampaignReview(
   const aligned = draft.input.destination === "whatsapp" && whatsappNumber && /^\+[1-9]\d{6,14}$/.test(whatsappNumber) && redraw
     ? await alignPrintedNumbers(creatives, whatsappNumber, (creative, phone) => redraw(input.actor, creative.id, phone))
     : { creatives, notice: null };
+  // A failed read is no check, never a failed Review.
+  const business = destination === "whatsapp" ? null : await loaders.findBusinessPhone?.(input.actor).catch(() => null);
+  const phoneProblem = business ? printedPhoneProblem(aligned.creatives, business) : null;
   // A failed read throws (Review says try again), never a pass.
   const mediaConsent = creatives.some((creative) => creative.ownMedia) && loaders.findMediaConsent
     ? await loaders.findMediaConsent(input.actor)
@@ -140,7 +146,8 @@ export async function prepareCampaignReview(
       draftVersion: draft.version,
       connection,
       creatives: aligned.creatives,
-      pictureNotice: aligned.notice,
+      pictureNotice: aligned.notice ?? (phoneProblem?.blocking ? null : phoneProblem?.message ?? null),
+      pictureBlocker: phoneProblem?.blocking ? phoneProblem.message : null,
       form,
       whatsappNumber,
       whatsappNumberSource: whatsappChoice?.source,

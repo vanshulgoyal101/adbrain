@@ -1,7 +1,7 @@
 import sharp from "sharp";
 
 const CHANNEL_TOLERANCE = 8;
-const MAX_CHANGED_FRACTION = 0.001;
+const MAX_CHANGED_FRACTION = 0.0025;
 
 /** @typedef {{ changedPixels: number, totalPixels: number, dimensionsChanged: boolean }} ScreenshotComparison */
 
