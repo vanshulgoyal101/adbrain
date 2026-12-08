@@ -135,14 +135,14 @@ parallel per-item polling.
 
 **No chat needs to stay alive.** LaunchAgent `in.adbrain.team-supervisor` runs
 `npm run team-supervisor` every 10 minutes from `adbrain-wt/launchd-tick` (reset to `origin/next` each tick);
-`in.adbrain.chat-watchdog` independently scans session logs every 5 minutes and starts one
-bounded headless recovery when a role ends with `session.shutdown` (#2936).
-The role-run `OFF` switch does not disable this recovery; touch
-`~/.adbrain-supervisor/WATCHDOG_OFF` to pause the watchdog itself.
-Recovery resumes the same session state (rather than creating a new chat), only for
-`active:true` roster entries and the newest matching `spawn-id`; it allows one recovery
-per role per 30 minutes and at most 12 per day. Install only this agent with
-`npm run team-supervisor -- --install-watchdog` when the role-run supervisor must remain untouched.
+`in.adbrain.chat-watchdog` (headless resume of ended chats, #2936) is **off since Dec 8**:
+all 12 of its resumes failed (session credit cap or unloadable session), so it only spent
+credits. Its plist is unloaded and `~/.adbrain-supervisor/WATCHDOG_OFF` exists, so a
+reinstall stays inert. Ended chats are recovered by the chat pulse (:20/:40 IST) asking the
+CEO to replace them, and by the 08:30 IST daily refresh. Agent-host automations are five:
+hourly check (:00), chat pulse (:20/:40), daily refresh (08:30), janitor (09:30), STOP
+(manual). The daily refresh and STOP yield only to the creator lock, never to another
+automation that woke at the same moment.
 Each tick:
 1. A role is **live** if its waiter runs or its chat (a `~/.copilot/session-state` log whose
    first prompt is "You are AdBrain's <Role>…") changed in the last 20 min.
