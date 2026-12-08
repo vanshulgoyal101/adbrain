@@ -20,7 +20,7 @@ export default function TermsPage() {
       <JsonLd
         data={contentPageGraph({ path: "/terms", name: TITLE, description: DESCRIPTION })}
       />
-      <LegalPage title={TITLE} updated="13 August 2026">
+      <LegalPage title={TITLE} updated="7 December 2026">
         <p>
           These terms govern your use of AdBrain. By creating an account or using
           the service you agree to them. If you do not agree, do not use AdBrain.
@@ -65,6 +65,18 @@ export default function TermsPage() {
           responsible for charges made by Meta.
         </p>
 
+        <h2>Lead forms and contacting leads</h2>
+        <p>
+          You are responsible for the wording of your lead forms and for having
+          consent to contact the people who submit them. Where you advertise to
+          people in Canada or the United States, your lead form must say who you
+          are, how you will contact the person (for example by email, call, or
+          text message), and that they can withdraw consent at any time, as
+          required by CASL and, for calls and texts, the TCPA. Do not send
+          marketing messages to leads who have not agreed to receive them, and
+          honour every opt-out promptly.
+        </p>
+
         <h2>Third-party services</h2>
         <p>
           AdBrain relies on third parties (including Meta, our hosting and
@@ -105,6 +117,8 @@ export default function TermsPage() {
         <p>
           Questions about these terms? Email{" "}
           <a href="mailto:hello@adbrain.vanshul.com">hello@adbrain.vanshul.com</a>.
+          Support hours are Monday to Friday, 9:00 am to 5:00 pm Eastern Time
+          (ET); we reply on the next business day outside those hours.
         </p>
       </LegalPage>
     </>
