@@ -16,7 +16,7 @@ is legal or tax advice.
 
 | Decision | Who | Issue |
 | --- | --- | --- |
-| Get a written answer from Paddle that an AI ad-creation and campaign tool counts as software, not "advertising services" (its policy prohibits the latter). Ask Dodo Payments and FastSpring the same. No billing code until answered. | CEO | [#3568](https://github.com/vanshulgoyal101/adbrain/issues/3568) |
+| Get a written answer from Dodo Payments first (best fit), then Paddle and FastSpring, that an AI ad-creation and campaign tool is accepted. No billing code until answered. | CEO | [#3568](https://github.com/vanshulgoyal101/adbrain/issues/3568) |
 | Pick three test prices (hypothesis below) | CEO | [#3569](https://github.com/vanshulgoyal101/adbrain/issues/3569) |
 | Confirm the first pilot niche | CEO | [#3570](https://github.com/vanshulgoyal101/adbrain/issues/3570) |
 | Appoint a Canadian privacy/CASL lawyer and an Indian CA | CEO | [#3572](https://github.com/vanshulgoyal101/adbrain/issues/3572) |
@@ -25,7 +25,8 @@ is legal or tax advice.
 
 - An Indian entity, GST registration and a yearly LUT make software sold abroad a zero-rated export. A foreign-currency account issues an e-FIRA for each payment. A CA confirms the purpose code and that payments through a merchant of record keep the zero-rating. (high on the rule, CA to confirm the details)
 - A merchant of record (MoR) collects and files US sales tax, Canadian GST/HST/QST and VAT for us. Without one we would register in each US state past its nexus threshold and for Canadian GST/HST and Quebec QST ourselves.
-- Options verified: Paddle (5% + $0.50, but its policy lists advertising services as prohibited: confirm). Lemon Squeezy takes no new sign-ups and stops payments 2027-03-31. Stripe Managed Payments does not support Indian entities (route: a US entity via Stripe Atlas). Razorpay International pays out in INR but is not an MoR. Dodo (4% + 40c) and Creem (3.9% + 40c) are candidates whose ad-category stance and India payout are unverified. FastSpring, Polar and 2Checkout could not be read.
+- Options verified from the providers' own policy pages: Paddle (5% + $0.50) is a likely reject: its policy bars advertising services, automated social-media marketing, message-app marketing and human-like faces in generated content, and puts AI content and marketing tools under enhanced review. Polar bars advertising, lead generation and automated outreach: poor fit. Dodo (4% + 40c, India accepted, subscriptions and credits supported) does not name advertising in the items read (1–23 of its list) and is the best candidate; get written confirmation. Lemon Squeezy takes no new sign-ups and stops payments 2027-03-31. Stripe Managed Payments does not support Indian entities (route: a US entity via Stripe Atlas). Razorpay International pays out in INR but is not an MoR. Creem (3.9% + 40c), FastSpring and 2Checkout policies could not be read.
+- When asking an MoR, describe the product precisely: software that makes ad creative and drafts Meta campaigns; customers pay Meta directly; we send no marketing messages (their leads message them).
 - We never hold customers' ad spend: they pay Meta directly. Keep it that way, so we need no money-transmitter licence.
 
 ## Price hypothesis
