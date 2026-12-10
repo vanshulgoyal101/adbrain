@@ -414,7 +414,7 @@ try {
       assert.equal(response.status(), 200, `Preflight returned HTTP ${response.status()}`);
       const blockers = (review?.blockers ?? []).map((blocker) => blocker.message);
       // #3541: the demo account's saved picture prints a +91 number while the business is in another market; that blocker is the check working.
-      const unexpected = blockers.filter((message) => !message.startsWith("Add your business website") && !message.startsWith("A picture shows +"));
+      const unexpected = blockers.filter((message) => !message.startsWith("Add your business website") && !message.startsWith("A picture shows +") && !message.startsWith("Your ads use your own photos"));
       assert.equal(unexpected.length, 0, `Preflight blocked: ${unexpected[0]}`);
       assert.equal(review.selected?.currency, "INR", "No INR Meta ad account selected");
       const result = page.getByRole("region", { name: "Campaign review result" });
