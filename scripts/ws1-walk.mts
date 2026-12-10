@@ -19,7 +19,8 @@ import { localEnv, signInBrowser, testSessionConfig } from "./lib/test-session.m
 const origin = "https://adbrain.vanshul.com";
 const env = await localEnv();
 const market = parseMarket(process.argv);
-const email = process.env[market.emailEnv];
+const { WS1_EMAIL, WS1_CA_EMAIL } = process.env;
+const email = market.code === "CA" ? WS1_CA_EMAIL : WS1_EMAIL;
 const plant = process.argv.includes("--plant");
 // #2861 --fenced: the server refuses every AI-provider call (autofill, ad generation, redraws), so the walk needs a
 // business whose five fields are filled and whose ads exist; if it would have to generate, it stops as a non-pass.
