@@ -219,6 +219,7 @@ GitHub environment secrets; never in an issue. GitHub's and Vercel's own variabl
 | `TEST_BASE`, `NVM_DIR` | `scripts/test.sh`: the ref `--changed` diffs against (CI: `HEAD^1`; default the merge-base with `origin/next`), and where to find the `.nvmrc` Node (default `~/.nvm`) | No |
 | `WS1_EMAIL` | `ws1-walk.mts`: an internal account that has never gone live, signed in like `SMOKE_EMAIL` | No |
 | `WS1_CA_EMAIL` | `ws1-walk.mts --market CA` (#3567): a confirmed internal account on a Canadian workspace that has never gone live; unset is a visible skip in the guard | No |
+| `WS1_US_EMAIL` | `ws1-walk.mts --market US` (#3599): a confirmed internal account on a US workspace that has never gone live; unset is a visible skip in the guard | No |
 | `RESTORE_WALK_EMAIL` | `restore-walk.mts`: a confirmed internal account; the read-only restore-day walk of every signed-in screen (#3352), signed in like `SMOKE_EMAIL` | No |
 | `META_CONNECT_UI_BASE_URL`, `META_CONNECT_UI_STATIC_ONLY`, `META_OAUTH_INTERACTIVE`, `META_TEST_TRANSFER_SQL` | Local Meta connect checks (`check-meta-connect-ui.mjs`, `check-meta-oauth-entry.mjs`, `check-meta-connect-db.mjs`): target URL, static-only and interactive switches, transfer SQL path | No |
 | `META_TEST_PG_BIN` | `check-meta-connect-db.mjs`, `db-export.mjs`, `restore-drill.mjs`: Postgres binary folder | No |

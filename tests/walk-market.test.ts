@@ -31,4 +31,23 @@ describe("#3567 WS1 walk market profiles", () => {
     expect(step).toContain("npx tsx scripts/ws1-walk.mts --fenced --market CA");
     expect(step).toContain("github.event_name != 'deployment_status'");
   });
+
+  it("walks the US first-timer from its own secret, wants a USD cap and fails any non-+1 number (#3599)", () => {
+    const us = parseMarket(["--market", "us"]);
+    expect(us.emailEnv).toBe("WS1_US_EMAIL");
+    expect(us.stopsAt.test("Stops at $1,400")).toBe(true);
+    expect(us.stopsAt.test("Stops at CA$1,400")).toBe(false);
+    expect(us.stopsAt.test("Stops at ₹1,400")).toBe(false);
+    expect(foreignFindings(us, "Budget ₹500, call +91 98140 00000, 9 am IST")).toEqual(["rupee sign", "+91 default", "IST time", "non-US dial code"]);
+    expect(foreignFindings(us, "WhatsApp +1 512 555 0142 or 512 555 0142, 9 am CT. Stops at $20")).toEqual([]);
+  });
+
+  it("runs the US walk on the scheduled guard, draft-only and never as a post-deploy step (#3599)", () => {
+    const workflow = readFileSync(".github/workflows/production-guard.yml", "utf8");
+    const start = workflow.indexOf("- name: WS1 US first-timer walk (#3599)");
+    const step = workflow.slice(start, workflow.indexOf("- name: Roll production back", start));
+    expect(step).toContain("npx tsx scripts/ws1-walk.mts --fenced --market US");
+    expect(step).toContain("WS1_US_EMAIL: ${{ secrets.WS1_US_EMAIL }}");
+    expect(step).toContain("github.event_name != 'deployment_status'");
+  });
 });
