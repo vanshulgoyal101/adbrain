@@ -82,6 +82,7 @@ anyone watching (owner-approved automatic rollback, #111):
   skip (missing `WS1_EMAIL`, unknown or mismatched served release, or an account not held to free
   providers) is also a non-success: coverage is marked not run, the guard turns red and opens a
   core bug without rolling back. `--plant` must make it FAIL (a planted promise and a slowed load).
+  `--market CA` (#3567, `WS1_CA_EMAIL`, a Canadian workspace that has never gone live) runs the same walk draft-only after it, also at 1280 px, and fails on ₹/+91/Hindi/IST or a missing CAD cap; with the secret unset it is a visible skip.
 - **Daily Create, 03:37Z (#2145, #2899)** (or dispatch `mode: create`) runs `--create`: 3 ads, their words on
   free text too (#2230), so a busy free tier fails the run rather than spending. It is the only scheduled
   Create smoke while the restored hosting allowance is measured; the dispatch fallback is also Create-only and
