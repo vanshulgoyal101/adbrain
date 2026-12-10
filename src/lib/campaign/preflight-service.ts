@@ -131,8 +131,8 @@ export async function prepareCampaignReview(
     ? await alignPrintedNumbers(creatives, whatsappNumber, (creative, phone) => redraw(input.actor, creative.id, phone))
     : { creatives, notice: null };
   // A failed read is no check, never a failed Review.
-  const business = destination === "whatsapp" ? null : await loaders.findBusinessPhone?.(input.actor).catch(() => null);
-  const phoneProblem = business ? printedPhoneProblem(aligned.creatives, business) : null;
+  const business = await loaders.findBusinessPhone?.(input.actor).catch(() => null);
+  const phoneProblem = business ? printedPhoneProblem(aligned.creatives, business, destination === "whatsapp") : null;
   // A failed read throws (Review says try again), never a pass.
   const mediaConsent = creatives.some((creative) => creative.ownMedia) && loaders.findMediaConsent
     ? await loaders.findMediaConsent(input.actor)
