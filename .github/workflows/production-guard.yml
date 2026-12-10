@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     # A timed-out job opens no issue (#210), so every step has its own bound and they sum to at most
     # this (#2029). Wait/served and WS1/rollback never both run, so the real worst case is ~80 min.
-    timeout-minutes: 106
+    timeout-minutes: 116
     concurrency: production-smoke
     # Explicit bash adds pipefail, so `| tee` cannot hide a failed smoke or rollback (#153).
     defaults:
@@ -149,6 +149,25 @@ jobs:
             rc=0; timeout -k 30s 9m npx tsx scripts/ws1-walk.mts --fenced --market CA | tee ws1-ca.txt || rc=$?
           fi
           { echo '### WS1 Canadian walk'; echo '```'; cat ws1-ca.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+      # #3599: the US first-timer, same walk and same draft-only fence. A missing secret is a visible skip until
+      # DevOps adds WS1_US_EMAIL (a confirmed internal address on a US workspace that has never gone live).
+      - name: WS1 US first-timer walk (#3599)
+        timeout-minutes: 10
+        if: steps.smoke.outcome == 'success' && github.event_name != 'deployment_status'
+        env:
+          WS1_US_EMAIL: ${{ secrets.WS1_US_EMAIL }}
+          TEST_SESSION_SECRET: ${{ secrets.TEST_SESSION_SECRET }}
+        run: |
+          set -o pipefail
+          if [ -z "$WS1_US_EMAIL" ]; then
+            echo "WS1 US walk SKIPPED: WS1_US_EMAIL not set; US coverage NOT run." | tee ws1-us.txt
+            echo "::warning::WS1_US_EMAIL not set; US walk not run (#3599)"
+            rc=0
+          else
+            rc=0; timeout -k 30s 9m npx tsx scripts/ws1-walk.mts --fenced --market US | tee ws1-us.txt || rc=$?
+          fi
+          { echo '### WS1 US walk'; echo '```'; cat ws1-us.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "$rc"
       - name: Roll production back
         timeout-minutes: 6

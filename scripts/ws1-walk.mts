@@ -2,8 +2,9 @@
 // a 360 px phone over slow 4G, run by the post-deploy guard. Read-only on Meta: every Meta write is blocked, and
 // nothing is launched. Step 1 fills only empty fields from a pasted bio, and step 2 makes ads only if the account has none.
 //
-//   WS1_EMAIL=… npx tsx scripts/ws1-walk.mts [--plant] [--market CA]
+//   WS1_EMAIL=… npx tsx scripts/ws1-walk.mts [--plant] [--market CA|US]
 // --market CA (#3567) walks the Canadian first-timer (WS1_CA_EMAIL): CAD money, no ₹/+91/Hindi/IST, 360 and 1280 px.
+// --market US (#3599) the same for the US first-timer (WS1_US_EMAIL): USD money and only +1 numbers.
 //
 // Signs in with TEST_SESSION_SECRET (CI) or the local service role (#2574). WS1_EMAIL must be a confirmed internal address (free image providers, #466) whose business has never gone live.
 // --plant injects a promise into step 3 and slows step 2's pictures, so the run must FAIL (proves the checks bite).
@@ -19,8 +20,8 @@ import { localEnv, signInBrowser, testSessionConfig } from "./lib/test-session.m
 const origin = "https://adbrain.vanshul.com";
 const env = await localEnv();
 const market = parseMarket(process.argv);
-const { WS1_EMAIL, WS1_CA_EMAIL } = process.env;
-const email = market.code === "CA" ? WS1_CA_EMAIL : WS1_EMAIL;
+const { WS1_EMAIL, WS1_CA_EMAIL, WS1_US_EMAIL } = process.env;
+const email = market.code === "US" ? WS1_US_EMAIL : market.code === "CA" ? WS1_CA_EMAIL : WS1_EMAIL;
 const plant = process.argv.includes("--plant");
 // #2861 --fenced: the server refuses every AI-provider call (autofill, ad generation, redraws), so the walk needs a
 // business whose five fields are filled and whose ads exist; if it would have to generate, it stops as a non-pass.
