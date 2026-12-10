@@ -21,7 +21,7 @@ const origin = "https://adbrain.vanshul.com";
 const env = await localEnv();
 const market = parseMarket(process.argv);
 const { WS1_EMAIL, WS1_CA_EMAIL, WS1_US_EMAIL } = process.env;
-const email = { IN: WS1_EMAIL, CA: WS1_CA_EMAIL, US: WS1_US_EMAIL }[market.code];
+const email = market.code === "US" ? WS1_US_EMAIL : market.code === "CA" ? WS1_CA_EMAIL : WS1_EMAIL;
 const plant = process.argv.includes("--plant");
 // #2861 --fenced: the server refuses every AI-provider call (autofill, ad generation, redraws), so the walk needs a
 // business whose five fields are filled and whose ads exist; if it would have to generate, it stops as a non-pass.
