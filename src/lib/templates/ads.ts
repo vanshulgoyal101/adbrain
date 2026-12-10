@@ -21,6 +21,8 @@ export interface BrandContext {
   phone?: string | null;
   email?: string | null;
   address?: string | null;
+  /** #2595: where this business's ads send people; a website business's pictures print its site, never a phone. */
+  default_destination?: string | null;
 }
 
 export interface AdAngle {
