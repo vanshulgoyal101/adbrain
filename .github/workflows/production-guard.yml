@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     # A timed-out job opens no issue (#210), so every step has its own bound and they sum to at most
     # this (#2029). Wait/served and WS1/rollback never both run, so the real worst case is ~80 min.
-    timeout-minutes: 97
+    timeout-minutes: 106
     concurrency: production-smoke
     # Explicit bash adds pipefail, so `| tee` cannot hide a failed smoke or rollback (#153).
     defaults:
