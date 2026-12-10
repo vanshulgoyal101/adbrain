@@ -1,6 +1,8 @@
 import type { AdAngle, BrandContext, GeneratedCopy } from "@/lib/templates/ads";
 import { fontFamilyFor } from "@/lib/brand/fonts";
 import { parsePhone } from "@/lib/brand/countries";
+import { brandDestination } from "@/lib/brand/usable";
+import { websiteButton } from "@/lib/campaign/website-button";
 import { whatsappLanguageFor } from "@/lib/campaign/whatsapp-greeting";
 import type { CreativeConcept } from "./concept";
 
@@ -231,6 +233,8 @@ export function shortenHeadline(headline: string, maxLen = 36): string {
   return clampWords(stripEmoji(headline ?? ""), maxLen);
 }
 
+const WEBSITE_BUTTON_LABEL = { shop_now: "Shop Now", sign_up: "Sign Up", learn_more: "Learn More" } as const;
+
 /**
  * Compose a full ad design from the brand brain and the generated copy. The
  * background photo is threaded in separately (once it has been persisted).
@@ -252,6 +256,7 @@ export function buildAdDesign(params: {
   const dims = formatDimensions(format);
   const primaryColor = normalizeHex(brand.primary_color);
   const headline = params.concept?.headline ?? (shortenHeadline(copy.headline) || brand.name);
+  const website = brandDestination(brand) === "website";
   const layout = params.ownerPhoto ? OWNER_PHOTO_LAYOUT : params.concept?.visual.textPlacement ?? layoutForAngle(params.angle?.id);
 
   return {
@@ -264,11 +269,12 @@ export function buildAdDesign(params: {
     headline,
     subhead: params.concept ? params.concept.supportingText : deriveSubhead(copy.primary_text),
     benefits: params.concept ? [] : pickBenefits(brand),
-    phone: brand.phone?.trim() || null,
-    contact: contactChannel(brand),
-    contactLabel: contactChannel(brand) === "whatsapp" ? whatsappContactLabel([headline, copy.primary_text], params.language) : null,
-    contactLine: deriveContactLine({ ...brand, phone: null }),
-    ctaLabel: (copy.cta ?? "").trim() || "Learn More",
+    // #2595: a website ad's picture prints the advertiser's site (no phone, no WhatsApp ask) and Meta's own button words.
+    phone: website ? null : brand.phone?.trim() || null,
+    contact: website ? "phone" : contactChannel(brand),
+    contactLabel: !website && contactChannel(brand) === "whatsapp" ? whatsappContactLabel([headline, copy.primary_text], params.language) : null,
+    contactLine: website ? hostFromUrl(brand.website) : deriveContactLine({ ...brand, phone: null }),
+    ctaLabel: website ? WEBSITE_BUTTON_LABEL[websiteButton(copy.cta)] : (copy.cta ?? "").trim() || "Learn More",
     showCta: false,
     primaryColor,
     ctaTextColor: readableTextOn(primaryColor),
