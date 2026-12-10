@@ -17,6 +17,10 @@ describe("a picture's printed phone follows the business (#3541)", () => {
   it("warns, not blocks, when the country matches but the number changed", () => {
     expect(printedPhoneProblem([ad("+1 512 555 9999")], us)).toMatchObject({ blocking: false });
   });
+  it("blocks a WhatsApp ad printing another country's number, but ignores the Brand phone", () => {
+    expect(printedPhoneProblem([ad("+91 70097 64842")], us, true)).toMatchObject({ blocking: true });
+    expect(printedPhoneProblem([ad("+1 512 555 9999")], us, true)).toBeNull();
+  });
   it("keeps India's +91 pictures unchanged", () => {
     expect(printedPhoneProblem([ad("+91 98765 44842")], { phone: "98765 44842", country: "IN" })).toBeNull();
     expect(printedPhoneProblem([ad("+91 98765 44842")], { phone: "98765 44842", country: null })).toBeNull();

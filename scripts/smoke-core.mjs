@@ -153,6 +153,21 @@ async function removeReplacedPictures(auth, before) {
   return files.length;
 }
 
+/**
+ * #3585: a run that died before its own cleanup leaves its saved draft behind, and under the draft-only fence Prepare
+ * may not touch a draft it did not create. Clear only this smoke login's drafts named like Prepare's own
+ * ("QA preflight smoke xxxxxxxx"), as the owner through RLS; anything else the account holds is left alone.
+ */
+async function clearStaleSmokeDrafts(auth) {
+  const owner = auth?.user?.id;
+  assert.ok(UUID.test(owner ?? ""), "smoke user unknown");
+  const filter = `owner_id=eq.${owner}&input->>name=like.${encodeURIComponent("QA preflight smoke *")}`;
+  const removed = await supabaseFetch(auth, `/rest/v1/campaign_drafts?${filter}&select=id`, { method: "DELETE", headers: { prefer: "return=representation" } });
+  if (!removed.ok) return `not cleared (HTTP ${removed.status})`;
+  const rows = await removed.json().catch(() => []);
+  return rows.length ? `cleared ${rows.length} stale draft${rows.length === 1 ? "" : "s"}` : "";
+}
+
 const env = await localEnv();
 const email = env.SMOKE_EMAIL;
 assert.ok(email, "Set SMOKE_EMAIL in the ignored .env.smoke file.");
@@ -386,6 +401,8 @@ try {
     try {
       assert.equal(process.exitCode ?? 0, 0, "Read-only views failed; Prepare was not started");
       errors.length = 0;
+      const stale = await clearStaleSmokeDrafts(auth);
+      if (stale) console.log(`${stale.startsWith("cleared") ? "PASS" : "NOTE"} Stale smoke drafts: ${stale}`);
       // Choosing the ad starts #497's background plan, so open the read-only setup allowances first (#531).
       const creative = await approvedAd(page);
       campaignSetup = true;

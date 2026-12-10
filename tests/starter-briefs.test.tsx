@@ -36,6 +36,13 @@ describe.each([["en", en.create], ["hi", hi.create]] as const)("starter briefs (
     expect(starterBriefs(business({ locations: [] }), t)).toEqual([]);
   });
 
+  it("skips an offer that reads as a request (#3501)", () => {
+    const briefs = starterBriefs(business({ offers: ["create christmas ad", "Free spine check"] }), t);
+    expect(briefs[0].label).toContain("Free spine check");
+    expect(briefs.map(brief => brief.goal).join(" ")).not.toMatch(/christmas/i);
+    expect(starterBriefs(business({ offers: ["Create christmas ad"] }), t)).toEqual([]);
+  });
+
   function Screen({ brand }: { brand: Business }) {
     const [goal, setGoal] = useState("");
     return <AssistantStart t={t} lang={locale} business={brand} goal={goal} setGoal={setGoal} opening={null} occasions={[]} recentGoals={[]} setReferenceBrief={() => undefined}
