@@ -131,6 +131,25 @@ jobs:
           fi
           { echo '### WS1 walk'; echo '```'; cat ws1.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "$rc"
+      # #3567: the Canadian first-timer, same walk and same draft-only fence. A missing secret is a visible skip until
+      # DevOps adds WS1_CA_EMAIL (a confirmed internal address on a CA workspace that has never gone live).
+      - name: WS1 Canadian first-timer walk (#3567)
+        timeout-minutes: 10
+        if: steps.smoke.outcome == 'success' && github.event_name != 'deployment_status'
+        env:
+          WS1_CA_EMAIL: ${{ secrets.WS1_CA_EMAIL }}
+          TEST_SESSION_SECRET: ${{ secrets.TEST_SESSION_SECRET }}
+        run: |
+          set -o pipefail
+          if [ -z "$WS1_CA_EMAIL" ]; then
+            echo "WS1 CA walk SKIPPED: WS1_CA_EMAIL not set; Canadian coverage NOT run." | tee ws1-ca.txt
+            echo "::warning::WS1_CA_EMAIL not set; Canadian walk not run (#3567)"
+            rc=0
+          else
+            rc=0; timeout -k 30s 9m npx tsx scripts/ws1-walk.mts --fenced --market CA | tee ws1-ca.txt || rc=$?
+          fi
+          { echo '### WS1 Canadian walk'; echo '```'; cat ws1-ca.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
       - name: Roll production back
         timeout-minutes: 6
         if: failure() && steps.smoke.outcome == 'failure' && steps.install.outputs.deps != 'missing' && (github.event_name == 'deployment_status' || inputs.drill) && (!inputs.drill || steps.drill.outcome == 'success') && env.VERCEL_TOKEN != ''
@@ -148,6 +167,7 @@ jobs:
           run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           smoke=$(grep -E '^(PASS|FAIL)' smoke.txt 2>/dev/null || echo "smoke did not run; see the run log")
           ws1=$(grep -E '^WS1 walk (SKIPPED|FAILED|PASSED)' ws1.txt 2>/dev/null || echo "WS1 walk did not complete; see the run log")
+          ws1="$ws1"$'\n'"$(grep -E '^(FAIL|WS1 CA walk SKIPPED|WS1 walk (FAILED|PASSED))' ws1-ca.txt 2>/dev/null | sed 's/^/CA: /')"
           rollback=$(cat rollback.txt 2>/dev/null || echo "not attempted (scheduled run, install or wait failed, Chromium OS packages missing, or no VERCEL_TOKEN)")
           # Public repo: never post anything token-shaped (#413).
           rollback=$(sed -E 's/\b(vc[a-z])_[A-Za-z0-9]{16,}/\1_[redacted]/g; s/--token[= ][^ ]+/--token [redacted]/g' <<<"$rollback")
