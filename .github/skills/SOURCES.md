@@ -72,4 +72,4 @@ owner, so no licence question. The CTO publishes `Lesson:` lines there.
 | database-invariants | Constraints that match what the product does |
 | security-boundary-contracts | Tenant and auth boundaries |
 | payment-state-reconciliation | Payment states that match the provider |
-| animated-landing-site | Premium animated marketing site: hero film, scroll story, mobile tests (owner's skill; TODO(#3606) pin the vanshulgoyal101/skills sha once CEO posts it) |
+| animated-landing-site | Premium animated marketing site: hero film, scroll story, mobile tests (owner's skill; `vanshulgoyal101/skills@37cbc25091d17f986547ad1378f835d4b9abdc8a`) |
