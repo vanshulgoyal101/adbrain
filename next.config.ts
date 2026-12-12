@@ -53,6 +53,10 @@ const nextConfig: NextConfig = {
       dynamic: 0,
     },
   },
+  async rewrites() {
+    // #3605: the Canada landing page (public/ca, synced from adbrain-ca) is the home page; the proxy has already sent signed-in owners to /dashboard.
+    return { beforeFiles: [{ source: "/", destination: "/ca/index.html" }], afterFiles: [], fallback: [] };
+  },
   async headers() {
     return [
       { source: "/:path*", headers: getSecurityHeaders(supabaseUrl, isRazorpayTestEnabled(), isProductionPaymentConfigured()) },

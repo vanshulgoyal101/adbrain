@@ -189,6 +189,14 @@ describe("proxy config", () => {
     expect(matcherRegex.test("/api/creatives/c1/picture")).toBe(true);
   });
 
+  it("does not skip /in or /ca descendants, so a protected route can never hide under them", async () => {
+    const { config } = await import("@/proxy");
+    const matcherRegex = new RegExp(`^${config.matcher[0]}`);
+    for (const path of ["/in", "/in/dashboard", "/in/campaigns/1", "/ca", "/ca/dashboard", "/ca/index.html", "/ca/assets/x"]) {
+      expect(matcherRegex.test(path), `${path} must invoke the proxy`).toBe(true);
+    }
+  });
+
   it("skips public pages that do not need a session lookup", async () => {
     const { config } = await import("@/proxy");
     const matcherRegex = new RegExp(`^${config.matcher[0]}`);
@@ -202,6 +210,8 @@ describe("proxy config", () => {
       "/ideas",
       "/ideas/solar",
       "/for/solar-installers",
+      "/ca/assets/ads/pupwise-full.mp4",
+      "/ca/assets/fonts/archivo-latin-wdth-normal.woff2",
       "/connect/meta/waiting",
     ]) {
       expect(
