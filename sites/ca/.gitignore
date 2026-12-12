@@ -1,0 +1,6 @@
+.DS_Store
+__MACOSX/
+*.v[0-9]*.py
+*.v[0-9]*.css
+*.v[0-9]*.js
+shots/
