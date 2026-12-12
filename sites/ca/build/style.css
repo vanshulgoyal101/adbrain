@@ -8,7 +8,7 @@
   --sky-a:#D6F1FE; --sky-b:#8FD2F6; --sky-c:#55B5EF;
   --milk:#FBF6EE; --paper:#FFFFFF; --mist:#F2F7FB;
   --blue:#0A7BDB; --blue-d:#0566C4; --blue-l:#1D9BF0;
-  --navy:#06345C; --navy-d:#042947; --ink:#14263F; --text:#46586C; --muted:#7B8A9A; --line:rgba(20,38,63,.12);
+  --navy:#06345C; --navy-d:#042947; --ink:#14263F; --text:#46586C; --muted:#5B6A7A; --line:rgba(20,38,63,.12);
   --accent:#2D9CDB; --ice:#BFE4FB;
   --pink:#F49AAE; --pink-d:#C2506D;
   --wa:#1FB85A; --orange:#F5A742; --skin:#C98A52;
@@ -17,7 +17,7 @@
   --g:clamp(20px,5vw,72px); --max:1240px;
 }
 *,*::before,*::after{box-sizing:border-box}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{margin:0;font:400 17px/1.6 var(--f);font-stretch:100%;color:var(--text);background:var(--paper);overflow-x:clip;-webkit-font-smoothing:antialiased}
 img,svg,video{display:block;max-width:100%}
 img{height:auto}
@@ -107,7 +107,7 @@ ol,ul{padding:0;list-style:none}
 .linkbar:active{transform:scale(.985)}
 .lb-ico{flex:none;width:22px;height:22px;color:var(--accent)}
 .lb-text{flex:1;min-width:0;display:flex;font:500 16px/1.2 var(--f);color:#33475E}
-#typed.ph{color:#93A2B1}
+#typed.ph{color:#5B6A7A}
 .lb-clip{display:flex;align-items:center;justify-content:flex-end;max-width:100%;overflow:hidden;white-space:nowrap}
 .lb-clip>*{flex:none}
 .caret{flex:none;width:2px;height:20px;margin-left:2px;background:var(--accent);animation:caret 1s steps(1) infinite}
@@ -132,7 +132,7 @@ ol,ul{padding:0;list-style:none}
 .ph-media video,.ph-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ph-cta{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px 12px}
 .ph-cta span{font:500 11px/1.2 var(--f);color:var(--muted)}
-.ph-cta b{flex:none;padding:8px 11px;border-radius:8px;background:var(--blue);color:#fff;font:600 11px/1 var(--f)}
+.ph-cta b{flex:none;padding:8px 11px;border-radius:8px;background:var(--blue-d);color:#fff;font:600 11px/1 var(--f)}
 
 .mascot{overflow:visible}
 .mascot .eye{transform-box:fill-box;transform-origin:center;animation:blink 4.6s infinite}
@@ -452,13 +452,14 @@ ol,ul{padding:0;list-style:none}
 .foot-grid{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,.7fr));gap:clamp(24px,4vw,60px)}
 .foot .logo{width:128px;height:53px}
 .foot .tagline{margin-top:16px;font-size:15px;max-width:30ch}
-.foot h3{font:600 11px/1 var(--f);letter-spacing:.22em;text-transform:uppercase;color:var(--accent);margin-bottom:16px}
+.foot h3{font:600 11px/1 var(--f);letter-spacing:.22em;text-transform:uppercase;color:#5BB4EA;margin-bottom:16px}
 .foot li{margin-top:11px}
 .foot li a{font-size:15px;text-decoration:none;color:#fff;opacity:.88;transition:opacity .2s}
 .foot li a:hover{opacity:1;text-decoration:underline;text-underline-offset:4px}
 .foot-base{margin-top:clamp(36px,5vw,64px);padding-top:22px;border-top:1px solid rgba(255,255,255,.14);display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font-size:13.5px}
 .foot-base a{color:#fff;text-decoration:none}
-.foot-word{margin:clamp(10px,2vw,26px) 0 -0.2em;text-align:center;font:800 clamp(80px,22.5vw,360px)/.8 var(--f);font-stretch:125%;letter-spacing:-.06em;color:var(--blue);opacity:.75;white-space:nowrap;user-select:none}
+.foot-word{margin:clamp(10px,2vw,26px) 0 -0.2em;text-align:center;font:800 clamp(80px,22.5vw,360px)/.8 var(--f);font-stretch:125%;letter-spacing:-.06em;white-space:nowrap;user-select:none}
+.foot-word::before{content:attr(data-w);color:var(--blue);opacity:.75}
 @media (max-width:820px){.foot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.foot-brand{grid-column:1/-1}}
 
 /* ---------- gentle entrance on scroll ---------- */
@@ -521,3 +522,10 @@ ol,ul{padding:0;list-style:none}
 .v-by{display:flex;align-items:center;justify-content:center;gap:5px;padding:11px 8px 9px;font:500 13px/1 var(--f);color:rgba(255,255,255,.8);text-decoration:none}
 .v-by b{font-weight:600;color:#fff;text-decoration:underline;text-underline-offset:3px}
 .v-by svg{width:13px;height:13px;color:#fff}
+/* touch targets: at least 44px to hit on a phone (#3605 ui-gate) */
+@media (max-width:480px){
+  .foot li a,.foot-base a,.fine a,.ads-note a,.v-by{display:inline-flex;align-items:center;padding:12px 0;margin:-12px 0}
+  .p-step{width:44px;height:44px}
+  .p-range{height:44px}
+  .p-sw::before{content:"";position:absolute;inset:-12px -8px}
+}

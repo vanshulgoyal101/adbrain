@@ -119,7 +119,7 @@
   if (rail && trackEl && !still) {
     const swipe = touch || innerWidth <= 700;
     if (!swipe) {
-      $$('.tile', trackEl).forEach(t => { const c = t.cloneNode(true); c.setAttribute('aria-hidden', 'true'); trackEl.appendChild(c); });
+      $$('.tile', trackEl).forEach(t => { const c = t.cloneNode(true); c.setAttribute('aria-hidden', 'true'); c.inert = true; trackEl.appendChild(c); });
       rail.classList.add('go');
     }
     if ('IntersectionObserver' in window) {
@@ -200,3 +200,14 @@
     [$('.linkbar'), story, $('.cta'), $('.foot')].forEach(el => el && io.observe(el));   /* the story needs the whole screen, so the button steps aside there too */
   }
 })();
+
+/* in-page links scroll smoothly from here, not from CSS: a CSS-smoothed jump leaves every other scroll (and any test that scrolls an element into view) mid-animation */
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[href^="#"]');
+  const id = a && a.getAttribute('href').slice(1);
+  const t = id && id !== 'main' && document.getElementById(id);
+  if (!t) return;
+  e.preventDefault();
+  t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  history.pushState(null, '', '#' + id);
+});
