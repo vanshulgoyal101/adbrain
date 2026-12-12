@@ -9,7 +9,7 @@
   --milk:#FBF6EE; --paper:#FFFFFF; --mist:#F2F7FB;
   --blue:#0A7BDB; --blue-d:#0566C4; --blue-l:#1D9BF0;
   --navy:#06345C; --navy-d:#042947; --ink:#14263F; --text:#46586C; --muted:#5B6A7A; --line:rgba(20,38,63,.12);
-  --accent:#2D9CDB; --ice:#BFE4FB;
+  --accent:#0566C4; --ice:#BFE4FB;
   --pink:#F49AAE; --pink-d:#C2506D;
   --wa:#1FB85A; --orange:#F5A742; --skin:#C98A52;
   --f:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
@@ -412,7 +412,7 @@ ol,ul{padding:0;list-style:none}
 .pr-steps li{display:grid;align-content:start;gap:8px;padding:clamp(20px,2.3vw,32px);border-radius:28px;background:#fff;box-shadow:0 30px 50px -40px rgba(20,38,63,.45),0 0 0 1px rgba(20,38,63,.05)}
 .pr-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .pr-top small{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--mist);font:700 15px/1 var(--f);color:var(--blue-d)}
-.pr-top i{padding:7px 13px;border-radius:999px;background:#E3F6EA;color:#12803C;font:700 14px/1 var(--f);font-style:normal;letter-spacing:.02em}
+.pr-top i{padding:7px 13px;border-radius:999px;background:#E3F6EA;color:#0E6B32;font:700 14px/1 var(--f);font-style:normal;letter-spacing:.02em}
 .pr-top i.alt{font-size:12px;letter-spacing:.06em;text-transform:uppercase}
 .pr-top i.alt{background:var(--mist);color:var(--blue-d)}
 .pr-steps b{font:700 clamp(20px,1.9vw,26px)/1.1 var(--f);font-stretch:118%;letter-spacing:-.045em;color:var(--ink)}
