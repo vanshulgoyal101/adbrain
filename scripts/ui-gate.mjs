@@ -41,7 +41,8 @@ const { values: args } = parseArgs({
 const origin = new URL(args.origin).origin;
 assert.ok(origin === "https://adbrain.vanshul.com" || new URL(origin).hostname === "localhost", "The gate runs against production or localhost only.");
 
-const PUBLIC_PAGES = [["home", "/"], ["login", "/login"], ["ideas", "/ideas"], ["idea", "/ideas/rooftop-solar"], ["privacy", "/privacy"], ["terms", "/terms"], ["guides", "/guides"]];
+// #3605: "/" is the static Canada page (public/ca); "home" keeps measuring the app's own home page, now at /in.
+const PUBLIC_PAGES = [["home", "/in"], ["login", "/login"], ["ideas", "/ideas"], ["idea", "/ideas/rooftop-solar"], ["privacy", "/privacy"], ["terms", "/terms"], ["guides", "/guides"]];
 const OWNER_PAGES = [["dashboard", "/dashboard"], ["brand", "/brand"], ["create", "/create"], ["review", "/studio"], ["campaigns", "/campaigns"], ["enquiries", "/leads"]];
 const SYNTHETIC_PAGES = [["assets", "/assets"], ["settings", "/settings"], ["connect", "/connect/meta"], ["create-full", "/create?all=1"]];
 // #1226 (7): --low-end walks a 360 px budget Android on slow 4G with a 4x slower CPU (Lighthouse's mobile profile).
