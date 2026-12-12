@@ -54,7 +54,9 @@ function routeOf(pageFile: string): string {
 const routes = new Set(
   readdirSync(appDir, { recursive: true, encoding: "utf8" })
     .filter((f) => f.endsWith("page.tsx"))
-    .map((f) => routeOf(`/${f}`)),
+    .map((f) => routeOf(`/${f}`))
+    // #3605: "/" is the rewrite to public/ca/index.html (next.config.ts), not an app page.
+    .concat("/"),
 );
 
 describe("static asset references", () => {
