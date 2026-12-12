@@ -1,0 +1,19 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+// #3605: the Canada landing page (public/ca) is served at /.
+describe("Canada home page", () => {
+  it("rewrites / to the static page", async () => {
+    const config = (await import("../next.config")).default;
+    const rules = await config.rewrites!();
+    const before = Array.isArray(rules) ? [] : rules.beforeFiles;
+    expect(before).toContainEqual({ source: "/", destination: "/ca/index.html" });
+  });
+
+  it("uses absolute asset URLs, since / is not the folder the page lives in", () => {
+    const html = readFileSync(join(process.cwd(), "public/ca/index.html"), "utf8");
+    expect(html).toContain("/ca/assets/");
+    expect(html.match(/[^/]assets\/(img|fonts|ads|film)\//g)).toBeNull();
+  });
+});

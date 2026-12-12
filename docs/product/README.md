@@ -97,6 +97,12 @@ with the production Create pipeline (no phone numbers, evergreen offers). "Make 
 like this" saves the idea's goal in localStorage and opens Create, which starts from
 it after sign-in; the login page keeps the create-account view while it's pending.
 
+`/` (#3605) is the Canada landing page: a static site served from `public/ca/` through the
+`/` rewrite in `next.config.ts` (signed-in owners are still sent to `/dashboard` by the proxy).
+The private repo `adbrain-ca` is its source; `scripts/sync-ca-site.sh` pulls it into `public/ca`
+(served) and `sites/ca` (build sources and film). Edit there, then sync; the build uses absolute
+`/ca/assets/` URLs here. The previous India home page lives at `/in`.
+
 `/for/solar`, `/for/ielts` and `/for/interiors` (#1565, #1315) are static leave-behind
 landings for the pilot segments (`src/lib/segments.ts`): the segment's headline, a
 WhatsApp chat showing what a customer sends, the pilot kit's offer (free first

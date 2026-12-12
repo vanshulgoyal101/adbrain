@@ -202,6 +202,10 @@ describe("proxy config", () => {
       "/ideas",
       "/ideas/solar",
       "/for/solar-installers",
+      "/in",
+      "/ca/index.html",
+      "/ca/assets/ads/pupwise-full.mp4",
+      "/ca/assets/fonts/archivo-latin-wdth-normal.woff2",
       "/connect/meta/waiting",
     ]) {
       expect(

@@ -161,7 +161,7 @@ describe("proxy auth with local JWT verification", () => {
   });
 
   it("keeps the homepage free of per-request APIs so it renders static", () => {
-    const page = readFileSync("src/app/page.tsx", "utf8");
+    const page = readFileSync("src/app/in/page.tsx", "utf8");
     expect(page).not.toMatch(/getUser|cookies\(|headers\(|createClient|redirect\(|connection\(/);
   });
 });
