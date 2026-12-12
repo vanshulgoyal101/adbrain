@@ -52,6 +52,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 | Task | Keywords (title or label) | Skills |
 | --- | --- | --- |
 | UI and visual design | ui, design, look, phone, homepage, sign-up, screen, layout, dead space, professional, polish | frontend-design, web-design-guidelines |
+| Landing and marketing site | landing, website, marketing site, homepage, scroll animation, hero film | animated-landing-site, frontend-design |
 | Speed | slow, speed, faster, snappy, lcp, perf, load, waterfall | core-web-vitals, vercel-react-best-practices |
 | Database and migrations | migration, database, rls, supabase, index, advisor, schema | supabase-postgres-best-practices, supabase-rls-complete |
 | Bug or failure | bug, fails, failure, error, broken, stuck, wrong, 500, 429 | systematic-debugging, test-driven-development |
