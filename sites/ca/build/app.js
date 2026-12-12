@@ -119,7 +119,7 @@
   if (rail && trackEl && !still) {
     const swipe = touch || innerWidth <= 700;
     if (!swipe) {
-      $$('.tile', trackEl).forEach(t => { const c = t.cloneNode(true); c.setAttribute('aria-hidden', 'true'); trackEl.appendChild(c); });
+      $$('.tile', trackEl).forEach(t => { const c = t.cloneNode(true); c.setAttribute('aria-hidden', 'true'); c.inert = true; trackEl.appendChild(c); });
       rail.classList.add('go');
     }
     if ('IntersectionObserver' in window) {

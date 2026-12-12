@@ -172,7 +172,7 @@ PAGE = f'''<!doctype html>
       <h1 class="h h1"><span>You build the business.</span><em>We bring the customers.</em></h1>
       <p class="lead">Tell AdBrain about your business. It makes your ads, runs them on Facebook, Instagram, TikTok and WhatsApp, and brings customers to you. You do not need to know any ads manager.</p>
       <p class="hint" aria-hidden="true">Write about your business here <svg viewBox="0 0 54 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5c16-2 30 6 33 28"/><path d="M27 25l9 9 8-10"/></svg></p>
-      <a class="linkbar" href="{START}" aria-label="Tell AdBrain about your business and start your free trial">
+      <a class="linkbar" href="{START}">
         <span class="lb-ico">{PENCIL}</span>
         <span class="lb-text" aria-hidden="true"><span class="lb-clip"><span id="typed">We sell healthy dog treats</span><i class="caret"></i></span></span>
         <span class="lb-go">Make my ad {ARROW}</span>
