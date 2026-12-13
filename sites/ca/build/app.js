@@ -188,6 +188,7 @@
     viewer.addEventListener('click', e => { if (e.target === viewer) closeAd(); });
     vx.addEventListener('click', closeAd);
     viewer.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); closeAd(); return; }
     if (e.key !== 'Tab') return;
     const focusable = $$('button, video, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])', viewer)
       .filter(el => !el.disabled && !el.hidden);
@@ -195,7 +196,7 @@
     const first = focusable[0], last = focusable[focusable.length - 1];
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-    });
+    }, true);
     addEventListener('keydown', e => { if (e.key === 'Escape') closeAd(); });
   }
 
