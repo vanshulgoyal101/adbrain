@@ -37,7 +37,7 @@ export function PageState({ title, body, mark, retry, retryLabel, homeLabel, ext
       <p className="max-w-md text-sm text-slate-600">{body}</p>
       <div className="flex flex-col gap-3 sm:flex-row">
         {retry ? <Button onClick={retry}>{retryLabel}</Button> : null}
-        {homeLabel ? <Link href="/"><Button variant="outline">{homeLabel}</Button></Link> : null}
+        {homeLabel ? <Link href="/" prefetch={false}><Button variant="outline">{homeLabel}</Button></Link> : null}
       </div>
       {extra}
     </div>

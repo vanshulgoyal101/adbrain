@@ -11,12 +11,12 @@ export function PublicHeader({ action = "signin", nav, words }: { action?: "sign
   const t = siteTranslator(words);
   return (
     <header className={styles.header}>
-      <Link href="/" aria-label={t("chrome.home")} className={styles.logo}><Brain aria-hidden="true" size={26} /> AdBrain</Link>
+      <Link href="/" prefetch={false} aria-label={t("chrome.home")} className={styles.logo}><Brain aria-hidden="true" size={26} /> AdBrain</Link>
       <nav aria-label={t("chrome.mainNav")}>
         {nav}
         {action === "signin"
           ? <Link href={SIGN_IN_HREF} className={`${styles.action} ${styles.signIn}`}>{t("chrome.signIn")} <ArrowRight aria-hidden="true" size={16} /></Link>
-          : <Link href="/" className={`${styles.action} ${styles.home}`}><ArrowLeft aria-hidden="true" size={16} /> {t("chrome.backHome")}</Link>}
+          : <Link href="/" prefetch={false} className={`${styles.action} ${styles.home}`}><ArrowLeft aria-hidden="true" size={16} /> {t("chrome.backHome")}</Link>}
       </nav>
     </header>
   );
