@@ -29,7 +29,7 @@ export function PageHeader({
       )}
     >
       <div className="min-w-0">
-        <h1 className={cn("font-display text-2xl font-semibold tracking-[-0.01em] text-slate-950", titleInTopBarOnPhone && "max-sm:sr-only")}>
+        <h1 className={cn("font-display text-3xl font-bold tracking-[-0.02em] text-slate-950", titleInTopBarOnPhone && "max-sm:sr-only")}>
           {title}
         </h1>
         {description && (
