@@ -58,10 +58,11 @@
   } else $$('.rv').forEach(el => el.classList.add('in'));
 
   /* ---- hero: the film plays in the phone, and the pieces around it follow the film's timeline ---- */
-  const art = $('#hero-art'), typed = $('#typed'), vid = $('#hero-vid'), hero = $('#top');
+  const art = $('#hero-art'), typed = $('#typed'), vid = $('#hero-vid');
   const SAY = 'We sell healthy dog treats', ASK = 'About your business';
   if (!still && art && vid) {
-    let heroOn = true, raf = 0;
+    const watch = 'IntersectionObserver' in window;
+    let heroOn = !watch, raf = 0;
     const sync = () => {
       const t = vid.currentTime;
       const n = t < 3.95 ? 0 : Math.min(SAY.length, Math.ceil((t - 3.95) / 1.1 * SAY.length));
@@ -83,7 +84,7 @@
         vid.play().then(() => { if (!raf) raf = requestAnimationFrame(sync); }).catch(() => {});
       } else vid.pause();
     };
-    if ('IntersectionObserver' in window) new IntersectionObserver(es => { heroOn = es[0].isIntersecting; go(); }).observe(hero);
+    if (watch) new IntersectionObserver(es => { heroOn = es[es.length - 1].isIntersecting; go(); }).observe(vid);
     document.addEventListener('visibilitychange', go);
     go();
   }
