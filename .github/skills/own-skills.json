@@ -17,6 +17,9 @@
     "supabase-rls-complete",
     "database-invariants",
     "security-boundary-contracts",
-    "payment-state-reconciliation"
+    "payment-state-reconciliation",
+    "agent-team-orchestration",
+    "execution-boundary-diagnostics",
+    "zero-dependency-ci-validators"
   ]
 }
