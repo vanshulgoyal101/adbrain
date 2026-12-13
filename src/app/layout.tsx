@@ -1,9 +1,17 @@
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import Script from "next/script";
 import { JsonLd } from "@/components/json-ld";
 import { marketingGraph } from "@/lib/seo/jsonLd";
 import { siteConfig } from "@/lib/site";
 import "./globals.css";
+
+const archivo = localFont({
+  src: "../../public/ca/assets/fonts/archivo-latin-wdth-normal.woff2",
+  variable: "--font-archivo",
+  display: "swap",
+  weight: "100 900",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
@@ -69,7 +77,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className={`${archivo.variable} h-full antialiased`}>
       <head>
         <link rel="preconnect" href="https://vanshul.com" />
         <link rel="dns-prefetch" href="https://vanshul.com" />

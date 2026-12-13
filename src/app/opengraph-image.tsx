@@ -19,7 +19,7 @@ export default async function OpengraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "linear-gradient(135deg, #eff6ff 0%, #ffffff 55%, #dbeafe 100%)",
+          background: "linear-gradient(135deg, #8fd2f6 0%, #ffffff 55%, #d6f1fe 100%)",
           padding: "80px",
           fontFamily: "sans-serif",
         }}
@@ -30,7 +30,7 @@ export default async function OpengraphImage() {
               width: 72,
               height: 72,
               borderRadius: 18,
-              background: "#13784a",
+              background: "#f49aae",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -41,7 +41,7 @@ export default async function OpengraphImage() {
           >
             <img src={`data:image/png;base64,${icon.toString("base64")}`} alt="" width={72} height={72} />
           </div>
-          <div style={{ fontSize: 40, fontWeight: 800, color: "#1b2420" }}>
+          <div style={{ fontSize: 40, fontWeight: 800, color: "#14263f" }}>
             {siteConfig.name}
           </div>
         </div>
@@ -52,13 +52,13 @@ export default async function OpengraphImage() {
               fontSize: 68,
               fontWeight: 800,
               lineHeight: 1.05,
-              color: "#1b2420",
+              color: "#14263f",
               maxWidth: 900,
             }}
           >
             Marketing for your next customer.
           </div>
-          <div style={{ fontSize: 32, color: "#5a6660", maxWidth: 880 }}>
+          <div style={{ fontSize: 32, color: "#46586c", maxWidth: 880 }}>
             Your brand. Your message. Your next campaign.
           </div>
         </div>
@@ -69,9 +69,9 @@ export default async function OpengraphImage() {
               key={t}
               style={{
                 fontSize: 26,
-                color: "#0f6440",
+                color: "#0566c4",
                 background: "#ffffff",
-                border: "2px solid #a8dcbc",
+                border: "2px solid #bfe4fb",
                 borderRadius: 999,
                 padding: "10px 24px",
               }}
