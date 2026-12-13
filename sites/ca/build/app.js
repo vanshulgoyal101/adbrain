@@ -217,7 +217,7 @@
       dock.classList.toggle('show', show);
       dock.inert = !show;
     }, { threshold: 0 });
-    [$('.linkbar'), story, $('.cta'), $('.foot')].forEach(el => el && io.observe(el));   /* the story needs the whole screen, so the button steps aside there too */
+    [$('.linkbar'), story, $('.cta'), $('.pricing'), $('.foot')].forEach(el => el && io.observe(el));   /* the story and pricing need the whole screen, so the button steps aside there too */
   }
 })();
 
