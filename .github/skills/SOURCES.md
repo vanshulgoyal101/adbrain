@@ -17,6 +17,8 @@ its folder again from a newer commit and change the pin.
 | supabase-postgres-best-practices | Queries, indexes, RLS, migrations | supabase/agent-skills | MIT |
 | supabase | Auth, Storage, RLS, Cron, Queues | supabase/agent-skills | MIT |
 | playwright-cli | Browser checks and QA walks (`npx playwright cli`) | microsoft/playwright-cli | Apache-2.0 |
+| playwright-explore-website | Exploratory website testing and test-case generation | github/awesome-copilot | MIT |
+| security-review | Cross-file vulnerability, secrets and dependency review | github/awesome-copilot | MIT |
 | verification-before-completion | Evidence before saying "done" or "live" | obra/superpowers | MIT |
 | differential-review | Security review of risky diffs | trailofbits/skills | CC-BY-SA-4.0 |
 | github-actions-hardening | CI workflow security | github/awesome-copilot | MIT |
