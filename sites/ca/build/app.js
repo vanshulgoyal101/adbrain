@@ -73,7 +73,16 @@
       art.classList.toggle('c2', t > 15.35 && t < 19.3);
       raf = (heroOn && !vid.paused) ? requestAnimationFrame(sync) : 0;
     };
-    const go = () => { if (heroOn && !document.hidden) vid.play().then(() => { if (!raf) raf = requestAnimationFrame(sync); }).catch(() => {}); else vid.pause(); };
+    let filmLoaded = false;
+    const go = () => {
+      if (heroOn && !document.hidden) {
+        if (!filmLoaded) {
+          const src = vid.dataset.src;
+          if (src) { vid.src = src; filmLoaded = true; vid.load(); }
+        }
+        vid.play().then(() => { if (!raf) raf = requestAnimationFrame(sync); }).catch(() => {});
+      } else vid.pause();
+    };
     if ('IntersectionObserver' in window) new IntersectionObserver(es => { heroOn = es[0].isIntersecting; go(); }).observe(hero);
     document.addEventListener('visibilitychange', go);
     go();
@@ -150,12 +159,16 @@
   /* ---- example ads open in a small player with sound; the page behind stays visible ---- */
   const viewer = $('#viewer'), vv = $('#v-video'), vx = $('#v-x');
   if (viewer && vv && trackEl) {
-    let from = null;
+    let from = null, cleanup = 0;
+    const background = $$('body > header, body > main, body > footer, body > nav').filter(el => el !== viewer);
+    const setBackground = inert => background.forEach(el => { el.inert = inert; });
     const openAd = (id, el) => {
+      clearTimeout(cleanup);
       from = el;
       vv.poster = 'assets/ads/' + id + '.webp';
       vv.src = 'assets/ads/' + id + '-full.mp4';
       viewer.hidden = false; void viewer.offsetWidth; viewer.classList.add('open');
+      setBackground(true);
       if (rail) rail.classList.add('hold');
       $$('.tile video').forEach(v => v.pause());
       const hv = $('#hero-vid'); if (hv) hv.pause();
@@ -165,15 +178,42 @@
     const closeAd = () => {
       if (!viewer.classList.contains('open')) return;
       viewer.classList.remove('open'); vv.pause();
-      setTimeout(() => { viewer.hidden = true; vv.removeAttribute('src'); vv.load(); }, 320);
+      cleanup = setTimeout(() => { viewer.hidden = true; vv.removeAttribute('src'); vv.load(); }, 320);
+      setBackground(false);
       if (rail) rail.classList.remove('hold');
       resumeTiles();
       if (from) from.focus({ preventScroll: true });
     };
+    const vp = $('#v-play'), vs = $('#v-snd');
+    const sync = () => {
+      vp.setAttribute('aria-label', vv.paused ? 'Play' : 'Pause'); vp.dataset.s = vv.paused ? 'play' : 'pause';
+      vs.setAttribute('aria-label', vv.muted ? 'Unmute' : 'Mute'); vs.dataset.s = vv.muted ? 'off' : 'on';
+    };
+    ['play', 'pause', 'volumechange'].forEach(t => vv.addEventListener(t, sync));
+    vp.addEventListener('click', () => { if (vv.paused) vv.play().catch(() => {}); else vv.pause(); });
+    vs.addEventListener('click', () => { vv.muted = !vv.muted; });
+    vv.addEventListener('click', () => vp.click());
+    sync();
     trackEl.addEventListener('click', e => { const b = e.target.closest('.tile button'); if (b) openAd(b.dataset.id, b); });
     viewer.addEventListener('click', e => { if (e.target === viewer) closeAd(); });
     vx.addEventListener('click', closeAd);
-    addEventListener('keydown', e => { if (e.key === 'Escape') closeAd(); });
+    viewer.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); closeAd(); return; }
+    if (e.key !== 'Tab') return;
+    const focusable = $$('button, video, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])', viewer)
+      .filter(el => !el.disabled && !el.hidden);
+    if (!focusable.length) return;
+    const first = focusable[0], last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }, true);
+    addEventListener('keydown', e => {
+      if (e.key === 'Escape' && viewer.classList.contains('open')) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeAd();
+      }
+    }, true);
   }
 
   /* ---- phone menu ---- */
@@ -194,10 +234,16 @@
 
   /* ---- phone bottom action: shown after the first screen, hidden where the page already offers the same button ---- */
   const dock = $('#dock');
+  if (dock) dock.inert = true;
   if (dock && 'IntersectionObserver' in window) {
     const seen = new Set();
-    const io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)); dock.classList.toggle('show', seen.size === 0 && scrollY > 200); }, { threshold: 0 });
-    [$('.linkbar'), story, $('.cta'), $('.foot')].forEach(el => el && io.observe(el));   /* the story needs the whole screen, so the button steps aside there too */
+    const io = new IntersectionObserver(es => {
+      es.forEach(e => e.isIntersecting ? seen.add(e.target) : seen.delete(e.target));
+      const show = seen.size === 0 && scrollY > 200;
+      dock.classList.toggle('show', show);
+      dock.inert = !show;
+    }, { threshold: 0 });
+    [$('.linkbar'), story, $('.cta'), $('.pricing'), $('.foot')].forEach(el => el && io.observe(el));   /* the story and pricing need the whole screen, so the button steps aside there too */
   }
 })();
 
@@ -210,4 +256,6 @@ document.addEventListener('click', e => {
   e.preventDefault();
   t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   history.pushState(null, '', '#' + id);
+  if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
+  t.focus({ preventScroll: true });
 });

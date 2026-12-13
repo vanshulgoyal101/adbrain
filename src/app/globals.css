@@ -179,6 +179,12 @@ select:focus {
     --text-sm: 1rem;
     --text-base: 1rem;
   }
+
+  .legal-content a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+  }
 }
 
 .scrollbar-stable {
