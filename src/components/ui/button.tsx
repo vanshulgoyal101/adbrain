@@ -7,7 +7,7 @@ type Variant = "primary" | "secondary" | "outline" | "ghost" | "quiet" | "danger
 type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-primary text-primary-foreground hover:bg-primary-hover disabled:bg-slate-100 disabled:text-slate-500 disabled:opacity-100 aria-disabled:bg-slate-100 aria-disabled:text-slate-500 aria-disabled:opacity-100",
+  primary: "bg-primary text-primary-foreground shadow-sm hover:bg-primary-hover disabled:bg-slate-100 disabled:text-slate-500 disabled:opacity-100 aria-disabled:bg-slate-100 aria-disabled:text-slate-500 aria-disabled:opacity-100",
   secondary: "border border-slate-300 bg-white text-slate-900 hover:bg-slate-50",
   outline: "border border-slate-300 bg-white text-slate-900 hover:bg-slate-50",
   ghost: "text-slate-700 hover:bg-slate-100",
@@ -52,7 +52,7 @@ export function Button({
   return (
     <button
       className={cn(
-        "relative inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-medium tracking-normal transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50",
+        "relative inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-semibold tracking-normal transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50",
         variants[variant],
         sizes[size],
         inert && "cursor-not-allowed",

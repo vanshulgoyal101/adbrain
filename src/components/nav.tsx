@@ -37,9 +37,9 @@ const workspaceItems: typeof primaryItems = [
 
 const navClass = (active: boolean) =>
   cn(
-    "flex min-h-11 items-center gap-3 whitespace-nowrap rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
+    "flex min-h-11 items-center gap-3 whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-medium transition-colors",
     active
-      ? "bg-white text-slate-950 ring-1 ring-slate-200"
+      ? "bg-white text-slate-950 shadow-xs ring-1 ring-slate-200"
       : "text-slate-600 hover:bg-white/70 hover:text-slate-950",
   );
 

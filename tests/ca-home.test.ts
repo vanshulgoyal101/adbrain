@@ -23,6 +23,13 @@ describe("Canada home page", () => {
     expect(html).not.toContain('id="hero-vid" muted playsinline loop preload=');
   });
 
+  it("starts the film only once the phone video itself is in view", () => {
+    const app = readFileSync(join(process.cwd(), "sites/ca/build/app.js"), "utf8");
+    expect(app).toContain("let heroOn = !watch");
+    expect(app).toMatch(/\.observe\(vid\);/);
+    expect(app).not.toMatch(/\.observe\(hero\)/);
+  });
+
   it("uses page-owned player buttons so Escape never lands in native video controls", () => {
     const html = readFileSync(join(process.cwd(), "public/ca/index.html"), "utf8");
     const video = html.match(/<video id="v-video"[^>]*>/)?.[0] ?? "";
