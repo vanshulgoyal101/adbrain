@@ -387,7 +387,7 @@ ol,ul{padding:0;list-style:none}
 .tile.live video{opacity:1}
 .js .rail.go{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
 .js .rail.go .rail-track{padding-left:0;padding-right:0;animation:mq 46s linear infinite}
-.js .rail.go:hover .rail-track,.js .rail.go.hold .rail-track{animation-play-state:paused}
+.js .rail.go:hover .rail-track,.js .rail.go.hold .rail-track,.js .rail.go:focus-within .rail-track{animation-play-state:paused}
 @keyframes mq{to{transform:translateX(calc(-50% - clamp(6px,.8vw,11px)))}}
 .ads-note{margin-top:8px;text-align:center;font-size:15px;color:var(--muted)}
 .ads-note a{display:inline-flex;align-items:center;gap:4px;font-weight:600;color:var(--ink);text-underline-offset:3px}
@@ -473,6 +473,7 @@ ol,ul{padding:0;list-style:none}
   .js .rv{opacity:1;transform:none}
   .scene .lnk,.scene .wa{opacity:0!important}
 }
+:target{scroll-margin-top:88px}
 
 @media (max-width:380px){.ring{left:-14px}}
 
