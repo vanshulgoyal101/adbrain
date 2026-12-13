@@ -12,7 +12,7 @@ export function AdsHeader({ shown, approvedIds, exporting, onExport }: { shown: 
   const tn = useNotices();
   return (
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-slate-900">
+        <h2 className="font-display text-lg font-semibold text-slate-900">
           {tn("studioTexts.adsTitle")}{" "}
           <span className="font-normal text-slate-400">({shown})</span>
         </h2>

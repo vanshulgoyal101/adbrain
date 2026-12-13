@@ -197,7 +197,13 @@
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }, true);
-    addEventListener('keydown', e => { if (e.key === 'Escape') closeAd(); });
+    addEventListener('keydown', e => {
+      if (e.key === 'Escape' && viewer.classList.contains('open')) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeAd();
+      }
+    }, true);
   }
 
   /* ---- phone menu ---- */

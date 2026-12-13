@@ -222,7 +222,7 @@ export function LeadInbox({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-slate-900">
+        <h2 className="font-display text-lg font-semibold text-slate-900">
           {title ?? t("title")}{" "}
           <span className="font-normal text-slate-400">({view === "all" || allTotal === undefined ? page.total : allTotal})</span>
         </h2>

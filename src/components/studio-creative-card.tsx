@@ -119,7 +119,7 @@ export function CreativeCard({
   }
 
   return (
-    <Card className="flex flex-col overflow-hidden rounded-md">
+    <Card className="flex flex-col overflow-hidden">
       {confirmDialog}
       <div className="relative aspect-square max-h-[480px] bg-slate-100">
         {/* Behind the picture, not over it: a hidden image doesn't count as painted until JS runs (#360). */}
@@ -184,7 +184,7 @@ export function CreativeCard({
           </Status>
         </div>
         {unsaved && <UnsavedPreviewBadge />}
-        <h3 className="font-semibold text-slate-900">{shown.headline}</h3>
+        <h3 className="font-display font-semibold text-slate-900">{shown.headline}</h3>
         <p className="whitespace-pre-line text-sm text-slate-600">
           {shown.primary_text}
         </p>

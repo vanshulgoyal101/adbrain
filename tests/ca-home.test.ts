@@ -22,4 +22,10 @@ describe("Canada home page", () => {
     expect(html).toContain('data-src="/ca/assets/film/adbrain-film.mp4"');
     expect(html).not.toContain('id="hero-vid" muted playsinline loop preload=');
   });
+
+  it("captures Escape at the window boundary while the ad viewer is open", () => {
+    const app = readFileSync(join(process.cwd(), "sites/ca/build/app.js"), "utf8");
+    expect(app).toContain("viewer.classList.contains('open')");
+    expect(app).toMatch(/e\.stopPropagation\(\);\s*closeAd\(\);\s*\}\s*\}, true\);/);
+  });
 });

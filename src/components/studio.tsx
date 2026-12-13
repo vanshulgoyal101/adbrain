@@ -220,7 +220,7 @@ export function Studio({
         </div>
       ) : (
         <div className="flex max-w-xl flex-col items-start gap-2 py-6">
-          <h3 className="text-[17px] font-semibold leading-6 text-slate-900">
+          <h3 className="font-display text-[17px] font-semibold leading-6 text-slate-900">
             {tx("noMatching")}
           </h3>
           <p className="text-[15px] leading-[22px] text-slate-600">{tx("tryAnotherWord")}</p>
