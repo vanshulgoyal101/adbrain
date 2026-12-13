@@ -56,6 +56,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 | SEO and discovery | seo, search, structured data, sitemap, robots, schema, local search, aeo | seo |
 | Marketing copy and conversion | copy, copywriting, headline, cta, value proposition, conversion, landing copy | copywriting |
 | Speed | slow, speed, faster, snappy, lcp, perf, load, waterfall | core-web-vitals, vercel-react-best-practices |
+| Accessibility and motion | accessibility, a11y, axe, contrast, aria, keyboard, animation, motion, transition | accessibility, vercel-react-view-transitions |
+| Component design | refactor component, composition, compound, boolean props | vercel-composition-patterns, vercel-react-best-practices |
 | Database and migrations | migration, database, rls, supabase, index, advisor, schema | supabase-postgres-best-practices, supabase-rls-complete |
 | Bug or failure | bug, fails, failure, error, broken, stuck, wrong, 500, 429 | systematic-debugging, test-driven-development |
 | Money, tenant, auth | money, payment, razorpay, tenant, auth, security, quota | differential-review, security-boundary-contracts |

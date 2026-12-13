@@ -356,7 +356,7 @@ PAGE = f'''<!doctype html>
   </div>
 </div>
 
-<div class="dock" id="dock"><a class="btn btn-navy" href="{START}">Start my free trial {ARROW}</a></div>
+<nav class="dock" id="dock" aria-label="Quick start"><a class="btn btn-navy" href="{START}">Start my free trial {ARROW}</a></nav>
 
 <script>
 @@JS@@
