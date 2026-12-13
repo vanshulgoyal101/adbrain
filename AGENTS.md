@@ -53,6 +53,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 | --- | --- | --- |
 | UI and visual design | ui, design, look, phone, homepage, sign-up, screen, layout, dead space, professional, polish | frontend-design, web-design-guidelines |
 | Landing and marketing site | landing, website, marketing site, homepage, scroll animation, hero film | animated-landing-site, frontend-design |
+| SEO and discovery | seo, search, structured data, sitemap, robots, schema, local search, aeo | seo |
+| Marketing copy and conversion | copy, copywriting, headline, cta, value proposition, conversion, landing copy | copywriting |
 | Speed | slow, speed, faster, snappy, lcp, perf, load, waterfall | core-web-vitals, vercel-react-best-practices |
 | Accessibility and motion | accessibility, a11y, axe, contrast, aria, keyboard, animation, motion, transition | accessibility, vercel-react-view-transitions |
 | Component design | refactor component, composition, compound, boolean props | vercel-composition-patterns, vercel-react-best-practices |
