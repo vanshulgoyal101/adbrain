@@ -14,24 +14,26 @@
 }
 
 :root {
-  /* #403 design system: one set of tokens for the homepage and the app. */
-  --background: #f6f7f4; /* canvas */
-  --foreground: #1b2420; /* ink */
+  /* Design v2: the CA public site sky, blue, navy and pink brain palette. */
+  --background: #ffffff;
+  --foreground: #14263f;
   --card: #ffffff;
-  --border: #e2e6df; /* line */
-  --muted: #5a6660;
-  --primary: #13784a; /* leaf: the one action colour */
-  --primary-hover: #0f6440;
+  --border: rgb(20 38 63 / 0.12);
+  --muted: #5b6a7a;
+  --primary: #0566c4;
+  --primary-hover: #042947;
   --primary-foreground: #ffffff;
-  --lime-wash: #e8f6cf; /* highlights only */
+  --lime-wash: #d6f1fe;
   --danger: #b42318;
   --warning: #a15c07;
-  --accent: #a15c07;
-  --accent-soft: #fdf3e2;
-  --surface-subtle: #f6f7f4;
-  --surface-strong: #eef0ec;
-  --focus-ring: #13784a;
-  --shadow-soft: 0 1px 2px rgb(16 24 20 / 0.06);
+  --accent: #0a7bdb;
+  --accent-soft: #f2f7fb;
+  --surface-subtle: #f2f7fb;
+  --surface-strong: #d6f1fe;
+  --milk: #fbf6ee;
+  --focus-ring: #14263f;
+  --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --shadow-soft: 0 14px 30px -14px rgb(20 38 63 / 0.34);
 }
 
 @theme inline {
@@ -44,9 +46,11 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-accent: var(--accent);
   --color-surface-subtle: var(--surface-subtle);
-  /* DM Sans remains the Latin face; bundled Noto Sans supplies ₹ and scripts DM Sans does not cover. */
+  --color-milk: var(--milk);
+  --ease-ca: var(--ease);
+  /* DM Sans remains the Latin face for rupee and Indic coverage; Archivo is the CA display face. */
   --font-sans: "DM Sans Variable", "Noto Sans Variable", "Noto Sans Devanagari", "Kohinoor Devanagari", "Noto Sans Gurmukhi", "Mukta Mahee", sans-serif;
-  --font-display: var(--font-sans);
+  --font-display: var(--font-archivo), var(--font-sans);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --color-primary-hover: var(--primary-hover);
   --color-lime-wash: var(--lime-wash);
@@ -56,32 +60,32 @@
 
 /*
  * The app's classes name Tailwind's palette directly (slate-*, blue-*). Retheming the palette here
- * moves every screen to the #403 tokens at once: slate is the ink family (text greys pass WCAG AA on
- * white and canvas) and blue is the leaf action colour. Later slices rename call sites semantically.
+ * moves every screen to the CA tokens at once: slate is the navy ink family and blue is the primary
+ * action colour. Later slices rename call sites semantically.
  */
 @theme {
-  --color-slate-50: #f6f7f4;
-  --color-slate-100: #eef0ec;
-  --color-slate-200: #e2e6df;
-  --color-slate-300: #cbd2c9;
-  --color-slate-400: #687370;
-  --color-slate-500: #5a6660;
-  --color-slate-600: #4a5650;
-  --color-slate-700: #36413b;
-  --color-slate-800: #26302b;
-  --color-slate-900: #1b2420;
-  --color-slate-950: #121915;
-  --color-blue-50: #ecf7f0;
-  --color-blue-100: #d3eedd;
-  --color-blue-200: #a8dcbc;
-  --color-blue-300: #74c495;
-  --color-blue-400: #3fa86d;
-  --color-blue-500: #1d8f57;
-  --color-blue-600: #13784a;
-  --color-blue-700: #0f6440;
-  --color-blue-800: #0d5034;
-  --color-blue-900: #0b412b;
-  --color-blue-950: #062617;
+  --color-slate-50: #f2f7fb;
+  --color-slate-100: #d6f1fe;
+  --color-slate-200: #bfe4fb;
+  --color-slate-300: #8fd2f6;
+  --color-slate-400: #5b6a7a;
+  --color-slate-500: #46586c;
+  --color-slate-600: #32485f;
+  --color-slate-700: #14263f;
+  --color-slate-800: #0b2b4a;
+  --color-slate-900: #06345c;
+  --color-slate-950: #042947;
+  --color-blue-50: #f2f7fb;
+  --color-blue-100: #d6f1fe;
+  --color-blue-200: #bfe4fb;
+  --color-blue-300: #8fd2f6;
+  --color-blue-400: #55b5ef;
+  --color-blue-500: #1d9bf0;
+  --color-blue-600: #0a7bdb;
+  --color-blue-700: #0566c4;
+  --color-blue-800: #04549f;
+  --color-blue-900: #06345c;
+  --color-blue-950: #042947;
   /* #847 "calm by default": app type is 13 meta, 15 body, 17 section, 24 page title, 32 figures. */
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.4;
@@ -101,16 +105,15 @@
   --text-4xl--line-height: 1.1;
   --font-weight-semibold: 600;
   --font-weight-bold: 600;
-  /* Radius 10 everywhere; 8 for small insets, skeleton lines and counters. */
-  --radius: 8px;
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: 10px;
-  --radius-xl: 10px;
-  --radius-2xl: 10px;
-  /* Flat surfaces: cards and buttons have a line, not a shadow. Only what floats casts one. */
-  --shadow-xs: none;
-  --shadow-sm: 0 1px 2px rgb(16 24 20 / 0.06);
+  /* CA surfaces use softer corners and depth reserved for floating elements. */
+  --radius: 12px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-2xl: 28px;
+  --shadow-xs: 0 2px 6px -2px rgb(20 38 63 / 0.12);
+  --shadow-sm: 0 14px 30px -14px rgb(20 38 63 / 0.22);
 }
 
 html {
