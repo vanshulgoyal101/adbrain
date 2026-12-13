@@ -352,7 +352,8 @@ PAGE = f'''<!doctype html>
 
 <div class="viewer" id="viewer" hidden>
   <div class="v-card" role="dialog" aria-modal="true" aria-label="Example ad">
-    <video id="v-video" playsinline controls preload="none"></video>
+    <video id="v-video" playsinline preload="none" tabindex="-1"></video>
+    <div class="v-bar"><button type="button" class="v-b" id="v-play" aria-label="Pause"></button><button type="button" class="v-b" id="v-snd" aria-label="Mute"></button></div>
     <button type="button" class="v-x" id="v-x" aria-label="Close"></button>
   </div>
 </div>

@@ -538,6 +538,12 @@ ol,ul{padding:0;list-style:none}
 .v-card{position:relative;width:min(82vw,calc(72vh * 9 / 16),380px);padding:8px;border-radius:30px;background:#0B2B4A;box-shadow:0 50px 90px -30px rgba(4,41,71,.95);transform:scale(.92) translateY(16px);transition:transform .45s var(--ease)}
 .viewer.open .v-card{transform:none}
 .v-card video{display:block;width:100%;aspect-ratio:9/16;border-radius:22px;background:#000;object-fit:cover}
+.v-bar{position:absolute;left:18px;right:18px;bottom:18px;display:flex;gap:10px}
+.v-b{position:relative;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.92);cursor:pointer}
+.v-b::before{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;transform:translate(-50%,-50%);background:var(--ink);clip-path:polygon(0 0,100% 50%,0 100%)}
+.v-b[data-s=pause]::before{clip-path:none;background:linear-gradient(90deg,var(--ink) 0 35%,transparent 35% 65%,var(--ink) 65%)}
+.v-b[data-s=on]::before{clip-path:polygon(0 35%,30% 35%,70% 0,70% 100%,30% 65%,0 65%)}
+.v-b[data-s=off]::before{clip-path:polygon(0 35%,30% 35%,70% 0,70% 100%,30% 65%,0 65%);opacity:.4}
 .v-x{position:absolute;right:-12px;top:-12px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;box-shadow:0 12px 26px -10px rgba(4,41,71,.8);cursor:pointer}
 .v-x::before,.v-x::after{content:"";position:absolute;left:13px;top:21px;width:18px;height:2.4px;border-radius:2px;background:var(--ink);transform:rotate(45deg)}
 .v-x::after{transform:rotate(-45deg)}
@@ -847,7 +853,8 @@ ol,ul{padding:0;list-style:none}
 
 <div class="viewer" id="viewer" hidden>
   <div class="v-card" role="dialog" aria-modal="true" aria-label="Example ad">
-    <video id="v-video" playsinline controls preload="none"></video>
+    <video id="v-video" playsinline preload="none" tabindex="-1"></video>
+    <div class="v-bar"><button type="button" class="v-b" id="v-play" aria-label="Pause"></button><button type="button" class="v-b" id="v-snd" aria-label="Mute"></button></div>
     <button type="button" class="v-x" id="v-x" aria-label="Close"></button>
   </div>
 </div>
@@ -1041,6 +1048,16 @@ ol,ul{padding:0;list-style:none}
       resumeTiles();
       if (from) from.focus({ preventScroll: true });
     };
+    const vp = $('#v-play'), vs = $('#v-snd');
+    const sync = () => {
+      vp.setAttribute('aria-label', vv.paused ? 'Play' : 'Pause'); vp.dataset.s = vv.paused ? 'play' : 'pause';
+      vs.setAttribute('aria-label', vv.muted ? 'Unmute' : 'Mute'); vs.dataset.s = vv.muted ? 'off' : 'on';
+    };
+    ['play', 'pause', 'volumechange'].forEach(t => vv.addEventListener(t, sync));
+    vp.addEventListener('click', () => { if (vv.paused) vv.play().catch(() => {}); else vv.pause(); });
+    vs.addEventListener('click', () => { vv.muted = !vv.muted; });
+    vv.addEventListener('click', () => vp.click());
+    sync();
     trackEl.addEventListener('click', e => { const b = e.target.closest('.tile button'); if (b) openAd(b.dataset.id, b); });
     viewer.addEventListener('click', e => { if (e.target === viewer) closeAd(); });
     vx.addEventListener('click', closeAd);

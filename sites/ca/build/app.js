@@ -184,6 +184,16 @@
       resumeTiles();
       if (from) from.focus({ preventScroll: true });
     };
+    const vp = $('#v-play'), vs = $('#v-snd');
+    const sync = () => {
+      vp.setAttribute('aria-label', vv.paused ? 'Play' : 'Pause'); vp.dataset.s = vv.paused ? 'play' : 'pause';
+      vs.setAttribute('aria-label', vv.muted ? 'Unmute' : 'Mute'); vs.dataset.s = vv.muted ? 'off' : 'on';
+    };
+    ['play', 'pause', 'volumechange'].forEach(t => vv.addEventListener(t, sync));
+    vp.addEventListener('click', () => { if (vv.paused) vv.play().catch(() => {}); else vv.pause(); });
+    vs.addEventListener('click', () => { vv.muted = !vv.muted; });
+    vv.addEventListener('click', () => vp.click());
+    sync();
     trackEl.addEventListener('click', e => { const b = e.target.closest('.tile button'); if (b) openAd(b.dataset.id, b); });
     viewer.addEventListener('click', e => { if (e.target === viewer) closeAd(); });
     vx.addEventListener('click', closeAd);
