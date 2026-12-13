@@ -1,12 +1,12 @@
-.page { --ink: var(--foreground); --subtle: var(--muted); --line: var(--border); --lime: var(--lime-wash); --moss: var(--primary); --mist: var(--background); display: flex; flex: 1; flex-direction: column; min-height: 100dvh; background: #fff; color: var(--ink); }
+.page { --ink: var(--foreground); --subtle: var(--muted); --line: var(--border); --lime: var(--lime-wash); --moss: var(--primary); --mist: var(--background); display: flex; flex: 1; flex-direction: column; min-height: 100dvh; background: linear-gradient(135deg, var(--milk) 0%, #fff 42%); color: var(--ink); }
 .page a:focus-visible, .formColumn:focus-visible { outline: 3px solid var(--moss); outline-offset: 4px; }
 .skipLink { position: absolute; top: -100px; left: 16px; z-index: 20; padding: 12px; background: #fff; }
 .skipLink:focus { top: 8px; }
 .main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.formColumn { display: flex; justify-content: center; padding: 64px 48px; }
+.formColumn { display: flex; justify-content: center; padding: 80px 48px; }
 .formInner { width: 100%; max-width: 400px; }
-.proof { display: flex; flex-direction: column; align-items: center; gap: 32px; padding: 48px 40px; background: var(--mist); }
-.post { width: 300px; margin: 0; border: 1px solid var(--line); border-radius: 10px; background: #fff; overflow: hidden; }
+.proof { display: flex; flex-direction: column; align-items: center; gap: 32px; padding: 48px 40px; background: var(--surface-strong); }
+.post { width: 300px; margin: 0; border: 1px solid var(--line); border-radius: 24px; background: #fff; box-shadow: var(--shadow-soft); overflow: hidden; }
 .postHead { display: flex; align-items: center; gap: 10px; padding: 12px 14px; }
 .postHead > span:last-child { display: flex; flex-direction: column; font-size: 14px; }
 .postHead > span:last-child span { font-size: 12px; color: var(--subtle); }
@@ -14,7 +14,7 @@
 .postText { margin: 0; padding: 0 14px 12px; font-size: 14px; line-height: 1.5; }
 .postImage { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; }
 .postFoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; font-size: 13px; color: var(--subtle); background: #f0f2f1; }
-.cta { padding: 6px 12px; border-radius: 4px; background: #e4e6e5; font-weight: 700; color: var(--ink); }
+.cta { padding: 7px 14px; border-radius: 999px; background: var(--surface-strong); font-weight: 700; color: var(--ink); }
 .post figcaption { padding: 12px 14px; border-top: 1px solid var(--line); font-size: 12px; line-height: 1.5; color: var(--subtle); }
 .promises { width: 300px; margin: 0; padding: 0; list-style: none; }
 .promises li { display: flex; gap: 14px; padding: 18px 0; border-bottom: 1px solid var(--border); }

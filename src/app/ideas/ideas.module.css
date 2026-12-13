@@ -1,14 +1,15 @@
-.page { --ink: var(--foreground); --subtle: var(--muted); --line: var(--border); --lime: var(--lime-wash); --moss: var(--primary); min-height: 100dvh; background: #fff; color: var(--ink); }
+.page { --ink: var(--foreground); --subtle: var(--muted); --line: var(--border); --lime: var(--lime-wash); --moss: var(--primary); min-height: 100dvh; background: linear-gradient(180deg, var(--milk) 0, #fff 340px); color: var(--ink); }
 .page h1, .page h2, .page h3, .page p { margin: 0; }
 .page a:focus-visible { outline: 3px solid var(--moss); outline-offset: 4px; }
 .main { max-width: 1344px; margin: auto; padding: 24px 48px 72px; }
 .back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; color: var(--subtle); }
-.main h1 { font-family: var(--font-sans); font-weight: 650; letter-spacing: -0.01em; font-size: 26px; line-height: 1.1; margin-top: 8px; max-width: 760px; }
+.main h1 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.04em; font-size: clamp(32px, 5vw, 56px); line-height: 1; margin-top: 8px; max-width: 760px; text-wrap: balance; }
 .lede { max-width: 620px; margin-top: 14px !important; font-size: 16px; line-height: 1.6; color: var(--muted); }
 .note { margin-top: 10px !important; font-size: 13px; line-height: 1.6; color: var(--subtle); }
 .grid { list-style: none; padding: 0; margin: 36px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 28px; }
 .card a { display: block; }
-.card img, .ad img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 6px; border: 1px solid var(--line); }
+.card img, .ad img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 18px; border: 1px solid var(--line); transition: transform .3s var(--ease), box-shadow .3s var(--ease); }
+.card a:hover img { transform: translateY(-4px); box-shadow: var(--shadow-soft); }
 .card h2 { font-size: 18px; margin-top: 14px; }
 .card p { font-size: 14px; color: var(--subtle); margin-top: 4px; }
 .ads { list-style: none; padding: 0; margin: 36px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }

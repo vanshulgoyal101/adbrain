@@ -7,11 +7,11 @@
 .skip:focus { top: 8px; }
 .exampleLink { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--t-sm); }
 .primary, .heroSecondary, .textLink { display: inline-flex; align-items: center; justify-content: center; gap: 12px; font-weight: 600; }
-.hero { position: relative; isolation: isolate; color: var(--ink); background: #f6f7f4; }
+.hero { position: relative; isolation: isolate; color: var(--ink); background: var(--milk); }
 /* Wide screens show the 1440 composition centred, like the hero text, instead of scaling the ads past the fold. */
 .heroMedia { position: absolute; inset: 0; max-width: 1440px; margin: 0 auto; }
 .heroPhoto { object-fit: cover; object-position: right top; z-index: 0; }
-.hero::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, #f6f7f4 0, #f6f7f4 77.5%, rgba(246, 247, 244, 0) 79%); }
+.hero::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, var(--milk) 0, var(--milk) 77.5%, rgba(251, 246, 238, 0) 79%); }
 /* #847: the hero image holds two real ads at its right edge; below 1400 px only the right one shows, whole. */
 @media (min-width: 1400px) { .hero::after { background: linear-gradient(90deg, #f6f7f4 0, #f6f7f4 720px, rgba(246, 247, 244, 0) 800px); } }
 .heroContent { position: relative; z-index: 2; max-width: 1440px; margin: auto; padding: 40px 48px 48px; }
@@ -20,7 +20,8 @@
 .heroDescription { max-width: 445px; font-size: var(--t-md); line-height: 1.6; margin-top: 20px !important; color: var(--muted); }
 .heroNote { margin-top: 20px !important; font-size: var(--t-xs); line-height: 1.6; color: var(--muted); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin-top: 28px; }
-.primary { min-height: 48px; padding: 12px 20px; border-radius: 10px; color: #fff; background: var(--primary); font-size: var(--t-sm); }
+.primary { min-height: 48px; padding: 12px 22px; border-radius: 999px; color: #fff; background: var(--primary); box-shadow: var(--shadow-sm); font-size: var(--t-sm); transition: transform .25s var(--ease), background .25s var(--ease); }
+.primary:hover { transform: translateY(-2px); }
 .primary:hover { background: var(--primary-hover); }
 .heroSecondary { min-height: 44px; font-size: var(--t-sm); }
 .heroCaption { position: absolute; z-index: 2; right: 24px; bottom: 16px; font-size: var(--t-xs); padding: 6px 10px; background: #fff; }
