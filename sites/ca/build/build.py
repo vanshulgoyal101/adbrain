@@ -189,7 +189,7 @@ PAGE = f'''<!doctype html>
       <div class="phone">
         <div class="ph-in">
           <div class="ph-top"><img class="ph-av" src="assets/img/favicon.png" alt="" width="64" height="64"><span class="ph-name"><b>AdBrain</b><small>Sponsored</small></span><span class="ph-dots"></span></div>
-          <div class="ph-media"><video id="hero-vid" muted playsinline loop preload="metadata" poster="assets/film/adbrain-film-poster.webp" src="assets/film/adbrain-film.mp4"></video></div>
+          <div class="ph-media"><video id="hero-vid" muted playsinline loop poster="assets/film/adbrain-film-poster.webp" data-src="assets/film/adbrain-film.mp4"></video></div>
           <div class="ph-cta"><span>Free trial<br>worth CA$500</span><b>Start now</b></div>
         </div>
       </div>

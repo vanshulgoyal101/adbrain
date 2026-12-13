@@ -16,4 +16,10 @@ describe("Canada home page", () => {
     expect(html).toContain("/ca/assets/");
     expect(html.match(/[^/]assets\/(img|fonts|ads|film)\//g)).toBeNull();
   });
+
+  it("defers hero film loading until the hero is visible", () => {
+    const html = readFileSync(join(process.cwd(), "public/ca/index.html"), "utf8");
+    expect(html).toContain('data-src="/ca/assets/film/adbrain-film.mp4"');
+    expect(html).not.toContain('id="hero-vid" muted playsinline loop preload=');
+  });
 });

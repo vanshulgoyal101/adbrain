@@ -73,7 +73,16 @@
       art.classList.toggle('c2', t > 15.35 && t < 19.3);
       raf = (heroOn && !vid.paused) ? requestAnimationFrame(sync) : 0;
     };
-    const go = () => { if (heroOn && !document.hidden) vid.play().then(() => { if (!raf) raf = requestAnimationFrame(sync); }).catch(() => {}); else vid.pause(); };
+    let filmLoaded = false;
+    const go = () => {
+      if (heroOn && !document.hidden) {
+        if (!filmLoaded) {
+          const src = vid.dataset.src;
+          if (src) { vid.src = src; filmLoaded = true; vid.load(); }
+        }
+        vid.play().then(() => { if (!raf) raf = requestAnimationFrame(sync); }).catch(() => {});
+      } else vid.pause();
+    };
     if ('IntersectionObserver' in window) new IntersectionObserver(es => { heroOn = es[0].isIntersecting; go(); }).observe(hero);
     document.addEventListener('visibilitychange', go);
     go();
