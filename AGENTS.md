@@ -53,19 +53,22 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 | --- | --- | --- |
 | UI and visual design | ui, design, look, phone, homepage, sign-up, screen, layout, dead space, professional, polish | frontend-design, web-design-guidelines |
 | Landing and marketing site | landing, website, marketing site, homepage, scroll animation, hero film | animated-landing-site, frontend-design |
+| SEO and discovery | seo, search, structured data, sitemap, robots, schema, local search, aeo | seo |
+| Marketing copy and conversion | copy, copywriting, headline, cta, value proposition, conversion, landing copy | copywriting |
 | Speed | slow, speed, faster, snappy, lcp, perf, load, waterfall | core-web-vitals, vercel-react-best-practices |
 | Accessibility and motion | accessibility, a11y, axe, contrast, aria, keyboard, animation, motion, transition | accessibility, vercel-react-view-transitions |
 | Component design | refactor component, composition, compound, boolean props | vercel-composition-patterns, vercel-react-best-practices |
 | Database and migrations | migration, database, rls, supabase, index, advisor, schema | supabase-postgres-best-practices, supabase-rls-complete |
 | Bug or failure | bug, fails, failure, error, broken, stuck, wrong, 500, 429 | systematic-debugging, test-driven-development |
 | Money, tenant, auth | money, payment, razorpay, tenant, auth, security, quota | differential-review, security-boundary-contracts |
-| AI models and prompts | model, llm, ai, provider, prompt, groq, gemini, openrouter | task-aware-llm-routing, provider-cooldown-rotation |
-| Ad images and generation | image, render, creative, font, 9:16, picture, create | validated-multimodal-generation, verification-before-completion |
+| AI models and prompts | model, llm, ai, provider, prompt, groq, gemini, openrouter | task-aware-llm-routing, provider-cooldown-rotation, ai-prompt-engineering-safety-review |
+| Ad images and generation | image, render, creative, font, 9:16, picture, create | validated-multimodal-generation, verification-before-completion, agentic-eval |
 | Meta and external APIs | meta, whatsapp, insights, campaign, graph, advantage | meta-ads-campaign-qa, external-api-error-contracts, verification-before-completion |
 | Release, deploy, rollback | release, deploy, rollback, promote, guard | post-deploy-production-guard, vercel-deploy-pipeline |
 | Incident | smoke failed, production is not, outage, incident, down, sev, postmortem | sev-triage, postmortem-writer |
 | CI and workflows | ci, workflow, actions, scheduler, cron | github-actions-hardening, ci-merge-throughput |
-| QA walks and live checks | walk, verify, live check, qa, screenshot | playwright-cli, rendered-ui-evidence |
+| QA walks and live checks | walk, verify, live check, qa, screenshot, explore | playwright-cli, playwright-explore-website, rendered-ui-evidence |
+| Security testing | security review, vulnerability, secrets, injection, access control, dependency audit | security-review, differential-review, security-boundary-contracts |
 | Coordination | queue, handoff, worker, orchestration, roles, skills | multi-worker-delivery, dispatching-parallel-agents, agent-team-orchestration |
 | Execution and CI boundaries | agent, sandbox, container, executable, permission, validator, integrity | execution-boundary-diagnostics, zero-dependency-ci-validators |
 

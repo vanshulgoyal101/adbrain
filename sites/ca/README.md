@@ -15,7 +15,7 @@ A static site. No build step is needed to host it: upload `index.html` and the `
 ## Things to change in one place
 In `build/build.py`:
 - `START`, `SIGNIN`, `LEGAL`: where the buttons and footer links go.
-- `EYY`: the eyyditors.com link shown under the example ads and inside the player.
+- `EYY`: the single studio attribution link under the example ads.
 - `ADS`: which example ads appear in the row, and in what order.
 
 The free trial offer, pricing steps, FAQ text and step text are plain HTML in the `PAGE` string in `build/build.py`. Plan prices are not on the page yet; add them in the pricing section when they are final.
