@@ -16,4 +16,24 @@ describe("Canada home page", () => {
     expect(html).toContain("/ca/assets/");
     expect(html.match(/[^/]assets\/(img|fonts|ads|film)\//g)).toBeNull();
   });
+
+  it("defers hero film loading until the hero is visible", () => {
+    const html = readFileSync(join(process.cwd(), "public/ca/index.html"), "utf8");
+    expect(html).toContain('data-src="/ca/assets/film/adbrain-film.mp4"');
+    expect(html).not.toContain('id="hero-vid" muted playsinline loop preload=');
+  });
+
+  it("uses page-owned player buttons so Escape never lands in native video controls", () => {
+    const html = readFileSync(join(process.cwd(), "public/ca/index.html"), "utf8");
+    const video = html.match(/<video id="v-video"[^>]*>/)?.[0] ?? "";
+    expect(video).not.toMatch(/\bcontrols\b/);
+    expect(html).toContain('id="v-play"');
+    expect(html).toContain('id="v-snd"');
+  });
+
+  it("captures Escape at the window boundary while the ad viewer is open", () => {
+    const app = readFileSync(join(process.cwd(), "sites/ca/build/app.js"), "utf8");
+    expect(app).toContain("viewer.classList.contains('open')");
+    expect(app).toMatch(/e\.stopPropagation\(\);\s*closeAd\(\);\s*\}\s*\}, true\);/);
+  });
 });
