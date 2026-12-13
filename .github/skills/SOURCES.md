@@ -22,6 +22,8 @@ its folder again from a newer commit and change the pin.
 | verification-before-completion | Evidence before saying "done" or "live" | obra/superpowers | MIT |
 | differential-review | Security review of risky diffs | trailofbits/skills | CC-BY-SA-4.0 |
 | github-actions-hardening | CI workflow security | github/awesome-copilot | MIT |
+| agentic-eval | Rubric, judge and refine loops for generated output | github/awesome-copilot | MIT |
+| ai-prompt-engineering-safety-review | Review prompts for injection, leakage, bias and robustness | github/awesome-copilot | MIT |
 | writing-plans | Split work into small tasks | obra/superpowers | MIT |
 | subagent-driven-development | Build a plan with subagents and reviews | obra/superpowers | MIT |
 | dispatching-parallel-agents | Run independent tasks in parallel | obra/superpowers | MIT |
