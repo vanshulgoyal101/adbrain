@@ -173,7 +173,7 @@ export function AssetsLibrary({
       <AssetResultsNotice results={results} words={words} />
       <section>
         <div className="mb-3 flex items-baseline gap-2">
-          <h2 className="text-lg font-semibold text-slate-900">{tn("assets.adsHeading")}</h2>
+          <h2 className="font-display text-lg font-semibold text-slate-900">{tn("assets.adsHeading")}</h2>
           <span className="text-sm text-slate-400">({generated.length})</span>
         </div>
         {generated.length === 0 ? (
