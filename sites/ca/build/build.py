@@ -11,7 +11,7 @@ ASSET = os.environ.get('SITE_ASSET_PREFIX', '')
 START = 'https://adbrain.vanshul.com/login?intro=1'
 SIGNIN = 'https://adbrain.vanshul.com/login?mode=signin'
 LEGAL = 'https://adbrain.vanshul.com'
-EYY = 'https://eyyditors.com'   # the studio that made the example ads
+EYY = 'https://eyyditors.com'   # AdBrain's in-house video studio (our subsidiary)
 
 ARROW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg>'
 LINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>'
@@ -133,9 +133,11 @@ PAGE = f'''<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AdBrain: you build the business, we bring the customers</title>
-<meta name="claude:search" content="Marketing website for AdBrain, a tool that makes ads for local businesses and runs them on Facebook, Instagram, TikTok and WhatsApp. A visitor watches a short motion graphics film inside a phone, scrolls through an animated story of a founder and a pink brain character, tries a daily limit slider, taps example ads to watch them in a small player, and reads about the CA$500 free trial and FAQs. Sky blue, cream and navy landing page with wide bold headings.">
 <meta name="description" content="You build the business, AdBrain brings the customers. It makes your ads and runs them on Facebook, Instagram, TikTok and WhatsApp. Start with a free trial worth CA$500. You pay $0 for it.">
 <meta name="theme-color" content="#8FD2F6">
+<meta name="color-scheme" content="only light">
+<meta name="supported-color-schemes" content="light">
+<meta name="darkreader-lock">
 <meta property="og:type" content="website">
 <meta property="og:title" content="AdBrain: you build the business, we bring the customers">
 <meta property="og:description" content="Ads for local businesses, made and run for you. Customers message you on WhatsApp.">
@@ -262,7 +264,7 @@ PAGE = f'''<!doctype html>
     <p class="sub rv d1">Sized for Facebook, Instagram, TikTok and WhatsApp. Tap any ad to watch it.</p>
   </div>
   <div class="rail" id="rail" tabindex="0" aria-label="Example ads"><ul class="rail-track">{TILES}</ul></div>
-  <p class="ads-note wrap">These example ads were made by <a href="{EYY}" target="_blank" rel="noopener">eyyditors.com {EXT}</a></p>
+  <p class="ads-note wrap">Every ad here was made by AdBrain's in-house creative studio, <a href="{EYY}" target="_blank" rel="noopener">Eyyditors {EXT}</a></p>
 </section>
 
 <!-- 5. PRICING -->
@@ -352,7 +354,6 @@ PAGE = f'''<!doctype html>
   <div class="v-card" role="dialog" aria-modal="true" aria-label="Example ad">
     <video id="v-video" playsinline controls preload="none"></video>
     <button type="button" class="v-x" id="v-x" aria-label="Close"></button>
-    <a class="v-by" href="{EYY}" target="_blank" rel="noopener">Made by <b>eyyditors.com</b> {EXT}</a>
   </div>
 </div>
 
