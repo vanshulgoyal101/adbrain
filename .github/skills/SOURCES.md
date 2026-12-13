@@ -73,3 +73,5 @@ owner, so no licence question. The CTO publishes `Lesson:` lines there.
 | security-boundary-contracts | Tenant and auth boundaries |
 | payment-state-reconciliation | Payment states that match the provider |
 | animated-landing-site | Premium animated marketing site: hero film, scroll story, mobile tests (owner's skill; `vanshulgoyal101/skills@37cbc25091d17f986547ad1378f835d4b9abdc8a`) |
+| seo | Technical SEO, answer engines, structured data and local discovery | magnus919/agent-skills (`seo`) @ `40d68483ff04e9f34487df1f06927aa717593cda` | MIT |
+| copywriting | Clear, evidence-based marketing copy and conversion CTAs | coreyhaines31/marketingskills (`skills/copywriting`) @ `64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1` | MIT |
