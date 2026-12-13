@@ -19,7 +19,7 @@ export function LegalPage({
           {title}
         </h1>
         <p className="mt-4 text-sm text-slate-500">Last updated: {updated}</p>
-        <div className="mt-10 max-w-none text-[1.05rem] leading-8 text-slate-700 [&_a]:inline-flex [&_a]:min-h-[44px] [&_a]:items-center [&_a]:font-semibold [&_a]:text-blue-700 [&_a]:underline [&_h2]:mt-12 [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:tracking-[-.02em] [&_h2]:text-slate-900 [&_li]:mt-2 [&_p]:mt-4 [&_ul]:mt-4 [&_ul]:list-disc [&_ul]:pl-6">
+        <div className="legal-content mt-10 max-w-none text-[1.05rem] leading-8 text-slate-700 [&_a]:font-semibold [&_a]:text-blue-700 [&_a]:underline [&_h2]:mt-12 [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:tracking-[-.02em] [&_h2]:text-slate-900 [&_li]:mt-2 [&_p]:mt-4 [&_ul]:mt-4 [&_ul]:list-disc [&_ul]:pl-6">
           {children}
         </div>
       </main>
