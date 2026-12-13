@@ -44,9 +44,9 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-accent: var(--accent);
   --color-surface-subtle: var(--surface-subtle);
-  /* Archivo carries the wide CA display voice; Noto remains the script fallback. */
-  --font-sans: var(--font-archivo), "Noto Sans Variable", "Noto Sans Devanagari", "Kohinoor Devanagari", "Noto Sans Gurmukhi", "Mukta Mahee", sans-serif;
-  --font-display: var(--font-sans);
+  /* DM Sans remains the Latin face for rupee and Indic coverage; Archivo is the CA display face. */
+  --font-sans: "DM Sans Variable", "Noto Sans Variable", "Noto Sans Devanagari", "Kohinoor Devanagari", "Noto Sans Gurmukhi", "Mukta Mahee", sans-serif;
+  --font-display: var(--font-archivo), var(--font-sans);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --color-primary-hover: var(--primary-hover);
   --color-lime-wash: var(--lime-wash);
