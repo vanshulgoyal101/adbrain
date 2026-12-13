@@ -30,8 +30,10 @@
   --accent-soft: #f2f7fb;
   --surface-subtle: #f2f7fb;
   --surface-strong: #d6f1fe;
+  --milk: #fbf6ee;
   --focus-ring: #14263f;
-  --shadow-soft: 0 14px 30px -14px rgb(20 38 63 / 0.22);
+  --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --shadow-soft: 0 14px 30px -14px rgb(20 38 63 / 0.34);
 }
 
 @theme inline {
@@ -44,6 +46,8 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-accent: var(--accent);
   --color-surface-subtle: var(--surface-subtle);
+  --color-milk: var(--milk);
+  --ease-ca: var(--ease);
   /* DM Sans remains the Latin face for rupee and Indic coverage; Archivo is the CA display face. */
   --font-sans: "DM Sans Variable", "Noto Sans Variable", "Noto Sans Devanagari", "Kohinoor Devanagari", "Noto Sans Gurmukhi", "Mukta Mahee", sans-serif;
   --font-display: var(--font-archivo), var(--font-sans);
@@ -101,16 +105,15 @@
   --text-4xl--line-height: 1.1;
   --font-weight-semibold: 600;
   --font-weight-bold: 600;
-  /* Radius 10 everywhere; 8 for small insets, skeleton lines and counters. */
-  --radius: 8px;
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: 10px;
-  --radius-xl: 10px;
-  --radius-2xl: 10px;
-  /* Flat surfaces: cards and buttons have a line, not a shadow. Only what floats casts one. */
-  --shadow-xs: none;
-  --shadow-sm: 0 1px 2px rgb(16 24 20 / 0.06);
+  /* CA surfaces use softer corners and depth reserved for floating elements. */
+  --radius: 12px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-2xl: 28px;
+  --shadow-xs: 0 2px 6px -2px rgb(20 38 63 / 0.12);
+  --shadow-sm: 0 14px 30px -14px rgb(20 38 63 / 0.22);
 }
 
 html {
