@@ -69,7 +69,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 | CI and workflows | ci, workflow, actions, scheduler, cron | github-actions-hardening, ci-merge-throughput |
 | QA walks and live checks | walk, verify, live check, qa, screenshot, explore | playwright-cli, playwright-explore-website, rendered-ui-evidence |
 | Security testing | security review, vulnerability, secrets, injection, access control, dependency audit | security-review, differential-review, security-boundary-contracts |
-| Coordination | queue, handoff, worker, orchestration, roles, skills | multi-worker-delivery, dispatching-parallel-agents |
+| Coordination | queue, handoff, worker, orchestration, roles, skills | multi-worker-delivery, dispatching-parallel-agents, agent-team-orchestration |
+| Execution and CI boundaries | agent, sandbox, container, executable, permission, validator, integrity | execution-boundary-diagnostics, zero-dependency-ci-validators |
 
 ## Engineering
 
