@@ -55,7 +55,7 @@ export function ComposerPanel({ s }: { s: ComposerScope }) {
         <>
           {/* #1164: one exit above the page (Close); starting over lives with the setup it discards. */}
           <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3">
-            <h2 className="text-[17px] font-semibold text-slate-950">{tc("composer.title")}</h2>
+            <h2 className="font-display text-[17px] font-semibold text-slate-950">{tc("composer.title")}</h2>
             {showComposer && <Button variant="ghost" size="sm" onClick={startNewCampaign}><Trash2 className="h-4 w-4" aria-hidden="true" />{tc("composer.discard")}</Button>}
           </div>
           {approved.length > 0 && connectedForDraft ? (

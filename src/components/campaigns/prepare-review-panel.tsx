@@ -89,7 +89,7 @@ export function PrepareReviewPanel({
     <div className={cn("rounded-lg border bg-white p-4 text-sm text-slate-700 sm:p-5", prepareReview.review.canCreatePaused ? "border-slate-200" : "border-amber-300")}>
       {(
         <>
-          <h3 className="flex items-start gap-2 text-[17px] font-semibold text-slate-950">
+          <h3 className="font-display flex items-start gap-2 text-[17px] font-semibold text-slate-950">
             {prepareReview.review.canCreatePaused
               ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
               : <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />}

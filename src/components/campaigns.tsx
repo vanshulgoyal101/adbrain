@@ -358,7 +358,7 @@ function BusinessCampaigns({
           campaignQuery={campaignQuery} setCampaignQuery={setCampaignQuery} statusFilter={statusFilter} setStatusFilter={setStatusFilter} />
         {liveCount === 0 && !campaignQuery && statusFilter === "all" && (
           <div className="flex flex-col items-center gap-3 border-y border-slate-200 py-12 text-center">
-            <h3 className="font-semibold text-slate-900">{tc(hasHistory ? "empty.noneRunning" : "empty.none")}</h3>
+            <h3 className="font-display font-semibold text-slate-900">{tc(hasHistory ? "empty.noneRunning" : "empty.none")}</h3>
             <p className="max-w-sm text-sm text-slate-600">{savedDrafts.length ? tc("empty.drafts", { n: savedDrafts.length }) : tc("empty.start")}</p>
             {!showComposer && !hasHistory && <Button id="campaigns-empty-new" onClick={toggleComposer} aria-controls="campaign-composer"><Plus className="h-4 w-4" aria-hidden="true" />{tc("header.newCampaign")}</Button>}
           </div>
