@@ -29,6 +29,8 @@ its folder again from a newer commit and change the pin.
 | dispatching-parallel-agents | Run independent tasks in parallel | obra/superpowers | MIT |
 | accessibility | WCAG 2.2 audit and fixes (contrast, focus, ARIA, targets) | addyosmani/web-quality-skills | MIT |
 | vercel-react-view-transitions | React `<ViewTransition>` page and element animation | vercel-labs/agent-skills (`react-view-transitions`) | MIT (skill frontmatter) |
+| vercel-optimize | Metric-first Vercel cost and speed audit (Active CPU, invocations, caching) | vercel-labs/agent-skills (`vercel-optimize`) | MIT (upstream README) |
+| github-actions-efficiency | Cut CI minutes without hiding required checks | github/awesome-copilot | MIT |
 | vercel-composition-patterns | Compound components, no boolean-prop sprawl, React 19 APIs | vercel-labs/agent-skills (`composition-patterns`) | MIT (skill frontmatter) |
 | vercel-deploy-pipeline | Promote, roll back and canary on Vercel (DevOps; our release rules win) | SkillMedev/skills | MIT |
 | sev-triage | Severity call before root cause when production breaks | SkillMedev/skills | MIT |
@@ -43,7 +45,7 @@ in its README and ships no license file.
 ## Pins (Oct 24, 2026)
 
 - anthropics/skills `dbd4588f9e1033efb41dad4bef2f7947c8993d44`
-- vercel-labs/agent-skills `063bee94c3f4df8453406c830b0a7df0f2860278` (react-best-practices, web-design-guidelines); `18e8440f8e9eebe072fe1617bf19af957e942a97` (react-view-transitions, composition-patterns, #3616)
+- vercel-labs/agent-skills `063bee94c3f4df8453406c830b0a7df0f2860278` (react-best-practices, web-design-guidelines); `18e8440f8e9eebe072fe1617bf19af957e942a97` (react-view-transitions, composition-patterns, #3616, vercel-optimize, #3619)
 - vercel-labs/web-interface-guidelines `434b7f91364665f2f733b310ec54809bf8f37937`
 - vercel/next.js (canary) `8b583887cee277dd7036bcfdfeafbd1d6e37fc59`
 - addyosmani/web-quality-skills `afa8da942115f2961fdbfa80807ea0b232ff6c00`
@@ -51,7 +53,7 @@ in its README and ships no license file.
 - microsoft/playwright-cli `b1a5903c5b633b8c9f843ad7b629c2a78437040c`
 - obra/superpowers `2ce8aa15d05bd57213e6f746f953aafb7ded7a8b`
 - trailofbits/skills `196a9073ab10d35bacf111f945e02c00b2c6883a`
-- github/awesome-copilot `d85f762d6e521abf5fe16703946e9b38adc42da7`
+- github/awesome-copilot `d85f762d6e521abf5fe16703946e9b38adc42da7`; `661f6a79af554bc8dde726805b757a35b3a6224a` (github-actions-efficiency, #3619)
 - SkillMedev/skills `97a13607d669157a4a16d5ba79b77f208319f7b9` (small repo, content read by the CTO before adoption, #408)
 
 ## Our own skills (vanshulgoyal101/skills)
