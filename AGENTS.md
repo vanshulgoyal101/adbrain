@@ -66,7 +66,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 | Incident | smoke failed, production is not, outage, incident, down, sev, postmortem | sev-triage, postmortem-writer |
 | CI and workflows | ci, workflow, actions, scheduler, cron | github-actions-hardening, ci-merge-throughput |
 | QA walks and live checks | walk, verify, live check, qa, screenshot | playwright-cli, rendered-ui-evidence |
-| Coordination | queue, handoff, worker, orchestration, roles, skills | multi-worker-delivery, dispatching-parallel-agents |
+| Coordination | queue, handoff, worker, orchestration, roles, skills | multi-worker-delivery, dispatching-parallel-agents, agent-team-orchestration |
+| Execution and CI boundaries | agent, sandbox, container, executable, permission, validator, integrity | execution-boundary-diagnostics, zero-dependency-ci-validators |
 
 ## Engineering
 
