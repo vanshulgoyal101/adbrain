@@ -23,6 +23,9 @@ its folder again from a newer commit and change the pin.
 | writing-plans | Split work into small tasks | obra/superpowers | MIT |
 | subagent-driven-development | Build a plan with subagents and reviews | obra/superpowers | MIT |
 | dispatching-parallel-agents | Run independent tasks in parallel | obra/superpowers | MIT |
+| accessibility | WCAG 2.2 audit and fixes (contrast, focus, ARIA, targets) | addyosmani/web-quality-skills | MIT |
+| vercel-react-view-transitions | React `<ViewTransition>` page and element animation | vercel-labs/agent-skills (`react-view-transitions`) | MIT (skill frontmatter) |
+| vercel-composition-patterns | Compound components, no boolean-prop sprawl, React 19 APIs | vercel-labs/agent-skills (`composition-patterns`) | MIT (skill frontmatter) |
 | vercel-deploy-pipeline | Promote, roll back and canary on Vercel (DevOps; our release rules win) | SkillMedev/skills | MIT |
 | sev-triage | Severity call before root cause when production breaks | SkillMedev/skills | MIT |
 | postmortem-writer | Blameless postmortem with a log timeline and owned actions | SkillMedev/skills | MIT |
@@ -36,7 +39,7 @@ in its README and ships no license file.
 ## Pins (Oct 24, 2026)
 
 - anthropics/skills `dbd4588f9e1033efb41dad4bef2f7947c8993d44`
-- vercel-labs/agent-skills `063bee94c3f4df8453406c830b0a7df0f2860278`
+- vercel-labs/agent-skills `063bee94c3f4df8453406c830b0a7df0f2860278` (react-best-practices, web-design-guidelines); `18e8440f8e9eebe072fe1617bf19af957e942a97` (react-view-transitions, composition-patterns, #3616)
 - vercel-labs/web-interface-guidelines `434b7f91364665f2f733b310ec54809bf8f37937`
 - vercel/next.js (canary) `8b583887cee277dd7036bcfdfeafbd1d6e37fc59`
 - addyosmani/web-quality-skills `afa8da942115f2961fdbfa80807ea0b232ff6c00`
