@@ -38,7 +38,7 @@ export function CampaignListHeader({
   return (
     <>
         <div className="mb-3 flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <h2 className="text-lg font-semibold text-slate-900">
+          <h2 className="font-display text-lg font-semibold text-slate-900">
             {tc("header.title")}{" "}
             <span className="font-normal text-slate-400">
               ({liveCount})

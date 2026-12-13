@@ -21,7 +21,7 @@ export function LeadInboxEmpty({ metaReady, offerAlerts, addEnquiryFor, words }:
   const solid = !metaReady || offerAlerts;
   return (
     <section aria-labelledby="enquiries-empty-title" className="mt-4 flex max-w-xl flex-col items-start gap-2">
-      <h2 id="enquiries-empty-title" className="text-[17px] font-semibold leading-6 text-slate-900">{t("arrival.title")}</h2>
+      <h2 id="enquiries-empty-title" className="font-display text-[17px] font-semibold leading-6 text-slate-900">{t("arrival.title")}</h2>
       <p className="text-[15px] leading-[22px] text-slate-600">{t(metaReady ? "arrival.ready" : "arrival.notReady")}</p>
       <Link href={!metaReady ? "/settings" : offerAlerts ? "/settings#whatsapp-alerts-title" : "/campaigns"}
         className={`mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md px-4 text-sm font-medium sm:w-auto ${solid

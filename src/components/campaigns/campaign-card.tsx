@@ -100,7 +100,7 @@ export function CampaignCard({
     <article aria-labelledby={`campaign-${c.id}-name`} className="flex flex-col gap-3 border-b border-slate-200 py-5">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <h3 id={`campaign-${c.id}-name`} className="min-w-0 wrap-break-word font-semibold text-slate-900">
+        <h3 id={`campaign-${c.id}-name`} className="font-display min-w-0 wrap-break-word font-semibold text-slate-900">
           {c.name ?? `${business.name} — ${c.objective}`}
         </h3>
         <Status tone={campaignStatus(c).tone} className="text-sm text-slate-600">
