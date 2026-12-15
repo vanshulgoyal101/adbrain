@@ -497,6 +497,8 @@ ol,ul{padding:0;list-style:none}
 :target{scroll-margin-top:88px}
 
 @media (max-width:380px){.ring{left:-14px}}
+/* phones: the badge sits on the card's top-right so it clears the "Ad 2 of 3" pill and stays inside the screen */
+@media (max-width:599px){.ring{left:auto;right:8px;top:-56px;width:92px;height:92px}.ring b{inset:17px;font-size:10.5px}}
 
 /* ---------- phones: bottom action, swipe row, bigger touch targets, lighter effects ---------- */
 .dock{display:none}
