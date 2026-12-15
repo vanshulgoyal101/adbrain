@@ -19,12 +19,13 @@ import { parseArgs } from "node:util";
 import { chromium } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { browserCookies, localEnv, mintTestSession, testSessionConfig } from "./lib/test-session.mjs";
+import { PRODUCTION_ORIGIN } from "./lib/production-origin.mjs";
 import { syntheticSession } from "./lib/ui-gate-synthetic.mjs";
 import { compareScreenshots, isHydrationError, isVisualRegression, missingScreens } from "./lib/ui-visual.mjs";
 
 const { values: args } = parseArgs({
   options: {
-    origin: { type: "string", default: "https://adbrain.vanshul.com" },
+    origin: { type: "string", default: PRODUCTION_ORIGIN },
     out: { type: "string", default: ".superpowers/ui-gate/run" },
     compare: { type: "string" },
     "compare-only": { type: "boolean", default: false },
@@ -39,7 +40,7 @@ const { values: args } = parseArgs({
   },
 });
 const origin = new URL(args.origin).origin;
-assert.ok(origin === "https://adbrain.vanshul.com" || new URL(origin).hostname === "localhost", "The gate runs against production or localhost only.");
+assert.ok(origin === PRODUCTION_ORIGIN || new URL(origin).hostname === "localhost", "The gate runs against production or localhost only.");
 
 const PUBLIC_PAGES = [["home", "/"], ["login", "/login"], ["ideas", "/ideas"], ["idea", "/ideas/rooftop-solar"], ["privacy", "/privacy"], ["terms", "/terms"], ["guides", "/guides"]];
 const OWNER_PAGES = [["dashboard", "/dashboard"], ["brand", "/brand"], ["create", "/create"], ["review", "/studio"], ["campaigns", "/campaigns"], ["enquiries", "/leads"]];

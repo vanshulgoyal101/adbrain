@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { SourceTextModule, SyntheticModule, createContext } from "node:vm";
+import { PRODUCTION_HOST } from "./lib/production-origin.mjs";
 
 const source = readFileSync(new URL("./production-guard.mjs", import.meta.url), "utf8");
 const bad = { uid: "dpl_bad", url: "bad.invalid", created: 200, meta: { githubCommitSha: "bad-deploy" } };
@@ -25,7 +26,7 @@ async function rollback({ current = [served(bad), served(bad)], deployments = [n
         const state = failedShas.includes(commit) ? "failure" : "success";
         return { ok: true, json: async () => [{ context: "production-guard", state }] };
       }
-      if (url.pathname === "/v13/deployments/adbrain.vanshul.com") {
+      if (url.pathname === `/v13/deployments/${PRODUCTION_HOST}`) {
         const deployment = promotions.length ? served(prior) : current[Math.min(reads++, current.length - 1)];
         if (deployment instanceof Error) throw deployment;
         return { ok: true, json: async () => deployment };
@@ -44,6 +45,11 @@ async function rollback({ current = [served(bad), served(bad)], deployments = [n
           assert.deepEqual(Array.from(args.slice(0, 3)), ["--yes", "vercel@60.1.3", "promote"]);
           promotions.push(args[3]);
         });
+      }, { context });
+    }
+    if (specifier === "./lib/production-origin.mjs") {
+      return new SyntheticModule(["PRODUCTION_HOST"], function () {
+        this.setExport("PRODUCTION_HOST", PRODUCTION_HOST);
       }, { context });
     }
     assert.equal(specifier, "node:fs");

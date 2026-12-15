@@ -65,7 +65,7 @@ deletes everything afterwards. DevOps runs it every Monday.
 anyone watching (owner-approved automatic rollback, #111):
 
 - **After each successful Production deployment** it waits until
-  `adbrain.vanshul.com` serves that commit, then runs
+  `adbrain.ca` serves that commit, then runs
   `npm run smoke:core`, which views five pages read-only and then prepares one campaign review without sending it, then drives one-tap Go live to its preflight with create and activation blocked (one retry after 60 s). If the smoke still fails, it rolls
   production back to the newest earlier READY production deployment whose own smoke did not
   fail (the guard records each verdict as a `production-guard` commit status, #3425) and opens a
@@ -159,5 +159,5 @@ an incident there (#1457):** once the fix is merged, promote the deployment of *
 HEAD** (not the one you rolled back from; find it with
 `gh api "repos/vanshulgoyal101/adbrain/deployments?environment=Production&per_page=1"`)
 with `npx --yes vercel@60.1.3 promote <deployment-url> --scope vanshul-goyals-projects`,
-then confirm `curl -sI https://adbrain.vanshul.com/ | grep -i x-adbrain-release` shows
+then confirm `curl -sI https://adbrain.ca/ | grep -i x-adbrain-release` shows
 main HEAD. The next deploy's guard fails if the domain is still pinned.

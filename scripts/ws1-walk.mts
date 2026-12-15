@@ -16,8 +16,9 @@ import { honestCopyFindings } from "../src/lib/copy/honest-copy-rules";
 import { SMOKE_FENCE_HEADER, fenceStop, policyParity, ws1WalkOutcome } from "./lib/smoke-fence.mjs";
 import { foreignFindings, parseMarket } from "./lib/walk-market.mjs";
 import { localEnv, signInBrowser, testSessionConfig } from "./lib/test-session.mjs";
+import { PRODUCTION_ORIGIN } from "./lib/production-origin.mjs";
 
-const origin = "https://adbrain.vanshul.com";
+const origin = PRODUCTION_ORIGIN;
 const env = await localEnv();
 const market = parseMarket(process.argv);
 const { WS1_EMAIL, WS1_CA_EMAIL, WS1_US_EMAIL } = process.env;
