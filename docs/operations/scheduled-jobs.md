@@ -12,7 +12,7 @@ Part of [Operations](README.md).
 on every run, so results are ≤ 60 minutes old; #992). `adbrain-dispatch-workflows`
 runs at :12/:42 and calls `/api/cron/dispatch-workflows`, which dispatches an
 allowlisted workflow on `main` only when GitHub missed its slot (#2593). Each job runs `private.call_cron_route(path)`, which sends the
-GET through `pg_net` with the secret from Supabase Vault (`adbrain_cron_secret`, equal
+GET through `pg_net` to `https://adbrain.ca` (the canonical host; a cross-host redirect drops the secret, #3667) with the secret from Supabase Vault (`adbrain_cron_secret`, equal
 to the production `CRON_SECRET`); without that Vault secret every job is a no-op.
 `adbrain-cron-history-cleanup` keeps 7 days of `cron.job_run_details`. Inspect with
 `select jobname, schedule, active from cron.job` and
