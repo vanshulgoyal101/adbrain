@@ -24,9 +24,9 @@ export function WhatsAppStatusPanel({ businessId, initialStatus, words }: { busi
     }
   }
 
-  return <section aria-labelledby="whatsapp-status-title" className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
+  return <section aria-labelledby="whatsapp-status-title" className="space-y-3 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
     <div className="flex items-center justify-between gap-3">
-      <h2 id="whatsapp-status-title" className="flex items-center gap-2 font-semibold text-slate-900">
+      <h2 id="whatsapp-status-title" className="font-display flex items-center gap-2 font-semibold text-slate-900">
         <MessageCircle aria-hidden="true" className="h-5 w-5 text-emerald-600" />
         {t("whatsappStatus.title")}
       </h2>

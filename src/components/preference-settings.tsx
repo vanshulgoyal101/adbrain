@@ -78,7 +78,7 @@ export function PreferenceSettings({ businessId, initialState = null, words }: {
       {confirmDialog}
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 id="preferences-heading" className="text-lg font-semibold text-slate-900">{t("preferences.title")}</h2>
+        <h2 id="preferences-heading" className="font-display text-lg font-semibold text-slate-900">{t("preferences.title")}</h2>
         <p className="text-sm text-slate-600">{t("preferences.intro")}</p>
       </div>
       {state && <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-slate-700">

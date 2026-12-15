@@ -15,8 +15,8 @@ export function SettingsLoading({ label, status = `Loading ${label}`, tall, prim
   primary?: boolean;
 }) {
   return <section role="status" aria-label={status} data-settings-primary-loading={primary ? "" : undefined}
-    className={`${tall ? "min-h-[22rem]" : "min-h-64"} space-y-5 rounded-lg border border-slate-200 bg-white p-6`}>
-    <h2 className="font-semibold text-slate-900">{label}</h2>
+    className={`${tall ? "min-h-[22rem]" : "min-h-64"} space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm`}>
+    <h2 className="font-display font-semibold text-slate-900">{label}</h2>
     <div aria-hidden="true" className="space-y-4 motion-safe:animate-pulse">
       <div className="h-4 w-3/4 rounded bg-slate-100" />
       <div className="h-10 rounded bg-slate-100" />
