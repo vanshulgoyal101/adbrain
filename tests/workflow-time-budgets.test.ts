@@ -339,7 +339,7 @@ printf 200
     expect(result.calls[1]).toContain("--connect-timeout 10 --max-time 10");
     for (const call of result.calls) {
       expect(call).toContain("Authorization: Bearer test-cron-secret");
-      expect(call).toContain("https://adbrain.vanshul.com/api/cron/meta-parent-health");
+      expect(call).toContain("https://adbrain.ca/api/cron/meta-parent-health");
     }
     expect(result.stdout).toContain("retry");
     expect(result.stdout).toContain("HTTP 200");

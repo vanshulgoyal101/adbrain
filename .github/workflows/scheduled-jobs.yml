@@ -27,7 +27,7 @@ jobs:
         shell: bash
     env:
       CRON_SECRET: ${{ secrets.CRON_SECRET }}
-      BASE: https://adbrain.vanshul.com
+      BASE: https://adbrain.ca
     steps:
       - name: Scheduler health
         env:
@@ -332,7 +332,7 @@ jobs:
           [ -n "$CRON_SECRET" ] || { echo "CRON_SECRET not set; parent token check skipped"; exit 0; }
           parent_health() {
             rm -f parent.json &&
-              curl -sS --connect-timeout 10 --max-time "$1" -o parent.json -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" https://adbrain.vanshul.com/api/cron/meta-parent-health
+              curl -sS --connect-timeout 10 --max-time "$1" -o parent.json -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" https://adbrain.ca/api/cron/meta-parent-health
           }
           if code=$(parent_health 30); then
             :
