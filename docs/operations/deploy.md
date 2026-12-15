@@ -7,7 +7,7 @@ promotion rules live in [Release Workflow](releasing.md); configuration defaults
 live in [Configuration](configuration.md). AdBrain requires a dynamic Node/Next.js
 host and Supabase Auth/Postgres/Storage, not a static export.
 
-Production is `main`, deployed by Vercel to `https://adbrain.vanshul.com` (Node 24.x,
+Production is `main`, deployed by Vercel to `https://adbrain.ca` (primary; `adbrain.vanshul.com` and `www.adbrain.ca` 308-redirect to it, #3658) (Node 24.x,
 hnd1). Read the live SHA with `node scripts/production-guard.mjs live`.
 
 | Target | Safe starting point | Do not assume |

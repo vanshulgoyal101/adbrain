@@ -4,8 +4,9 @@
 import { parseArgs } from "node:util";
 import { chromium } from "@playwright/test";
 import { localEnv, signInBrowser, testSessionConfig } from "./lib/test-session.mjs";
+import { PRODUCTION_ORIGIN } from "./lib/production-origin.mjs";
 
-const origin = "https://adbrain.vanshul.com";
+const origin = PRODUCTION_ORIGIN;
 const { values } = parseArgs({ options: { runs: { type: "string", default: "5" }, pages: { type: "string", default: "/dashboard,/campaigns,/brand" } } });
 const runs = Number(values.runs);
 if (!Number.isInteger(runs) || runs < 1 || runs > 20) throw new Error("--runs must be 1-20.");
