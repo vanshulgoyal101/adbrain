@@ -64,12 +64,12 @@ export function ResultsCardOffer({ businessId, caption, words }: { businessId: s
   const busy = state === "busy";
   const ready = Boolean(card && card.footer === footer);
   return (
-    <section aria-label={words.title} className="flex gap-4 rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
+    <section aria-label={words.title} className="flex gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="aspect-[9/16] w-24 shrink-0 overflow-hidden rounded-md bg-slate-100 sm:w-28">
         {card && <img src={card.url} alt={words.preview} className="h-full w-full object-cover" />}
       </div>
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-slate-900">{words.title}</p>
+        <p className="font-display text-sm font-semibold text-slate-900">{words.title}</p>
         <p className="mt-1 text-sm text-slate-600">{words.body}</p>
         <label className="mt-3 flex min-h-11 items-center gap-2 text-sm text-slate-700">
           <input type="checkbox" className="size-4" checked={footer} disabled={busy} onChange={(event) => { setFailed(false); setFooter(event.target.checked); }} />

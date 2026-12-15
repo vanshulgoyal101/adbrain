@@ -7,9 +7,10 @@
 //   served <sha>              no token: wait up to 6 min for the domain's X-AdBrain-Release to be <sha> (#1457)
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
+import { PRODUCTION_HOST } from "./lib/production-origin.mjs";
 
 const team = "vanshul-goyals-projects";
-const domain = "adbrain.vanshul.com";
+const domain = PRODUCTION_HOST;
 const token = process.env.VERCEL_TOKEN;
 
 /** Strips the token and anything shaped like a Vercel token from text bound for logs or issues. */

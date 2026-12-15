@@ -18,8 +18,8 @@ export function HomeWeekCard({ summary, locale = "en" }: { summary: WeekSummary;
   if (hidden) return null;
   const spend = formatMoney(Math.round(summary.spend));
   return (
-    <section aria-labelledby="week-title" className="relative rounded-lg border border-slate-200 bg-white p-4 pr-12">
-      <h2 id="week-title" className="text-base font-semibold text-slate-900">
+    <section aria-labelledby="week-title" className="relative rounded-xl border border-slate-200 bg-white p-4 pr-12 shadow-sm">
+      <h2 id="week-title" className="font-display text-base font-semibold text-slate-900">
         {t("weekTitle", { chats: summary.chats, enquiries: summary.enquiries, spend })}
       </h2>
       {summary.bestAd && <p className="mt-1 text-sm text-slate-700">{t("weekBest", { name: summary.bestAd })}</p>}

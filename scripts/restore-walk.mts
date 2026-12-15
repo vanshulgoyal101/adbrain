@@ -13,8 +13,9 @@ import { PAGE_STATE_LOCALE_COOKIE, pageStateWords } from "../src/i18n/page-state
 import { SMOKE_FENCE_HEADER } from "./lib/smoke-fence.mjs";
 import { LOCALES, SCREENS, VIEWPORTS, restoreWalkOutcome, screenFindings, summaryTable } from "./lib/restore-walk-rules.mjs";
 import { localEnv, signInBrowser, testSessionConfig } from "./lib/test-session.mjs";
+import { PRODUCTION_ORIGIN } from "./lib/production-origin.mjs";
 
-const origin = "https://adbrain.vanshul.com";
+const origin = PRODUCTION_ORIGIN;
 const email = process.env.RESTORE_WALK_EMAIL;
 const plant = process.argv.includes("--plant");
 const outIndex = process.argv.indexOf("--out");

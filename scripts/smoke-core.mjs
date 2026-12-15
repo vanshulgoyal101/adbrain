@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import { chromium } from "@playwright/test";
 import { makesFreePictures } from "./lib/internal-accounts.mjs";
 import { localEnv, signInBrowser, testSessionConfig } from "./lib/test-session.mjs";
+import { PRODUCTION_ORIGIN } from "./lib/production-origin.mjs";
 import { pictureSources } from "./lib/smoke-pictures.mjs";
 import { forgiveRecoveredBusyTurns } from "./lib/smoke-console.mjs";
 import { createFailureLines, parseCreateStream } from "./lib/smoke-create-failures.mjs";
 import { FENCE_CAPABILITY_HEADER, SMOKE_FENCE_HEADER, fenceHeaderValue, fenceSkipNote, fenceStop } from "./lib/smoke-fence.mjs";
 
-const origin = "https://adbrain.vanshul.com";
+const origin = PRODUCTION_ORIGIN;
 const modes = new Set(process.argv.slice(2));
 const mutating = ["--create", "--campaign", "--picture", "--prepare"];
 if ([...modes].some((mode) => ![...mutating, "--draft-only", "--help"].includes(mode))) {

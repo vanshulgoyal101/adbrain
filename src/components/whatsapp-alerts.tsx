@@ -56,7 +56,7 @@ export function WhatsAppAlerts({ businessId, initial, locale = "en", preview }: 
   </div>;
 
   return <section aria-labelledby="whatsapp-alerts-title" className="rounded-lg border border-slate-200 bg-white p-6">
-    <h2 id="whatsapp-alerts-title" className="flex items-center gap-2 font-semibold text-slate-900"><MessageCircle className="h-4 w-4" aria-hidden="true" />{t("alertsTitle")}</h2>
+    <h2 id="whatsapp-alerts-title" className="font-display flex items-center gap-2 font-semibold text-slate-900"><MessageCircle className="h-4 w-4" aria-hidden="true" />{t("alertsTitle")}</h2>
     <p className="mt-1 text-sm text-slate-600">{t("alertsIntro")}</p>
     {!confirmed && numberStep}
     <div className="mt-4 grid gap-3">

@@ -69,7 +69,7 @@ export default async function SettingsPage({
   if (!business) {
     return (
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">{t("page.title")}</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-[-0.01em] text-slate-950">{t("page.title")}</h1>
         <Card className="mt-6">
           <CardContent className="flex flex-col items-start gap-4 p-8">
             <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
