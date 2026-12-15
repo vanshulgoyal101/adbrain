@@ -64,7 +64,7 @@ export function PrivacyRequests({ initialRequests = null, initialOperatorAvailab
   return <section aria-labelledby="privacy-requests-title" className="space-y-4 border-t border-slate-200 pt-6">
       {confirmDialog}
     <div>
-      <h2 id="privacy-requests-title" className="text-lg font-semibold text-slate-900">{t("privacy.title")}</h2>
+      <h2 id="privacy-requests-title" className="font-display text-lg font-semibold text-slate-900">{t("privacy.title")}</h2>
       <p className="text-sm text-slate-600">{t("privacy.intro")}</p>
       <a href="/data-deletion" className="inline-flex min-h-11 items-center text-sm font-medium text-blue-700 underline">{t("privacy.details")}</a>
     </div>
