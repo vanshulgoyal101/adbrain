@@ -35,6 +35,7 @@ const metaSettleMigration = await readFile(join(root, "db/migrations/20261023_me
 const operatorFundedMigration = await readFile(join(root, "db/migrations/20261023_operator_funded_businesses.sql"), "utf8");
 const manualEnquiryMigration = await readFile(join(root, "db/migrations/20261024_manual_whatsapp_enquiries.sql"), "utf8");
 const schedulerMigration = await readFile(join(root, "db/migrations/20261024_scheduler_pg_cron.sql"), "utf8");
+const cronHostMigration = await readFile(join(root, "db/migrations/20261215_cron_route_canonical_host.sql"), "utf8");
 const advisorsMigration = await readFile(join(root, "db/migrations/20261024_security_advisors.sql"), "utf8");
 const managedAccountsMigration = await readFile(join(root, "db/migrations/20261025_managed_meta_accounts.sql"), "utf8");
 const provisionLeaseMigration = await readFile(join(root, "db/migrations/20261025_managed_provision_lease.sql"), "utf8");
@@ -3766,7 +3767,7 @@ async function verifyScheduler(db, database) {
       assert.equal(await call("/api/cron/sync-leads"), "7");
       for (const path of ["/api/leads", "/api/cron/../leads", "https://example.invalid/api/cron/x"]) assert.equal(await call(path), null);
       assert.deepEqual((await db.query("select url, headers, timeout from net.calls")).rows,
-        [{ url: "https://adbrain.vanshul.com/api/cron/sync-leads", headers: { Authorization: "Bearer fixture-cron-value" }, timeout: 70000 }]);
+        [{ url: "https://adbrain.ca/api/cron/sync-leads", headers: { Authorization: "Bearer fixture-cron-value" }, timeout: 70000 }]);
     } finally {
       await db.query("rollback");
     }
@@ -4284,6 +4285,8 @@ async function verify(database, source, integrityMigration, customerOnly = false
       await verifyOperatorFunded(db,database);
       await db.query(schedulerMigration);
       await db.query(schedulerMigration);
+      await db.query(cronHostMigration);
+      await db.query(cronHostMigration);
       await verifyScheduler(db,database);
       await db.query(managedAccountsMigration);
       await db.query(managedAccountsMigration);
