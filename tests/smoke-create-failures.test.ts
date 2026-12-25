@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { createFailureLines, parseCreateStream } from "../scripts/lib/smoke-create-failures.mjs";
+import { ASSISTANT_TURNS_BUDGET_MS, ASSISTANT_TURN_WAIT_MS, createFailureLines, parseCreateStream } from "../scripts/lib/smoke-create-failures.mjs";
 
 describe("parseCreateStream (#2504)", () => {
   it("returns the final result and counts streamed ads, skipping cut-off lines", () => {
@@ -104,5 +105,14 @@ describe("createFailureLines (#2504)", () => {
     expect(createFailureLines({ expected: 3, saved: null, failures: null, usage: [] })).toEqual([
       "NOTE failed attempts: none recorded for this run",
     ]);
+  });
+});
+
+describe("assistant turn wait (#3686)", () => {
+  it("outlasts the page's request limit, so a slow turn ends in Try again, not a smoke failure", () => {
+    const limit = Number(/AbortSignal\.timeout\((\d[\d_]*)\)/.exec(readFileSync("src/components/ad-assistant/requests.ts", "utf8"))![1].replaceAll("_", ""));
+    expect(ASSISTANT_TURN_WAIT_MS).toBeGreaterThan(limit + 10_000);
+    expect(ASSISTANT_TURNS_BUDGET_MS).toBeLessThanOrEqual(300_000);
+    expect(readFileSync("scripts/smoke-core.mjs", "utf8")).not.toMatch(/generate\.or\(decision\)\.or\(retry\)\.first\(\)\.waitFor\(\{ state: "visible", timeout: 60_000/);
   });
 });
