@@ -5,6 +5,15 @@
  */
 
 /**
+ * #3686: one assistant turn can legitimately take the page's whole 50 s request limit (`requestStep`'s
+ * `AbortSignal.timeout`) before "Try again" appears; the smoke waits longer than that, so a slow turn is
+ * pressed through like a failed one instead of failing the run with "no paid request sent".
+ */
+export const ASSISTANT_TURN_WAIT_MS = 75_000;
+/** All the assistant turns together; the 14 min workflow budget still has to fit the generation after them. */
+export const ASSISTANT_TURNS_BUDGET_MS = 300_000;
+
+/**
  * The Create NDJSON stream: the final `result` event and the ads that arrived on the way.
  * @param {string} text
  * @returns {{ result: { status: number, body: any } | null, streamed: number }}
