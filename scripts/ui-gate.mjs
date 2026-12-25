@@ -112,6 +112,15 @@ async function measure(page, path, file, prepare) {
   await page.waitForTimeout(1_500);
   if (prepare) await prepare(page);
   const vitals = await page.evaluate(() => window.__vitals);
+  // #3690: lazy images far below the fold (home's video posters) load only once scrolled near; a full-page shot never
+  // scrolls, so base and head differed by whether a poster had arrived. Walk the page, then wait for every image.
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.body.scrollHeight; y += window.innerHeight) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 100)); }
+    await Promise.race([
+      Promise.all([...document.images].map((img) => img.complete ? null : new Promise((r) => { img.addEventListener("load", r, { once: true }); img.addEventListener("error", r, { once: true }); }))),
+      new Promise((r) => setTimeout(r, 5_000)),
+    ]);
+  });
   await page.evaluate(() => {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     window.scrollTo(0, 0);
