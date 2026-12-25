@@ -71,6 +71,7 @@ non-core crons return `204` right after the bearer check, with no database, Meta
 | **Cron-origin Vercel calls** | **1,537** | **357** (-77%) |
 
 enforce-spend, sync-leads and dispatch-workflows run every 30 minutes (48 calls a day each) and refresh-results hourly (24).
+**#3687 (Active CPU, no plan upgrade):** the workflow's backup `enforce-spend` and `sync-leads` calls run only when `scheduler-health` lists that job overdue, when its answer is unreadable, or on every 4th launch (pg_cron already runs them every 30 minutes). Nominal workflow calls drop by about 44 a day (48 → 4). Before (Vercel `/v2/usage`, Dec 17–24): 0.45–0.54 GB-h and 1,230–1,700 invocations a day, 48 of them errors (`dispatch-workflows` 503, #3682). Revert by deleting the skip line in those two steps.
 Pause it with `gh workflow disable scheduled-jobs.yml`; resume
 with `gh workflow enable scheduled-jobs.yml`; run once with `gh workflow run scheduled-jobs.yml`.
 Each run also scans issue/PR bodies and comments since the previous run for customer data
