@@ -5,7 +5,7 @@ import { localEnv, signInBrowser, testSessionConfig } from "./lib/test-session.m
 import { PRODUCTION_ORIGIN } from "./lib/production-origin.mjs";
 import { pictureSources } from "./lib/smoke-pictures.mjs";
 import { forgiveRecoveredBusyTurns } from "./lib/smoke-console.mjs";
-import { createFailureLines, parseCreateStream } from "./lib/smoke-create-failures.mjs";
+import { ASSISTANT_TURNS_BUDGET_MS, ASSISTANT_TURN_WAIT_MS, createFailureLines, parseCreateStream } from "./lib/smoke-create-failures.mjs";
 import { FENCE_CAPABILITY_HEADER, SMOKE_FENCE_HEADER, fenceHeaderValue, fenceSkipNote, fenceStop } from "./lib/smoke-fence.mjs";
 
 const origin = PRODUCTION_ORIGIN;
@@ -537,8 +537,12 @@ try {
       // A failed assistant turn shows "Try again", as a user would press it (#410).
       const retry = page.getByRole("button", { name: "Try again", exact: true });
       let retries = 0;
+      const turnsEndAt = Date.now() + ASSISTANT_TURNS_BUDGET_MS;
       for (let attempt = 0; attempt < 8; attempt++) {
-        await generate.or(decision).or(retry).first().waitFor({ state: "visible", timeout: 60_000 });
+        const wait = Math.min(ASSISTANT_TURN_WAIT_MS, turnsEndAt - Date.now());
+        assert.ok(wait > 0, `Create assistant still asking after ${ASSISTANT_TURNS_BUDGET_MS / 1000} s (turn ${attempt + 1}, ${retries} retries)`);
+        await generate.or(decision).or(retry).first().waitFor({ state: "visible", timeout: wait })
+          .catch((error) => { throw new Error(`Create assistant turn ${attempt + 1} showed neither a question, "Try again" nor the brief in ${wait / 1000} s (${retries} retries): ${error.message}`); });
         if (await generate.isVisible()) break;
         if (await retry.isVisible()) { retries++; await retry.click(); continue; }
         await decision.click();

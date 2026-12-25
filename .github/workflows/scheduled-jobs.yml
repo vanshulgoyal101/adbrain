@@ -51,6 +51,8 @@ jobs:
         id: spend
         if: always()
         run: |
+          # #3687: pg_cron already runs this every 30 minutes; the backup call is due only when scheduler-health lists it overdue, or unreadable, or every 4th launch.
+          if (( GITHUB_RUN_NUMBER % 4 != 0 )) && jq -e '.jobs' scheduler.json >/dev/null 2>&1 && ! jq -e '.jobs[] | select(.job == "enforce-spend" and .overdue)' scheduler.json >/dev/null; then echo "pg_cron is on time; backup enforce-spend call skipped."; exit 0; fi
           [ -n "$CRON_SECRET" ] || { echo "::error::CRON_SECRET is not set"; exit 1; }
           code=$(curl -sS --max-time 75 -o spend.json -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" "$BASE/api/cron/enforce-spend") || code=000
           # Public repo: log counts only, never business IDs.
@@ -59,6 +61,8 @@ jobs:
       - name: Lead sync
         if: always()
         run: |
+          # #3687: pg_cron already runs this every 30 minutes; the backup call is due only when scheduler-health lists it overdue, or unreadable, or every 4th launch.
+          if (( GITHUB_RUN_NUMBER % 4 != 0 )) && jq -e '.jobs' scheduler.json >/dev/null 2>&1 && ! jq -e '.jobs[] | select(.job == "sync-leads" and .overdue)' scheduler.json >/dev/null; then echo "pg_cron is on time; backup sync-leads call skipped."; exit 0; fi
           [ -n "$CRON_SECRET" ] || { echo "::error::CRON_SECRET is not set"; exit 1; }
           code=$(curl -sS --max-time 75 -o leads.json -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" "$BASE/api/cron/sync-leads") || code=000
           echo "HTTP $code $(jq -c '{ok, imported, businesses: (.businesses // [] | length), failed: ([.businesses[]? | select(.error)] | length), hasMore: ([.businesses[]? | select(.sync.hasMore)] | length), error}' leads.json 2>/dev/null || echo '{"ok":false,"error":"no JSON body"}')"
