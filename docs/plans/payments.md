@@ -2,7 +2,7 @@
 
 Part of [Plans](README.md). [Decisions and protocol](payments.md) · [Safety, experience and delivery](payments-safety.md).
 
-**Status:** active: checkout is built behind flags; go-live or removal is a CEO decision due November 11, 2026 (#1171).
+**Status:** active: checkout and refunds are built behind flags, off since 2026-09-27. The November 11 "go live or delete" deadline (#1183) was withdrawn on 2026-10-28 because the owner's lean scope keeps the flags (#1171); switching collection on waits for a CEO decision ([open decision D6](../business/decisions/open.md#d6-collecting-money-in-india-and-meta-access)).
 
 Current payment decisions and implementation boundaries, reconciled September 26,
 2026. Owner explicitly requests live collection as soon as possible with

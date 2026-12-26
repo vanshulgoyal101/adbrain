@@ -14,6 +14,7 @@ feature branch or a passing local test.
 
 | Reader | Read first | Then read |
 | --- | --- | --- |
+| Owner or business discussion | [Business handbook](business/README.md) | [Open decisions](business/decisions/open.md) |
 | Pilot, sales or new team role | [How AdBrain works](product/how-adbrain-works.md) | [Features and workflows](product/README.md) |
 | Owner or coordinating worker | [Worker orchestration](team/orchestration.md) | [Roadmap](roadmap.md) |
 | New developer | [Quick start](team/quick-start.md) | [Architecture](architecture/overview.md) |
@@ -26,6 +27,7 @@ feature branch or a passing local test.
 
 | Guide | Questions it answers |
 | --- | --- |
+| [Business handbook](business/README.md) | Where does the business stand, which lines and offers are we trying, how do sales, money and operations work, and which decisions and risks are open? |
 | [Worker orchestration](team/orchestration.md) | Who owns each packet/file/resource, what blocks it, and what evidence permits integration? |
 | [Features and workflows](product/README.md) | What can owners do, and where are the limits? |
 | [API reference](api/README.md) | Which routes/actions exist, which parameters are accepted, and what do failures mean? |

@@ -14,12 +14,18 @@ is legal or tax advice.
 
 ## Decisions waiting
 
+Decided on 2026-12-08 and now in the [business decision register](../business/decisions/README.md#in-force):
+the first niche is home services, with real estate as backup (#3570); test prices
+were chosen, but the posted figures are garbled and need confirming
+([open decision D4](../business/decisions/open.md#d4-north-american-prices-and-trial));
+the merchant-of-record order is Dodo first, FastSpring as backup and Paddle only with
+a written yes (#3568).
+
 | Decision | Who | Issue |
 | --- | --- | --- |
-| Get a written answer from Dodo Payments first (best fit), then Paddle and FastSpring, that an AI ad-creation and campaign tool is accepted. No billing code until answered. | CEO | [#3568](https://github.com/vanshulgoyal101/adbrain/issues/3568) |
-| Pick three test prices (hypothesis below) | CEO | [#3569](https://github.com/vanshulgoyal101/adbrain/issues/3569) |
-| Confirm the first pilot niche | CEO | [#3570](https://github.com/vanshulgoyal101/adbrain/issues/3570) |
-| Appoint a Canadian privacy/CASL lawyer and an Indian CA | CEO | [#3572](https://github.com/vanshulgoyal101/adbrain/issues/3572) |
+| Get Dodo Payments' written answer that an AI ad-creation and campaign tool is accepted (owner ask 9 on #580). No billing code until answered. | Owner, then CEO | [#3568](https://github.com/vanshulgoyal101/adbrain/issues/3568) |
+| Confirm the test prices in a fresh comment (hypothesis below) | CEO | [#3569](https://github.com/vanshulgoyal101/adbrain/issues/3569) |
+| Appoint a Canadian privacy/CASL lawyer and an Indian CA ([open decision D7](../business/decisions/open.md#d7-merchant-of-record-lawyer-and-accountant)) | CEO | [#3572](https://github.com/vanshulgoyal101/adbrain/issues/3572) |
 
 ## Taking money from outside India
 
