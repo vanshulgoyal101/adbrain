@@ -44,6 +44,9 @@ const COOLDOWN_MS = 60_000;
 // beats falling through to a model that needs 60-90s.
 const RATE_LIMIT_WAIT_MS = 20_000;
 const cooldownUntil = new Map<string, number>();
+// #3707: a model that answered 5xx is skipped by later calls for COOLDOWN_MS while another model is usable; when
+// every model is parked they all get tried, so a capacity blip never leaves a call with nobody to ask.
+const overloadedUntil = new Map<string, number>();
 // #1568: a provider that hit a named rate limit in this process is probed by one call at a time after its park;
 // calls made while that probe is out go to the next provider instead of piling onto a limit that may still hold
 // (with no next provider and `waitOnLastProvider`, they wait for the probe: #2189).
@@ -210,9 +213,12 @@ async function callProviders(
     keys.some((_, idx) => (cooldownUntil.get(`${provider.name}:${idx}`) ?? 0) <= reserve.deadlineAt - reserve.reserveMs);
   const reservedMs = (position: number) => !reserve ? Infinity
     : reserve.deadlineAt - Date.now() - (queue.slice(position + 1).some(usableAtHandoff) ? reserve.reserveMs : 0);
+  const overloaded = ({ provider, model }: RegisteredProvider) => (overloadedUntil.get(`${provider.name}:${model}`) ?? 0) > Date.now();
+  const skipOverloaded = registry.some((entry) => !overloaded(entry) && available(entry));
   for (let position = 0; position < queue.length; position++) {
     const entry = queue[position];
     const { provider, keys, model } = entry;
+    if (skipOverloaded && overloaded(entry)) continue;
     // #2189: with nothing after this provider, giving up loses the call; the caller's deadline bounds the wait instead.
     const lastResort = () => Boolean(options.waitOnLastProvider && options.signal) && !queue.slice(position + 1).some(available);
     let slept = 0;
@@ -295,8 +301,11 @@ async function callProviders(
             terminal = err;
             break;
           }
-          // A 5xx means the model is overloaded or down for every key.
-          if (err instanceof LLMError && err.status !== undefined && err.status >= 500) break;
+          // A 5xx means the model is overloaded or down for every key; later calls in the run skip it (#3707).
+          if (err instanceof LLMError && err.status !== undefined && err.status >= 500) {
+            overloadedUntil.set(`${provider.name}:${model}`, Date.now() + Math.min(err.retryAfterMs ?? COOLDOWN_MS, COOLDOWN_MS));
+            break;
+          }
           // #2502: Gemini's 400 is the request's shape (every key gets it) unless it names the key.
           if (err instanceof LLMError && err.provider === "google" && err.status === 400 && !/api key/i.test(err.message)) break;
         } finally {
