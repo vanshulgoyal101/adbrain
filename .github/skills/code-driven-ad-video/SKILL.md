@@ -3,7 +3,7 @@ name: code-driven-ad-video
 description: "Use this skill when an ad, mockup or brand film must be made without reachable image or video generators (sandboxed agents, blocked sites, no API key), when every frame must be re-renderable exactly after a client note, or when someone asks for a stop-motion, clay, 3D or motion-graphics ad \"made in code\" with Blender `bpy`, headless Chrome or Python compositing."
 ---
 
-<!-- Generated from vanshulgoyal101/skills@a0faeb3 skills/code-driven-ad-video.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
+<!-- Generated from vanshulgoyal101/skills@d0fb431 skills/code-driven-ad-video.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
 
 # Code-Driven Ad Video
 
@@ -56,4 +56,4 @@ The working example, commands and settings are in [templates/code-driven-ad-vide
 
 ## Evidence
 
-Distilled from an 18.25 s clay-style prospect film rendered on a 4-core CPU-only sandbox with Blender 4.5 `bpy`, synthesised audio and an OpenCV post pass: −14.6 LUFS, −1.5 dBTP, all Reels export checks passed, pacing warnings recorded. Failures and fixes are in [procedural-ad-render-pipeline](https://github.com/vanshulgoyal101/skills/blob/a0faeb3724885a8b5374bc41cd7ec4c228178e9e/incidents/procedural-ad-render-pipeline.md). Related: [visual-motion-constraints](https://github.com/vanshulgoyal101/skills/blob/a0faeb3724885a8b5374bc41cd7ec4c228178e9e/skills/visual-motion-constraints.md), [validated-multimodal-generation](../validated-multimodal-generation/SKILL.md), [verification-gates](../verification-gates/SKILL.md).
+Distilled from an 18.25 s clay-style prospect film rendered on a 4-core CPU-only sandbox with Blender 4.5 `bpy`, synthesised audio and an OpenCV post pass: −14.6 LUFS, −1.5 dBTP, all Reels export checks passed, pacing warnings recorded. Failures and fixes are in [procedural-ad-render-pipeline](https://github.com/vanshulgoyal101/skills/blob/d0fb4318433818ab2696158ecf4b1f47890652b9/incidents/procedural-ad-render-pipeline.md). Related: [visual-motion-constraints](https://github.com/vanshulgoyal101/skills/blob/d0fb4318433818ab2696158ecf4b1f47890652b9/skills/visual-motion-constraints.md), [validated-multimodal-generation](../validated-multimodal-generation/SKILL.md), [verification-gates](../verification-gates/SKILL.md).

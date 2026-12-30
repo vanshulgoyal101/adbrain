@@ -3,7 +3,7 @@ name: execution-boundary-diagnostics
 description: "A command works interactively but fails in an agent, sandbox, container, or CI session with a missing executable, `EPERM`, connection failure, or credential-helper error."
 ---
 
-<!-- Generated from vanshulgoyal101/skills@a0faeb3 skills/execution-boundary-diagnostics.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
+<!-- Generated from vanshulgoyal101/skills@d0fb431 skills/execution-boundary-diagnostics.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
 
 # Execution Boundary Diagnostics
 

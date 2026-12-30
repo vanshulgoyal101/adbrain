@@ -3,7 +3,7 @@ name: task-aware-llm-routing
 description: "Use this skill when one product sends multiple kinds of work to several LLM providers, especially when some tasks are expensive or latency-sensitive and others are extraction, summarization, classification, or conversational glue."
 ---
 
-<!-- Generated from vanshulgoyal101/skills@a0faeb3 skills/task-aware-llm-routing.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
+<!-- Generated from vanshulgoyal101/skills@d0fb431 skills/task-aware-llm-routing.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
 
 # Task-Aware LLM Routing
 
@@ -124,7 +124,7 @@ creative-generation settings.
 - Flip the routing setting back in a test and assert the previous order is used.
 
 AdBrain runs and status are in
-[the Create reliability incident](https://github.com/vanshulgoyal101/skills/blob/a0faeb3724885a8b5374bc41cd7ec4c228178e9e/incidents/adbrain-create-reliability-2026-10.md).
+[the Create reliability incident](https://github.com/vanshulgoyal101/skills/blob/d0fb4318433818ab2696158ecf4b1f47890652b9/incidents/adbrain-create-reliability-2026-10.md).
 
 ## Evidence
 

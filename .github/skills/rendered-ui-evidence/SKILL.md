@@ -3,7 +3,7 @@ name: rendered-ui-evidence
 description: "Use when changing responsive layouts, flickering scrollbars, editable fields, image framing, canvas/WebGL effects, or controls whose DOM presence does not prove usability."
 ---
 
-<!-- Generated from vanshulgoyal101/skills@a0faeb3 skills/rendered-ui-evidence.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
+<!-- Generated from vanshulgoyal101/skills@d0fb431 skills/rendered-ui-evidence.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
 
 # Rendered UI Evidence
 
@@ -168,7 +168,7 @@ A disclosure is CSS-visible but opens below the viewport. An image loads but cro
 
 ## Evidence
 
-See [portfolio shelf and release](https://github.com/vanshulgoyal101/skills/blob/a0faeb3724885a8b5374bc41cd7ec4c228178e9e/incidents/portfolio-shelf-and-release.md). Shelf checks covered 1440/768/390/320px; earlier image and motion checks used their own viewport matrices. These sizes are examples, not universal requirements.
+See [portfolio shelf and release](https://github.com/vanshulgoyal101/skills/blob/d0fb4318433818ab2696158ecf4b1f47890652b9/incidents/portfolio-shelf-and-release.md). Shelf checks covered 1440/768/390/320px; earlier image and motion checks used their own viewport matrices. These sizes are examples, not universal requirements.
 
 In a 2026-09-19 editor regression, native overflow changed Chromium textarea client width by 15px. Shared styling kept geometry stable, and track/thumb pixel counts persisted through 1.6 seconds of idle in Chromium and WebKit at 1440/390/320px. Keyboard scrolling and native resizing passed. WebKit's original overlay geometry was already stable; this is not proof that every platform reproduced the reported flicker.
 
