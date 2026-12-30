@@ -214,11 +214,12 @@ async function callProviders(
   const reservedMs = (position: number) => !reserve ? Infinity
     : reserve.deadlineAt - Date.now() - (queue.slice(position + 1).some(usableAtHandoff) ? reserve.reserveMs : 0);
   const overloaded = ({ provider, model }: RegisteredProvider) => (overloadedUntil.get(`${provider.name}:${model}`) ?? 0) > Date.now();
+  const skippedOverloaded: RegisteredProvider[] = [];
   const skipOverloaded = registry.some((entry) => !overloaded(entry) && available(entry));
   for (let position = 0; position < queue.length; position++) {
     const entry = queue[position];
     const { provider, keys, model } = entry;
-    if (skipOverloaded && overloaded(entry)) continue;
+    if (skipOverloaded && overloaded(entry)) { skippedOverloaded.push(entry); continue; }
     // #2189: with nothing after this provider, giving up loses the call; the caller's deadline bounds the wait instead.
     const lastResort = () => Boolean(options.waitOnLastProvider && options.signal) && !queue.slice(position + 1).some(available);
     let slept = 0;
@@ -328,6 +329,11 @@ async function callProviders(
       await sleep(wait, options.signal);
       slept += wait;
     }
+  }
+
+  // #3707: the usable models all failed; a model skipped as overloaded may have recovered, so ask it before giving up.
+  if (skippedOverloaded.length && !terminal && !options.signal?.aborted) {
+    return callProviders(messages, options, skippedOverloaded, creditFallback);
   }
 
   // Out of credit (or parked for it): answer with a free model rather than fail (#449).

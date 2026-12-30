@@ -134,6 +134,18 @@ describe("LLM 429 cooldown", () => {
     expect(hosts.filter((h) => h !== "openrouter.ai")).toHaveLength(2);
   });
 
+  it("asks a model skipped as overloaded when every other model then fails", async () => {
+    setEnv({ GOOGLE_AI_API_KEYS: "g", GROQ_API_KEYS: "a" });
+    let googleCalls = 0;
+    mockFetchByHost({
+      "generativelanguage.googleapis.com": () => ++googleCalls === 1 ? httpError(503) : Response.json({ candidates: [{ content: { parts: [{ text: "back" }] } }] }),
+      "api.groq.com": () => httpError(400),
+    });
+    const { complete } = await import("@/lib/llm");
+    await expect(complete([{ role: "user", content: "hi" }])).rejects.toThrow();
+    await expect(complete([{ role: "user", content: "hi" }])).resolves.toMatchObject({ provider: "google", text: "back" });
+  });
+
   it("waits out a short rate limit on every key instead of falling through", async () => {
     vi.useFakeTimers();
     try {
