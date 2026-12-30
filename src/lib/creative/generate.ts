@@ -194,6 +194,7 @@ async function generateConcept(
       reasoningEffort: env.CREATIVE_REASONING_EFFORT,
       attemptTimeoutMs: env.CREATIVE_ATTEMPT_TIMEOUT_MS,
       cache: false, waitOnLastProvider: true, // #2189: parallel concepts take turns on Groq when it's the last provider.
+      fallbackBeforeRateLimitWait: true, // #3707: a saturated provider hands over to the next one instead of waiting.
       signal,
       onAttempt: (entry) => {
         sawProviderAttempt = true;

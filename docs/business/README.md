@@ -29,16 +29,18 @@ Evidence for a public issue uses an opaque key (see the
 
 | Private note (in `vbrain-private`) | Holds |
 | --- | --- |
-| `projects/adbrain.md` | Founder's running summary of AdBrain, the Canada partnership and dated decisions |
-| `projects/adbrain-unit-economics.md` | The current deal: revenue, production cost, split and open terms |
-| `projects/adbrain-outbound.md` | The creative outbound plan and checklist |
+| `projects/adbrain.md` | The private hub: status, the Canada plan, open founder decisions and an index of the notes below |
+| `projects/adbrain-unit-economics.md` | The offer and its economics: the current deal, packages, production cost, split, partner terms |
+| `projects/adbrain-outbound.md` | The creative outbound plan, prospect list, message templates and checklist |
+| `projects/adbrain-video-production.md` | Mockup and client video production: specs, checks and tool limits |
 | `projects/adbrain-sales-playbook.md` | India playbook: scripts, objections, visit routine |
 | `projects/adbrain-pilot-kit.md`, `adbrain-reply-guide.md`, `adbrain-case-study.md` | Pilot kit, reply guide and case-study template |
 | `projects/adbrain-pilot-prospects.md` | The researched India prospect list (personal data) |
-| `projects/adbrain-history.md` | Dated release checkpoints, August to October 2026 |
+| `projects/adbrain-history.md` | Dated checkpoints, decision logs and superseded plans, August to December 2026 |
 | `projects/adbrain-ca-site.md` | The Canada site: what it is, how it was made, open points |
 | `projects/adbrain-orchestration.md`, `adbrain-orchestration-automations.md` | The AI-team runbook, machine limits and the full automation prompts |
 | `projects/adbrain-evidence/` | Read-only production evidence with customer data |
+| `projects/adbrain-sources/` | Raw imported sources, such as AI-chat exports, kept as received |
 
 The founder's personal planning behind the 2027 dates also stays private; these
 pages carry only the business dates and gates.

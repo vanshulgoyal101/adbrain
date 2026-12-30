@@ -28,7 +28,8 @@ describe("task → skill map (#408)", () => {
     expect(skillsFor(map, "Create assistant fails: AllLLMProvidersFailedError (Groq + Gemini)", ["bug"])).toEqual(["systematic-debugging", "task-aware-llm-routing"]);
     expect(skillsFor(map, "Roles: read your role card", [])).toEqual(["multi-worker-delivery", "dispatching-parallel-agents"]);
     expect(skillsFor(map, "Edit the founder video into a 15s reel", [])).toEqual(["ad-creative-playbook", "ad-creative-production"]);
-    expect(skillsFor(map, "Prospect mockup and cold email for a detergent brand", [])).toEqual(["spec-ad-mockups", "cold-email-outreach"]);
+    expect(skillsFor(map, "Spec ad and cold email for a detergent brand", [])).toEqual(["spec-ad-mockups", "cold-email-outreach"]);
+    expect(skillsFor(map, "Audit: tenant scoping of +prospect sales accounts", ["security"])).toEqual(["differential-review", "security-boundary-contracts"]);
     expect(skillsFor(map, "Something unrelated", [])).toEqual([]);
   });
 });
@@ -56,6 +57,13 @@ describe("own skills sync", () => {
     );
   });
 
+  it("leaves code alone and rewrites titled links and reference definitions", () => {
+    const md = "```js\nhandlers[type](event)\n[x](a-skill.md)\n```\nUse `cfg[key](arg)` or [t](a-skill.md \"T\").\n\n[ref]: ../templates/big-kit/README.md\n[^1]: See notes";
+    expect(rewriteLinks(md, "skills/kit-skill.md", "kit-skill/SKILL.md", manifest)).toBe(
+      "```js\nhandlers[type](event)\n[x](a-skill.md)\n```\nUse `cfg[key](arg)` or [t](../a-skill/SKILL.md \"T\").\n\n[ref]: ../big-kit/README.md\n[^1]: See notes",
+    );
+  });
+
   it("every synced kit has files and no broken relative links", () => {
     const { kits = [] } = JSON.parse(readFileSync(".github/skills/own-skills.json", "utf8")) as { kits?: string[] };
     for (const kit of kits) {
@@ -63,7 +71,9 @@ describe("own skills sync", () => {
       expect(files.length, kit).toBeGreaterThan(0);
       for (const file of files) {
         const path = `.github/skills/${kit}/${file}`;
-        for (const [, target] of readFileSync(path, "utf8").matchAll(/\]\(([^)\s#]+)(?:#[^)]*)?\)/g)) {
+        const text = readFileSync(path, "utf8").replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ {0,3}\1[^\n]*$/gm, "").replace(/`+[^`\n]*`+/g, "");
+        const targets = [...text.matchAll(/\]\(([^)\s#]+)[^)]*\)|^ {0,3}\[(?!\^)[^\]]+\]:[ \t]+([^\s#]+)/gm)].map((m) => m[1] ?? m[2]);
+        for (const target of targets) {
           if (/^[a-z][a-z0-9+.-]*:|^[/<]/i.test(target)) continue;
           expect(existsSync(join(dirname(path), target)), `${path} → ${target}`).toBe(true);
         }

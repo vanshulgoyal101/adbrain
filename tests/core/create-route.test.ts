@@ -292,7 +292,8 @@ describe("core: Create route on recorded run 4", () => {
     vi.stubEnv("OPENROUTER_API_KEYS", "core-openrouter-1,core-openrouter-2");
     stubProviders({ down: { openrouter: 503 } });
     await expectThreeSavedAds(await (await postCreate())());
-    expect(textCalls("openrouter")).toHaveLength(3);
+    // #3707: after its first 503 OpenRouter is skipped for the rest of the run.
+    expect(textCalls("openrouter")).toHaveLength(1);
     expect(textCalls("google")).toHaveLength(3);
     expect(textCalls("groq")).toHaveLength(0);
   });

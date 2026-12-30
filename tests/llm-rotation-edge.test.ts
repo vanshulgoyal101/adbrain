@@ -116,6 +116,36 @@ describe("LLM 429 cooldown", () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
+  // #3707: Groq 429 and Gemini 503 stay parked, so the next ad skips them and saves via the fallback.
+  it("keeps a 5xx and a 429 provider parked for the following calls in the run", async () => {
+    setEnv({ GOOGLE_AI_API_KEYS: "g", GROQ_API_KEYS: "a", OPENROUTER_API_KEYS: "ok" });
+    mockFetchByHost({
+      "generativelanguage.googleapis.com": () => httpError(503),
+      "api.groq.com": () => new Response("slow down", { status: 429, headers: { "retry-after": "30" } }),
+      "openrouter.ai": () => ok("fallback"),
+    });
+    const { complete } = await import("@/lib/llm");
+    const options = { fallbackBeforeRateLimitWait: true };
+    for (let ad = 0; ad < 3; ad++) {
+      await expect(complete([{ role: "user", content: "hi" }], options)).resolves.toMatchObject({ provider: "openrouter" });
+    }
+    const hosts = vi.mocked(fetch).mock.calls.map(([input]) => new URL(String(input)).host);
+    expect(hosts.filter((h) => h === "openrouter.ai")).toHaveLength(3);
+    expect(hosts.filter((h) => h !== "openrouter.ai")).toHaveLength(2);
+  });
+
+  it("asks a model skipped as overloaded when every other model then fails", async () => {
+    setEnv({ GOOGLE_AI_API_KEYS: "g", GROQ_API_KEYS: "a" });
+    let googleCalls = 0;
+    mockFetchByHost({
+      "generativelanguage.googleapis.com": () => ++googleCalls === 1 ? httpError(503) : Response.json({ candidates: [{ content: { parts: [{ text: "back" }] } }] }),
+      "api.groq.com": () => httpError(400),
+    });
+    const { complete } = await import("@/lib/llm");
+    await expect(complete([{ role: "user", content: "hi" }])).rejects.toThrow();
+    await expect(complete([{ role: "user", content: "hi" }])).resolves.toMatchObject({ provider: "google", text: "back" });
+  });
+
   it("waits out a short rate limit on every key instead of falling through", async () => {
     vi.useFakeTimers();
     try {
