@@ -1,6 +1,6 @@
 {
   "repo": "vanshulgoyal101/skills",
-  "sha": "215f84b1900c80ad5caaca49b73952911f30cff7",
+  "sha": "a0faeb3724885a8b5374bc41cd7ec4c228178e9e",
   "skills": [
     "multi-worker-delivery",
     "post-deploy-production-guard",
@@ -20,6 +20,14 @@
     "payment-state-reconciliation",
     "agent-team-orchestration",
     "execution-boundary-diagnostics",
-    "zero-dependency-ci-validators"
+    "zero-dependency-ci-validators",
+    "ad-creative-production",
+    "code-driven-ad-video",
+    "spec-ad-mockups",
+    "cold-email-outreach"
+  ],
+  "kits": [
+    "ad-creative-playbook",
+    "code-driven-ad-video"
   ]
 }

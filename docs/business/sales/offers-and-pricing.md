@@ -1,6 +1,6 @@
 # Offers and pricing
 
-Part of [Sales](README.md). **As of:** 2026-12-25 · **Owner:** CEO.
+Part of [Sales](README.md). **As of:** 2026-12-30 · **Owner:** CEO.
 
 Every offer AdBrain makes or plans to make, what it costs the buyer and whether it
 can be bought today. Today nothing can be paid for inside the product: India
@@ -68,9 +68,16 @@ video needs a generation cap or a paid video add-on to keep its margin.
    method, and a cap on free generations (#3573).
 4. **Four price stories for one North American buyer:** a free trial, a monthly plan,
    a $150 pack and $600–1,500 retainers. Decide which one each channel leads with,
-   and show one ladder on the site.
+   and show one ladder on the site. The 2026-12-25 service plan and the unpublished
+   line D site draft lead brands and agencies with the paid demo and drop the free
+   trial for them, because a free trial undercuts a $150 paid demo.
 5. **Retainer contents** (videos and photos a month, revisions, turnaround, who runs
-   the ads) are not written, so they cannot be quoted or costed.
+   the ads) are not written, so they cannot be quoted or costed. The 2026-12-25 plan
+   suggests, as a starting point only: brands 12 videos, 30 photos and a monthly
+   review call; agencies 8 videos and 20 photos under their own name; campaign
+   management priced as an extra, since these clients often have an agency running
+   their ads; and the $150 credited against the first month if a demo client starts
+   within 7 days.
 6. **Currency and tax for services.** The demo pack is priced in USD; Canadian
    clients may expect CAD and sales tax treatment is open (decision D11).
 7. **Is ₹999 still right for India?** Indian marketing tools cost ₹1,350–3,000 a

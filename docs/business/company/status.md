@@ -1,6 +1,6 @@
 # Status
 
-Part of [Company](README.md). **As of:** 2026-12-25 · **Owner:** CEO.
+Part of [Company](README.md). **As of:** 2026-12-30 · **Owner:** CEO.
 
 Where AdBrain stands this week. Re-read it every Monday and after any customer,
 revenue, launch or outage event, and change the "As of" date when you do. Each row
@@ -40,7 +40,7 @@ links its source; when they disagree, the source wins.
 | A. India self-serve | Pilot gate shut; no new sales push planned | Three outside pilots live (#679) |
 | B. North America self-serve | Research done (#3574) and landing page live; the Canadian pilot (#3514) missed its 21 December target and waits on test accounts (owner asks 1 and 12) | First Canadian pilot live |
 | C. Canada partner service | First demo pack in delivery; money terms not written (D3) | Written terms before the first monthly client |
-| D. Creative outbound | Sending mailbox ready; the first 25 prospects not chosen yet | First 25 emails sent and the first paid demo |
+| D. Creative outbound | Sending mailbox ready; 25 prospects researched and one prospect mockup rendered, both waiting on the founder; nothing sent | First 25 emails sent and the first paid demo |
 
 Details and evidence: [Business lines](../strategy/business-lines.md).
 

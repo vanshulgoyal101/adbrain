@@ -60,7 +60,9 @@ in its README and ships no license file.
 
 Synced unchanged (frontmatter added) from the commit pinned in
 [own-skills.json](own-skills.json) by `node scripts/sync-own-skills.mjs`. Edit them
-upstream, not here; to update, change the pin or list and re-run the script. Same
+upstream, not here; to update, change the pin or lists and re-run the script. Kits
+(`kits` in the manifest) copy a whole `templates/<kit>/` folder; relative links point at the
+synced copy or the pinned file on GitHub. Same
 owner, so no licence question. The CTO publishes `Lesson:` lines there.
 
 | Skill | Use it for |
@@ -85,5 +87,10 @@ owner, so no licence question. The CTO publishes `Lesson:` lines there.
 | agent-team-orchestration | Durable role ownership, restart recovery and release coordination |
 | execution-boundary-diagnostics | Diagnose command failures at the execution boundary before changing code |
 | zero-dependency-ci-validators | Repository integrity checks that run before dependency installation |
+| ad-creative-production | Make, score and deliver paid-social ads; routes into the playbook kit |
+| ad-creative-playbook | Kit (`templates/ad-creative-playbook`, 90 files): ad craft, video/image/audio formats, platform specs, case studies, check scripts, templates |
+| code-driven-ad-video | Ad films built in code (Blender `bpy`, seekable HTML); kit with a worked clay film in `example/` |
+| spec-ad-mockups | Unofficial concept ads for prospect brands |
+| cold-email-outreach | Prospect research, qualification and US/Canada cold-email rules |
 | seo | Technical SEO, answer engines, structured data and local discovery | magnus919/agent-skills (`seo`) @ `40d68483ff04e9f34487df1f06927aa717593cda` | MIT |
 | copywriting | Clear, evidence-based marketing copy and conversion CTAs | coreyhaines31/marketingskills (`skills/copywriting`) @ `64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1` | MIT |

@@ -3,7 +3,7 @@ name: verification-gates
 description: "Use this skill for any change that crosses source, generated assets, shared modules, database behavior, or deployment state."
 ---
 
-<!-- Generated from vanshulgoyal101/skills@215f84b skills/verification-gates.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
+<!-- Generated from vanshulgoyal101/skills@a0faeb3 skills/verification-gates.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
 
 # Verification Gates
 
@@ -91,7 +91,7 @@ Record exact counts and commands, distinguish warnings from failures, and call o
 ## Core regression gates
 
 A required merge gate for the product's core loop. AdBrain numbers are examples
-from [the Create reliability incident](../incidents/adbrain-create-reliability-2026-10.md).
+from [the Create reliability incident](https://github.com/vanshulgoyal101/skills/blob/a0faeb3724885a8b5374bc41cd7ec4c228178e9e/incidents/adbrain-create-reliability-2026-10.md).
 
 - Build it from recorded production responses, including their latencies, not
 	hand-written mocks: a known-good provider run, a real planner reply, real
@@ -261,7 +261,7 @@ from [the Create reliability incident](../incidents/adbrain-create-reliability-2
 
 ## Evidence
 
-See [portfolio shelf and release](../incidents/portfolio-shelf-and-release.md): local failures passed serial reruns, CI failed unchanged sculpture assertions before a successful failed-job rerun, and a concurrent descendant was the deployed revision. No assertions were weakened; failure causes remain uncertain.
+See [portfolio shelf and release](https://github.com/vanshulgoyal101/skills/blob/a0faeb3724885a8b5374bc41cd7ec4c228178e9e/incidents/portfolio-shelf-and-release.md): local failures passed serial reruns, CI failed unchanged sculpture assertions before a successful failed-job rerun, and a concurrent descendant was the deployed revision. No assertions were weakened; failure causes remain uncertain.
 
 [AdBrain PR #18](https://github.com/vanshulgoyal101/adbrain/pull/18) (2026-09-19)
 recorded delayed deployment completion, exact-commit provider evidence, and
