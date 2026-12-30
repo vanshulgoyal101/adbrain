@@ -21,7 +21,11 @@ address, adbrain.vanshul.com, and www.adbrain.ca redirect to it permanently.
 | `/privacy`, `/terms` | Everyone | Updated 7 December 2026 for Canada and the US (PIPEDA, CASL, TCPA); no governing-law clause | [Legal and compliance](../operations/legal-and-compliance.md) |
 
 Not built: a page for line D (creative work for brands and agencies; #3602, parked)
-and a `/pricing` page. No web analytics tool is in the code, so visits to these
+and a `/pricing` page. A full draft of a line D site exists outside the repo (2026-12-25,
+not published, waiting for the founder's review): "Your ads get tired. We make fresh
+ones.", the $150 paid demo, a brand plan from $1,000 a month (12 videos, 30 photos, a
+monthly call), agency rates on request, no free trial, and an FAQ that promises no
+sales results. Its text is kept in `vbrain-private: projects/adbrain-sources/`. No web analytics tool is in the code, so visits to these
 pages are not measured ([Metrics](../metrics/README.md)).
 
 ## Brand

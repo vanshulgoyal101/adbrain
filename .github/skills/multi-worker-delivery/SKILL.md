@@ -3,7 +3,7 @@ name: multi-worker-delivery
 description: "Use when independent coding agents share repositories, split implementation and review, hand off idle workers, or prepare a release from several feature branches."
 ---
 
-<!-- Generated from vanshulgoyal101/skills@215f84b skills/multi-worker-delivery.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
+<!-- Generated from vanshulgoyal101/skills@a0faeb3 skills/multi-worker-delivery.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
 
 # Multi-Worker Delivery
 
@@ -104,7 +104,7 @@ repair or integrate the same file while the user sees a growing local backlog.
    named owner and a dated follow-up check. Comment-only requests ("tell me the
    values", "@DevOps please set") left a fallback setting unapplied for 15 days
    because neither agent was running; see
-   [the CI stall incident](../incidents/adbrain-two-week-ci-stall.md).
+   [the CI stall incident](https://github.com/vanshulgoyal101/skills/blob/a0faeb3724885a8b5374bc41cd7ec4c228178e9e/incidents/adbrain-two-week-ci-stall.md).
 23. Publish a pre-approved action list (one diagnostic call, paid runs within a
    worker's share, auto-merging finished low-risk PRs, read-only production
    queries). Waiting for permission the list already gives was the most common
@@ -279,6 +279,14 @@ repair or integrate the same file while the user sees a growing local backlog.
    well as running it (#2021).
 80. Before filing a bug against a team tool, check which branch it runs from; the waiter
    ran `main`, which trailed `next` by hours while the train was blocked (#2162).
+81. A creator lock can expire in the middle of one replacement when the create waits
+   for a first turn or the coordinator is busy. On "lock expired": acquire again and
+   re-plan; never create again. The plan then lists the new, still-unregistered chat as
+   an extra to delete; ignore that until registration has been retried. A first turn
+   that ends in an error gets one queued nudge to the same chat, not a second create.
+82. Brand and attribution copy is an owner decision with a scope: "credit the studio
+   once" means one link on one page. Count the rendered links in a check before
+   shipping copy that names another brand.
 81. Coordinate through shared state, not announcements (stigmergy). Agents start
    from the same training, so the code on the integration branch, CI, production,
    labels and PR state can be the status. If every agent announces every change to
@@ -332,7 +340,7 @@ repair or integrate the same file while the user sees a growing local backlog.
    `wip/<date>/<worktree>` branch, recreate missing roles from restart prompts, then
    rescan worktrees (newer edits belong to the new chats). An empty snapshot is not
    lost work: confirm the branch tip is pushed (#2476; incident
-   [adbrain-nested-session-handover](../incidents/adbrain-nested-session-handover.md)).
+   [adbrain-nested-session-handover](https://github.com/vanshulgoyal101/skills/blob/a0faeb3724885a8b5374bc41cd7ec4c228178e9e/incidents/adbrain-nested-session-handover.md)).
 92. Test a waiter through its real wake function against a fake API and a fake
    clock. GitHub's per-issue comments endpoint ignores `sort`/`direction` and pages
    oldest-first, so "last comment on page 1" was wrong past 100 comments (#2576); a
@@ -419,7 +427,7 @@ repair or integrate the same file while the user sees a growing local backlog.
 - Before enabling auto-merge, does the PR's compare against current main list
    only the intended files? Worktrees share refs, so `origin/main` can move between
    a rebase and the merge; one stale merge would have reset 8 files and reverted
-   three merged PRs ([near-miss](../incidents/adbrain-core-gate-merge-near-miss.md)).
+   three merged PRs ([near-miss](https://github.com/vanshulgoyal101/skills/blob/a0faeb3724885a8b5374bc41cd7ec4c228178e9e/incidents/adbrain-core-gate-merge-near-miss.md)).
 - Before telling an author to "update the branch", merge the head into current
    main in a throwaway worktree and run the failing tests. In one case the same 3
    tests still failed because the test encoded an outdated provider order.
@@ -517,12 +525,12 @@ repair or integrate the same file while the user sees a growing local backlog.
 
 ## Related methods
 
-- [Agent team orchestration](agent-team-orchestration.md) to set up the whole team (roles,
-  waiter, gates, deploy train, restarts) from the [kit](../templates/agent-team/README.md).
-- [Evidence-first development](evidence-first-development-plans.md) for the first edit.
-- [Verification gates](verification-gates.md) for risk and evidence reuse.
-- [Runtime resource lifecycle](runtime-resource-lifecycle.md) for owned services.
-- [Release checklist](../checklists/release.md) for the production handoff.
+- [Agent team orchestration](../agent-team-orchestration/SKILL.md) to set up the whole team (roles,
+  waiter, gates, deploy train, restarts) from the [kit](https://github.com/vanshulgoyal101/skills/blob/a0faeb3724885a8b5374bc41cd7ec4c228178e9e/templates/agent-team/README.md).
+- [Evidence-first development](https://github.com/vanshulgoyal101/skills/blob/a0faeb3724885a8b5374bc41cd7ec4c228178e9e/skills/evidence-first-development-plans.md) for the first edit.
+- [Verification gates](../verification-gates/SKILL.md) for risk and evidence reuse.
+- [Runtime resource lifecycle](https://github.com/vanshulgoyal101/skills/blob/a0faeb3724885a8b5374bc41cd7ec4c228178e9e/skills/runtime-resource-lifecycle.md) for owned services.
+- [Release checklist](https://github.com/vanshulgoyal101/skills/blob/a0faeb3724885a8b5374bc41cd7ec4c228178e9e/checklists/release.md) for the production handoff.
 
 The failure pattern was observed in multi-worker web-app implementation and
 release work. It supports these ownership and evidence rules, not a numerical

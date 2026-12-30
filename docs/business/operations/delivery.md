@@ -45,6 +45,15 @@ What to write down before the next pack (proposal):
 | Rights | A written transfer from the producer to AdBrain, then a licence to the client (decision D9) |
 | After delivery | Ask for feedback and the case-study consent ([Marketing](../sales/marketing.md#proof-and-case-studies)), then offer the retainer |
 
+How the work is made and checked is written as agent skills in
+[.github/skills](../../../.github/skills/SOURCES.md): the `ad-creative-playbook` kit
+(brief, concepts, craft, platform specs, check scripts and case studies), its
+ten-line scorecard (any zero on idea, picture craft, clarity or honesty rejects an ad;
+under 21 of 30 is reworked; 26 or more leads), and `code-driven-ad-video` for films
+built in code when AI generators are unavailable. A delivered version is never
+overwritten, and a person listens to every ad before it goes out, because an AI editor
+cannot hear.
+
 ## Capacity
 
 - **Founder hours** go to sales, delivery management, quality checks and approvals

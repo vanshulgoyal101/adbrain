@@ -1,6 +1,6 @@
 # History
 
-Part of [Company](README.md). **As of:** 2026-12-25 · **Owner:** CEO.
+Part of [Company](README.md). **As of:** 2026-12-30 · **Owner:** CEO.
 
 How AdBrain got here, month by month, and what each phase taught. Dated release
 checkpoints for August to October are private
@@ -105,6 +105,11 @@ About 447 PRs merged to the 25th.
   sales partner, and a plan for creative outbound to US and Canadian brands.
 - **12-25:** the Create smoke fixed (#3686); the CPU ceiling estimate above the cap
   (#3687); the deploy train stuck (#3690); this handbook (#3692).
+- **12-25 to 12-30:** in a separate assistant project the owner settles lines C and D
+  as a service that sells finished work (paid demo, then a retainer), not software
+  subscriptions; a 90-file ad production playbook, 25 researched prospects, a line D
+  site draft and the first prospect mockup follow. The playbook and its lessons reach
+  `.github/skills` in #3701.
 
 ## What the history teaches
 

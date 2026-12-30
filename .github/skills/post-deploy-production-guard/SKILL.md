@@ -3,7 +3,7 @@ name: post-deploy-production-guard
 description: "Use when merges auto-deploy to production and a CI workflow should smoke each deploy, roll back a bad one, run a scheduled smoke, or alert when production stops serving the main branch."
 ---
 
-<!-- Generated from vanshulgoyal101/skills@215f84b skills/post-deploy-production-guard.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
+<!-- Generated from vanshulgoyal101/skills@a0faeb3 skills/post-deploy-production-guard.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
 
 # Post-Deploy Production Guard
 
@@ -27,7 +27,7 @@ deploy a newer one already replaced, and opens a false incident (or rolls back a
 healthy newer deploy). A guard fix merges but older deploys keep running the old
 guard. Scheduled-only jobs show as skipped checks on every push and read as
 failures. Observed in
-[AdBrain guard false alarms](../incidents/adbrain-guard-superseded-false-alarms.md).
+[AdBrain guard false alarms](https://github.com/vanshulgoyal101/skills/blob/a0faeb3724885a8b5374bc41cd7ec4c228178e9e/incidents/adbrain-guard-superseded-false-alarms.md).
 
 ## Recommended method
 
@@ -45,7 +45,7 @@ failures. Observed in
    CLI login into CI. Without it, make rollback and drift skip with a warning.
 8. Put scheduled-only jobs in their own workflow file.
 9. Keep the smoke read-only by default (see
-   [verification gates](verification-gates.md#core-regression-gates)).
+   [verification gates](../verification-gates/SKILL.md#core-regression-gates)).
 10. Treat an untested rollback as residual risk. Schedule an approved drill.
 11. Follow every rollback with an explicit promote. A Vercel rollback pinned
    production, so later deploys stayed unpromoted; alert while it is pinned (#111).

@@ -1,0 +1,172 @@
+{
+  "_about": "The contract between production and the uploader. One manifest per ad concept. The uploader reads files, copy and flags from here and writes platform IDs back. See 00-system/publishing-handoff.",
+  "ad_id": "client_campaign_format_angle_hook_30s_v1",
+  "client": "",
+  "campaign": "",
+  "market": {
+    "country": "",
+    "language_tag": "",
+    "currency": ""
+  },
+  "version": 1,
+  "created": "YYYY-MM-DD",
+  "brief": "path/to/client-brief.json",
+  "plan": "path/to/creative-plan.json",
+  "hypothesis": "what this variant tests, in one line",
+  "files": [
+    {
+      "path": "out/client_campaign_..._9x16_v1.mp4",
+      "kind": "video",
+      "placements": [
+        "meta_reels_video",
+        "meta_stories_video",
+        "tiktok_infeed_video",
+        "youtube_shorts_video"
+      ],
+      "px": [
+        1080,
+        1920
+      ],
+      "fps": 30,
+      "duration": 28.6,
+      "size_mb": 21.4,
+      "sha256": "",
+      "validated": {
+        "meta_reels_video": "PASS",
+        "tiktok_infeed_video": "PASS"
+      },
+      "cover": {
+        "time": 1.4,
+        "file": "out/cover_9x16.jpg"
+      }
+    },
+    {
+      "path": "out/client_campaign_..._4x5_v1.mp4",
+      "kind": "video",
+      "placements": [
+        "meta_feed_video"
+      ],
+      "px": [
+        1080,
+        1350
+      ],
+      "fps": 30,
+      "duration": 28.6,
+      "size_mb": 18.0,
+      "sha256": "",
+      "validated": {
+        "meta_feed_video": "PASS"
+      }
+    }
+  ],
+  "copy": {
+    "meta": {
+      "primary_text": [
+        "",
+        "",
+        ""
+      ],
+      "headline": [
+        "",
+        "",
+        ""
+      ],
+      "description": [
+        ""
+      ],
+      "call_to_action": "LEARN_MORE | SHOP_NOW | SEND_MESSAGE | CALL_NOW | BOOK_NOW | SIGN_UP"
+    },
+    "tiktok": {
+      "ad_text": [
+        "",
+        "",
+        ""
+      ],
+      "call_to_action": ""
+    },
+    "spotify": {
+      "advertiser_name": "",
+      "tagline": "",
+      "call_to_action": ""
+    },
+    "landing_url": "https://",
+    "url_parameters": "utm_source={platform}&utm_medium=paid&utm_campaign={campaign}&utm_content={ad_id}"
+  },
+  "flags": {
+    "special_ad_category": "NONE",
+    "special_ad_category_country": "",
+    "ai_generated": {
+      "video": false,
+      "image": false,
+      "voice": false,
+      "music": false
+    },
+    "set_ai_label": false,
+    "contains_real_people": false,
+    "consents_on_file": true,
+    "music_rights": "original",
+    "meta_auto_creative_changes": "opt_out"
+  },
+  "claims": [
+    {
+      "text": "",
+      "evidence": "",
+      "status": "confirmed"
+    }
+  ],
+  "qa": {
+    "loudness_lufs": -15.0,
+    "true_peak_db": -1.0,
+    "voice_checked_by_transcription": true,
+    "listened_by_person": false,
+    "safe_zone_checked": true,
+    "notes": ""
+  },
+  "approvals": {
+    "script": {
+      "by": "",
+      "date": ""
+    },
+    "first_cut": {
+      "by": "",
+      "date": ""
+    },
+    "publish": {
+      "by": "",
+      "date": ""
+    }
+  },
+  "publish": {
+    "create_status": "PAUSED",
+    "go_live_by": "a person with authority over the ad account"
+  },
+  "platform_ids": {
+    "meta": {
+      "video_id": "",
+      "image_hash": "",
+      "creative_id": "",
+      "ad_id": "",
+      "review_status": ""
+    },
+    "tiktok": {
+      "video_id": "",
+      "image_id": "",
+      "ad_id": "",
+      "review_status": ""
+    }
+  },
+  "history": [
+    {
+      "version": 1,
+      "date": "",
+      "change": "first delivery"
+    }
+  ],
+  "creative_scorecard": "path to the filled creative-scorecard.json for the finished ad",
+  "ai_use": {
+    "summary": "what AI was used for, in one line",
+    "synthetic_person": false,
+    "synthetic_voice": false,
+    "disclosures_applied": []
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "_about": "Shot list for generated video. One row per shot. Skill: 01-craft/generative-video-craft. A shot with no purpose is removed before any generation.",
+  "ad_id": "",
+  "look_bible": "path to the look bible",
+  "prompt_line": "the one-sentence look line pasted at the top of every prompt",
+  "character_sheet": [],
+  "place_sheet": [],
+  "product_sheet": [],
+  "shots": [
+    {
+      "id": "s01",
+      "purpose": "what this shot does for the idea",
+      "on_screen_s": 2.5,
+      "method": "real | photo_in_code | graphics | generated",
+      "why_generated": "what a camera could not do",
+      "start_frame": "path to the approved still",
+      "end_frame": "",
+      "subject": "",
+      "action": "one visible action",
+      "camera": "height, distance, lens feel, one move",
+      "light": "source and side",
+      "setting": "",
+      "sound": "what is heard and what is not",
+      "speech": "",
+      "avoid": "text, logos, extra people",
+      "model": "",
+      "model_version": "",
+      "date": "",
+      "prompt": "",
+      "seed": "",
+      "takes_generated": 0,
+      "takes_kept": 0,
+      "kept_file": "",
+      "clean_seconds": [
+        0.0,
+        0.0
+      ],
+      "reject_reasons": [],
+      "ai_generated": true,
+      "synthetic_person": false,
+      "finishing": {
+        "soft": 0.6,
+        "grain": 8,
+        "sat": 0.94
+      },
+      "cost": ""
+    }
+  ]
+}

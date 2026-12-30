@@ -1,0 +1,75 @@
+{
+  "_about": "Creative scorecard. Score each line 0 to 3. Skill: 00-system/creative-quality-gate. Filled once for the concept and once for the finished ad, by someone who did not make it where possible.",
+  "ad_id": "",
+  "stage": "concept | finished",
+  "scored_by": "",
+  "date": "",
+  "scores": {
+    "idea": {
+      "score": null,
+      "note": "one clear idea that can be retold in a sentence"
+    },
+    "truth": {
+      "score": null,
+      "note": "built on a specific truth about this buyer"
+    },
+    "distinctive": {
+      "score": null,
+      "note": "recognisable as this brand with the logo covered"
+    },
+    "first_second": {
+      "score": null,
+      "note": "frame 1 stops a thumb with the sound off"
+    },
+    "feeling": {
+      "score": null,
+      "note": "a real smile, wince, gasp or nod"
+    },
+    "picture_craft": {
+      "score": null,
+      "note": "deliberate light, composition, texture. Nothing reads as AI"
+    },
+    "sound": {
+      "score": null,
+      "note": "voice with character, sounds that belong, music cut to picture"
+    },
+    "rhythm": {
+      "score": null,
+      "note": "builds, breaks and lands"
+    },
+    "clarity": {
+      "score": null,
+      "note": "brand, message and action recalled after one view"
+    },
+    "honesty": {
+      "score": null,
+      "note": "every claim confirmed, people real or disclosed"
+    }
+  },
+  "total_of_30": null,
+  "kill_rules": {
+    "zero_on_idea_picture_clarity_or_honesty": "reject",
+    "under_21": "rework",
+    "21_to_25": "test variant",
+    "26_or_more": "lead creative"
+  },
+  "tells_found": [],
+  "automated": {
+    "pacing_report": "",
+    "variant_similarity": "",
+    "loudness_check": "",
+    "validate_export": "",
+    "banned_words": ""
+  },
+  "human_tests": {
+    "one_second": "",
+    "mute": "",
+    "blind_brand": "",
+    "retell": "",
+    "scroll": "",
+    "ai": "",
+    "cringe": ""
+  },
+  "decision": "reject | rework | test | lead",
+  "next_action": ""
+}

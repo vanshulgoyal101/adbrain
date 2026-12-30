@@ -1,0 +1,146 @@
+{
+  "_about": "One brand kit per client, reused on every job. Store roles, not just values. Add every client correction to standing_preferences. See 00-system/client-brief-and-brand-kit.",
+  "client": "",
+  "description": "one line: what the business is and where",
+  "website": "",
+  "markets": [
+    {
+      "country": "",
+      "language_tag": "",
+      "font_for_script": "",
+      "currency_written_as": "",
+      "contact_line": "",
+      "legal_line": ""
+    }
+  ],
+  "logo": {
+    "colour": "path/logo-colour.png",
+    "white": "path/logo-white.png",
+    "dark": "path/logo-dark.png",
+    "icon": "path/icon.png",
+    "rules": "never redraw or regenerate. Fixed overlay, high in a corner, inside the safe zone"
+  },
+  "colours": {
+    "background": {
+      "hex": "#04251A",
+      "role": "main background"
+    },
+    "text": {
+      "hex": "#FFFFFF",
+      "role": "body text on dark"
+    },
+    "accent": {
+      "hex": "#F7E08A",
+      "role": "highlights, buttons"
+    },
+    "alert": {
+      "hex": "#E53935",
+      "role": "boxed key words, warnings"
+    },
+    "safe": {
+      "hex": "#3BE3A8",
+      "role": "positive steps, ticks"
+    },
+    "extra": []
+  },
+  "fonts": {
+    "heading": {
+      "family": "",
+      "weights": [
+        700,
+        800
+      ],
+      "letter_spacing": "-0.04em",
+      "source_file": ""
+    },
+    "body": {
+      "family": "",
+      "weights": [
+        400,
+        600
+      ],
+      "source_file": ""
+    },
+    "emphasis": {
+      "family": "",
+      "weights": [
+        900
+      ],
+      "style": "italic",
+      "source_file": ""
+    },
+    "notes": "one font system per brand. If a font was matched by eye, write: closest match to <original>"
+  },
+  "tagline": "",
+  "contact_line": {
+    "phone": "",
+    "email": "",
+    "handle": "",
+    "address": "",
+    "format": "exactly as the client writes it"
+  },
+  "constant_elements": [
+    "colours",
+    "logo",
+    "phone",
+    "address"
+  ],
+  "intro_clip": "",
+  "outro_clip": "",
+  "caption_system": "A | B | C | D | E | F | G (see 01-craft/captions-and-type)",
+  "voice": {
+    "language": "",
+    "tone": "",
+    "words_to_use": [],
+    "words_to_avoid": []
+  },
+  "audio": {
+    "voice_speed": 1.15,
+    "music_pct_of_voice": 14,
+    "sfx_pct_of_voice": 13,
+    "music_style": "",
+    "sonic_logo": ""
+  },
+  "motion": {
+    "transition_seconds": 0.8,
+    "style": "smooth, eased, gentle zooms. No whip, shake or flash"
+  },
+  "standing_preferences": [
+    {
+      "date": "YYYY-MM-DD",
+      "rule": "",
+      "reason": ""
+    }
+  ],
+  "rights": {
+    "may_show_client_work": "yes | no | ask",
+    "approved_testimonials": [
+      {
+        "name": "",
+        "role": "",
+        "text": "",
+        "approved_on": ""
+      }
+    ],
+    "partner_names_on_screen": "yes | no | ask"
+  },
+  "open_questions": [],
+  "brand_codes": {
+    "colour_used_large": "",
+    "shape_or_device": "",
+    "recurring_character": "",
+    "recurring_phrase": "",
+    "sonic_logo": "file and description",
+    "product_sound": "file and description",
+    "recurring_world": "",
+    "series": [
+      "name, premise, what is episode two"
+    ]
+  },
+  "ban_list": {
+    "words": [],
+    "looks": [],
+    "sounds": [],
+    "structures": []
+  }
+}
