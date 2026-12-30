@@ -1,0 +1,118 @@
+{
+  "checked_on": "2026-12-25",
+  "how_to_read": "One entry per placement. confidence=official means the figure was read from the platform's own page on the check date. confidence=secondary means it comes from third-party guides that quote the platform, because the platform page could not be read directly. confidence=house means it is this playbook's own working default, not a platform rule. Refresh this file with the procedure in 05-platform-specs/README.md before relying on it. Scripts validate_export.py and safe_zone_overlay.py read this file.",
+  "house_master": {
+    "vertical_video": {"px": [1080, 1920], "fps": 30, "codec": "h264 high, yuv420p, crf 17", "audio": "aac 48 kHz stereo 192 to 256 kbps", "container": "mp4 with faststart"},
+    "feed_image": {"px": [1080, 1350], "format": "jpg quality 92 or png"},
+    "square_image": {"px": [1080, 1080]}
+  },
+  "placements": {
+    "meta_feed_image": {
+      "platform": "meta", "kind": "image", "confidence": "official",
+      "aspect": "4:5", "aspect_tolerance_pct": 1,
+      "recommended_px": [1440, 1800], "min_px": [500, 625],
+      "formats": ["jpg", "jpeg", "png"], "max_file_mb": 30,
+      "text": {"primary_text_chars": 125, "headline_chars": 40, "max_hashtags": 30},
+      "notes": "Instagram feed image ad. Accepted range runs from 4:5 to 1.91:1. 1080x1350 is the house production size and is accepted.",
+      "source_url": "https://en-gb.facebook.com/business/ads-guide/update/image/instagram-feed"
+    },
+    "meta_square_image": {
+      "platform": "meta", "kind": "image", "confidence": "secondary",
+      "aspect": "1:1", "aspect_tolerance_pct": 3,
+      "recommended_px": [1080, 1080], "min_px": [600, 600],
+      "formats": ["jpg", "jpeg", "png"], "max_file_mb": 30,
+      "text": {"primary_text_chars": 125, "headline_chars": 40},
+      "notes": "Square feed image and carousel card. Carousel: 2 to 10 cards, 1:1 or 4:5, the same ratio on every card.",
+      "source_url": "https://buffer.com/resources/facebook-ad-specs"
+    },
+    "meta_feed_video": {
+      "platform": "meta", "kind": "video", "confidence": "secondary",
+      "aspect": "4:5", "aspect_tolerance_pct": 1,
+      "recommended_px": [1440, 1800], "min_px": [600, 750],
+      "formats": ["mp4", "mov"], "max_file_mb": 4096,
+      "duration_s": {"min": 1, "max": 14460, "recommended": [6, 30]},
+      "text": {"primary_text_chars": 125, "headline_chars": 40},
+      "notes": "Captions and sound are both recommended. The recommended duration is house practice.",
+      "source_url": "https://buffer.com/resources/facebook-ad-specs"
+    },
+    "meta_reels_video": {
+      "platform": "meta", "kind": "video", "confidence": "secondary",
+      "aspect": "9:16", "aspect_tolerance_pct": 1,
+      "recommended_px": [1440, 2560], "min_px": [500, 889],
+      "formats": ["mp4", "mov"], "max_file_mb": 4096,
+      "duration_s": {"min": 1, "recommended": [9, 34]},
+      "safe_zone_pct": {"top": 14, "bottom": 35, "left": 6, "right": 6},
+      "notes": "Facebook and Instagram Reels. 1080x1920 is the house production size. Third-party guides disagree on a maximum length, so none is enforced here. The recommended duration is house practice. Turn on the safe zone guardrail in Ads Manager when uploading by hand.",
+      "source_url": "https://adsuploader.com/blog/meta-ads-aspect-ratios"
+    },
+    "meta_stories_video": {
+      "platform": "meta", "kind": "video", "confidence": "secondary",
+      "aspect": "9:16", "aspect_tolerance_pct": 1,
+      "recommended_px": [1440, 2560], "min_px": [500, 889],
+      "formats": ["mp4", "mov"], "max_file_mb": 4096,
+      "duration_s": {"min": 1, "recommended": [6, 15]},
+      "safe_zone_pct": {"top": 14, "bottom": 20, "left": 6, "right": 6},
+      "text": {"primary_text_chars": 125, "headline_chars": 40},
+      "notes": "Design one 9:16 file to the Reels safe zone and it also fits Stories.",
+      "source_url": "https://strikesocial.com/blog/meta-ad-specs/"
+    },
+    "meta_stories_image": {
+      "platform": "meta", "kind": "image", "confidence": "secondary",
+      "aspect": "9:16", "aspect_tolerance_pct": 1,
+      "recommended_px": [1440, 2560], "min_px": [500, 889],
+      "formats": ["jpg", "jpeg", "png"], "max_file_mb": 30,
+      "safe_zone_pct": {"top": 14, "bottom": 20, "left": 6, "right": 6},
+      "source_url": "https://strikesocial.com/blog/meta-ad-specs/"
+    },
+    "tiktok_infeed_video": {
+      "platform": "tiktok", "kind": "video", "confidence": "official",
+      "aspect": "9:16", "aspect_tolerance_pct": 1,
+      "recommended_px": [1080, 1920], "min_px": [540, 960],
+      "formats": ["mp4", "mov", "mpeg", "3gp", "avi"], "max_file_mb": 500,
+      "min_bitrate_kbps": 516,
+      "duration_s": {"min": 1, "max": 600, "recommended": [9, 15]},
+      "safe_zone_pct": {"top": 14, "bottom": 35, "left": 6, "right": 6, "right_column": {"width": 15, "from_top": 45}},
+      "safe_zone_confidence": "house",
+      "text": {"ad_text_chars": 100, "account_name_chars": 20},
+      "notes": "Non-Spark auction in-feed ad. Also allowed: 16:9 at 960x540 or larger, 1:1 at 640x640 or larger. The auction page allows up to 10 minutes; TikTok's reservation page says 5 to 60 s and recommends 9 to 15 s. The official safe zone changes with caption length and add-ons and is published as downloadable files, so the safe zone here is a house default until those files are loaded. Ad captions show in a fixed white font and cannot carry links, @ symbols or hashtags. The 100 character ad text figure is secondary.",
+      "source_url": "https://ads.tiktok.com/resources/help/article/tiktok-auction-in-feed-ads"
+    },
+    "tiktok_reservation_video": {
+      "platform": "tiktok", "kind": "video", "confidence": "official",
+      "aspect": "9:16", "aspect_tolerance_pct": 1,
+      "recommended_px": [1080, 1920], "min_px": [540, 960],
+      "formats": ["mp4", "mov", "mpeg", "3gp"], "max_file_mb": 500,
+      "min_bitrate_kbps": 2500,
+      "duration_s": {"min": 5, "max": 60, "recommended": [9, 15]},
+      "safe_zone_pct": {"top": 14, "bottom": 35, "left": 6, "right": 6, "right_column": {"width": 15, "from_top": 45}},
+      "safe_zone_confidence": "house",
+      "notes": "Reservation in-feed (Reach and Frequency) and TopView share these figures.",
+      "source_url": "https://ads.tiktok.com/help/article/tiktok-reservation-in-feed-ads-reach-frequency?lang=en"
+    },
+    "youtube_shorts_video": {
+      "platform": "youtube", "kind": "video", "confidence": "official",
+      "aspect": "9:16", "aspect_tolerance_pct": 1,
+      "recommended_px": [1080, 1920], "min_px": [540, 960],
+      "formats": ["mp4", "mov"], "max_file_mb": 4096,
+      "duration_s": {"min": 6, "max": 60, "recommended": [10, 30]},
+      "safe_zone_pct": {"top": 14, "bottom": 35, "left": 6, "right": 6},
+      "safe_zone_confidence": "house",
+      "notes": "Google recommends vertical assets for Shorts ads: 10 to 30 s for action-oriented ads, 6 to 60 s for Video Reach, 10 to 60 s for other campaign types. Video ads are hosted on YouTube. Google publishes its own safe zone picture for vertical ads; the figures here are a house default. The min_px and file limits are house values.",
+      "source_url": "https://support.google.com/google-ads/answer/16041697"
+    },
+    "spotify_audio": {
+      "platform": "spotify", "kind": "audio", "confidence": "official",
+      "formats": ["mp3", "ogg", "wav"], "max_file_mb": 50,
+      "duration_s": {"min": 1, "max": 30},
+      "sample_rate": 44100, "channels": 2,
+      "bitrate_kbps": [192, 320],
+      "loudness_lufs": {"target": -16, "tolerance": 1.5},
+      "true_peak_max_dbtp": -2,
+      "text": {"script_words_30s": 65, "script_words_60s": 100},
+      "companion_image": {"aspect": "1:1", "min_px": [600, 600]},
+      "notes": "Standard audio ad. Podcast ads have a 1 MB file limit and the -2 dBTP true peak limit is stated for podcast ads; it is applied to all audio ads here as the safe choice. Long-form 60 s ads exist only in some markets through direct buys. Programmatic buys need OGG.",
+      "source_url": "https://ads.spotify.com/en-CA/ad-experiences/audio-ads-specs"
+    }
+  },
+  "not_yet_verified": ["snapchat", "pinterest", "linkedin", "x", "meta_audience_network", "youtube_instream", "meta_right_column"]
+}

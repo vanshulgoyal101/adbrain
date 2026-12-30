@@ -63,6 +63,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 | Money, tenant, auth | money, payment, razorpay, tenant, auth, security, quota | differential-review, security-boundary-contracts |
 | AI models and prompts | model, llm, ai, provider, prompt, groq, gemini, openrouter | task-aware-llm-routing, provider-cooldown-rotation, ai-prompt-engineering-safety-review |
 | Ad images and generation | image, render, creative, font, 9:16, picture, create | validated-multimodal-generation, verification-before-completion, agentic-eval |
+| Ad videos and creative packs | video, reel, ad film, storyboard, voiceover, b-roll, creative pack, motion graphics | ad-creative-playbook, ad-creative-production, code-driven-ad-video |
+| Prospect mockups and outreach | prospect, outreach, cold email, lead list, mockup, spec ad | spec-ad-mockups, cold-email-outreach |
 | Meta and external APIs | meta, whatsapp, insights, campaign, graph, advantage | meta-ads-campaign-qa, external-api-error-contracts, verification-before-completion |
 | Release, deploy, rollback | release, deploy, rollback, promote, guard | post-deploy-production-guard, vercel-deploy-pipeline |
 | Incident | smoke failed, production is not, outage, incident, down, sev, postmortem | sev-triage, postmortem-writer |

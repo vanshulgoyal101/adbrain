@@ -1,0 +1,215 @@
+{
+  "_about": "The ad as data. One plan drives picture, captions, graphics, music cues and SFX, so they cannot drift apart. Times are output seconds unless a field says source. See 00-system/pipeline-overview and the format skill.",
+  "ad_id": "client_campaign_format_angle_hook_30s_9x16_en-US_v1",
+  "format": "talking-head-ad",
+  "market": {
+    "country": "",
+    "language_tag": ""
+  },
+  "size": [
+    1080,
+    1920
+  ],
+  "fps": 30,
+  "duration": 28.6,
+  "message": "",
+  "angle": "problem_then_answer",
+  "hook": {
+    "pattern": "what_if",
+    "text": "",
+    "ends_at": 3.0
+  },
+  "script": [
+    {
+      "line": "What if your workout felt like play?",
+      "pause_after": 0.3
+    },
+    {
+      "line": "This is rope flow.",
+      "pause_after": 0.34
+    }
+  ],
+  "voice": {
+    "file": "audio/voice.wav",
+    "speed": 1.0,
+    "target_lufs": -16
+  },
+  "words": [
+    {
+      "w": "What",
+      "t": 0.12
+    },
+    {
+      "w": "if",
+      "t": 0.38
+    }
+  ],
+  "keep": [
+    {
+      "src_start": 21.8,
+      "src_end": 25.82,
+      "zoom": 1.0
+    },
+    {
+      "src_start": 26.1,
+      "src_end": 27.14,
+      "zoom": 1.08
+    }
+  ],
+  "marks": {
+    "hook_end": 3.0,
+    "turn": 3.2,
+    "voice_end": 24.1,
+    "end_card": 24.4
+  },
+  "beats": [
+    {
+      "t0": 0.0,
+      "t1": 3.0,
+      "job": "hook",
+      "picture": "broll",
+      "source": "b/j8855",
+      "text": "hook line, word-synced",
+      "graphics": [],
+      "sfx": [
+        "whoosh@0.0"
+      ]
+    },
+    {
+      "t0": 3.0,
+      "t1": 5.0,
+      "job": "name the product",
+      "picture": "speaker",
+      "source": "talk",
+      "text": "This is rope flow.",
+      "graphics": [],
+      "sfx": []
+    },
+    {
+      "t0": 5.0,
+      "t1": 12.0,
+      "job": "benefits",
+      "picture": "speaker + broll",
+      "source": "talk, b/w0544",
+      "text": "big single-word captions",
+      "graphics": [
+        "counter",
+        "chips"
+      ],
+      "sfx": [
+        "pop@5.4",
+        "pop@6.3"
+      ]
+    },
+    {
+      "t0": 24.4,
+      "t1": 28.6,
+      "job": "end card",
+      "picture": "outro",
+      "source": "outro",
+      "text": "logo, offer, action",
+      "graphics": [
+        "logo_draw"
+      ],
+      "sfx": [
+        "riser@22.9",
+        "boom@24.4"
+      ]
+    }
+  ],
+  "broll": [
+    {
+      "a": 0.0,
+      "b": 1.98,
+      "clip": "j8855",
+      "n": 130,
+      "o": 10
+    },
+    {
+      "a": 6.8,
+      "b": 8.68,
+      "mg": "loop"
+    }
+  ],
+  "captions": {
+    "system": "D",
+    "groups": [
+      {
+        "w": [
+          "Mobility"
+        ],
+        "t": [
+          10.96
+        ],
+        "big": 1,
+        "hl": [
+          0
+        ],
+        "end": 11.96
+      }
+    ]
+  },
+  "graphics": [
+    {
+      "type": "counter",
+      "t0": 12.4,
+      "t1": 15.0,
+      "to": 100,
+      "suffix": "+",
+      "label": "clients"
+    }
+  ],
+  "logo": {
+    "file": "logo-white.png",
+    "corner": "top_right",
+    "from": 0.0,
+    "to": 24.4
+  },
+  "music": {
+    "source": "original",
+    "bpm": 100,
+    "key": "D",
+    "recipe": 2,
+    "groove_starts": 3.2,
+    "lift_at": 24.4,
+    "level_pct_of_voice": 14
+  },
+  "sfx_level_pct_of_voice": 13,
+  "chunks": [
+    {
+      "id": "c0",
+      "t0": 0.0,
+      "t1": 3.0
+    },
+    {
+      "id": "c1",
+      "t0": 3.0,
+      "t1": 12.0
+    },
+    {
+      "id": "c2",
+      "t0": 12.0,
+      "t1": 24.4
+    },
+    {
+      "id": "c3",
+      "t0": 24.4,
+      "t1": 28.6
+    }
+  ],
+  "stills_to_check": [
+    1.4,
+    4.0,
+    8.2,
+    14.0,
+    23.0,
+    26.5
+  ],
+  "safe_zone": "meta_reels_video",
+  "text_written_by_editor": [],
+  "assumptions": [],
+  "open_questions": [],
+  "concept_sheet": "path to templates/concept-sheet.md filled for this ad",
+  "look_bible": "path to templates/look-bible.md filled for this ad",
+  "pacing_profile": "ad | smooth | tour | film"
+}

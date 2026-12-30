@@ -1,0 +1,176 @@
+{
+  "_about": "One brief per job. Fill every field or write \"unknown\". Nothing is invented to fill a gap. See 00-system/client-brief-and-brand-kit.",
+  "job_id": "",
+  "client": "",
+  "brand_kit": "path/to/brand-kit.json",
+  "created": "YYYY-MM-DD",
+  "goal": "sales | leads | messages | calls | app_installs | awareness",
+  "platforms": [
+    "meta",
+    "tiktok"
+  ],
+  "placements": [
+    "meta_reels_video",
+    "meta_feed_video",
+    "tiktok_infeed_video"
+  ],
+  "audience": {
+    "who": "",
+    "where": ""
+  },
+  "market": {
+    "country": "US",
+    "language_tag": "en-US",
+    "script_direction": "ltr | rtl",
+    "currency": {
+      "code": "USD",
+      "written_as": "$1,499"
+    },
+    "number_style": "100,000.00",
+    "date_style": "25 Dec 2026",
+    "units": "metric | imperial",
+    "time_zone": "America/New_York",
+    "platforms_available": [
+      "meta",
+      "tiktok",
+      "youtube",
+      "spotify"
+    ],
+    "native_reviewer": "",
+    "regulator_notes": ""
+  },
+  "message": "the one sentence the viewer should remember",
+  "offer": {
+    "text": "",
+    "price": "",
+    "valid_until": "",
+    "conditions": "",
+    "confirmed_by_client": false
+  },
+  "proof": [
+    {
+      "claim": "",
+      "source": "",
+      "confirmed_by_client": false
+    }
+  ],
+  "call_to_action": {
+    "type": "message | call | visit | book | buy",
+    "text": "",
+    "landing_url": ""
+  },
+  "format": "talking-head-ad | voiceover-broll-ad | ai-presenter-reel | motion-graphics-film | premium-brand-explainer | music-driven-tour | canvas-documentary | recap-teaser | static-image-ad | carousel-ad | audio-ad",
+  "length_seconds": 30,
+  "versions_wanted": {
+    "hooks": 1,
+    "lengths": [
+      30
+    ],
+    "ratios": [
+      "9:16"
+    ]
+  },
+  "supplied_assets": [
+    {
+      "file": "",
+      "what": "",
+      "rights": "client_owned | licensed | unknown"
+    }
+  ],
+  "reference": {
+    "file_or_link": "",
+    "what_is_liked": ""
+  },
+  "must_show": [],
+  "must_not_show": [
+    "customer names",
+    "internal tool names"
+  ],
+  "voice": {
+    "source": "client_recording | ai_voice | none",
+    "speed": 1.0,
+    "ai_voice_name": ""
+  },
+  "music": {
+    "source": "client_track | original | none",
+    "style": "",
+    "level_pct_of_voice": 14
+  },
+  "sfx": {
+    "use": true,
+    "level_pct_of_voice": 13
+  },
+  "deadline": "",
+  "compliance": {
+    "category": "none | housing | employment | financial_products_services | issues_elections_politics | health | restricted_other",
+    "claims": [
+      {
+        "text": "",
+        "evidence": "",
+        "status": "confirmed | unverified | removed"
+      }
+    ],
+    "ai_generated": {
+      "video": false,
+      "image": false,
+      "voice": false,
+      "music": false
+    },
+    "people": [
+      {
+        "who": "",
+        "consent": "yes | no | not needed"
+      }
+    ],
+    "music_rights": "original | client_owned | licensed | platform_library",
+    "third_party_assets": [
+      {
+        "asset": "",
+        "licence": ""
+      }
+    ],
+    "needs_human_review": false,
+    "notes": ""
+  },
+  "approvals": {
+    "brief": {
+      "by": "",
+      "date": ""
+    },
+    "script": {
+      "by": "",
+      "date": ""
+    },
+    "first_cut": {
+      "by": "",
+      "date": ""
+    },
+    "publish": {
+      "by": "",
+      "date": ""
+    }
+  },
+  "open_questions": [],
+  "research": {
+    "competitors": [
+      "name and ad library link"
+    ],
+    "admired_brands_outside_category": [],
+    "customer_language": [
+      "real phrases from reviews, calls, comments"
+    ],
+    "category_cliches_to_avoid": [],
+    "whitespace": []
+  },
+  "creative": {
+    "concepts_wanted": 3,
+    "tone": "",
+    "feeling": "",
+    "real_people_available": [
+      "founder, staff, customers with releases"
+    ],
+    "ai_use_allowed": "backstage only | visible with label | none",
+    "synthetic_people_allowed": false,
+    "risk_appetite": "safe | balanced | bold"
+  }
+}

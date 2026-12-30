@@ -1,6 +1,6 @@
 # Creative outbound
 
-Part of [Sales](README.md). **As of:** 2026-12-25 · **Owner:** CEO.
+Part of [Sales](README.md). **As of:** 2026-12-30 · **Owner:** CEO.
 
 Line D: the founder emails US and Canadian brands and small agencies, offering fast
 AI video and photo ad variations as an add-on to whatever they use today. It exists
@@ -88,8 +88,32 @@ before the first send. The rules depend on where the **recipient** is.
 Privacy law: Canada's PIPEDA does not cover business contact details used to reach a
 person about their work, but CASL still does.
 
-## Status (2026-12-25)
+## Mockups and research rules
+
+Learned making the first list and mockup. Agent skills: `spec-ad-mockups`,
+`cold-email-outreach` and the `ad-creative-playbook` kit in [.github/skills](../../../.github/skills/SOURCES.md).
+
+- Every mockup says "Unofficial concept by AdBrain" on screen and shows no logo,
+  packaging, reviews or results; it uses only claims from the brand's own product page.
+- An email mentions a mockup only when that brand's mockup is finished and approved;
+  it goes out as a link after a reply, never as an attachment.
+- Do not call a long-running ad tired: it may be the winner, so offer fresh versions of it.
+- Products that need no health claims go first.
+- Meta's Ad Library blocks automated reading, so run times come from third-party
+  ad trackers, which also mix in organic rankings. Open each live ad before naming it.
+- Official contact and legal pages find addresses that home pages hide. Record each
+  address as published, guessed or missing, with its source page.
+
+## Status (2026-12-30)
 
 - Mailbox and DNS ready (founder-reported).
-- The 25-prospect table, the Top 10 briefs and the email drafts are not started.
-- No emails sent; nothing measured yet.
+- The 25-prospect table is built: 15 brands and 10 agencies, tiered Top 10 and
+  Standard 15; 20 published addresses, 1 guessed, 4 not found. Names and contacts are
+  private (`vbrain-private: projects/adbrain-outbound.md`). Waiting on the founder's
+  choice of who gets the first emails (recommended: the Top 10, 6 brands and 4 agencies).
+- One mockup is rendered: an 18-second clay-style concept for a dishwasher-detergent
+  brand, waiting for the founder to watch it with sound. Two more wait on that verdict.
+- The Top 10 video briefs and the email drafts are not written. No emails sent;
+  nothing measured.
+- Open before the first send (D8): the sending country (CASL also covers email sent
+  from Canada to the US) and the postal address the emails will show.
