@@ -26,7 +26,7 @@ A voice over sped to 1.15x fits about 15 percent more words. Do not go to 1.25x:
 
 Order for a 30 second brand script: who you are, what you do, proof, who you help, one closing line.
 
-> Hi, I am Gopal, founder of eyyditors, a creative and growth studio. From branding and shooting to editing and Meta ads, we handle it all, from first frame to first sale. With 3+ years of experience, 100+ clients and over 1,000 videos, we create content that makes brands stand out. From social media videos to UGC ads and promotional content, we help businesses connect with their audience and grow. Because we do not just create videos, we build brands.
+> Hi, I am [founder name], founder of eyyditors, a creative and growth studio. From branding and shooting to editing and Meta ads, we handle it all, from first frame to first sale. With 3+ years of experience, 100+ clients and over 1,000 videos, we create content that makes brands stand out. From social media videos to UGC ads and promotional content, we help businesses connect with their audience and grow. Because we do not just create videos, we build brands.
 
 Order for a 20 second product ad written for an AI voice (one line per row, with the pause after each line in seconds):
 

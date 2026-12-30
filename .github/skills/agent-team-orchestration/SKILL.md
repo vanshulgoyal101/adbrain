@@ -1,9 +1,9 @@
 ---
 name: agent-team-orchestration
-description: "Use when you want a standing team of AI coding agents (a coordinator plus builders, reviewers and release roles) to build and run one product together on one repository, and the team must survive chat restarts, keep shipping without a human relaying messages, and never break the product's core flow. For the day-to-day rules once the team runs, read [multi-worker-delivery](../multi-worker-delivery/SKILL.md); this skill is the blueprint for setting one up. The paste-ready kit is in [templates/agent-team](https://github.com/vanshulgoyal101/skills/blob/a0faeb3724885a8b5374bc41cd7ec4c228178e9e/templates/agent-team/README.md)."
+description: "Use when you want a standing team of AI coding agents (a coordinator plus builders, reviewers and release roles) to build and run one product together on one repository, and the team must survive chat restarts, keep shipping without a human relaying messages, and never break the product's core flow. For the day-to-day rules once the team runs, read [multi-worker-delivery](../multi-worker-delivery/SKILL.md); this skill is the blueprint for setting one up. The paste-ready kit is in [templates/agent-team](https://github.com/vanshulgoyal101/skills/blob/d0fb4318433818ab2696158ecf4b1f47890652b9/templates/agent-team/README.md)."
 ---
 
-<!-- Generated from vanshulgoyal101/skills@a0faeb3 skills/agent-team-orchestration.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
+<!-- Generated from vanshulgoyal101/skills@d0fb431 skills/agent-team-orchestration.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
 
 # Agent Team Orchestration
 
@@ -15,7 +15,7 @@ and the team must survive chat restarts, keep shipping without a human relaying
 messages, and never break the product's core flow. For the day-to-day rules once the
 team runs, read [multi-worker-delivery](../multi-worker-delivery/SKILL.md); this skill is the
 blueprint for setting one up. The paste-ready kit is in
-[templates/agent-team](https://github.com/vanshulgoyal101/skills/blob/a0faeb3724885a8b5374bc41cd7ec4c228178e9e/templates/agent-team/README.md).
+[templates/agent-team](https://github.com/vanshulgoyal101/skills/blob/d0fb4318433818ab2696158ecf4b1f47890652b9/templates/agent-team/README.md).
 
 ## Invariant
 
@@ -52,7 +52,7 @@ Teams built from long-running chats fail the same ways, in roughly this order:
 ## Recommended method
 
 Build these pieces in this order. Each is small; together they make the team
-self-running. Paths refer to [templates/agent-team](https://github.com/vanshulgoyal101/skills/blob/a0faeb3724885a8b5374bc41cd7ec4c228178e9e/templates/agent-team/README.md).
+self-running. Paths refer to [templates/agent-team](https://github.com/vanshulgoyal101/skills/blob/d0fb4318433818ab2696158ecf4b1f47890652b9/templates/agent-team/README.md).
 
 1. **Name the core loop first.** One sentence a customer would recognise (for AdBrain:
    brand → create ads → review → launch → manage results). Every priority, gate and
@@ -207,7 +207,7 @@ self-running. Paths refer to [templates/agent-team](https://github.com/vanshulgo
 - [Post-deploy production guard](../post-deploy-production-guard/SKILL.md): smoke and roll back
   each train deploy.
 - [Verification gates](../verification-gates/SKILL.md): evidence proportional to risk.
-- [Nested-session handover incident](https://github.com/vanshulgoyal101/skills/blob/a0faeb3724885a8b5374bc41cd7ec4c228178e9e/incidents/adbrain-nested-session-handover.md).
+- [Nested-session handover incident](https://github.com/vanshulgoyal101/skills/blob/d0fb4318433818ab2696158ecf4b1f47890652b9/incidents/adbrain-nested-session-handover.md).
 
 Source: AdBrain, October 21 to November 3, 2026: one owner, 23 agent roles, about 1,000
 merged PRs a week on one 8 GB Mac.
