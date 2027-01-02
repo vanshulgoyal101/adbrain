@@ -115,7 +115,7 @@ export function WorkspaceHome({
   const leadCampaign = verdicts?.lead ? campaigns.find((campaign) => campaign.id === verdicts.lead?.campaignId) : null;
   const stale = business ? staleCampaignIds(campaigns, results, now) : [];
   const unlogged = business ? unloggedChats(campaigns, results) : 0;
-  const [next, ...later] = buildWorkQueue({ business, creatives, campaigns, metaReady, now, locale, unloggedChats: unlogged });
+  const [next, ...later] = buildWorkQueue({ business, creatives, campaigns, metaReady, now, locale, unloggedChats: unlogged, waiting });
   const customers = homeCustomers(summary, unlogged);
   const firstSteps = firstEnquiry ? null : homeFirstSteps({ hasBusiness: Boolean(business), creatives: creatives.length, campaigns, enquiries: summary?.enquiries ?? 0 });
   const setAside = setAsideIds(creatives, now);

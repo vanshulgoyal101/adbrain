@@ -45,6 +45,7 @@ export function buildWorkQueue({
   now = Date.now(),
   locale = "en",
   unloggedChats = 0,
+  waiting = 0,
   plan = null,
 }: {
   business: QueueBusiness | null;
@@ -56,6 +57,8 @@ export function buildWorkQueue({
   locale?: AppLocale;
   /** #1624: WhatsApp chats with no real enquiry or customer logged yet (`unloggedChats`). */
   unloggedChats?: number;
+  /** #3711: enquiries waiting for a first reply (the inbox's rule, #1260). */
+  waiting?: number;
   /** #1630: the ₹999 plan, when billing is on (see `QueuePlan`). */
   plan?: QueuePlan | null;
 }): WorkItem[] {
@@ -166,6 +169,16 @@ export function buildWorkQueue({
       href: "/campaigns",
       action: t("campaignsAction"),
       tone: "work",
+    });
+  // #3711: a person waiting for a reply comes before any setup step.
+  if (waiting > 0)
+    queue.unshift({
+      id: "reply",
+      title: t("replyTitle", { n: waiting }),
+      detail: t("replyDetail"),
+      href: "/leads",
+      action: t("replyAction"),
+      tone: "attention",
     });
   // #1630: the plan comes first; an unpaid plan stops new ads and campaigns.
   const due = planItem(plan, locale);
