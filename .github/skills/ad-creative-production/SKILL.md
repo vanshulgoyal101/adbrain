@@ -3,7 +3,7 @@ name: ad-creative-production
 description: "Use this skill when an agent makes, edits, checks or delivers a paid-social ad for a client: a video, static, carousel, poster or audio ad, a set of test variants, a speculative mockup for a prospect, or a monthly creative pack. Also use it when work feels generic, lifeless or AI-made, or when a client note asks for a new version."
 ---
 
-<!-- Generated from vanshulgoyal101/skills@ddf2ef0 skills/ad-creative-production.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
+<!-- Generated from vanshulgoyal101/skills@d2ab1bd skills/ad-creative-production.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
 
 # Ad Creative Production
 
@@ -62,4 +62,4 @@ The playbook ships these scripts; run them on the final file, not on working ren
 
 ## Evidence
 
-Distilled from a 90-file ad production playbook built across finished client and portfolio jobs (founder videos, solar and robotics explainers, a studio promo, a phone-shot creator ad, motion-graphics films), each case study recording exact numbers. Related: [validated-multimodal-generation](../validated-multimodal-generation/SKILL.md), [visual-motion-constraints](https://github.com/vanshulgoyal101/skills/blob/ddf2ef0982e8a8e72e0361399dcd86d6e61e4ba9/skills/visual-motion-constraints.md), [verification-gates](../verification-gates/SKILL.md).
+Distilled from a 90-file ad production playbook built across finished client and portfolio jobs (founder videos, solar and robotics explainers, a studio promo, a phone-shot creator ad, motion-graphics films), each case study recording exact numbers. Related: [validated-multimodal-generation](../validated-multimodal-generation/SKILL.md), [visual-motion-constraints](https://github.com/vanshulgoyal101/skills/blob/d2ab1bdb01a8041d6928718c6c254fc67d794682/skills/visual-motion-constraints.md), [verification-gates](../verification-gates/SKILL.md).
