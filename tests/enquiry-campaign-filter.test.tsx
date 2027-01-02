@@ -80,4 +80,10 @@ describe.each([["en", en.enquiries], ["hi", hi.enquiries]] as const)("Enquiries 
     render(<LeadInbox businessName="Solaride" initialLeads={rows} metaReady={false} campaigns={[campaigns[0]]} words={words} />);
     expect(screen.queryByRole("combobox", { name: m.list.campaign })).toBeNull();
   });
+
+  it("#3712: a row names the ad's campaign as its source, not Meta's form name", () => {
+    render(<LeadInbox businessName="Solaride" initialLeads={[{ ...rows[0], form_name: "Meta form 7" }]} metaReady={false} campaigns={campaigns} words={words} />);
+    expect(screen.getAllByText(/Solar roofs/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Meta form 7/)).toBeNull();
+  });
 });

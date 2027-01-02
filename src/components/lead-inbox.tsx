@@ -192,7 +192,8 @@ export function LeadInbox({
 
   const whenLabel = (createdTime: string | null) => enquiryWhenLabel(t, createdTime, mounted, now);
 
-  const rowInfo = (l: Lead) => leadRowInfo(l, { first: firstContact(l), current: statusOf(l), whenLabel, t, words, businessName, offer, vertical, language, ownPhotos, askedCount: askedCount[l.id] });
+  const campaignNames = new Map(campaigns.map((c) => [c.id, c.name]));
+  const rowInfo = (l: Lead) => leadRowInfo(l, { first: firstContact(l), current: statusOf(l), whenLabel, t, words, businessName, offer, vertical, language, ownPhotos, askedCount: askedCount[l.id], campaignName: campaignNames.get(l.campaign_id ?? "") });
   // #1945: one generic reply opens WhatsApp straight away; a segment's choices open the sheet first.
   function whatsappAction(l: Lead, info: ReturnType<typeof rowInfo>, className: string | undefined, content: ReactNode) {
     if (!info.whatsapp) return null;
@@ -296,7 +297,7 @@ export function LeadInbox({
                   </td>
                   <LeadContactCell lead={l} info={info} t={t} locale={words?.locale} whatsappAction={(className, content) => whatsappAction(l, info, className, content)} markContacted={markContacted} />
                   <td role="cell" className={styles.desktopOnly}><span className={styles.mobileLabel} aria-hidden="true">{t("list.columns.city")}</span>{(isMetaTestLead(l) ? null : l.city) ?? <span className={styles.blank}>—</span>}</td>
-                  <td role="cell" className={styles.desktopOnly}><span className={styles.mobileLabel} aria-hidden="true">{t("list.columns.form")}</span>{l.form_name || (l.source === "whatsapp_manual" ? t("lead.whatsappAdded") : "—")}</td>
+                  <td role="cell" className={styles.desktopOnly}><span className={styles.mobileLabel} aria-hidden="true">{t("list.columns.form")}</span>{campaignNames.get(l.campaign_id ?? "") || l.form_name || (l.source === "whatsapp_manual" ? t("lead.whatsappAdded") : "—")}</td>
                   <td role="cell" className={`${styles.desktopOnly} text-slate-500`}>
                     <span className={styles.mobileLabel} aria-hidden="true">{t("list.columns.received")}</span>
                     {whenLabel(l.created_time) || <span className={styles.blank}>—</span>}
