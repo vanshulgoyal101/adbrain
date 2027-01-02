@@ -116,6 +116,14 @@ The strongest generated ads use the technology for something a camera could not 
 
 Model and version, date, prompt, references, seed if offered, takes generated, takes kept, cost. The next editor needs to be able to remake the shot.
 
+## Learnings
+
+- **Uploaded faces get refused.** Chat apps (the Gemini app, January 2027) won't animate an uploaded photorealistic face, even one that was itself generated. The refusal sticks to that chat's history. Describe the invented presenter in words and start a new chat for each shot.
+- **Keeping the face:** separate shots drift a little. Extending the same clip keeps the face identical.
+- **Dead air:** end every speaking prompt with "The clip ends right after the last spoken word." Otherwise the model fills the rest of the duration with a silent hold; one 10 s clip ended with 3 s of smiling.
+- **Don't let the generator carry the script.** An extended 20 s clip spoke 33 of a 69-word script, at 104 words a minute against 159 in the human-edited reference, and its on-screen word tiles and counters garbled. Generate the pictures, then add one voiceover, the captions and any text the viewer must read in the edit.
+- **Check the watermark per surface.** The same model can come out clean from its API (an invisible provenance mark) but with a visible logo from the consumer app in some regions. Use app output for drafts until you've checked.
+
 ## Sources
 
 - Google's Veo prompt guides: https://deepmind.google/models/veo/prompt-guide/ and https://docs.cloud.google.com/vertex-ai/generative-ai/docs/video/video-gen-prompt-guide

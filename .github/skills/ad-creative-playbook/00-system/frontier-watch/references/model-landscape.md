@@ -18,7 +18,7 @@
 | Sand.ai MAGI-2 | 1080p, 30 s, up to 20 reference items | led image-to-video in the 2 Dec report |
 | MiniMax H3 (Hailuo 3.0) | text-to-video quality | |
 | Utopai X | topped one text-to-video ranking | ranking disputed in the roundups |
-| Google Gemini Omni 1.2 Flash, Veo 3.1 | clips up to about 15 s, editing by conversation, native sound | Google publishes official prompt guides |
+| Google Gemini Omni 1.2 Flash, Veo 3.1 | clips up to about 15 s, editing by conversation, native sound | Google publishes official prompt guides. Omni API (checked 2027-01-02): about 0.023 US dollars per second at 360p, 0.07 at 720p, 0.10 at 1080p, with an invisible SynthID mark only. The Gemini app and Flow add a visible watermark in some regions and plans (India below the top plan), so use them for drafts only. The API isn't on the free tier. |
 | Meta Muse Video 2 | 4 to 30 s, 720p, references, native sound, reported 0.08 US dollars per output second | |
 | Runway Gen-4.5 and Aleph 2.0 | generation plus editing of existing footage | |
 | Adobe Firefly Video | commercial-safety positioning | |
@@ -31,7 +31,7 @@
 | Model | Reported strengths |
 |---|---|
 | GPT Image 2 family (2.5, 2.6) | led a text-to-image ranking in December 2026. Strong text rendering and editing |
-| Nano Banana 2 (Google) | editing and consistency from references |
+| Nano Banana 2 and 3 (Google) | editing and consistency from references. Nano Banana 3 API about 0.034 US dollars per 1K image (checked 2027-01-02) |
 | FLUX.2 pro | photographic quality |
 | Seedream | references, product consistency |
 | Recraft V3 | design work, vector-like output, realistic skin texture reported by practitioners |
