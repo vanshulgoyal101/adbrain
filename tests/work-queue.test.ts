@@ -23,6 +23,12 @@ describe("workspace work queue", () => {
     expect(buildWorkQueue({ ...base, business: incomplete }).map((item) => item.id)).toEqual(["create"]);
   });
 
+  it("puts a person waiting for a reply first (#3711)", () => {
+    const queue = buildWorkQueue({ ...base, creatives: [{ id: "d", status: "draft" }], waiting: 2 });
+    expect(queue[0]).toMatchObject({ id: "reply", href: "/leads", title: "2 people are waiting for your reply" });
+    expect(queue.map((item) => item.id)).toContain("review");
+  });
+
   it("routes review directly to drafts", () => {
     const queue = buildWorkQueue({
       ...base,
