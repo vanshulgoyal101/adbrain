@@ -3,7 +3,7 @@ name: payment-state-reconciliation
 description: "Use when hosted checkout, saved orders, callbacks/webhooks, changing consent or funding prerequisites, refunds and delayed payment attempts share one workflow."
 ---
 
-<!-- Generated from vanshulgoyal101/skills@ddf2ef0 skills/payment-state-reconciliation.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
+<!-- Generated from vanshulgoyal101/skills@d2ab1bd skills/payment-state-reconciliation.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
 
 # Payment State Reconciliation
 
@@ -113,7 +113,7 @@ webhooks and out-of-order refund evidence. A successful happy path does not cove
 
 ## Related methods
 
-[Database invariants](../database-invariants/SKILL.md), [async lifecycle guards](https://github.com/vanshulgoyal101/skills/blob/ddf2ef0982e8a8e72e0361399dcd86d6e61e4ba9/skills/async-lifecycle-guards.md)
+[Database invariants](../database-invariants/SKILL.md), [async lifecycle guards](https://github.com/vanshulgoyal101/skills/blob/d2ab1bdb01a8041d6928718c6c254fc67d794682/skills/async-lifecycle-guards.md)
 and [verification gates](../verification-gates/SKILL.md) cover the storage, ownership and
 evidence boundaries. These cases are based on reproduced local failures and
 passing targeted repairs; they do not certify a provider's live settlement path.
