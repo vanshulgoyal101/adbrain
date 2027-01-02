@@ -48,6 +48,7 @@ function viewInstantForm(metaReady = false) {
 }
 
 beforeEach(() => {
+  vi.useRealTimers();
   vi.resetAllMocks();
   sessionStorage.clear();
   localStorage.clear();
@@ -552,6 +553,8 @@ describe("campaign sync feedback", () => {
 
   // #671: a refresh always answers on the card, even when Meta's numbers didn't move.
   it("says on the card whether a refresh brought new results", async () => {
+    // Pin the clock to the fixture's year: formatDate drops the time for earlier years.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-10-26T06:30:00.000Z") });
     const campaign = { id: "campaign-1", business_id: business.id, name: "Saved campaign", status: "paused", meta_campaign_id: "meta-1", daily_budget: 500, ...launched } as unknown as Campaign;
     const before = { id: "r1", campaign_id: "campaign-1", impressions: 120, clicks: 4, leads: 1, spend: 80, cpl: 80, fetched_at: "2026-10-26T03:35:00.000Z" };
     let next = { ...before, id: "r2", fetched_at: "2026-10-26T05:00:00.000Z" };
