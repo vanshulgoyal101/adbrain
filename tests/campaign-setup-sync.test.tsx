@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { formatDate } from "@/lib/format";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { Campaigns } from "@/components/campaigns";
 import type { DraftDTO, DraftInput } from "@/lib/campaign/connect-contracts";
 import type { Business, Campaign, Creative } from "@/lib/types";
@@ -552,6 +552,9 @@ describe("campaign sync feedback", () => {
 
   // #671: a refresh always answers on the card, even when Meta's numbers didn't move.
   it("says on the card whether a refresh brought new results", async () => {
+    // Pin the clock to the fixture's year: formatDate drops the time for earlier years (f1f2c95 went red on 1 Jan).
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-10-26T07:00:00.000Z") });
+    onTestFinished(() => { vi.useRealTimers(); });
     const campaign = { id: "campaign-1", business_id: business.id, name: "Saved campaign", status: "paused", meta_campaign_id: "meta-1", daily_budget: 500, ...launched } as unknown as Campaign;
     const before = { id: "r1", campaign_id: "campaign-1", impressions: 120, clicks: 4, leads: 1, spend: 80, cpl: 80, fetched_at: "2026-10-26T03:35:00.000Z" };
     let next = { ...before, id: "r2", fetched_at: "2026-10-26T05:00:00.000Z" };
