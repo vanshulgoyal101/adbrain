@@ -58,7 +58,8 @@ Elements arrive one at a time on the spoken word. In explainers they stay on scr
 |---|---|
 | Slow zoom in or out on every shot (1.00 to 1.03, up to 1.06) | all footage and stills |
 | Slow push in on the face after the hook | talking ads |
-| Punch-in at a cut (1.00 to 1.08 or 1.10) | to hide pause trims |
+| Punch-in at a cut (1.00 to 1.08 or 1.10) | to hide pause trims in a still talking shot |
+| Eased push-in over a walk toward the camera (1.00 to 1.18) | generated walk-and-talk footage, instead of a punch-in |
 | Speaker resized and shifted per phrase | presenter reels, on a rebuilt background |
 | Whip, then a long hold | canvas explainers |
 | Tilt into a 3D perspective | emphasis sections on a canvas |
@@ -86,6 +87,7 @@ The transition continues the direction of the shot's zoom. If a shot is zooming 
 - Fast whip, shake and white flash cuts in a brand ad: "it bothers the mind". Removed, or halved in the hook only.
 - Many tiny shots. Merge until the average is above 2.5 s.
 - A logo that scales with the footage zoom. Use a fixed overlay.
+- Punch-ins and jump cuts inside one moving take, such as a walk-and-talk: "jumpy". Use an eased push-in, or a morph between matching poses (`speech-and-timing`, section 4).
 
 ## Cutting to a beat
 

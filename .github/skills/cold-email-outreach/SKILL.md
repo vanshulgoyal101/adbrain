@@ -3,7 +3,7 @@ name: cold-email-outreach
 description: "Use this skill when an agent researches prospects, builds a lead list, qualifies brands or agencies from their advertising, or drafts first-touch B2B cold emails, especially to the US or Canada or when sending from Canada."
 ---
 
-<!-- Generated from vanshulgoyal101/skills@d2ab1bd skills/cold-email-outreach.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
+<!-- Generated from vanshulgoyal101/skills@5babacc skills/cold-email-outreach.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
 
 # Cold Email Outreach
 

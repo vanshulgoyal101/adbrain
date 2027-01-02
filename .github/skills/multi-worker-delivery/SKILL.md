@@ -3,7 +3,7 @@ name: multi-worker-delivery
 description: "Use when independent coding agents share repositories, split implementation and review, hand off idle workers, or prepare a release from several feature branches."
 ---
 
-<!-- Generated from vanshulgoyal101/skills@d2ab1bd skills/multi-worker-delivery.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
+<!-- Generated from vanshulgoyal101/skills@5babacc skills/multi-worker-delivery.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
 
 # Multi-Worker Delivery
 
@@ -104,7 +104,7 @@ repair or integrate the same file while the user sees a growing local backlog.
    named owner and a dated follow-up check. Comment-only requests ("tell me the
    values", "@DevOps please set") left a fallback setting unapplied for 15 days
    because neither agent was running; see
-   [the CI stall incident](https://github.com/vanshulgoyal101/skills/blob/d2ab1bdb01a8041d6928718c6c254fc67d794682/incidents/adbrain-two-week-ci-stall.md).
+   [the CI stall incident](https://github.com/vanshulgoyal101/skills/blob/5babacc1e2b743a15a8857a095f0d775c54250d1/incidents/adbrain-two-week-ci-stall.md).
 23. Publish a pre-approved action list (one diagnostic call, paid runs within a
    worker's share, auto-merging finished low-risk PRs, read-only production
    queries). Waiting for permission the list already gives was the most common
@@ -340,7 +340,7 @@ repair or integrate the same file while the user sees a growing local backlog.
    `wip/<date>/<worktree>` branch, recreate missing roles from restart prompts, then
    rescan worktrees (newer edits belong to the new chats). An empty snapshot is not
    lost work: confirm the branch tip is pushed (#2476; incident
-   [adbrain-nested-session-handover](https://github.com/vanshulgoyal101/skills/blob/d2ab1bdb01a8041d6928718c6c254fc67d794682/incidents/adbrain-nested-session-handover.md)).
+   [adbrain-nested-session-handover](https://github.com/vanshulgoyal101/skills/blob/5babacc1e2b743a15a8857a095f0d775c54250d1/incidents/adbrain-nested-session-handover.md)).
 92. Test a waiter through its real wake function against a fake API and a fake
    clock. GitHub's per-issue comments endpoint ignores `sort`/`direction` and pages
    oldest-first, so "last comment on page 1" was wrong past 100 comments (#2576); a
@@ -427,7 +427,7 @@ repair or integrate the same file while the user sees a growing local backlog.
 - Before enabling auto-merge, does the PR's compare against current main list
    only the intended files? Worktrees share refs, so `origin/main` can move between
    a rebase and the merge; one stale merge would have reset 8 files and reverted
-   three merged PRs ([near-miss](https://github.com/vanshulgoyal101/skills/blob/d2ab1bdb01a8041d6928718c6c254fc67d794682/incidents/adbrain-core-gate-merge-near-miss.md)).
+   three merged PRs ([near-miss](https://github.com/vanshulgoyal101/skills/blob/5babacc1e2b743a15a8857a095f0d775c54250d1/incidents/adbrain-core-gate-merge-near-miss.md)).
 - Before telling an author to "update the branch", merge the head into current
    main in a throwaway worktree and run the failing tests. In one case the same 3
    tests still failed because the test encoded an outdated provider order.
@@ -526,11 +526,11 @@ repair or integrate the same file while the user sees a growing local backlog.
 ## Related methods
 
 - [Agent team orchestration](../agent-team-orchestration/SKILL.md) to set up the whole team (roles,
-  waiter, gates, deploy train, restarts) from the [kit](https://github.com/vanshulgoyal101/skills/blob/d2ab1bdb01a8041d6928718c6c254fc67d794682/templates/agent-team/README.md).
-- [Evidence-first development](https://github.com/vanshulgoyal101/skills/blob/d2ab1bdb01a8041d6928718c6c254fc67d794682/skills/evidence-first-development-plans.md) for the first edit.
+  waiter, gates, deploy train, restarts) from the [kit](https://github.com/vanshulgoyal101/skills/blob/5babacc1e2b743a15a8857a095f0d775c54250d1/templates/agent-team/README.md).
+- [Evidence-first development](https://github.com/vanshulgoyal101/skills/blob/5babacc1e2b743a15a8857a095f0d775c54250d1/skills/evidence-first-development-plans.md) for the first edit.
 - [Verification gates](../verification-gates/SKILL.md) for risk and evidence reuse.
-- [Runtime resource lifecycle](https://github.com/vanshulgoyal101/skills/blob/d2ab1bdb01a8041d6928718c6c254fc67d794682/skills/runtime-resource-lifecycle.md) for owned services.
-- [Release checklist](https://github.com/vanshulgoyal101/skills/blob/d2ab1bdb01a8041d6928718c6c254fc67d794682/checklists/release.md) for the production handoff.
+- [Runtime resource lifecycle](https://github.com/vanshulgoyal101/skills/blob/5babacc1e2b743a15a8857a095f0d775c54250d1/skills/runtime-resource-lifecycle.md) for owned services.
+- [Release checklist](https://github.com/vanshulgoyal101/skills/blob/5babacc1e2b743a15a8857a095f0d775c54250d1/checklists/release.md) for the production handoff.
 
 The failure pattern was observed in multi-worker web-app implementation and
 release work. It supports these ownership and evidence rules, not a numerical
