@@ -3,7 +3,7 @@ name: zero-dependency-ci-validators
 description: "When a repository needs structural, link, secret, generated-file, or content-integrity checks that must run in CI and during repository intake."
 ---
 
-<!-- Generated from vanshulgoyal101/skills@d2ab1bd skills/zero-dependency-ci-validators.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
+<!-- Generated from vanshulgoyal101/skills@5babacc skills/zero-dependency-ci-validators.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
 
 # Zero-Dependency CI Validators
 

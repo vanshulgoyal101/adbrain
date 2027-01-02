@@ -3,7 +3,7 @@ name: provider-cooldown-rotation
 description: "When a product calls multiple external providers, models, accounts, or API keys for the same operation."
 ---
 
-<!-- Generated from vanshulgoyal101/skills@d2ab1bd skills/provider-cooldown-rotation.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
+<!-- Generated from vanshulgoyal101/skills@5babacc skills/provider-cooldown-rotation.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
 
 # Provider Cooldown Rotation
 
@@ -76,7 +76,7 @@ A sequential fallback retries a dead model or exhausted key, then emits a generi
 AdBrain's `src/lib/llm/index.ts` rotates providers and keys with cooldowns; tests and operational notes cover Gemini 429s and retired Groq models.
 
 October 2026 evidence and status per item is in
-[the Create reliability incident](https://github.com/vanshulgoyal101/skills/blob/d2ab1bdb01a8041d6928718c6c254fc67d794682/incidents/adbrain-create-reliability-2026-10.md):
+[the Create reliability incident](https://github.com/vanshulgoyal101/skills/blob/5babacc1e2b743a15a8857a095f0d775c54250d1/incidents/adbrain-create-reliability-2026-10.md):
 failure codes, typed exhaustion and deadline classification verified in
 production; 5xx key-skip and capped `Retry-After` verified in CI; shared-limit
 wait still open.

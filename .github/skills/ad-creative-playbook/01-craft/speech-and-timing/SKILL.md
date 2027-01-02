@@ -56,11 +56,21 @@ A cut in the voice is a jump in the picture unless it is covered. Three covers, 
    Alternate between 1.00 and 1.08 to 1.10. Never repeat the same zoom on both sides of a cut.
 3. **Soft zoom inside the shot.** Where neither is possible, a light zoom-in across the cut softens it.
 
+**Inside one moving take** (a walk-and-talk, a tracking shot), a punch-in or a jump cut reads as jumpy: a client rejected both. There, cover a trimmed pause with an optical-flow morph from the frame before the cut into the frame after it:
+
+- Choose a pair of frames with matching poses. A hand or prop that moves about 40 px or turns between them shows doubled, so test candidate pairs on trial strips first.
+- Let a gesture play through, sped up, rather than morphing over it.
+- Make the morph leave at the speed of the motion before it and land at the speed of the motion after it, measured as the median optical-flow magnitude. Matching by projected position stalled, then lurched.
+- Better still, generate the shot without the pause (`generative-video-craft`).
+
 ## 5. Change the speed
 
 - 1.15x is the accepted fast speed. 1.25x felt too fast.
 - Audio: `atempo=1.15` keeps the pitch. Video of the same person: `setpts=PTS/1.15`.
 - Deliver the processed voice as its own file too. Clients reuse it.
+- **Generated footage: speed up only the picture around the speech.** A video model's speech came out at a normal pace (about 5.5 syllables a second) while its people walked in slow motion. Walking played at up to 1.4x looked natural; the speech stayed at 1x.
+- **Build in-between frames from optical flow.** Rebuilding real frames from their neighbours two frames apart scored 33.5 dB PSNR with flow interpolation, 28.7 dB with a plain blend and 25.7 dB with the nearest frame. Taking the nearest frame gives an uneven 1, 2, 1, 2 cadence (steps alternating 0.86 and 1.7 px, against an even 1.07 to 1.22 px with flow), which a client saw as choppy.
+- Ease every speed change over about 0.25 s on each side of the join, so the picture never lurches.
 
 ## 6. Retime everything through the cut list
 

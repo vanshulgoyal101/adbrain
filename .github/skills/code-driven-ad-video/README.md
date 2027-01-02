@@ -2,7 +2,7 @@
 
 A vertical ad film made entirely in code: clay-style 3D in Blender driven from Python, an original score and sound effects synthesised with numpy, and a post pass that adds camera drift, grain and a concept label before encoding. Use it with [code-driven-ad-video](SKILL.md) when no image or video generator is reachable, or when every frame must be deterministic and re-renderable.
 
-The example is a real 18.25 s prospect mockup ("Table for two": two enzyme characters eat a dirty plate clean, then an end card) with the brand name replaced by `Brand Name`. It was rendered, measured and delivered; see [the incident record](https://github.com/vanshulgoyal101/skills/blob/d2ab1bdb01a8041d6928718c6c254fc67d794682/incidents/procedural-ad-render-pipeline.md) for what broke on the way.
+The example is a real 18.25 s prospect mockup ("Table for two": two enzyme characters eat a dirty plate clean, then an end card) with the brand name replaced by `Brand Name`. It was rendered, measured and delivered; see [the incident record](https://github.com/vanshulgoyal101/skills/blob/5babacc1e2b743a15a8857a095f0d775c54250d1/incidents/procedural-ad-render-pipeline.md) for what broke on the way.
 
 ## Files
 

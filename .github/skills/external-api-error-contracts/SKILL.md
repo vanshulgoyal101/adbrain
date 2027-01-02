@@ -3,7 +3,7 @@ name: external-api-error-contracts
 description: "Use this skill when a product integrates with a provider API whose errors are localized, unstable, overly technical, or capable of changing business behavior such as destination, campaign type, billing or permissions."
 ---
 
-<!-- Generated from vanshulgoyal101/skills@d2ab1bd skills/external-api-error-contracts.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
+<!-- Generated from vanshulgoyal101/skills@5babacc skills/external-api-error-contracts.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
 
 # External API Error Contracts
 
@@ -191,7 +191,7 @@ October 2026: AdBrain's campaign Prepare step gained a non-AI fallback, then
 fell back on 200-with-handoff responses and dropped a zero radius before
 validation. Production returned 200 in 4.4s with real targeting; the handoff and
 radius fixes each have a core test that fails without them
-([incident](https://github.com/vanshulgoyal101/skills/blob/d2ab1bdb01a8041d6928718c6c254fc67d794682/incidents/adbrain-create-reliability-2026-10.md)).
+([incident](https://github.com/vanshulgoyal101/skills/blob/5babacc1e2b743a15a8857a095f0d775c54250d1/incidents/adbrain-create-reliability-2026-10.md)).
 
 ## Meta lessons (Oct 28)
 
