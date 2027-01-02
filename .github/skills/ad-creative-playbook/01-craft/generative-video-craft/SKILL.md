@@ -51,7 +51,7 @@ Rules that raise the hit rate:
 - **Motivated light.** Name the source and side. "Cinematic lighting" produces the average.
 - **A real camera.** Height, distance, lens feel, how it moves, how steady. One move only.
 - **Short.** Ask for 4 to 6 seconds. Use 2 to 4 of them. Errors grow with length.
-- **Speech in its own sentence**, in quotation marks, with who says it and how. Keep lines under about eight words per shot.
+- **Speech in its own sentence**, in quotation marks, with who says it and how. Keep each sentence under about eight words, but give a talking clip enough sentences to fill it, or the model pads it with silence (see "Slow motion and padded lines" in Learnings).
 - **Sound stated plainly**: what is heard, and what is not.
 - **Repeat the character and place description word for word** in every shot that shares them.
 
@@ -83,7 +83,7 @@ Reject the take if any of these appear:
 - any generated text or logo
 - the shot looks like every other AI clip: centred subject, golden haze, empty gloss
 
-Trim to the clean seconds. A good 1.5 seconds is better than a flawed 5.
+Trim to the clean seconds. A good 1.5 seconds is better than a flawed 5. When a defect starts late in a shot, end the picture just before it and let the shot's sound run on under the next one (an L-cut).
 
 ### 7. Finish
 
@@ -119,7 +119,12 @@ Model and version, date, prompt, references, seed if offered, takes generated, t
 ## Learnings
 
 - **Uploaded faces get refused.** Chat apps (the Gemini app, January 2027) won't animate an uploaded photorealistic face, even one that was itself generated. The refusal sticks to that chat's history. Describe the invented presenter in words and start a new chat for each shot.
-- **Keeping the face:** separate shots drift a little. Extending the same clip keeps the face identical.
+- **Keeping the face:** separate shots drift a little. Extending the same clip keeps the face identical. In the Gemini app (January 2027), Extend returns the earlier clip again, re-encoded, plus the new 10 s as one 20 s file, so cut at the seam and use only the new part. The face, outfit and a prop held in the hand stayed identical across the seam.
+- **Slow motion and padded lines (Gemini app, January 2027).** People walked at about 80 steps a minute, a slow-motion catwalk. A four-word line in a 10 s extension came with 1.3 s of silence before it, a 0.75 s pause at its comma, a 1.3 s smile and 2.6 s of empty frame, though the speech itself ran at a normal 5.5 syllables a second. "Slowly", "calmly", "holds still" and "brief smile" in the prompt made it worse, and adding "real-time speed, no slow motion" only partly helped: the next clip still had a 1.35 s dead gap. The edit can fix it (`speech-and-timing`, sections 4 and 5), but the client felt those fixes cost flow and asked for it right at generation.
+- **Fill a talking clip (untested recipe).** Give each 10 s clip about 35 to 40 syllables (15 to 21 short words) of speech, said while the speaker moves, from the first second, with each sentence running straight into the next and each gesture tied to a named word. Ask for one continuous shot with the camera move written in, and open with "one continuous shot with no cuts, everything in real time at natural everyday speed, no slow motion". Leave out "slowly", "calmly", "holds", "pause", "brief smile" and "elegant", which probably cued the catwalk. Chain shots with Extend and end each one mid-action, not on its last word, so no hold sits at a seam. This had not been tested when written: record the result here.
+- **Unasked smoke on an engine start.** A car's cold start at night came back with an exhaust or steam cloud rising from under the front bumper (1 of 1 takes), which read as smoke from the bonnet. The negative "No smoke, no steam, no exhaust vapour." was added afterwards and hasn't been tested.
+- **Composite signage; don't generate it.** Prompt a plain, unbranded building, because models garble lettering, then put the client's real logo on it in the edit. Track the building's corner with ECC image alignment, fall back to tracking a strip of facade when the corner leaves the frame, and keep the person in front with a matte. This worked on three consecutive clips.
+- **Native audio drifts per event.** Against the picture, a voice lagged the lips by about 80 ms and a door thud landed about 90 ms late, while a starter click was in sync. Measure each offset against its visual event before shifting the sound.
 - **Dead air:** end every speaking prompt with "The clip ends right after the last spoken word." Otherwise the model fills the rest of the duration with a silent hold; one 10 s clip ended with 3 s of smiling.
 - **Don't let the generator carry the script.** An extended 20 s clip spoke 33 of a 69-word script, at 104 words a minute against 159 in the human-edited reference, and its on-screen word tiles and counters garbled. Generate the pictures, then add one voiceover, the captions and any text the viewer must read in the edit.
 - **Check the watermark per surface.** The same model can come out clean from its API (an invisible provenance mark) but with a visible logo from the consumer app in some regions. Use app output for drafts until you've checked.

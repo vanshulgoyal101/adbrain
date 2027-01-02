@@ -3,7 +3,7 @@ name: post-deploy-production-guard
 description: "Use when merges auto-deploy to production and a CI workflow should smoke each deploy, roll back a bad one, run a scheduled smoke, or alert when production stops serving the main branch."
 ---
 
-<!-- Generated from vanshulgoyal101/skills@d2ab1bd skills/post-deploy-production-guard.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
+<!-- Generated from vanshulgoyal101/skills@5babacc skills/post-deploy-production-guard.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
 
 # Post-Deploy Production Guard
 
@@ -27,7 +27,7 @@ deploy a newer one already replaced, and opens a false incident (or rolls back a
 healthy newer deploy). A guard fix merges but older deploys keep running the old
 guard. Scheduled-only jobs show as skipped checks on every push and read as
 failures. Observed in
-[AdBrain guard false alarms](https://github.com/vanshulgoyal101/skills/blob/d2ab1bdb01a8041d6928718c6c254fc67d794682/incidents/adbrain-guard-superseded-false-alarms.md).
+[AdBrain guard false alarms](https://github.com/vanshulgoyal101/skills/blob/5babacc1e2b743a15a8857a095f0d775c54250d1/incidents/adbrain-guard-superseded-false-alarms.md).
 
 ## Recommended method
 
