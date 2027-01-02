@@ -109,8 +109,8 @@ export function PrepareReviewPanel({
                   {blocker.message}
                   {fixes.length > 0 && <span className="mt-1 flex flex-wrap items-center gap-x-3">
                     {fixes.map((fix) => fix.kind === "page"
-                      ? <Link key={fix.label} href={fix.href} className="inline-flex min-h-10 items-center font-medium text-blue-700 underline underline-offset-4">{fix.label}</Link>
-                      : <button key={fix.label} type="button" onClick={() => fix.kind === "connect" ? openConnect() : fix.kind === "destination" ? switchDestination(fix.destination) : jumpToFix(fix.targets)} className="inline-flex min-h-10 items-center text-left font-medium text-blue-700 underline underline-offset-4">{fix.label}</button>)}
+                      ? <Link key={fix.label} href={fix.href} className="inline-flex min-h-11 items-center font-medium text-blue-700 underline underline-offset-4">{fix.label}</Link>
+                      : <button key={fix.label} type="button" onClick={() => fix.kind === "connect" ? openConnect() : fix.kind === "destination" ? switchDestination(fix.destination) : jumpToFix(fix.targets)} className="inline-flex min-h-11 items-center text-left font-medium text-blue-700 underline underline-offset-4">{fix.label}</button>)}
                   </span>}
                 </li>;
               })}
@@ -153,7 +153,7 @@ export function PrepareReviewPanel({
             return review.canCreatePaused
               ? <div className="mt-4 border-t border-slate-100 pt-4">{facts}</div>
               : <details className="group mt-4 border-t border-slate-100 pt-3">
-                <summary className="flex min-h-10 w-fit cursor-pointer list-none items-center gap-2 font-medium text-slate-700 [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 font-medium text-slate-700 [&::-webkit-details-marker]:hidden">
                   <ChevronRight className="h-4 w-4 transition-transform group-open:rotate-90" aria-hidden="true" />{tc("review.whatYoureSending")}
                 </summary>
                 <div className="pt-2">{facts}</div>
