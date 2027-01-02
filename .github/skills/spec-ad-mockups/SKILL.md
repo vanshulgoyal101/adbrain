@@ -3,7 +3,7 @@ name: spec-ad-mockups
 description: "Use this skill when making an unsolicited (\"spec\") ad, mockup or concept film for a brand that is not yet a client, to win a call, a paid demo or a retainer."
 ---
 
-<!-- Generated from vanshulgoyal101/skills@d0fb431 skills/spec-ad-mockups.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
+<!-- Generated from vanshulgoyal101/skills@ddf2ef0 skills/spec-ad-mockups.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
 
 # Spec Ad Mockups
 

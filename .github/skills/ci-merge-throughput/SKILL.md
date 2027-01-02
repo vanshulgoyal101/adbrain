@@ -3,7 +3,7 @@ name: ci-merge-throughput
 description: "Use when several workers merge to one main branch many times a day, when a required check blocks every PR for reasons unrelated to the change, or when a new test suite should become a required merge check."
 ---
 
-<!-- Generated from vanshulgoyal101/skills@d0fb431 skills/ci-merge-throughput.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
+<!-- Generated from vanshulgoyal101/skills@ddf2ef0 skills/ci-merge-throughput.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
 
 # CI Merge Throughput
 
@@ -26,7 +26,7 @@ patched release. Every PR fails, nobody owns the gate, and work stalls. The
 tempting fix, `npm audit fix --force`, downgrades a major dev dependency. A strict
 up-to-date rule makes each merge re-run every other PR. Auto-merge sits on green
 PRs. Long-lived branches drift and fail CI on old dependencies. Observed in
-[the AdBrain two-week CI stall](https://github.com/vanshulgoyal101/skills/blob/d0fb4318433818ab2696158ecf4b1f47890652b9/incidents/adbrain-two-week-ci-stall.md).
+[the AdBrain two-week CI stall](https://github.com/vanshulgoyal101/skills/blob/ddf2ef0982e8a8e72e0361399dcd86d6e61e4ba9/incidents/adbrain-two-week-ci-stall.md).
 
 ## Recommended method
 

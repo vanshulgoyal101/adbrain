@@ -3,7 +3,7 @@ name: verification-gates
 description: "Use this skill for any change that crosses source, generated assets, shared modules, database behavior, or deployment state."
 ---
 
-<!-- Generated from vanshulgoyal101/skills@d0fb431 skills/verification-gates.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
+<!-- Generated from vanshulgoyal101/skills@ddf2ef0 skills/verification-gates.md; edit upstream, then re-run scripts/sync-own-skills.mjs. -->
 
 # Verification Gates
 
@@ -91,7 +91,7 @@ Record exact counts and commands, distinguish warnings from failures, and call o
 ## Core regression gates
 
 A required merge gate for the product's core loop. AdBrain numbers are examples
-from [the Create reliability incident](https://github.com/vanshulgoyal101/skills/blob/d0fb4318433818ab2696158ecf4b1f47890652b9/incidents/adbrain-create-reliability-2026-10.md).
+from [the Create reliability incident](https://github.com/vanshulgoyal101/skills/blob/ddf2ef0982e8a8e72e0361399dcd86d6e61e4ba9/incidents/adbrain-create-reliability-2026-10.md).
 
 - Build it from recorded production responses, including their latencies, not
 	hand-written mocks: a known-good provider run, a real planner reply, real
@@ -261,7 +261,7 @@ from [the Create reliability incident](https://github.com/vanshulgoyal101/skills
 
 ## Evidence
 
-See [portfolio shelf and release](https://github.com/vanshulgoyal101/skills/blob/d0fb4318433818ab2696158ecf4b1f47890652b9/incidents/portfolio-shelf-and-release.md): local failures passed serial reruns, CI failed unchanged sculpture assertions before a successful failed-job rerun, and a concurrent descendant was the deployed revision. No assertions were weakened; failure causes remain uncertain.
+See [portfolio shelf and release](https://github.com/vanshulgoyal101/skills/blob/ddf2ef0982e8a8e72e0361399dcd86d6e61e4ba9/incidents/portfolio-shelf-and-release.md): local failures passed serial reruns, CI failed unchanged sculpture assertions before a successful failed-job rerun, and a concurrent descendant was the deployed revision. No assertions were weakened; failure causes remain uncertain.
 
 [AdBrain PR #18](https://github.com/vanshulgoyal101/adbrain/pull/18) (2026-09-19)
 recorded delayed deployment completion, exact-commit provider evidence, and
